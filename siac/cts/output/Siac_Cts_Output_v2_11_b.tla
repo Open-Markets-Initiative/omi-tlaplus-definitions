@@ -2735,6 +2735,250 @@ CheckedTimestamp122 ==
         \cup { [ZeroTimestamp122 EXCEPT !.nanoseconds = one] : one \in Sample(4) }
 
 (***************************************************************************)
+(* Corrected Prior Day Trade Date and Time: 8 bytes                        *)
+(***************************************************************************)
+
+CorrectedPriorDayTradeDateAndTime2 ==
+    [ seconds     : Sample(4),
+      nanoseconds : Sample(4) ]
+
+EncodeCorrectedPriorDayTradeDateAndTime2(message) ==
+    message.seconds
+        \o message.nanoseconds
+
+DecodeCorrectedPriorDayTradeDateAndTime2(bytes) ==
+    LET seconds == ReadBytes(bytes, 4) IN IF ~seconds.ok THEN Fail ELSE
+    LET nanoseconds == ReadBytes(seconds.rest, 4) IN IF ~nanoseconds.ok THEN Fail ELSE
+    Ok([ seconds     |-> seconds.value,
+         nanoseconds |-> nanoseconds.value ], nanoseconds.rest)
+
+ZeroCorrectedPriorDayTradeDateAndTime2 ==
+    [ seconds     |-> [i \in 1 .. 4 |-> 0],
+      nanoseconds |-> [i \in 1 .. 4 |-> 0] ]
+
+(* Corrected Prior Day Trade Date and Time at zero, then each field in turn at the values it is checked at *)
+CheckedCorrectedPriorDayTradeDateAndTime2 ==
+    { ZeroCorrectedPriorDayTradeDateAndTime2 }
+        \cup { [ZeroCorrectedPriorDayTradeDateAndTime2 EXCEPT !.seconds = one] : one \in Sample(4) }
+        \cup { [ZeroCorrectedPriorDayTradeDateAndTime2 EXCEPT !.nanoseconds = one] : one \in Sample(4) }
+
+(***************************************************************************)
+(* Original Prior Day Trade Date and Time: 8 bytes                         *)
+(***************************************************************************)
+
+OriginalPriorDayTradeDateAndTime2 ==
+    [ seconds     : Sample(4),
+      nanoseconds : Sample(4) ]
+
+EncodeOriginalPriorDayTradeDateAndTime2(message) ==
+    message.seconds
+        \o message.nanoseconds
+
+DecodeOriginalPriorDayTradeDateAndTime2(bytes) ==
+    LET seconds == ReadBytes(bytes, 4) IN IF ~seconds.ok THEN Fail ELSE
+    LET nanoseconds == ReadBytes(seconds.rest, 4) IN IF ~nanoseconds.ok THEN Fail ELSE
+    Ok([ seconds     |-> seconds.value,
+         nanoseconds |-> nanoseconds.value ], nanoseconds.rest)
+
+ZeroOriginalPriorDayTradeDateAndTime2 ==
+    [ seconds     |-> [i \in 1 .. 4 |-> 0],
+      nanoseconds |-> [i \in 1 .. 4 |-> 0] ]
+
+(* Original Prior Day Trade Date and Time at zero, then each field in turn at the values it is checked at *)
+CheckedOriginalPriorDayTradeDateAndTime2 ==
+    { ZeroOriginalPriorDayTradeDateAndTime2 }
+        \cup { [ZeroOriginalPriorDayTradeDateAndTime2 EXCEPT !.seconds = one] : one \in Sample(4) }
+        \cup { [ZeroOriginalPriorDayTradeDateAndTime2 EXCEPT !.nanoseconds = one] : one \in Sample(4) }
+
+(***************************************************************************)
+(* Fractional Prior Day Trade Correction Message: 99 bytes                 *)
+(***************************************************************************)
+
+FractionalPriorDayTradeCorrectionMessage ==
+    [ participantId                          : Sample(1),
+      timestamp1                             : Timestamp122,
+      messageId                              : Sample(1),
+      transactionId                          : Sample(4),
+      participantReferenceNumber             : Sample(8),
+      securitySymbol                         : Sample(11),
+      instrumentType                         : Sample(1),
+      correctedSaleCondition                 : Sample(4),
+      correctedTradePrice                    : Sample(8),
+      correctedFractionalTradeVolume         : Sample(8),
+      correctedSellersSaleDays               : Sample(1),
+      correctedStopStockIndicator            : Sample(1),
+      correctedTradeThroughExemptIndicator   : Sample(1),
+      correctedShortSaleRestrictionIndicator : Sample(1),
+      correctedPriorDayTradeDateAndTime      : CorrectedPriorDayTradeDateAndTime2,
+      tradeReportingFacilityId               : Sample(1),
+      originalSaleCondition                  : Sample(4),
+      originalTradePrice                     : Sample(8),
+      originalFractionalTradeVolume          : Sample(8),
+      originalSellersSaleDays                : Sample(1),
+      originalStopStockIndicator             : Sample(1),
+      originalTradeThroughExemptIndicator    : Sample(1),
+      originalShortSaleRestrictionIndicator  : Sample(1),
+      originalPriorDayTradeDateAndTime       : OriginalPriorDayTradeDateAndTime2 ]
+
+EncodeFractionalPriorDayTradeCorrectionMessage(message) ==
+    message.participantId
+        \o EncodeTimestamp122(message.timestamp1)
+        \o message.messageId
+        \o message.transactionId
+        \o message.participantReferenceNumber
+        \o message.securitySymbol
+        \o message.instrumentType
+        \o message.correctedSaleCondition
+        \o message.correctedTradePrice
+        \o message.correctedFractionalTradeVolume
+        \o message.correctedSellersSaleDays
+        \o message.correctedStopStockIndicator
+        \o message.correctedTradeThroughExemptIndicator
+        \o message.correctedShortSaleRestrictionIndicator
+        \o EncodeCorrectedPriorDayTradeDateAndTime2(message.correctedPriorDayTradeDateAndTime)
+        \o message.tradeReportingFacilityId
+        \o message.originalSaleCondition
+        \o message.originalTradePrice
+        \o message.originalFractionalTradeVolume
+        \o message.originalSellersSaleDays
+        \o message.originalStopStockIndicator
+        \o message.originalTradeThroughExemptIndicator
+        \o message.originalShortSaleRestrictionIndicator
+        \o EncodeOriginalPriorDayTradeDateAndTime2(message.originalPriorDayTradeDateAndTime)
+
+DecodeFractionalPriorDayTradeCorrectionMessage(bytes) ==
+    LET participantId == ReadBytes(bytes, 1) IN IF ~participantId.ok THEN Fail ELSE
+    LET timestamp1 == DecodeTimestamp122(participantId.rest) IN IF ~timestamp1.ok THEN Fail ELSE
+    LET messageId == ReadBytes(timestamp1.rest, 1) IN IF ~messageId.ok THEN Fail ELSE
+    LET transactionId == ReadBytes(messageId.rest, 4) IN IF ~transactionId.ok THEN Fail ELSE
+    LET participantReferenceNumber == ReadBytes(transactionId.rest, 8) IN IF ~participantReferenceNumber.ok THEN Fail ELSE
+    LET securitySymbol == ReadBytes(participantReferenceNumber.rest, 11) IN IF ~securitySymbol.ok THEN Fail ELSE
+    LET instrumentType == ReadBytes(securitySymbol.rest, 1) IN IF ~instrumentType.ok THEN Fail ELSE
+    LET correctedSaleCondition == ReadBytes(instrumentType.rest, 4) IN IF ~correctedSaleCondition.ok THEN Fail ELSE
+    LET correctedTradePrice == ReadBytes(correctedSaleCondition.rest, 8) IN IF ~correctedTradePrice.ok THEN Fail ELSE
+    LET correctedFractionalTradeVolume == ReadBytes(correctedTradePrice.rest, 8) IN IF ~correctedFractionalTradeVolume.ok THEN Fail ELSE
+    LET correctedSellersSaleDays == ReadBytes(correctedFractionalTradeVolume.rest, 1) IN IF ~correctedSellersSaleDays.ok THEN Fail ELSE
+    LET correctedStopStockIndicator == ReadBytes(correctedSellersSaleDays.rest, 1) IN IF ~correctedStopStockIndicator.ok THEN Fail ELSE
+    LET correctedTradeThroughExemptIndicator == ReadBytes(correctedStopStockIndicator.rest, 1) IN IF ~correctedTradeThroughExemptIndicator.ok THEN Fail ELSE
+    LET correctedShortSaleRestrictionIndicator == ReadBytes(correctedTradeThroughExemptIndicator.rest, 1) IN IF ~correctedShortSaleRestrictionIndicator.ok THEN Fail ELSE
+    LET correctedPriorDayTradeDateAndTime == DecodeCorrectedPriorDayTradeDateAndTime2(correctedShortSaleRestrictionIndicator.rest) IN IF ~correctedPriorDayTradeDateAndTime.ok THEN Fail ELSE
+    LET tradeReportingFacilityId == ReadBytes(correctedPriorDayTradeDateAndTime.rest, 1) IN IF ~tradeReportingFacilityId.ok THEN Fail ELSE
+    LET originalSaleCondition == ReadBytes(tradeReportingFacilityId.rest, 4) IN IF ~originalSaleCondition.ok THEN Fail ELSE
+    LET originalTradePrice == ReadBytes(originalSaleCondition.rest, 8) IN IF ~originalTradePrice.ok THEN Fail ELSE
+    LET originalFractionalTradeVolume == ReadBytes(originalTradePrice.rest, 8) IN IF ~originalFractionalTradeVolume.ok THEN Fail ELSE
+    LET originalSellersSaleDays == ReadBytes(originalFractionalTradeVolume.rest, 1) IN IF ~originalSellersSaleDays.ok THEN Fail ELSE
+    LET originalStopStockIndicator == ReadBytes(originalSellersSaleDays.rest, 1) IN IF ~originalStopStockIndicator.ok THEN Fail ELSE
+    LET originalTradeThroughExemptIndicator == ReadBytes(originalStopStockIndicator.rest, 1) IN IF ~originalTradeThroughExemptIndicator.ok THEN Fail ELSE
+    LET originalShortSaleRestrictionIndicator == ReadBytes(originalTradeThroughExemptIndicator.rest, 1) IN IF ~originalShortSaleRestrictionIndicator.ok THEN Fail ELSE
+    LET originalPriorDayTradeDateAndTime == DecodeOriginalPriorDayTradeDateAndTime2(originalShortSaleRestrictionIndicator.rest) IN IF ~originalPriorDayTradeDateAndTime.ok THEN Fail ELSE
+    Ok([ participantId                          |-> participantId.value,
+         timestamp1                             |-> timestamp1.value,
+         messageId                              |-> messageId.value,
+         transactionId                          |-> transactionId.value,
+         participantReferenceNumber             |-> participantReferenceNumber.value,
+         securitySymbol                         |-> securitySymbol.value,
+         instrumentType                         |-> instrumentType.value,
+         correctedSaleCondition                 |-> correctedSaleCondition.value,
+         correctedTradePrice                    |-> correctedTradePrice.value,
+         correctedFractionalTradeVolume         |-> correctedFractionalTradeVolume.value,
+         correctedSellersSaleDays               |-> correctedSellersSaleDays.value,
+         correctedStopStockIndicator            |-> correctedStopStockIndicator.value,
+         correctedTradeThroughExemptIndicator   |-> correctedTradeThroughExemptIndicator.value,
+         correctedShortSaleRestrictionIndicator |-> correctedShortSaleRestrictionIndicator.value,
+         correctedPriorDayTradeDateAndTime      |-> correctedPriorDayTradeDateAndTime.value,
+         tradeReportingFacilityId               |-> tradeReportingFacilityId.value,
+         originalSaleCondition                  |-> originalSaleCondition.value,
+         originalTradePrice                     |-> originalTradePrice.value,
+         originalFractionalTradeVolume          |-> originalFractionalTradeVolume.value,
+         originalSellersSaleDays                |-> originalSellersSaleDays.value,
+         originalStopStockIndicator             |-> originalStopStockIndicator.value,
+         originalTradeThroughExemptIndicator    |-> originalTradeThroughExemptIndicator.value,
+         originalShortSaleRestrictionIndicator  |-> originalShortSaleRestrictionIndicator.value,
+         originalPriorDayTradeDateAndTime       |-> originalPriorDayTradeDateAndTime.value ], originalPriorDayTradeDateAndTime.rest)
+
+ZeroFractionalPriorDayTradeCorrectionMessage ==
+    [ participantId                          |-> [i \in 1 .. 1 |-> 0],
+      timestamp1                             |-> ZeroTimestamp122,
+      messageId                              |-> [i \in 1 .. 1 |-> 0],
+      transactionId                          |-> [i \in 1 .. 4 |-> 0],
+      participantReferenceNumber             |-> [i \in 1 .. 8 |-> 0],
+      securitySymbol                         |-> [i \in 1 .. 11 |-> 0],
+      instrumentType                         |-> [i \in 1 .. 1 |-> 0],
+      correctedSaleCondition                 |-> [i \in 1 .. 4 |-> 0],
+      correctedTradePrice                    |-> [i \in 1 .. 8 |-> 0],
+      correctedFractionalTradeVolume         |-> [i \in 1 .. 8 |-> 0],
+      correctedSellersSaleDays               |-> [i \in 1 .. 1 |-> 0],
+      correctedStopStockIndicator            |-> [i \in 1 .. 1 |-> 0],
+      correctedTradeThroughExemptIndicator   |-> [i \in 1 .. 1 |-> 0],
+      correctedShortSaleRestrictionIndicator |-> [i \in 1 .. 1 |-> 0],
+      correctedPriorDayTradeDateAndTime      |-> ZeroCorrectedPriorDayTradeDateAndTime2,
+      tradeReportingFacilityId               |-> [i \in 1 .. 1 |-> 0],
+      originalSaleCondition                  |-> [i \in 1 .. 4 |-> 0],
+      originalTradePrice                     |-> [i \in 1 .. 8 |-> 0],
+      originalFractionalTradeVolume          |-> [i \in 1 .. 8 |-> 0],
+      originalSellersSaleDays                |-> [i \in 1 .. 1 |-> 0],
+      originalStopStockIndicator             |-> [i \in 1 .. 1 |-> 0],
+      originalTradeThroughExemptIndicator    |-> [i \in 1 .. 1 |-> 0],
+      originalShortSaleRestrictionIndicator  |-> [i \in 1 .. 1 |-> 0],
+      originalPriorDayTradeDateAndTime       |-> ZeroOriginalPriorDayTradeDateAndTime2 ]
+
+(* Fractional Prior Day Trade Correction Message at zero, then each field in turn at the values it is checked at *)
+CheckedFractionalPriorDayTradeCorrectionMessage ==
+    { ZeroFractionalPriorDayTradeCorrectionMessage }
+        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.participantId = one] : one \in Sample(1) }
+        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.timestamp1 = one] : one \in CheckedTimestamp122 }
+        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.messageId = one] : one \in Sample(1) }
+        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.transactionId = one] : one \in Sample(4) }
+        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.participantReferenceNumber = one] : one \in Sample(8) }
+        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.securitySymbol = one] : one \in Sample(11) }
+        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.instrumentType = one] : one \in Sample(1) }
+        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.correctedSaleCondition = one] : one \in Sample(4) }
+        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.correctedTradePrice = one] : one \in Sample(8) }
+        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.correctedFractionalTradeVolume = one] : one \in Sample(8) }
+        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.correctedSellersSaleDays = one] : one \in Sample(1) }
+        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.correctedStopStockIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.correctedTradeThroughExemptIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.correctedShortSaleRestrictionIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.correctedPriorDayTradeDateAndTime = one] : one \in CheckedCorrectedPriorDayTradeDateAndTime2 }
+        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.tradeReportingFacilityId = one] : one \in Sample(1) }
+        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.originalSaleCondition = one] : one \in Sample(4) }
+        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.originalTradePrice = one] : one \in Sample(8) }
+        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.originalFractionalTradeVolume = one] : one \in Sample(8) }
+        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.originalSellersSaleDays = one] : one \in Sample(1) }
+        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.originalStopStockIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.originalTradeThroughExemptIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.originalShortSaleRestrictionIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.originalPriorDayTradeDateAndTime = one] : one \in CheckedOriginalPriorDayTradeDateAndTime2 }
+
+(***************************************************************************)
+(* Timestamp 1: 8 bytes                                                    *)
+(***************************************************************************)
+
+Timestamp123 ==
+    [ seconds     : Sample(4),
+      nanoseconds : Sample(4) ]
+
+EncodeTimestamp123(message) ==
+    message.seconds
+        \o message.nanoseconds
+
+DecodeTimestamp123(bytes) ==
+    LET seconds == ReadBytes(bytes, 4) IN IF ~seconds.ok THEN Fail ELSE
+    LET nanoseconds == ReadBytes(seconds.rest, 4) IN IF ~nanoseconds.ok THEN Fail ELSE
+    Ok([ seconds     |-> seconds.value,
+         nanoseconds |-> nanoseconds.value ], nanoseconds.rest)
+
+ZeroTimestamp123 ==
+    [ seconds     |-> [i \in 1 .. 4 |-> 0],
+      nanoseconds |-> [i \in 1 .. 4 |-> 0] ]
+
+(* Timestamp 1 at zero, then each field in turn at the values it is checked at *)
+CheckedTimestamp123 ==
+    { ZeroTimestamp123 }
+        \cup { [ZeroTimestamp123 EXCEPT !.seconds = one] : one \in Sample(4) }
+        \cup { [ZeroTimestamp123 EXCEPT !.nanoseconds = one] : one \in Sample(4) }
+
+(***************************************************************************)
 (* Sale Condition 4: 4 bytes                                               *)
 (***************************************************************************)
 
@@ -2803,12 +3047,12 @@ CheckedPriorDayTradeDateAndTime3 ==
         \cup { [ZeroPriorDayTradeDateAndTime3 EXCEPT !.nanoseconds = one] : one \in Sample(4) }
 
 (***************************************************************************)
-(* Fractional Prior Day Trade Correction Message: 67 bytes                 *)
+(* Fractional Prior Day Trade Message: 67 bytes                            *)
 (***************************************************************************)
 
-FractionalPriorDayTradeCorrectionMessage ==
+FractionalPriorDayTradeMessage ==
     [ participantId                 : Sample(1),
-      timestamp1                    : Timestamp122,
+      timestamp1                    : Timestamp123,
       messageId                     : Sample(1),
       transactionId                 : Sample(4),
       participantReferenceNumber    : Sample(8),
@@ -2824,9 +3068,9 @@ FractionalPriorDayTradeCorrectionMessage ==
       tradeReportingFacilityId      : Sample(1),
       priorDayTradeDateAndTime      : PriorDayTradeDateAndTime3 ]
 
-EncodeFractionalPriorDayTradeCorrectionMessage(message) ==
+EncodeFractionalPriorDayTradeMessage(message) ==
     message.participantId
-        \o EncodeTimestamp122(message.timestamp1)
+        \o EncodeTimestamp123(message.timestamp1)
         \o message.messageId
         \o message.transactionId
         \o message.participantReferenceNumber
@@ -2842,9 +3086,9 @@ EncodeFractionalPriorDayTradeCorrectionMessage(message) ==
         \o message.tradeReportingFacilityId
         \o EncodePriorDayTradeDateAndTime3(message.priorDayTradeDateAndTime)
 
-DecodeFractionalPriorDayTradeCorrectionMessage(bytes) ==
+DecodeFractionalPriorDayTradeMessage(bytes) ==
     LET participantId == ReadBytes(bytes, 1) IN IF ~participantId.ok THEN Fail ELSE
-    LET timestamp1 == DecodeTimestamp122(participantId.rest) IN IF ~timestamp1.ok THEN Fail ELSE
+    LET timestamp1 == DecodeTimestamp123(participantId.rest) IN IF ~timestamp1.ok THEN Fail ELSE
     LET messageId == ReadBytes(timestamp1.rest, 1) IN IF ~messageId.ok THEN Fail ELSE
     LET transactionId == ReadBytes(messageId.rest, 4) IN IF ~transactionId.ok THEN Fail ELSE
     LET participantReferenceNumber == ReadBytes(transactionId.rest, 8) IN IF ~participantReferenceNumber.ok THEN Fail ELSE
@@ -2876,9 +3120,9 @@ DecodeFractionalPriorDayTradeCorrectionMessage(bytes) ==
          tradeReportingFacilityId      |-> tradeReportingFacilityId.value,
          priorDayTradeDateAndTime      |-> priorDayTradeDateAndTime.value ], priorDayTradeDateAndTime.rest)
 
-ZeroFractionalPriorDayTradeCorrectionMessage ==
+ZeroFractionalPriorDayTradeMessage ==
     [ participantId                 |-> [i \in 1 .. 1 |-> 0],
-      timestamp1                    |-> ZeroTimestamp122,
+      timestamp1                    |-> ZeroTimestamp123,
       messageId                     |-> [i \in 1 .. 1 |-> 0],
       transactionId                 |-> [i \in 1 .. 4 |-> 0],
       participantReferenceNumber    |-> [i \in 1 .. 8 |-> 0],
@@ -2894,53 +3138,53 @@ ZeroFractionalPriorDayTradeCorrectionMessage ==
       tradeReportingFacilityId      |-> [i \in 1 .. 1 |-> 0],
       priorDayTradeDateAndTime      |-> ZeroPriorDayTradeDateAndTime3 ]
 
-(* Fractional Prior Day Trade Correction Message at zero, then each field in turn at the values it is checked at *)
-CheckedFractionalPriorDayTradeCorrectionMessage ==
-    { ZeroFractionalPriorDayTradeCorrectionMessage }
-        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.participantId = one] : one \in Sample(1) }
-        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.timestamp1 = one] : one \in CheckedTimestamp122 }
-        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.messageId = one] : one \in Sample(1) }
-        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.transactionId = one] : one \in Sample(4) }
-        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.participantReferenceNumber = one] : one \in Sample(8) }
-        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.securitySymbol = one] : one \in Sample(11) }
-        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.instrumentType = one] : one \in Sample(1) }
-        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.saleCondition4 = one] : one \in CheckedSaleCondition43 }
-        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.tradePrice = one] : one \in Sample(8) }
-        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.fractionalTradeVolume = one] : one \in Sample(8) }
-        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.sellersSaleDays = one] : one \in Sample(1) }
-        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.stopStockIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.tradeThroughExemptIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.shortSaleRestrictionIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.tradeReportingFacilityId = one] : one \in Sample(1) }
-        \cup { [ZeroFractionalPriorDayTradeCorrectionMessage EXCEPT !.priorDayTradeDateAndTime = one] : one \in CheckedPriorDayTradeDateAndTime3 }
+(* Fractional Prior Day Trade Message at zero, then each field in turn at the values it is checked at *)
+CheckedFractionalPriorDayTradeMessage ==
+    { ZeroFractionalPriorDayTradeMessage }
+        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.participantId = one] : one \in Sample(1) }
+        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.timestamp1 = one] : one \in CheckedTimestamp123 }
+        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.messageId = one] : one \in Sample(1) }
+        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.transactionId = one] : one \in Sample(4) }
+        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.participantReferenceNumber = one] : one \in Sample(8) }
+        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.securitySymbol = one] : one \in Sample(11) }
+        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.instrumentType = one] : one \in Sample(1) }
+        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.saleCondition4 = one] : one \in CheckedSaleCondition43 }
+        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.tradePrice = one] : one \in Sample(8) }
+        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.fractionalTradeVolume = one] : one \in Sample(8) }
+        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.sellersSaleDays = one] : one \in Sample(1) }
+        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.stopStockIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.tradeThroughExemptIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.shortSaleRestrictionIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.tradeReportingFacilityId = one] : one \in Sample(1) }
+        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.priorDayTradeDateAndTime = one] : one \in CheckedPriorDayTradeDateAndTime3 }
 
 (***************************************************************************)
 (* Timestamp 1: 8 bytes                                                    *)
 (***************************************************************************)
 
-Timestamp123 ==
+Timestamp124 ==
     [ seconds     : Sample(4),
       nanoseconds : Sample(4) ]
 
-EncodeTimestamp123(message) ==
+EncodeTimestamp124(message) ==
     message.seconds
         \o message.nanoseconds
 
-DecodeTimestamp123(bytes) ==
+DecodeTimestamp124(bytes) ==
     LET seconds == ReadBytes(bytes, 4) IN IF ~seconds.ok THEN Fail ELSE
     LET nanoseconds == ReadBytes(seconds.rest, 4) IN IF ~nanoseconds.ok THEN Fail ELSE
     Ok([ seconds     |-> seconds.value,
          nanoseconds |-> nanoseconds.value ], nanoseconds.rest)
 
-ZeroTimestamp123 ==
+ZeroTimestamp124 ==
     [ seconds     |-> [i \in 1 .. 4 |-> 0],
       nanoseconds |-> [i \in 1 .. 4 |-> 0] ]
 
 (* Timestamp 1 at zero, then each field in turn at the values it is checked at *)
-CheckedTimestamp123 ==
-    { ZeroTimestamp123 }
-        \cup { [ZeroTimestamp123 EXCEPT !.seconds = one] : one \in Sample(4) }
-        \cup { [ZeroTimestamp123 EXCEPT !.nanoseconds = one] : one \in Sample(4) }
+CheckedTimestamp124 ==
+    { ZeroTimestamp124 }
+        \cup { [ZeroTimestamp124 EXCEPT !.seconds = one] : one \in Sample(4) }
+        \cup { [ZeroTimestamp124 EXCEPT !.nanoseconds = one] : one \in Sample(4) }
 
 (***************************************************************************)
 (* Sale Condition 4: 4 bytes                                               *)
@@ -3011,12 +3255,12 @@ CheckedPriorDayTradeDateAndTime4 ==
         \cup { [ZeroPriorDayTradeDateAndTime4 EXCEPT !.nanoseconds = one] : one \in Sample(4) }
 
 (***************************************************************************)
-(* Fractional Prior Day Trade Message: 67 bytes                            *)
+(* Fractional Prior Day Trade Cancel Error Message: 68 bytes               *)
 (***************************************************************************)
 
-FractionalPriorDayTradeMessage ==
+FractionalPriorDayTradeCancelErrorMessage ==
     [ participantId                 : Sample(1),
-      timestamp1                    : Timestamp123,
+      timestamp1                    : Timestamp124,
       messageId                     : Sample(1),
       transactionId                 : Sample(4),
       participantReferenceNumber    : Sample(8),
@@ -3030,11 +3274,12 @@ FractionalPriorDayTradeMessage ==
       tradeThroughExemptIndicator   : Sample(1),
       shortSaleRestrictionIndicator : Sample(1),
       tradeReportingFacilityId      : Sample(1),
-      priorDayTradeDateAndTime      : PriorDayTradeDateAndTime4 ]
+      priorDayTradeDateAndTime      : PriorDayTradeDateAndTime4,
+      cancelErrorAction             : Sample(1) ]
 
-EncodeFractionalPriorDayTradeMessage(message) ==
+EncodeFractionalPriorDayTradeCancelErrorMessage(message) ==
     message.participantId
-        \o EncodeTimestamp123(message.timestamp1)
+        \o EncodeTimestamp124(message.timestamp1)
         \o message.messageId
         \o message.transactionId
         \o message.participantReferenceNumber
@@ -3049,10 +3294,11 @@ EncodeFractionalPriorDayTradeMessage(message) ==
         \o message.shortSaleRestrictionIndicator
         \o message.tradeReportingFacilityId
         \o EncodePriorDayTradeDateAndTime4(message.priorDayTradeDateAndTime)
+        \o message.cancelErrorAction
 
-DecodeFractionalPriorDayTradeMessage(bytes) ==
+DecodeFractionalPriorDayTradeCancelErrorMessage(bytes) ==
     LET participantId == ReadBytes(bytes, 1) IN IF ~participantId.ok THEN Fail ELSE
-    LET timestamp1 == DecodeTimestamp123(participantId.rest) IN IF ~timestamp1.ok THEN Fail ELSE
+    LET timestamp1 == DecodeTimestamp124(participantId.rest) IN IF ~timestamp1.ok THEN Fail ELSE
     LET messageId == ReadBytes(timestamp1.rest, 1) IN IF ~messageId.ok THEN Fail ELSE
     LET transactionId == ReadBytes(messageId.rest, 4) IN IF ~transactionId.ok THEN Fail ELSE
     LET participantReferenceNumber == ReadBytes(transactionId.rest, 8) IN IF ~participantReferenceNumber.ok THEN Fail ELSE
@@ -3067,216 +3313,6 @@ DecodeFractionalPriorDayTradeMessage(bytes) ==
     LET shortSaleRestrictionIndicator == ReadBytes(tradeThroughExemptIndicator.rest, 1) IN IF ~shortSaleRestrictionIndicator.ok THEN Fail ELSE
     LET tradeReportingFacilityId == ReadBytes(shortSaleRestrictionIndicator.rest, 1) IN IF ~tradeReportingFacilityId.ok THEN Fail ELSE
     LET priorDayTradeDateAndTime == DecodePriorDayTradeDateAndTime4(tradeReportingFacilityId.rest) IN IF ~priorDayTradeDateAndTime.ok THEN Fail ELSE
-    Ok([ participantId                 |-> participantId.value,
-         timestamp1                    |-> timestamp1.value,
-         messageId                     |-> messageId.value,
-         transactionId                 |-> transactionId.value,
-         participantReferenceNumber    |-> participantReferenceNumber.value,
-         securitySymbol                |-> securitySymbol.value,
-         instrumentType                |-> instrumentType.value,
-         saleCondition4                |-> saleCondition4.value,
-         tradePrice                    |-> tradePrice.value,
-         fractionalTradeVolume         |-> fractionalTradeVolume.value,
-         sellersSaleDays               |-> sellersSaleDays.value,
-         stopStockIndicator            |-> stopStockIndicator.value,
-         tradeThroughExemptIndicator   |-> tradeThroughExemptIndicator.value,
-         shortSaleRestrictionIndicator |-> shortSaleRestrictionIndicator.value,
-         tradeReportingFacilityId      |-> tradeReportingFacilityId.value,
-         priorDayTradeDateAndTime      |-> priorDayTradeDateAndTime.value ], priorDayTradeDateAndTime.rest)
-
-ZeroFractionalPriorDayTradeMessage ==
-    [ participantId                 |-> [i \in 1 .. 1 |-> 0],
-      timestamp1                    |-> ZeroTimestamp123,
-      messageId                     |-> [i \in 1 .. 1 |-> 0],
-      transactionId                 |-> [i \in 1 .. 4 |-> 0],
-      participantReferenceNumber    |-> [i \in 1 .. 8 |-> 0],
-      securitySymbol                |-> [i \in 1 .. 11 |-> 0],
-      instrumentType                |-> [i \in 1 .. 1 |-> 0],
-      saleCondition4                |-> ZeroSaleCondition44,
-      tradePrice                    |-> [i \in 1 .. 8 |-> 0],
-      fractionalTradeVolume         |-> [i \in 1 .. 8 |-> 0],
-      sellersSaleDays               |-> [i \in 1 .. 1 |-> 0],
-      stopStockIndicator            |-> [i \in 1 .. 1 |-> 0],
-      tradeThroughExemptIndicator   |-> [i \in 1 .. 1 |-> 0],
-      shortSaleRestrictionIndicator |-> [i \in 1 .. 1 |-> 0],
-      tradeReportingFacilityId      |-> [i \in 1 .. 1 |-> 0],
-      priorDayTradeDateAndTime      |-> ZeroPriorDayTradeDateAndTime4 ]
-
-(* Fractional Prior Day Trade Message at zero, then each field in turn at the values it is checked at *)
-CheckedFractionalPriorDayTradeMessage ==
-    { ZeroFractionalPriorDayTradeMessage }
-        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.participantId = one] : one \in Sample(1) }
-        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.timestamp1 = one] : one \in CheckedTimestamp123 }
-        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.messageId = one] : one \in Sample(1) }
-        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.transactionId = one] : one \in Sample(4) }
-        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.participantReferenceNumber = one] : one \in Sample(8) }
-        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.securitySymbol = one] : one \in Sample(11) }
-        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.instrumentType = one] : one \in Sample(1) }
-        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.saleCondition4 = one] : one \in CheckedSaleCondition44 }
-        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.tradePrice = one] : one \in Sample(8) }
-        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.fractionalTradeVolume = one] : one \in Sample(8) }
-        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.sellersSaleDays = one] : one \in Sample(1) }
-        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.stopStockIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.tradeThroughExemptIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.shortSaleRestrictionIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.tradeReportingFacilityId = one] : one \in Sample(1) }
-        \cup { [ZeroFractionalPriorDayTradeMessage EXCEPT !.priorDayTradeDateAndTime = one] : one \in CheckedPriorDayTradeDateAndTime4 }
-
-(***************************************************************************)
-(* Timestamp 1: 8 bytes                                                    *)
-(***************************************************************************)
-
-Timestamp124 ==
-    [ seconds     : Sample(4),
-      nanoseconds : Sample(4) ]
-
-EncodeTimestamp124(message) ==
-    message.seconds
-        \o message.nanoseconds
-
-DecodeTimestamp124(bytes) ==
-    LET seconds == ReadBytes(bytes, 4) IN IF ~seconds.ok THEN Fail ELSE
-    LET nanoseconds == ReadBytes(seconds.rest, 4) IN IF ~nanoseconds.ok THEN Fail ELSE
-    Ok([ seconds     |-> seconds.value,
-         nanoseconds |-> nanoseconds.value ], nanoseconds.rest)
-
-ZeroTimestamp124 ==
-    [ seconds     |-> [i \in 1 .. 4 |-> 0],
-      nanoseconds |-> [i \in 1 .. 4 |-> 0] ]
-
-(* Timestamp 1 at zero, then each field in turn at the values it is checked at *)
-CheckedTimestamp124 ==
-    { ZeroTimestamp124 }
-        \cup { [ZeroTimestamp124 EXCEPT !.seconds = one] : one \in Sample(4) }
-        \cup { [ZeroTimestamp124 EXCEPT !.nanoseconds = one] : one \in Sample(4) }
-
-(***************************************************************************)
-(* Sale Condition 4: 4 bytes                                               *)
-(***************************************************************************)
-
-SaleCondition45 ==
-    [ category1 : Sample(1),
-      category2 : Sample(1),
-      category3 : Sample(1),
-      category4 : Sample(1) ]
-
-EncodeSaleCondition45(message) ==
-    message.category1
-        \o message.category2
-        \o message.category3
-        \o message.category4
-
-DecodeSaleCondition45(bytes) ==
-    LET category1 == ReadBytes(bytes, 1) IN IF ~category1.ok THEN Fail ELSE
-    LET category2 == ReadBytes(category1.rest, 1) IN IF ~category2.ok THEN Fail ELSE
-    LET category3 == ReadBytes(category2.rest, 1) IN IF ~category3.ok THEN Fail ELSE
-    LET category4 == ReadBytes(category3.rest, 1) IN IF ~category4.ok THEN Fail ELSE
-    Ok([ category1 |-> category1.value,
-         category2 |-> category2.value,
-         category3 |-> category3.value,
-         category4 |-> category4.value ], category4.rest)
-
-ZeroSaleCondition45 ==
-    [ category1 |-> [i \in 1 .. 1 |-> 0],
-      category2 |-> [i \in 1 .. 1 |-> 0],
-      category3 |-> [i \in 1 .. 1 |-> 0],
-      category4 |-> [i \in 1 .. 1 |-> 0] ]
-
-(* Sale Condition 4 at zero, then each field in turn at the values it is checked at *)
-CheckedSaleCondition45 ==
-    { ZeroSaleCondition45 }
-        \cup { [ZeroSaleCondition45 EXCEPT !.category1 = one] : one \in Sample(1) }
-        \cup { [ZeroSaleCondition45 EXCEPT !.category2 = one] : one \in Sample(1) }
-        \cup { [ZeroSaleCondition45 EXCEPT !.category3 = one] : one \in Sample(1) }
-        \cup { [ZeroSaleCondition45 EXCEPT !.category4 = one] : one \in Sample(1) }
-
-(***************************************************************************)
-(* Prior Day Trade Date and Time: 8 bytes                                  *)
-(***************************************************************************)
-
-PriorDayTradeDateAndTime5 ==
-    [ seconds     : Sample(4),
-      nanoseconds : Sample(4) ]
-
-EncodePriorDayTradeDateAndTime5(message) ==
-    message.seconds
-        \o message.nanoseconds
-
-DecodePriorDayTradeDateAndTime5(bytes) ==
-    LET seconds == ReadBytes(bytes, 4) IN IF ~seconds.ok THEN Fail ELSE
-    LET nanoseconds == ReadBytes(seconds.rest, 4) IN IF ~nanoseconds.ok THEN Fail ELSE
-    Ok([ seconds     |-> seconds.value,
-         nanoseconds |-> nanoseconds.value ], nanoseconds.rest)
-
-ZeroPriorDayTradeDateAndTime5 ==
-    [ seconds     |-> [i \in 1 .. 4 |-> 0],
-      nanoseconds |-> [i \in 1 .. 4 |-> 0] ]
-
-(* Prior Day Trade Date and Time at zero, then each field in turn at the values it is checked at *)
-CheckedPriorDayTradeDateAndTime5 ==
-    { ZeroPriorDayTradeDateAndTime5 }
-        \cup { [ZeroPriorDayTradeDateAndTime5 EXCEPT !.seconds = one] : one \in Sample(4) }
-        \cup { [ZeroPriorDayTradeDateAndTime5 EXCEPT !.nanoseconds = one] : one \in Sample(4) }
-
-(***************************************************************************)
-(* Fractional Prior Day Trade Cancel Error Message: 68 bytes               *)
-(***************************************************************************)
-
-FractionalPriorDayTradeCancelErrorMessage ==
-    [ participantId                 : Sample(1),
-      timestamp1                    : Timestamp124,
-      messageId                     : Sample(1),
-      transactionId                 : Sample(4),
-      participantReferenceNumber    : Sample(8),
-      securitySymbol                : Sample(11),
-      instrumentType                : Sample(1),
-      saleCondition4                : SaleCondition45,
-      tradePrice                    : Sample(8),
-      fractionalTradeVolume         : Sample(8),
-      sellersSaleDays               : Sample(1),
-      stopStockIndicator            : Sample(1),
-      tradeThroughExemptIndicator   : Sample(1),
-      shortSaleRestrictionIndicator : Sample(1),
-      tradeReportingFacilityId      : Sample(1),
-      priorDayTradeDateAndTime      : PriorDayTradeDateAndTime5,
-      cancelErrorAction             : Sample(1) ]
-
-EncodeFractionalPriorDayTradeCancelErrorMessage(message) ==
-    message.participantId
-        \o EncodeTimestamp124(message.timestamp1)
-        \o message.messageId
-        \o message.transactionId
-        \o message.participantReferenceNumber
-        \o message.securitySymbol
-        \o message.instrumentType
-        \o EncodeSaleCondition45(message.saleCondition4)
-        \o message.tradePrice
-        \o message.fractionalTradeVolume
-        \o message.sellersSaleDays
-        \o message.stopStockIndicator
-        \o message.tradeThroughExemptIndicator
-        \o message.shortSaleRestrictionIndicator
-        \o message.tradeReportingFacilityId
-        \o EncodePriorDayTradeDateAndTime5(message.priorDayTradeDateAndTime)
-        \o message.cancelErrorAction
-
-DecodeFractionalPriorDayTradeCancelErrorMessage(bytes) ==
-    LET participantId == ReadBytes(bytes, 1) IN IF ~participantId.ok THEN Fail ELSE
-    LET timestamp1 == DecodeTimestamp124(participantId.rest) IN IF ~timestamp1.ok THEN Fail ELSE
-    LET messageId == ReadBytes(timestamp1.rest, 1) IN IF ~messageId.ok THEN Fail ELSE
-    LET transactionId == ReadBytes(messageId.rest, 4) IN IF ~transactionId.ok THEN Fail ELSE
-    LET participantReferenceNumber == ReadBytes(transactionId.rest, 8) IN IF ~participantReferenceNumber.ok THEN Fail ELSE
-    LET securitySymbol == ReadBytes(participantReferenceNumber.rest, 11) IN IF ~securitySymbol.ok THEN Fail ELSE
-    LET instrumentType == ReadBytes(securitySymbol.rest, 1) IN IF ~instrumentType.ok THEN Fail ELSE
-    LET saleCondition4 == DecodeSaleCondition45(instrumentType.rest) IN IF ~saleCondition4.ok THEN Fail ELSE
-    LET tradePrice == ReadBytes(saleCondition4.rest, 8) IN IF ~tradePrice.ok THEN Fail ELSE
-    LET fractionalTradeVolume == ReadBytes(tradePrice.rest, 8) IN IF ~fractionalTradeVolume.ok THEN Fail ELSE
-    LET sellersSaleDays == ReadBytes(fractionalTradeVolume.rest, 1) IN IF ~sellersSaleDays.ok THEN Fail ELSE
-    LET stopStockIndicator == ReadBytes(sellersSaleDays.rest, 1) IN IF ~stopStockIndicator.ok THEN Fail ELSE
-    LET tradeThroughExemptIndicator == ReadBytes(stopStockIndicator.rest, 1) IN IF ~tradeThroughExemptIndicator.ok THEN Fail ELSE
-    LET shortSaleRestrictionIndicator == ReadBytes(tradeThroughExemptIndicator.rest, 1) IN IF ~shortSaleRestrictionIndicator.ok THEN Fail ELSE
-    LET tradeReportingFacilityId == ReadBytes(shortSaleRestrictionIndicator.rest, 1) IN IF ~tradeReportingFacilityId.ok THEN Fail ELSE
-    LET priorDayTradeDateAndTime == DecodePriorDayTradeDateAndTime5(tradeReportingFacilityId.rest) IN IF ~priorDayTradeDateAndTime.ok THEN Fail ELSE
     LET cancelErrorAction == ReadBytes(priorDayTradeDateAndTime.rest, 1) IN IF ~cancelErrorAction.ok THEN Fail ELSE
     Ok([ participantId                 |-> participantId.value,
          timestamp1                    |-> timestamp1.value,
@@ -3304,7 +3340,7 @@ ZeroFractionalPriorDayTradeCancelErrorMessage ==
       participantReferenceNumber    |-> [i \in 1 .. 8 |-> 0],
       securitySymbol                |-> [i \in 1 .. 11 |-> 0],
       instrumentType                |-> [i \in 1 .. 1 |-> 0],
-      saleCondition4                |-> ZeroSaleCondition45,
+      saleCondition4                |-> ZeroSaleCondition44,
       tradePrice                    |-> [i \in 1 .. 8 |-> 0],
       fractionalTradeVolume         |-> [i \in 1 .. 8 |-> 0],
       sellersSaleDays               |-> [i \in 1 .. 1 |-> 0],
@@ -3312,7 +3348,7 @@ ZeroFractionalPriorDayTradeCancelErrorMessage ==
       tradeThroughExemptIndicator   |-> [i \in 1 .. 1 |-> 0],
       shortSaleRestrictionIndicator |-> [i \in 1 .. 1 |-> 0],
       tradeReportingFacilityId      |-> [i \in 1 .. 1 |-> 0],
-      priorDayTradeDateAndTime      |-> ZeroPriorDayTradeDateAndTime5,
+      priorDayTradeDateAndTime      |-> ZeroPriorDayTradeDateAndTime4,
       cancelErrorAction             |-> [i \in 1 .. 1 |-> 0] ]
 
 (* Fractional Prior Day Trade Cancel Error Message at zero, then each field in turn at the values it is checked at *)
@@ -3325,7 +3361,7 @@ CheckedFractionalPriorDayTradeCancelErrorMessage ==
         \cup { [ZeroFractionalPriorDayTradeCancelErrorMessage EXCEPT !.participantReferenceNumber = one] : one \in Sample(8) }
         \cup { [ZeroFractionalPriorDayTradeCancelErrorMessage EXCEPT !.securitySymbol = one] : one \in Sample(11) }
         \cup { [ZeroFractionalPriorDayTradeCancelErrorMessage EXCEPT !.instrumentType = one] : one \in Sample(1) }
-        \cup { [ZeroFractionalPriorDayTradeCancelErrorMessage EXCEPT !.saleCondition4 = one] : one \in CheckedSaleCondition45 }
+        \cup { [ZeroFractionalPriorDayTradeCancelErrorMessage EXCEPT !.saleCondition4 = one] : one \in CheckedSaleCondition44 }
         \cup { [ZeroFractionalPriorDayTradeCancelErrorMessage EXCEPT !.tradePrice = one] : one \in Sample(8) }
         \cup { [ZeroFractionalPriorDayTradeCancelErrorMessage EXCEPT !.fractionalTradeVolume = one] : one \in Sample(8) }
         \cup { [ZeroFractionalPriorDayTradeCancelErrorMessage EXCEPT !.sellersSaleDays = one] : one \in Sample(1) }
@@ -3333,7 +3369,7 @@ CheckedFractionalPriorDayTradeCancelErrorMessage ==
         \cup { [ZeroFractionalPriorDayTradeCancelErrorMessage EXCEPT !.tradeThroughExemptIndicator = one] : one \in Sample(1) }
         \cup { [ZeroFractionalPriorDayTradeCancelErrorMessage EXCEPT !.shortSaleRestrictionIndicator = one] : one \in Sample(1) }
         \cup { [ZeroFractionalPriorDayTradeCancelErrorMessage EXCEPT !.tradeReportingFacilityId = one] : one \in Sample(1) }
-        \cup { [ZeroFractionalPriorDayTradeCancelErrorMessage EXCEPT !.priorDayTradeDateAndTime = one] : one \in CheckedPriorDayTradeDateAndTime5 }
+        \cup { [ZeroFractionalPriorDayTradeCancelErrorMessage EXCEPT !.priorDayTradeDateAndTime = one] : one \in CheckedPriorDayTradeDateAndTime4 }
         \cup { [ZeroFractionalPriorDayTradeCancelErrorMessage EXCEPT !.cancelErrorAction = one] : one \in Sample(1) }
 
 (***************************************************************************)
@@ -4752,19 +4788,19 @@ CheckedTimestamp133 ==
 (* Sale Condition 4: 4 bytes                                               *)
 (***************************************************************************)
 
-SaleCondition46 ==
+SaleCondition45 ==
     [ category1 : Sample(1),
       category2 : Sample(1),
       category3 : Sample(1),
       category4 : Sample(1) ]
 
-EncodeSaleCondition46(message) ==
+EncodeSaleCondition45(message) ==
     message.category1
         \o message.category2
         \o message.category3
         \o message.category4
 
-DecodeSaleCondition46(bytes) ==
+DecodeSaleCondition45(bytes) ==
     LET category1 == ReadBytes(bytes, 1) IN IF ~category1.ok THEN Fail ELSE
     LET category2 == ReadBytes(category1.rest, 1) IN IF ~category2.ok THEN Fail ELSE
     LET category3 == ReadBytes(category2.rest, 1) IN IF ~category3.ok THEN Fail ELSE
@@ -4774,19 +4810,19 @@ DecodeSaleCondition46(bytes) ==
          category3 |-> category3.value,
          category4 |-> category4.value ], category4.rest)
 
-ZeroSaleCondition46 ==
+ZeroSaleCondition45 ==
     [ category1 |-> [i \in 1 .. 1 |-> 0],
       category2 |-> [i \in 1 .. 1 |-> 0],
       category3 |-> [i \in 1 .. 1 |-> 0],
       category4 |-> [i \in 1 .. 1 |-> 0] ]
 
 (* Sale Condition 4 at zero, then each field in turn at the values it is checked at *)
-CheckedSaleCondition46 ==
-    { ZeroSaleCondition46 }
-        \cup { [ZeroSaleCondition46 EXCEPT !.category1 = one] : one \in Sample(1) }
-        \cup { [ZeroSaleCondition46 EXCEPT !.category2 = one] : one \in Sample(1) }
-        \cup { [ZeroSaleCondition46 EXCEPT !.category3 = one] : one \in Sample(1) }
-        \cup { [ZeroSaleCondition46 EXCEPT !.category4 = one] : one \in Sample(1) }
+CheckedSaleCondition45 ==
+    { ZeroSaleCondition45 }
+        \cup { [ZeroSaleCondition45 EXCEPT !.category1 = one] : one \in Sample(1) }
+        \cup { [ZeroSaleCondition45 EXCEPT !.category2 = one] : one \in Sample(1) }
+        \cup { [ZeroSaleCondition45 EXCEPT !.category3 = one] : one \in Sample(1) }
+        \cup { [ZeroSaleCondition45 EXCEPT !.category4 = one] : one \in Sample(1) }
 
 (***************************************************************************)
 (* Timestamp 2: 8 bytes                                                    *)
@@ -4828,7 +4864,7 @@ LongTradeMessage ==
       participantReferenceNumber          : Sample(8),
       securitySymbol                      : Sample(11),
       instrumentType                      : Sample(1),
-      saleCondition4                      : SaleCondition46,
+      saleCondition4                      : SaleCondition45,
       tradePrice                          : Sample(8),
       tradeVolume                         : Sample(4),
       sellersSaleDays                     : Sample(1),
@@ -4851,7 +4887,7 @@ EncodeLongTradeMessage(message) ==
         \o message.participantReferenceNumber
         \o message.securitySymbol
         \o message.instrumentType
-        \o EncodeSaleCondition46(message.saleCondition4)
+        \o EncodeSaleCondition45(message.saleCondition4)
         \o message.tradePrice
         \o message.tradeVolume
         \o message.sellersSaleDays
@@ -4874,7 +4910,7 @@ DecodeLongTradeMessage(bytes) ==
     LET participantReferenceNumber == ReadBytes(transactionId.rest, 8) IN IF ~participantReferenceNumber.ok THEN Fail ELSE
     LET securitySymbol == ReadBytes(participantReferenceNumber.rest, 11) IN IF ~securitySymbol.ok THEN Fail ELSE
     LET instrumentType == ReadBytes(securitySymbol.rest, 1) IN IF ~instrumentType.ok THEN Fail ELSE
-    LET saleCondition4 == DecodeSaleCondition46(instrumentType.rest) IN IF ~saleCondition4.ok THEN Fail ELSE
+    LET saleCondition4 == DecodeSaleCondition45(instrumentType.rest) IN IF ~saleCondition4.ok THEN Fail ELSE
     LET tradePrice == ReadBytes(saleCondition4.rest, 8) IN IF ~tradePrice.ok THEN Fail ELSE
     LET tradeVolume == ReadBytes(tradePrice.rest, 4) IN IF ~tradeVolume.ok THEN Fail ELSE
     LET sellersSaleDays == ReadBytes(tradeVolume.rest, 1) IN IF ~sellersSaleDays.ok THEN Fail ELSE
@@ -4918,7 +4954,7 @@ ZeroLongTradeMessage ==
       participantReferenceNumber          |-> [i \in 1 .. 8 |-> 0],
       securitySymbol                      |-> [i \in 1 .. 11 |-> 0],
       instrumentType                      |-> [i \in 1 .. 1 |-> 0],
-      saleCondition4                      |-> ZeroSaleCondition46,
+      saleCondition4                      |-> ZeroSaleCondition45,
       tradePrice                          |-> [i \in 1 .. 8 |-> 0],
       tradeVolume                         |-> [i \in 1 .. 4 |-> 0],
       sellersSaleDays                     |-> [i \in 1 .. 1 |-> 0],
@@ -4943,7 +4979,7 @@ CheckedLongTradeMessage ==
         \cup { [ZeroLongTradeMessage EXCEPT !.participantReferenceNumber = one] : one \in Sample(8) }
         \cup { [ZeroLongTradeMessage EXCEPT !.securitySymbol = one] : one \in Sample(11) }
         \cup { [ZeroLongTradeMessage EXCEPT !.instrumentType = one] : one \in Sample(1) }
-        \cup { [ZeroLongTradeMessage EXCEPT !.saleCondition4 = one] : one \in CheckedSaleCondition46 }
+        \cup { [ZeroLongTradeMessage EXCEPT !.saleCondition4 = one] : one \in CheckedSaleCondition45 }
         \cup { [ZeroLongTradeMessage EXCEPT !.tradePrice = one] : one \in Sample(8) }
         \cup { [ZeroLongTradeMessage EXCEPT !.tradeVolume = one] : one \in Sample(4) }
         \cup { [ZeroLongTradeMessage EXCEPT !.sellersSaleDays = one] : one \in Sample(1) }
@@ -5112,19 +5148,19 @@ CheckedTimestamp135 ==
 (* Sale Condition 4: 4 bytes                                               *)
 (***************************************************************************)
 
-SaleCondition47 ==
+SaleCondition46 ==
     [ category1 : Sample(1),
       category2 : Sample(1),
       category3 : Sample(1),
       category4 : Sample(1) ]
 
-EncodeSaleCondition47(message) ==
+EncodeSaleCondition46(message) ==
     message.category1
         \o message.category2
         \o message.category3
         \o message.category4
 
-DecodeSaleCondition47(bytes) ==
+DecodeSaleCondition46(bytes) ==
     LET category1 == ReadBytes(bytes, 1) IN IF ~category1.ok THEN Fail ELSE
     LET category2 == ReadBytes(category1.rest, 1) IN IF ~category2.ok THEN Fail ELSE
     LET category3 == ReadBytes(category2.rest, 1) IN IF ~category3.ok THEN Fail ELSE
@@ -5134,19 +5170,19 @@ DecodeSaleCondition47(bytes) ==
          category3 |-> category3.value,
          category4 |-> category4.value ], category4.rest)
 
-ZeroSaleCondition47 ==
+ZeroSaleCondition46 ==
     [ category1 |-> [i \in 1 .. 1 |-> 0],
       category2 |-> [i \in 1 .. 1 |-> 0],
       category3 |-> [i \in 1 .. 1 |-> 0],
       category4 |-> [i \in 1 .. 1 |-> 0] ]
 
 (* Sale Condition 4 at zero, then each field in turn at the values it is checked at *)
-CheckedSaleCondition47 ==
-    { ZeroSaleCondition47 }
-        \cup { [ZeroSaleCondition47 EXCEPT !.category1 = one] : one \in Sample(1) }
-        \cup { [ZeroSaleCondition47 EXCEPT !.category2 = one] : one \in Sample(1) }
-        \cup { [ZeroSaleCondition47 EXCEPT !.category3 = one] : one \in Sample(1) }
-        \cup { [ZeroSaleCondition47 EXCEPT !.category4 = one] : one \in Sample(1) }
+CheckedSaleCondition46 ==
+    { ZeroSaleCondition46 }
+        \cup { [ZeroSaleCondition46 EXCEPT !.category1 = one] : one \in Sample(1) }
+        \cup { [ZeroSaleCondition46 EXCEPT !.category2 = one] : one \in Sample(1) }
+        \cup { [ZeroSaleCondition46 EXCEPT !.category3 = one] : one \in Sample(1) }
+        \cup { [ZeroSaleCondition46 EXCEPT !.category4 = one] : one \in Sample(1) }
 
 (***************************************************************************)
 (* Timestamp 2: 8 bytes                                                    *)
@@ -5188,7 +5224,7 @@ TradeCancelErrorMessage ==
       participantReferenceNumber         : Sample(8),
       securitySymbol                     : Sample(11),
       instrumentType                     : Sample(1),
-      saleCondition4                     : SaleCondition47,
+      saleCondition4                     : SaleCondition46,
       tradePrice                         : Sample(8),
       tradeVolume                        : Sample(4),
       sellersSaleDays                    : Sample(1),
@@ -5224,7 +5260,7 @@ EncodeTradeCancelErrorMessage(message) ==
         \o message.participantReferenceNumber
         \o message.securitySymbol
         \o message.instrumentType
-        \o EncodeSaleCondition47(message.saleCondition4)
+        \o EncodeSaleCondition46(message.saleCondition4)
         \o message.tradePrice
         \o message.tradeVolume
         \o message.sellersSaleDays
@@ -5260,7 +5296,7 @@ DecodeTradeCancelErrorMessage(bytes) ==
     LET participantReferenceNumber == ReadBytes(transactionId.rest, 8) IN IF ~participantReferenceNumber.ok THEN Fail ELSE
     LET securitySymbol == ReadBytes(participantReferenceNumber.rest, 11) IN IF ~securitySymbol.ok THEN Fail ELSE
     LET instrumentType == ReadBytes(securitySymbol.rest, 1) IN IF ~instrumentType.ok THEN Fail ELSE
-    LET saleCondition4 == DecodeSaleCondition47(instrumentType.rest) IN IF ~saleCondition4.ok THEN Fail ELSE
+    LET saleCondition4 == DecodeSaleCondition46(instrumentType.rest) IN IF ~saleCondition4.ok THEN Fail ELSE
     LET tradePrice == ReadBytes(saleCondition4.rest, 8) IN IF ~tradePrice.ok THEN Fail ELSE
     LET tradeVolume == ReadBytes(tradePrice.rest, 4) IN IF ~tradeVolume.ok THEN Fail ELSE
     LET sellersSaleDays == ReadBytes(tradeVolume.rest, 1) IN IF ~sellersSaleDays.ok THEN Fail ELSE
@@ -5330,7 +5366,7 @@ ZeroTradeCancelErrorMessage ==
       participantReferenceNumber         |-> [i \in 1 .. 8 |-> 0],
       securitySymbol                     |-> [i \in 1 .. 11 |-> 0],
       instrumentType                     |-> [i \in 1 .. 1 |-> 0],
-      saleCondition4                     |-> ZeroSaleCondition47,
+      saleCondition4                     |-> ZeroSaleCondition46,
       tradePrice                         |-> [i \in 1 .. 8 |-> 0],
       tradeVolume                        |-> [i \in 1 .. 4 |-> 0],
       sellersSaleDays                    |-> [i \in 1 .. 1 |-> 0],
@@ -5368,7 +5404,7 @@ CheckedTradeCancelErrorMessage ==
         \cup { [ZeroTradeCancelErrorMessage EXCEPT !.participantReferenceNumber = one] : one \in Sample(8) }
         \cup { [ZeroTradeCancelErrorMessage EXCEPT !.securitySymbol = one] : one \in Sample(11) }
         \cup { [ZeroTradeCancelErrorMessage EXCEPT !.instrumentType = one] : one \in Sample(1) }
-        \cup { [ZeroTradeCancelErrorMessage EXCEPT !.saleCondition4 = one] : one \in CheckedSaleCondition47 }
+        \cup { [ZeroTradeCancelErrorMessage EXCEPT !.saleCondition4 = one] : one \in CheckedSaleCondition46 }
         \cup { [ZeroTradeCancelErrorMessage EXCEPT !.tradePrice = one] : one \in Sample(8) }
         \cup { [ZeroTradeCancelErrorMessage EXCEPT !.tradeVolume = one] : one \in Sample(4) }
         \cup { [ZeroTradeCancelErrorMessage EXCEPT !.sellersSaleDays = one] : one \in Sample(1) }
@@ -5740,19 +5776,19 @@ CheckedTimestamp137 ==
 (* Sale Condition 4: 4 bytes                                               *)
 (***************************************************************************)
 
-SaleCondition48 ==
+SaleCondition47 ==
     [ category1 : Sample(1),
       category2 : Sample(1),
       category3 : Sample(1),
       category4 : Sample(1) ]
 
-EncodeSaleCondition48(message) ==
+EncodeSaleCondition47(message) ==
     message.category1
         \o message.category2
         \o message.category3
         \o message.category4
 
-DecodeSaleCondition48(bytes) ==
+DecodeSaleCondition47(bytes) ==
     LET category1 == ReadBytes(bytes, 1) IN IF ~category1.ok THEN Fail ELSE
     LET category2 == ReadBytes(category1.rest, 1) IN IF ~category2.ok THEN Fail ELSE
     LET category3 == ReadBytes(category2.rest, 1) IN IF ~category3.ok THEN Fail ELSE
@@ -5762,19 +5798,19 @@ DecodeSaleCondition48(bytes) ==
          category3 |-> category3.value,
          category4 |-> category4.value ], category4.rest)
 
-ZeroSaleCondition48 ==
+ZeroSaleCondition47 ==
     [ category1 |-> [i \in 1 .. 1 |-> 0],
       category2 |-> [i \in 1 .. 1 |-> 0],
       category3 |-> [i \in 1 .. 1 |-> 0],
       category4 |-> [i \in 1 .. 1 |-> 0] ]
 
 (* Sale Condition 4 at zero, then each field in turn at the values it is checked at *)
-CheckedSaleCondition48 ==
-    { ZeroSaleCondition48 }
-        \cup { [ZeroSaleCondition48 EXCEPT !.category1 = one] : one \in Sample(1) }
-        \cup { [ZeroSaleCondition48 EXCEPT !.category2 = one] : one \in Sample(1) }
-        \cup { [ZeroSaleCondition48 EXCEPT !.category3 = one] : one \in Sample(1) }
-        \cup { [ZeroSaleCondition48 EXCEPT !.category4 = one] : one \in Sample(1) }
+CheckedSaleCondition47 ==
+    { ZeroSaleCondition47 }
+        \cup { [ZeroSaleCondition47 EXCEPT !.category1 = one] : one \in Sample(1) }
+        \cup { [ZeroSaleCondition47 EXCEPT !.category2 = one] : one \in Sample(1) }
+        \cup { [ZeroSaleCondition47 EXCEPT !.category3 = one] : one \in Sample(1) }
+        \cup { [ZeroSaleCondition47 EXCEPT !.category4 = one] : one \in Sample(1) }
 
 (***************************************************************************)
 (* Timestamp 2: 8 bytes                                                    *)
@@ -5816,7 +5852,7 @@ FractionalLongTradeMessage ==
       participantReferenceNumber          : Sample(8),
       securitySymbol                      : Sample(11),
       instrumentType                      : Sample(1),
-      saleCondition4                      : SaleCondition48,
+      saleCondition4                      : SaleCondition47,
       tradePrice                          : Sample(8),
       fractionalTradeVolume               : Sample(8),
       sellersSaleDays                     : Sample(1),
@@ -5839,7 +5875,7 @@ EncodeFractionalLongTradeMessage(message) ==
         \o message.participantReferenceNumber
         \o message.securitySymbol
         \o message.instrumentType
-        \o EncodeSaleCondition48(message.saleCondition4)
+        \o EncodeSaleCondition47(message.saleCondition4)
         \o message.tradePrice
         \o message.fractionalTradeVolume
         \o message.sellersSaleDays
@@ -5862,7 +5898,7 @@ DecodeFractionalLongTradeMessage(bytes) ==
     LET participantReferenceNumber == ReadBytes(transactionId.rest, 8) IN IF ~participantReferenceNumber.ok THEN Fail ELSE
     LET securitySymbol == ReadBytes(participantReferenceNumber.rest, 11) IN IF ~securitySymbol.ok THEN Fail ELSE
     LET instrumentType == ReadBytes(securitySymbol.rest, 1) IN IF ~instrumentType.ok THEN Fail ELSE
-    LET saleCondition4 == DecodeSaleCondition48(instrumentType.rest) IN IF ~saleCondition4.ok THEN Fail ELSE
+    LET saleCondition4 == DecodeSaleCondition47(instrumentType.rest) IN IF ~saleCondition4.ok THEN Fail ELSE
     LET tradePrice == ReadBytes(saleCondition4.rest, 8) IN IF ~tradePrice.ok THEN Fail ELSE
     LET fractionalTradeVolume == ReadBytes(tradePrice.rest, 8) IN IF ~fractionalTradeVolume.ok THEN Fail ELSE
     LET sellersSaleDays == ReadBytes(fractionalTradeVolume.rest, 1) IN IF ~sellersSaleDays.ok THEN Fail ELSE
@@ -5906,7 +5942,7 @@ ZeroFractionalLongTradeMessage ==
       participantReferenceNumber          |-> [i \in 1 .. 8 |-> 0],
       securitySymbol                      |-> [i \in 1 .. 11 |-> 0],
       instrumentType                      |-> [i \in 1 .. 1 |-> 0],
-      saleCondition4                      |-> ZeroSaleCondition48,
+      saleCondition4                      |-> ZeroSaleCondition47,
       tradePrice                          |-> [i \in 1 .. 8 |-> 0],
       fractionalTradeVolume               |-> [i \in 1 .. 8 |-> 0],
       sellersSaleDays                     |-> [i \in 1 .. 1 |-> 0],
@@ -5931,7 +5967,7 @@ CheckedFractionalLongTradeMessage ==
         \cup { [ZeroFractionalLongTradeMessage EXCEPT !.participantReferenceNumber = one] : one \in Sample(8) }
         \cup { [ZeroFractionalLongTradeMessage EXCEPT !.securitySymbol = one] : one \in Sample(11) }
         \cup { [ZeroFractionalLongTradeMessage EXCEPT !.instrumentType = one] : one \in Sample(1) }
-        \cup { [ZeroFractionalLongTradeMessage EXCEPT !.saleCondition4 = one] : one \in CheckedSaleCondition48 }
+        \cup { [ZeroFractionalLongTradeMessage EXCEPT !.saleCondition4 = one] : one \in CheckedSaleCondition47 }
         \cup { [ZeroFractionalLongTradeMessage EXCEPT !.tradePrice = one] : one \in Sample(8) }
         \cup { [ZeroFractionalLongTradeMessage EXCEPT !.fractionalTradeVolume = one] : one \in Sample(8) }
         \cup { [ZeroFractionalLongTradeMessage EXCEPT !.sellersSaleDays = one] : one \in Sample(1) }
@@ -6252,19 +6288,19 @@ CheckedTimestamp140 ==
 (* Sale Condition 4: 4 bytes                                               *)
 (***************************************************************************)
 
-SaleCondition49 ==
+SaleCondition48 ==
     [ category1 : Sample(1),
       category2 : Sample(1),
       category3 : Sample(1),
       category4 : Sample(1) ]
 
-EncodeSaleCondition49(message) ==
+EncodeSaleCondition48(message) ==
     message.category1
         \o message.category2
         \o message.category3
         \o message.category4
 
-DecodeSaleCondition49(bytes) ==
+DecodeSaleCondition48(bytes) ==
     LET category1 == ReadBytes(bytes, 1) IN IF ~category1.ok THEN Fail ELSE
     LET category2 == ReadBytes(category1.rest, 1) IN IF ~category2.ok THEN Fail ELSE
     LET category3 == ReadBytes(category2.rest, 1) IN IF ~category3.ok THEN Fail ELSE
@@ -6274,19 +6310,19 @@ DecodeSaleCondition49(bytes) ==
          category3 |-> category3.value,
          category4 |-> category4.value ], category4.rest)
 
-ZeroSaleCondition49 ==
+ZeroSaleCondition48 ==
     [ category1 |-> [i \in 1 .. 1 |-> 0],
       category2 |-> [i \in 1 .. 1 |-> 0],
       category3 |-> [i \in 1 .. 1 |-> 0],
       category4 |-> [i \in 1 .. 1 |-> 0] ]
 
 (* Sale Condition 4 at zero, then each field in turn at the values it is checked at *)
-CheckedSaleCondition49 ==
-    { ZeroSaleCondition49 }
-        \cup { [ZeroSaleCondition49 EXCEPT !.category1 = one] : one \in Sample(1) }
-        \cup { [ZeroSaleCondition49 EXCEPT !.category2 = one] : one \in Sample(1) }
-        \cup { [ZeroSaleCondition49 EXCEPT !.category3 = one] : one \in Sample(1) }
-        \cup { [ZeroSaleCondition49 EXCEPT !.category4 = one] : one \in Sample(1) }
+CheckedSaleCondition48 ==
+    { ZeroSaleCondition48 }
+        \cup { [ZeroSaleCondition48 EXCEPT !.category1 = one] : one \in Sample(1) }
+        \cup { [ZeroSaleCondition48 EXCEPT !.category2 = one] : one \in Sample(1) }
+        \cup { [ZeroSaleCondition48 EXCEPT !.category3 = one] : one \in Sample(1) }
+        \cup { [ZeroSaleCondition48 EXCEPT !.category4 = one] : one \in Sample(1) }
 
 (***************************************************************************)
 (* Timestamp 2: 8 bytes                                                    *)
@@ -6328,7 +6364,7 @@ FractionalTradeCancelErrorMessage ==
       participantReferenceNumber         : Sample(8),
       securitySymbol                     : Sample(11),
       instrumentType                     : Sample(1),
-      saleCondition4                     : SaleCondition49,
+      saleCondition4                     : SaleCondition48,
       tradePrice                         : Sample(8),
       fractionalTradeVolume              : Sample(8),
       sellersSaleDays                    : Sample(1),
@@ -6364,7 +6400,7 @@ EncodeFractionalTradeCancelErrorMessage(message) ==
         \o message.participantReferenceNumber
         \o message.securitySymbol
         \o message.instrumentType
-        \o EncodeSaleCondition49(message.saleCondition4)
+        \o EncodeSaleCondition48(message.saleCondition4)
         \o message.tradePrice
         \o message.fractionalTradeVolume
         \o message.sellersSaleDays
@@ -6400,7 +6436,7 @@ DecodeFractionalTradeCancelErrorMessage(bytes) ==
     LET participantReferenceNumber == ReadBytes(transactionId.rest, 8) IN IF ~participantReferenceNumber.ok THEN Fail ELSE
     LET securitySymbol == ReadBytes(participantReferenceNumber.rest, 11) IN IF ~securitySymbol.ok THEN Fail ELSE
     LET instrumentType == ReadBytes(securitySymbol.rest, 1) IN IF ~instrumentType.ok THEN Fail ELSE
-    LET saleCondition4 == DecodeSaleCondition49(instrumentType.rest) IN IF ~saleCondition4.ok THEN Fail ELSE
+    LET saleCondition4 == DecodeSaleCondition48(instrumentType.rest) IN IF ~saleCondition4.ok THEN Fail ELSE
     LET tradePrice == ReadBytes(saleCondition4.rest, 8) IN IF ~tradePrice.ok THEN Fail ELSE
     LET fractionalTradeVolume == ReadBytes(tradePrice.rest, 8) IN IF ~fractionalTradeVolume.ok THEN Fail ELSE
     LET sellersSaleDays == ReadBytes(fractionalTradeVolume.rest, 1) IN IF ~sellersSaleDays.ok THEN Fail ELSE
@@ -6470,7 +6506,7 @@ ZeroFractionalTradeCancelErrorMessage ==
       participantReferenceNumber         |-> [i \in 1 .. 8 |-> 0],
       securitySymbol                     |-> [i \in 1 .. 11 |-> 0],
       instrumentType                     |-> [i \in 1 .. 1 |-> 0],
-      saleCondition4                     |-> ZeroSaleCondition49,
+      saleCondition4                     |-> ZeroSaleCondition48,
       tradePrice                         |-> [i \in 1 .. 8 |-> 0],
       fractionalTradeVolume              |-> [i \in 1 .. 8 |-> 0],
       sellersSaleDays                    |-> [i \in 1 .. 1 |-> 0],
@@ -6508,7 +6544,7 @@ CheckedFractionalTradeCancelErrorMessage ==
         \cup { [ZeroFractionalTradeCancelErrorMessage EXCEPT !.participantReferenceNumber = one] : one \in Sample(8) }
         \cup { [ZeroFractionalTradeCancelErrorMessage EXCEPT !.securitySymbol = one] : one \in Sample(11) }
         \cup { [ZeroFractionalTradeCancelErrorMessage EXCEPT !.instrumentType = one] : one \in Sample(1) }
-        \cup { [ZeroFractionalTradeCancelErrorMessage EXCEPT !.saleCondition4 = one] : one \in CheckedSaleCondition49 }
+        \cup { [ZeroFractionalTradeCancelErrorMessage EXCEPT !.saleCondition4 = one] : one \in CheckedSaleCondition48 }
         \cup { [ZeroFractionalTradeCancelErrorMessage EXCEPT !.tradePrice = one] : one \in Sample(8) }
         \cup { [ZeroFractionalTradeCancelErrorMessage EXCEPT !.fractionalTradeVolume = one] : one \in Sample(8) }
         \cup { [ZeroFractionalTradeCancelErrorMessage EXCEPT !.sellersSaleDays = one] : one \in Sample(1) }
@@ -7286,18 +7322,18 @@ RoundTripTimestamp122 ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Sale Condition 4 decodes back to what was encoded, and leaves nothing over *)
-RoundTripSaleCondition43 ==
-    \A message \in CheckedSaleCondition43 :
-        LET read == DecodeSaleCondition43(EncodeSaleCondition43(message))
+(* Every Corrected Prior Day Trade Date and Time decodes back to what was encoded, and leaves nothing over *)
+RoundTripCorrectedPriorDayTradeDateAndTime2 ==
+    \A message \in CheckedCorrectedPriorDayTradeDateAndTime2 :
+        LET read == DecodeCorrectedPriorDayTradeDateAndTime2(EncodeCorrectedPriorDayTradeDateAndTime2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Prior Day Trade Date and Time decodes back to what was encoded, and leaves nothing over *)
-RoundTripPriorDayTradeDateAndTime3 ==
-    \A message \in CheckedPriorDayTradeDateAndTime3 :
-        LET read == DecodePriorDayTradeDateAndTime3(EncodePriorDayTradeDateAndTime3(message))
+(* Every Original Prior Day Trade Date and Time decodes back to what was encoded, and leaves nothing over *)
+RoundTripOriginalPriorDayTradeDateAndTime2 ==
+    \A message \in CheckedOriginalPriorDayTradeDateAndTime2 :
+        LET read == DecodeOriginalPriorDayTradeDateAndTime2(EncodeOriginalPriorDayTradeDateAndTime2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -7319,17 +7355,17 @@ RoundTripTimestamp123 ==
             /\ read.rest = << >>
 
 (* Every Sale Condition 4 decodes back to what was encoded, and leaves nothing over *)
-RoundTripSaleCondition44 ==
-    \A message \in CheckedSaleCondition44 :
-        LET read == DecodeSaleCondition44(EncodeSaleCondition44(message))
+RoundTripSaleCondition43 ==
+    \A message \in CheckedSaleCondition43 :
+        LET read == DecodeSaleCondition43(EncodeSaleCondition43(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
 (* Every Prior Day Trade Date and Time decodes back to what was encoded, and leaves nothing over *)
-RoundTripPriorDayTradeDateAndTime4 ==
-    \A message \in CheckedPriorDayTradeDateAndTime4 :
-        LET read == DecodePriorDayTradeDateAndTime4(EncodePriorDayTradeDateAndTime4(message))
+RoundTripPriorDayTradeDateAndTime3 ==
+    \A message \in CheckedPriorDayTradeDateAndTime3 :
+        LET read == DecodePriorDayTradeDateAndTime3(EncodePriorDayTradeDateAndTime3(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -7351,17 +7387,17 @@ RoundTripTimestamp124 ==
             /\ read.rest = << >>
 
 (* Every Sale Condition 4 decodes back to what was encoded, and leaves nothing over *)
-RoundTripSaleCondition45 ==
-    \A message \in CheckedSaleCondition45 :
-        LET read == DecodeSaleCondition45(EncodeSaleCondition45(message))
+RoundTripSaleCondition44 ==
+    \A message \in CheckedSaleCondition44 :
+        LET read == DecodeSaleCondition44(EncodeSaleCondition44(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
 (* Every Prior Day Trade Date and Time decodes back to what was encoded, and leaves nothing over *)
-RoundTripPriorDayTradeDateAndTime5 ==
-    \A message \in CheckedPriorDayTradeDateAndTime5 :
-        LET read == DecodePriorDayTradeDateAndTime5(EncodePriorDayTradeDateAndTime5(message))
+RoundTripPriorDayTradeDateAndTime4 ==
+    \A message \in CheckedPriorDayTradeDateAndTime4 :
+        LET read == DecodePriorDayTradeDateAndTime4(EncodePriorDayTradeDateAndTime4(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -7535,9 +7571,9 @@ RoundTripTimestamp133 ==
             /\ read.rest = << >>
 
 (* Every Sale Condition 4 decodes back to what was encoded, and leaves nothing over *)
-RoundTripSaleCondition46 ==
-    \A message \in CheckedSaleCondition46 :
-        LET read == DecodeSaleCondition46(EncodeSaleCondition46(message))
+RoundTripSaleCondition45 ==
+    \A message \in CheckedSaleCondition45 :
+        LET read == DecodeSaleCondition45(EncodeSaleCondition45(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -7583,9 +7619,9 @@ RoundTripTimestamp135 ==
             /\ read.rest = << >>
 
 (* Every Sale Condition 4 decodes back to what was encoded, and leaves nothing over *)
-RoundTripSaleCondition47 ==
-    \A message \in CheckedSaleCondition47 :
-        LET read == DecodeSaleCondition47(EncodeSaleCondition47(message))
+RoundTripSaleCondition46 ==
+    \A message \in CheckedSaleCondition46 :
+        LET read == DecodeSaleCondition46(EncodeSaleCondition46(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -7639,9 +7675,9 @@ RoundTripTimestamp137 ==
             /\ read.rest = << >>
 
 (* Every Sale Condition 4 decodes back to what was encoded, and leaves nothing over *)
-RoundTripSaleCondition48 ==
-    \A message \in CheckedSaleCondition48 :
-        LET read == DecodeSaleCondition48(EncodeSaleCondition48(message))
+RoundTripSaleCondition47 ==
+    \A message \in CheckedSaleCondition47 :
+        LET read == DecodeSaleCondition47(EncodeSaleCondition47(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -7703,9 +7739,9 @@ RoundTripTimestamp140 ==
             /\ read.rest = << >>
 
 (* Every Sale Condition 4 decodes back to what was encoded, and leaves nothing over *)
-RoundTripSaleCondition49 ==
-    \A message \in CheckedSaleCondition49 :
-        LET read == DecodeSaleCondition49(EncodeSaleCondition49(message))
+RoundTripSaleCondition48 ==
+    \A message \in CheckedSaleCondition48 :
+        LET read == DecodeSaleCondition48(EncodeSaleCondition48(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>

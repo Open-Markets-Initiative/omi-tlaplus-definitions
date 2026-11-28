@@ -19,8 +19,6 @@
 (* Note: a Bbo Indicator of any value but 77 or 67 or 79 carries none of   *)
 (* them.                                                                   *)
 (*                                                                         *)
-(* Note: a Bbo Indicator of any value but 77 or 67 carries none of them.   *)
-(*                                                                         *)
 (* Note: Message Data Length states the length of Message Data, which is   *)
 (* everything the bytes it frames hold, so Message Data is read as what is *)
 (* left of them.                                                           *)
@@ -270,7 +268,7 @@ CheckedEquityAndIndexLastSaleMessage ==
 (* Index Last Sale Message Type                                            *)
 (***************************************************************************)
 
-EquityAndIndexLastSaleMessageCode == 32  \* " "
+EquityAndIndexLastSaleMessageCode == 65  \* "A"
 
 EquityAndIndexLastSaleMessagePayload ==
     [ tag : {EquityAndIndexLastSaleMessageCode}, body : EquityAndIndexLastSaleMessage ]
@@ -1161,27 +1159,95 @@ CheckedBestOfferAppendage2 ==
         \cup { [ZeroBestOfferAppendage2 EXCEPT !.size = one] : one \in Sample(4) }
 
 (***************************************************************************)
+(* Best Bid And Offer Appendage: 20 bytes                                  *)
+(***************************************************************************)
+
+BestBidAndOfferAppendage2 ==
+    [ bestBidParticipantId     : Sample(1),
+      bestBidDenominatorCode   : Sample(1),
+      bestBidPrice             : Sample(4),
+      bestBidSize              : Sample(4),
+      bestOfferParticipantId   : Sample(1),
+      bestOfferDenominatorCode : Sample(1),
+      bestOfferPrice           : Sample(4),
+      bestOfferSize            : Sample(4) ]
+
+EncodeBestBidAndOfferAppendage2(message) ==
+    message.bestBidParticipantId
+        \o message.bestBidDenominatorCode
+        \o message.bestBidPrice
+        \o message.bestBidSize
+        \o message.bestOfferParticipantId
+        \o message.bestOfferDenominatorCode
+        \o message.bestOfferPrice
+        \o message.bestOfferSize
+
+DecodeBestBidAndOfferAppendage2(bytes) ==
+    LET bestBidParticipantId == ReadBytes(bytes, 1) IN IF ~bestBidParticipantId.ok THEN Fail ELSE
+    LET bestBidDenominatorCode == ReadBytes(bestBidParticipantId.rest, 1) IN IF ~bestBidDenominatorCode.ok THEN Fail ELSE
+    LET bestBidPrice == ReadBytes(bestBidDenominatorCode.rest, 4) IN IF ~bestBidPrice.ok THEN Fail ELSE
+    LET bestBidSize == ReadBytes(bestBidPrice.rest, 4) IN IF ~bestBidSize.ok THEN Fail ELSE
+    LET bestOfferParticipantId == ReadBytes(bestBidSize.rest, 1) IN IF ~bestOfferParticipantId.ok THEN Fail ELSE
+    LET bestOfferDenominatorCode == ReadBytes(bestOfferParticipantId.rest, 1) IN IF ~bestOfferDenominatorCode.ok THEN Fail ELSE
+    LET bestOfferPrice == ReadBytes(bestOfferDenominatorCode.rest, 4) IN IF ~bestOfferPrice.ok THEN Fail ELSE
+    LET bestOfferSize == ReadBytes(bestOfferPrice.rest, 4) IN IF ~bestOfferSize.ok THEN Fail ELSE
+    Ok([ bestBidParticipantId     |-> bestBidParticipantId.value,
+         bestBidDenominatorCode   |-> bestBidDenominatorCode.value,
+         bestBidPrice             |-> bestBidPrice.value,
+         bestBidSize              |-> bestBidSize.value,
+         bestOfferParticipantId   |-> bestOfferParticipantId.value,
+         bestOfferDenominatorCode |-> bestOfferDenominatorCode.value,
+         bestOfferPrice           |-> bestOfferPrice.value,
+         bestOfferSize            |-> bestOfferSize.value ], bestOfferSize.rest)
+
+ZeroBestBidAndOfferAppendage2 ==
+    [ bestBidParticipantId     |-> [i \in 1 .. 1 |-> 0],
+      bestBidDenominatorCode   |-> [i \in 1 .. 1 |-> 0],
+      bestBidPrice             |-> [i \in 1 .. 4 |-> 0],
+      bestBidSize              |-> [i \in 1 .. 4 |-> 0],
+      bestOfferParticipantId   |-> [i \in 1 .. 1 |-> 0],
+      bestOfferDenominatorCode |-> [i \in 1 .. 1 |-> 0],
+      bestOfferPrice           |-> [i \in 1 .. 4 |-> 0],
+      bestOfferSize            |-> [i \in 1 .. 4 |-> 0] ]
+
+(* Best Bid And Offer Appendage at zero, then each field in turn at the values it is checked at *)
+CheckedBestBidAndOfferAppendage2 ==
+    { ZeroBestBidAndOfferAppendage2 }
+        \cup { [ZeroBestBidAndOfferAppendage2 EXCEPT !.bestBidParticipantId = one] : one \in Sample(1) }
+        \cup { [ZeroBestBidAndOfferAppendage2 EXCEPT !.bestBidDenominatorCode = one] : one \in Sample(1) }
+        \cup { [ZeroBestBidAndOfferAppendage2 EXCEPT !.bestBidPrice = one] : one \in Sample(4) }
+        \cup { [ZeroBestBidAndOfferAppendage2 EXCEPT !.bestBidSize = one] : one \in Sample(4) }
+        \cup { [ZeroBestBidAndOfferAppendage2 EXCEPT !.bestOfferParticipantId = one] : one \in Sample(1) }
+        \cup { [ZeroBestBidAndOfferAppendage2 EXCEPT !.bestOfferDenominatorCode = one] : one \in Sample(1) }
+        \cup { [ZeroBestBidAndOfferAppendage2 EXCEPT !.bestOfferPrice = one] : one \in Sample(4) }
+        \cup { [ZeroBestBidAndOfferAppendage2 EXCEPT !.bestOfferSize = one] : one \in Sample(4) }
+
+(***************************************************************************)
 (* What Bbo Indicator decides is present                                   *)
 (***************************************************************************)
 
 BestBidAppendageCode2 == 77  \* "M"
 BestOfferAppendageCode2 == 67  \* "C"
+BestBidAndOfferAppendageCode2 == 79  \* "O"
 BboIndicatorNoneCode2 == 0  \* 
 
 BboIndicatorChoice2 ==
     [ tag : {BestBidAppendageCode2}, body : BestBidAppendage2 ]
         \cup [ tag : {BestOfferAppendageCode2}, body : BestOfferAppendage2 ]
+        \cup [ tag : {BestBidAndOfferAppendageCode2}, body : BestBidAndOfferAppendage2 ]
         \cup [ tag : {BboIndicatorNoneCode2}, body : {[empty |-> 0]} ]
 
 EncodeBboIndicatorChoice2(message) ==
     CASE message.tag = BestBidAppendageCode2 -> EncodeBestBidAppendage2(message.body)
       [] message.tag = BestOfferAppendageCode2 -> EncodeBestOfferAppendage2(message.body)
+      [] message.tag = BestBidAndOfferAppendageCode2 -> EncodeBestBidAndOfferAppendage2(message.body)
       [] OTHER -> << >>
 
 DecodeBboIndicatorChoice2(tag, bytes) ==
     LET read ==
             CASE tag = BestBidAppendageCode2 -> DecodeBestBidAppendage2(bytes)
               [] tag = BestOfferAppendageCode2 -> DecodeBestOfferAppendage2(bytes)
+              [] tag = BestBidAndOfferAppendageCode2 -> DecodeBestBidAndOfferAppendage2(bytes)
               [] OTHER -> Ok([empty |-> 0], bytes)
     IN  IF ~read.ok THEN Fail ELSE Ok([tag |-> tag, body |-> read.value], read.rest)
 
@@ -1191,6 +1257,7 @@ ZeroBboIndicatorChoice2 == [tag |-> BestBidAppendageCode2, body |-> ZeroBestBidA
 CheckedBboIndicatorChoice2 ==
     { [tag |-> BestBidAppendageCode2, body |-> one] : one \in CheckedBestBidAppendage2 }
         \cup { [tag |-> BestOfferAppendageCode2, body |-> one] : one \in CheckedBestOfferAppendage2 }
+        \cup { [tag |-> BestBidAndOfferAppendageCode2, body |-> one] : one \in CheckedBestBidAndOfferAppendage2 }
         \cup { [tag |-> BboIndicatorNoneCode2, body |-> [empty |-> 0]] }
 
 (***************************************************************************)
@@ -1417,38 +1484,31 @@ CheckedAdministrativeCategory ==
         \cup { [ZeroAdministrativeCategory EXCEPT !.administrativeMessagePayload = one] : one \in CheckedAdministrativeMessagePayload }
 
 (***************************************************************************)
-(* Control Message                                                         *)
+(* Control Message: 9 bytes                                                *)
 (***************************************************************************)
 
 ControlMessage ==
     [ messageIndicator           : Sample(1),
       transactionId              : Sample(4),
-      participantReferenceNumber : Sample(4),
-      messageData                : SampleBytes ]
+      participantReferenceNumber : Sample(4) ]
 
 EncodeControlMessage(message) ==
     message.messageIndicator
         \o message.transactionId
         \o message.participantReferenceNumber
-        \o EncodeUIntBE(Len(message.messageData), 2)
-        \o message.messageData
 
 DecodeControlMessage(bytes) ==
     LET messageIndicator == ReadBytes(bytes, 1) IN IF ~messageIndicator.ok THEN Fail ELSE
     LET transactionId == ReadBytes(messageIndicator.rest, 4) IN IF ~transactionId.ok THEN Fail ELSE
     LET participantReferenceNumber == ReadBytes(transactionId.rest, 4) IN IF ~participantReferenceNumber.ok THEN Fail ELSE
-    LET messageDataLength == ReadUIntBE(participantReferenceNumber.rest, 2) IN IF ~messageDataLength.ok THEN Fail ELSE
-    LET messageData == ReadBytes(messageDataLength.rest, messageDataLength.value) IN IF ~messageData.ok THEN Fail ELSE
     Ok([ messageIndicator           |-> messageIndicator.value,
          transactionId              |-> transactionId.value,
-         participantReferenceNumber |-> participantReferenceNumber.value,
-         messageData                |-> messageData.value ], messageData.rest)
+         participantReferenceNumber |-> participantReferenceNumber.value ], participantReferenceNumber.rest)
 
 ZeroControlMessage ==
     [ messageIndicator           |-> [i \in 1 .. 1 |-> 0],
       transactionId              |-> [i \in 1 .. 4 |-> 0],
-      participantReferenceNumber |-> [i \in 1 .. 4 |-> 0],
-      messageData                |-> << >> ]
+      participantReferenceNumber |-> [i \in 1 .. 4 |-> 0] ]
 
 (* Control Message at zero, then each field in turn at the values it is checked at *)
 CheckedControlMessage ==
@@ -1456,7 +1516,6 @@ CheckedControlMessage ==
         \cup { [ZeroControlMessage EXCEPT !.messageIndicator = one] : one \in Sample(1) }
         \cup { [ZeroControlMessage EXCEPT !.transactionId = one] : one \in Sample(4) }
         \cup { [ZeroControlMessage EXCEPT !.participantReferenceNumber = one] : one \in Sample(4) }
-        \cup { [ZeroControlMessage EXCEPT !.messageData = one] : one \in SampleBytes }
 
 (***************************************************************************)
 (* Control Message Payload, selected by Control Message Type               *)
@@ -2048,6 +2107,14 @@ RoundTripBestBidAppendage2 ==
 RoundTripBestOfferAppendage2 ==
     \A message \in CheckedBestOfferAppendage2 :
         LET read == DecodeBestOfferAppendage2(EncodeBestOfferAppendage2(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Best Bid And Offer Appendage decodes back to what was encoded, and leaves nothing over *)
+RoundTripBestBidAndOfferAppendage2 ==
+    \A message \in CheckedBestBidAndOfferAppendage2 :
+        LET read == DecodeBestBidAndOfferAppendage2(EncodeBestBidAndOfferAppendage2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>

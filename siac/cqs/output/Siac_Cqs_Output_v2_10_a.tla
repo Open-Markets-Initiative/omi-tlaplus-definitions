@@ -2278,7 +2278,7 @@ ShortQuoteMessage ==
       messageId                         : Sample(1),
       transactionId                     : Sample(4),
       participantReferenceNumber        : Sample(8),
-      securitySymbol                    : Sample(11),
+      securitySymbol5                   : Sample(5),
       bidPriceShort                     : Sample(2),
       bidSizeShort                      : Sample(2),
       offerPriceShort                   : Sample(2),
@@ -2292,7 +2292,7 @@ EncodeShortQuoteMessage(message) ==
         \o message.messageId
         \o message.transactionId
         \o message.participantReferenceNumber
-        \o message.securitySymbol
+        \o message.securitySymbol5
         \o message.bidPriceShort
         \o message.bidSizeShort
         \o message.offerPriceShort
@@ -2307,8 +2307,8 @@ DecodeShortQuoteMessage(bytes) ==
     LET messageId == ReadBytes(timestamp1.rest, 1) IN IF ~messageId.ok THEN Fail ELSE
     LET transactionId == ReadBytes(messageId.rest, 4) IN IF ~transactionId.ok THEN Fail ELSE
     LET participantReferenceNumber == ReadBytes(transactionId.rest, 8) IN IF ~participantReferenceNumber.ok THEN Fail ELSE
-    LET securitySymbol == ReadBytes(participantReferenceNumber.rest, 11) IN IF ~securitySymbol.ok THEN Fail ELSE
-    LET bidPriceShort == ReadBytes(securitySymbol.rest, 2) IN IF ~bidPriceShort.ok THEN Fail ELSE
+    LET securitySymbol5 == ReadBytes(participantReferenceNumber.rest, 5) IN IF ~securitySymbol5.ok THEN Fail ELSE
+    LET bidPriceShort == ReadBytes(securitySymbol5.rest, 2) IN IF ~bidPriceShort.ok THEN Fail ELSE
     LET bidSizeShort == ReadBytes(bidPriceShort.rest, 2) IN IF ~bidSizeShort.ok THEN Fail ELSE
     LET offerPriceShort == ReadBytes(bidSizeShort.rest, 2) IN IF ~offerPriceShort.ok THEN Fail ELSE
     LET offerSizeShort == ReadBytes(offerPriceShort.rest, 2) IN IF ~offerSizeShort.ok THEN Fail ELSE
@@ -2320,7 +2320,7 @@ DecodeShortQuoteMessage(bytes) ==
          messageId                         |-> messageId.value,
          transactionId                     |-> transactionId.value,
          participantReferenceNumber        |-> participantReferenceNumber.value,
-         securitySymbol                    |-> securitySymbol.value,
+         securitySymbol5                   |-> securitySymbol5.value,
          bidPriceShort                     |-> bidPriceShort.value,
          bidSizeShort                      |-> bidSizeShort.value,
          offerPriceShort                   |-> offerPriceShort.value,
@@ -2334,7 +2334,7 @@ ZeroShortQuoteMessage ==
       messageId                         |-> [i \in 1 .. 1 |-> 0],
       transactionId                     |-> [i \in 1 .. 4 |-> 0],
       participantReferenceNumber        |-> [i \in 1 .. 8 |-> 0],
-      securitySymbol                    |-> [i \in 1 .. 11 |-> 0],
+      securitySymbol5                   |-> [i \in 1 .. 5 |-> 0],
       bidPriceShort                     |-> [i \in 1 .. 2 |-> 0],
       bidSizeShort                      |-> [i \in 1 .. 2 |-> 0],
       offerPriceShort                   |-> [i \in 1 .. 2 |-> 0],
@@ -2350,7 +2350,7 @@ CheckedShortQuoteMessage ==
         \cup { [ZeroShortQuoteMessage EXCEPT !.messageId = one] : one \in Sample(1) }
         \cup { [ZeroShortQuoteMessage EXCEPT !.transactionId = one] : one \in Sample(4) }
         \cup { [ZeroShortQuoteMessage EXCEPT !.participantReferenceNumber = one] : one \in Sample(8) }
-        \cup { [ZeroShortQuoteMessage EXCEPT !.securitySymbol = one] : one \in Sample(11) }
+        \cup { [ZeroShortQuoteMessage EXCEPT !.securitySymbol5 = one] : one \in Sample(5) }
         \cup { [ZeroShortQuoteMessage EXCEPT !.bidPriceShort = one] : one \in Sample(2) }
         \cup { [ZeroShortQuoteMessage EXCEPT !.bidSizeShort = one] : one \in Sample(2) }
         \cup { [ZeroShortQuoteMessage EXCEPT !.offerPriceShort = one] : one \in Sample(2) }
