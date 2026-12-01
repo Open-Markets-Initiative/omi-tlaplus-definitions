@@ -9547,7 +9547,7 @@ NewOrderSingleRequest ==
       freeText3                               : Sample(12),
       fixClOrdId                              : Sample(20),
       partyEndClientIdentification            : Sample(20),
-      pad2v2                                  : Sample(2) ]
+      pad2v3                                  : Sample(2) ]
 
 EncodeNewOrderSingleRequest(message) ==
     message.networkMsgId
@@ -9593,7 +9593,7 @@ EncodeNewOrderSingleRequest(message) ==
         \o message.freeText3
         \o message.fixClOrdId
         \o message.partyEndClientIdentification
-        \o message.pad2v2
+        \o message.pad2v3
 
 DecodeNewOrderSingleRequest(bytes) ==
     LET networkMsgId == ReadBytes(bytes, 8) IN IF ~networkMsgId.ok THEN Fail ELSE
@@ -9639,7 +9639,7 @@ DecodeNewOrderSingleRequest(bytes) ==
     LET freeText3 == ReadBytes(freeText2.rest, 12) IN IF ~freeText3.ok THEN Fail ELSE
     LET fixClOrdId == ReadBytes(freeText3.rest, 20) IN IF ~fixClOrdId.ok THEN Fail ELSE
     LET partyEndClientIdentification == ReadBytes(fixClOrdId.rest, 20) IN IF ~partyEndClientIdentification.ok THEN Fail ELSE
-    LET pad2v2 == ReadBytes(partyEndClientIdentification.rest, 2) IN IF ~pad2v2.ok THEN Fail ELSE
+    LET pad2v3 == ReadBytes(partyEndClientIdentification.rest, 2) IN IF ~pad2v3.ok THEN Fail ELSE
     Ok([ networkMsgId                            |-> networkMsgId.value,
          pad2                                    |-> pad2.value,
          requestHeaderComp                       |-> requestHeaderComp.value,
@@ -9683,7 +9683,7 @@ DecodeNewOrderSingleRequest(bytes) ==
          freeText3                               |-> freeText3.value,
          fixClOrdId                              |-> fixClOrdId.value,
          partyEndClientIdentification            |-> partyEndClientIdentification.value,
-         pad2v2                                  |-> pad2v2.value ], pad2v2.rest)
+         pad2v3                                  |-> pad2v3.value ], pad2v3.rest)
 
 ZeroNewOrderSingleRequest ==
     [ networkMsgId                            |-> [i \in 1 .. 8 |-> 0],
@@ -9729,7 +9729,7 @@ ZeroNewOrderSingleRequest ==
       freeText3                               |-> [i \in 1 .. 12 |-> 0],
       fixClOrdId                              |-> [i \in 1 .. 20 |-> 0],
       partyEndClientIdentification            |-> [i \in 1 .. 20 |-> 0],
-      pad2v2                                  |-> [i \in 1 .. 2 |-> 0] ]
+      pad2v3                                  |-> [i \in 1 .. 2 |-> 0] ]
 
 (* New Order Single Request at zero, then each field in turn at the values it is checked at *)
 CheckedNewOrderSingleRequest ==
@@ -9777,7 +9777,7 @@ CheckedNewOrderSingleRequest ==
         \cup { [ZeroNewOrderSingleRequest EXCEPT !.freeText3 = one] : one \in Sample(12) }
         \cup { [ZeroNewOrderSingleRequest EXCEPT !.fixClOrdId = one] : one \in Sample(20) }
         \cup { [ZeroNewOrderSingleRequest EXCEPT !.partyEndClientIdentification = one] : one \in Sample(20) }
-        \cup { [ZeroNewOrderSingleRequest EXCEPT !.pad2v2 = one] : one \in Sample(2) }
+        \cup { [ZeroNewOrderSingleRequest EXCEPT !.pad2v3 = one] : one \in Sample(2) }
 
 (***************************************************************************)
 (* Request Header Comp: 8 bytes                                            *)
@@ -10801,7 +10801,7 @@ SrqsEnterQuoteRequest ==
       partyIdLocationId                       : Sample(2),
       complianceText                          : Sample(20),
       partyIdTakeUpTradingFirm                : Sample(5),
-      pad2v2                                  : Sample(2) ]
+      pad2v3                                  : Sample(2) ]
 
 EncodeSrqsEnterQuoteRequest(message) ==
     message.networkMsgId
@@ -10838,7 +10838,7 @@ EncodeSrqsEnterQuoteRequest(message) ==
         \o message.partyIdLocationId
         \o message.complianceText
         \o message.partyIdTakeUpTradingFirm
-        \o message.pad2v2
+        \o message.pad2v3
 
 DecodeSrqsEnterQuoteRequest(bytes) ==
     LET networkMsgId == ReadBytes(bytes, 8) IN IF ~networkMsgId.ok THEN Fail ELSE
@@ -10875,7 +10875,7 @@ DecodeSrqsEnterQuoteRequest(bytes) ==
     LET partyIdLocationId == ReadBytes(partyIdPositionAccount.rest, 2) IN IF ~partyIdLocationId.ok THEN Fail ELSE
     LET complianceText == ReadBytes(partyIdLocationId.rest, 20) IN IF ~complianceText.ok THEN Fail ELSE
     LET partyIdTakeUpTradingFirm == ReadBytes(complianceText.rest, 5) IN IF ~partyIdTakeUpTradingFirm.ok THEN Fail ELSE
-    LET pad2v2 == ReadBytes(partyIdTakeUpTradingFirm.rest, 2) IN IF ~pad2v2.ok THEN Fail ELSE
+    LET pad2v3 == ReadBytes(partyIdTakeUpTradingFirm.rest, 2) IN IF ~pad2v3.ok THEN Fail ELSE
     Ok([ networkMsgId                            |-> networkMsgId.value,
          pad2                                    |-> pad2.value,
          requestHeaderComp                       |-> requestHeaderComp.value,
@@ -10910,7 +10910,7 @@ DecodeSrqsEnterQuoteRequest(bytes) ==
          partyIdLocationId                       |-> partyIdLocationId.value,
          complianceText                          |-> complianceText.value,
          partyIdTakeUpTradingFirm                |-> partyIdTakeUpTradingFirm.value,
-         pad2v2                                  |-> pad2v2.value ], pad2v2.rest)
+         pad2v3                                  |-> pad2v3.value ], pad2v3.rest)
 
 ZeroSrqsEnterQuoteRequest ==
     [ networkMsgId                            |-> [i \in 1 .. 8 |-> 0],
@@ -10947,7 +10947,7 @@ ZeroSrqsEnterQuoteRequest ==
       partyIdLocationId                       |-> [i \in 1 .. 2 |-> 0],
       complianceText                          |-> [i \in 1 .. 20 |-> 0],
       partyIdTakeUpTradingFirm                |-> [i \in 1 .. 5 |-> 0],
-      pad2v2                                  |-> [i \in 1 .. 2 |-> 0] ]
+      pad2v3                                  |-> [i \in 1 .. 2 |-> 0] ]
 
 (* Srqs Enter Quote Request at zero, then each field in turn at the values it is checked at *)
 CheckedSrqsEnterQuoteRequest ==
@@ -10986,7 +10986,7 @@ CheckedSrqsEnterQuoteRequest ==
         \cup { [ZeroSrqsEnterQuoteRequest EXCEPT !.partyIdLocationId = one] : one \in Sample(2) }
         \cup { [ZeroSrqsEnterQuoteRequest EXCEPT !.complianceText = one] : one \in Sample(20) }
         \cup { [ZeroSrqsEnterQuoteRequest EXCEPT !.partyIdTakeUpTradingFirm = one] : one \in Sample(5) }
-        \cup { [ZeroSrqsEnterQuoteRequest EXCEPT !.pad2v2 = one] : one \in Sample(2) }
+        \cup { [ZeroSrqsEnterQuoteRequest EXCEPT !.pad2v3 = one] : one \in Sample(2) }
 
 (***************************************************************************)
 (* Request Header Comp: 8 bytes                                            *)
@@ -12592,7 +12592,7 @@ TesCompressionRunStatusRequest ==
       marketSegmentId       : Sample(4),
       compressionAction     : Sample(1),
       tradePublishIndicator : Sample(1),
-      pad2v2                : Sample(2) ]
+      pad2v3                : Sample(2) ]
 
 EncodeTesCompressionRunStatusRequest(message) ==
     message.networkMsgId
@@ -12602,7 +12602,7 @@ EncodeTesCompressionRunStatusRequest(message) ==
         \o message.marketSegmentId
         \o message.compressionAction
         \o message.tradePublishIndicator
-        \o message.pad2v2
+        \o message.pad2v3
 
 DecodeTesCompressionRunStatusRequest(bytes) ==
     LET networkMsgId == ReadBytes(bytes, 8) IN IF ~networkMsgId.ok THEN Fail ELSE
@@ -12612,7 +12612,7 @@ DecodeTesCompressionRunStatusRequest(bytes) ==
     LET marketSegmentId == ReadBytes(compressionId.rest, 4) IN IF ~marketSegmentId.ok THEN Fail ELSE
     LET compressionAction == ReadBytes(marketSegmentId.rest, 1) IN IF ~compressionAction.ok THEN Fail ELSE
     LET tradePublishIndicator == ReadBytes(compressionAction.rest, 1) IN IF ~tradePublishIndicator.ok THEN Fail ELSE
-    LET pad2v2 == ReadBytes(tradePublishIndicator.rest, 2) IN IF ~pad2v2.ok THEN Fail ELSE
+    LET pad2v3 == ReadBytes(tradePublishIndicator.rest, 2) IN IF ~pad2v3.ok THEN Fail ELSE
     Ok([ networkMsgId          |-> networkMsgId.value,
          pad2                  |-> pad2.value,
          requestHeaderComp     |-> requestHeaderComp.value,
@@ -12620,7 +12620,7 @@ DecodeTesCompressionRunStatusRequest(bytes) ==
          marketSegmentId       |-> marketSegmentId.value,
          compressionAction     |-> compressionAction.value,
          tradePublishIndicator |-> tradePublishIndicator.value,
-         pad2v2                |-> pad2v2.value ], pad2v2.rest)
+         pad2v3                |-> pad2v3.value ], pad2v3.rest)
 
 ZeroTesCompressionRunStatusRequest ==
     [ networkMsgId          |-> [i \in 1 .. 8 |-> 0],
@@ -12630,7 +12630,7 @@ ZeroTesCompressionRunStatusRequest ==
       marketSegmentId       |-> [i \in 1 .. 4 |-> 0],
       compressionAction     |-> [i \in 1 .. 1 |-> 0],
       tradePublishIndicator |-> [i \in 1 .. 1 |-> 0],
-      pad2v2                |-> [i \in 1 .. 2 |-> 0] ]
+      pad2v3                |-> [i \in 1 .. 2 |-> 0] ]
 
 (* Tes Compression Run Status Request at zero, then each field in turn at the values it is checked at *)
 CheckedTesCompressionRunStatusRequest ==
@@ -12642,7 +12642,7 @@ CheckedTesCompressionRunStatusRequest ==
         \cup { [ZeroTesCompressionRunStatusRequest EXCEPT !.marketSegmentId = one] : one \in Sample(4) }
         \cup { [ZeroTesCompressionRunStatusRequest EXCEPT !.compressionAction = one] : one \in Sample(1) }
         \cup { [ZeroTesCompressionRunStatusRequest EXCEPT !.tradePublishIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroTesCompressionRunStatusRequest EXCEPT !.pad2v2 = one] : one \in Sample(2) }
+        \cup { [ZeroTesCompressionRunStatusRequest EXCEPT !.pad2v3 = one] : one \in Sample(2) }
 
 (***************************************************************************)
 (* Request Header Comp: 8 bytes                                            *)

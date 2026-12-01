@@ -437,7 +437,7 @@ BestQuoteExecutionReport ==
       quoteEventExecId  : Sample(4),
       quoteEventType    : Sample(1),
       quoteEventSide    : Sample(1),
-      pad2v2            : Sample(2) ]
+      pad2v3            : Sample(2) ]
 
 EncodeBestQuoteExecutionReport(message) ==
     message.pad2
@@ -453,7 +453,7 @@ EncodeBestQuoteExecutionReport(message) ==
         \o message.quoteEventExecId
         \o message.quoteEventType
         \o message.quoteEventSide
-        \o message.pad2v2
+        \o message.pad2v3
 
 DecodeBestQuoteExecutionReport(bytes) ==
     LET pad2 == ReadBytes(bytes, 2) IN IF ~pad2.ok THEN Fail ELSE
@@ -469,7 +469,7 @@ DecodeBestQuoteExecutionReport(bytes) ==
     LET quoteEventExecId == ReadBytes(quoteEventMatchId.rest, 4) IN IF ~quoteEventExecId.ok THEN Fail ELSE
     LET quoteEventType == ReadBytes(quoteEventExecId.rest, 1) IN IF ~quoteEventType.ok THEN Fail ELSE
     LET quoteEventSide == ReadBytes(quoteEventType.rest, 1) IN IF ~quoteEventSide.ok THEN Fail ELSE
-    LET pad2v2 == ReadBytes(quoteEventSide.rest, 2) IN IF ~pad2v2.ok THEN Fail ELSE
+    LET pad2v3 == ReadBytes(quoteEventSide.rest, 2) IN IF ~pad2v3.ok THEN Fail ELSE
     Ok([ pad2              |-> pad2.value,
          rbcHeaderMeComp   |-> rbcHeaderMeComp.value,
          execId            |-> execId.value,
@@ -483,7 +483,7 @@ DecodeBestQuoteExecutionReport(bytes) ==
          quoteEventExecId  |-> quoteEventExecId.value,
          quoteEventType    |-> quoteEventType.value,
          quoteEventSide    |-> quoteEventSide.value,
-         pad2v2            |-> pad2v2.value ], pad2v2.rest)
+         pad2v3            |-> pad2v3.value ], pad2v3.rest)
 
 ZeroBestQuoteExecutionReport ==
     [ pad2              |-> [i \in 1 .. 2 |-> 0],
@@ -499,7 +499,7 @@ ZeroBestQuoteExecutionReport ==
       quoteEventExecId  |-> [i \in 1 .. 4 |-> 0],
       quoteEventType    |-> [i \in 1 .. 1 |-> 0],
       quoteEventSide    |-> [i \in 1 .. 1 |-> 0],
-      pad2v2            |-> [i \in 1 .. 2 |-> 0] ]
+      pad2v3            |-> [i \in 1 .. 2 |-> 0] ]
 
 (* Best Quote Execution Report at zero, then each field in turn at the values it is checked at *)
 CheckedBestQuoteExecutionReport ==
@@ -517,7 +517,7 @@ CheckedBestQuoteExecutionReport ==
         \cup { [ZeroBestQuoteExecutionReport EXCEPT !.quoteEventExecId = one] : one \in Sample(4) }
         \cup { [ZeroBestQuoteExecutionReport EXCEPT !.quoteEventType = one] : one \in Sample(1) }
         \cup { [ZeroBestQuoteExecutionReport EXCEPT !.quoteEventSide = one] : one \in Sample(1) }
-        \cup { [ZeroBestQuoteExecutionReport EXCEPT !.pad2v2 = one] : one \in Sample(2) }
+        \cup { [ZeroBestQuoteExecutionReport EXCEPT !.pad2v3 = one] : one \in Sample(2) }
 
 (***************************************************************************)
 (* Nr Response Header Me Comp: 48 bytes                                    *)
@@ -1378,7 +1378,7 @@ DeleteAllOrderQuoteEventBroadcast ==
       marketSegmentId    : Sample(4),
       massActionReason   : Sample(1),
       execInst           : Sample(1),
-      pad2v2             : Sample(2) ]
+      pad2v3             : Sample(2) ]
 
 EncodeDeleteAllOrderQuoteEventBroadcast(message) ==
     message.pad2
@@ -1388,7 +1388,7 @@ EncodeDeleteAllOrderQuoteEventBroadcast(message) ==
         \o message.marketSegmentId
         \o message.massActionReason
         \o message.execInst
-        \o message.pad2v2
+        \o message.pad2v3
 
 DecodeDeleteAllOrderQuoteEventBroadcast(bytes) ==
     LET pad2 == ReadBytes(bytes, 2) IN IF ~pad2.ok THEN Fail ELSE
@@ -1398,7 +1398,7 @@ DecodeDeleteAllOrderQuoteEventBroadcast(bytes) ==
     LET marketSegmentId == ReadBytes(securityId.rest, 4) IN IF ~marketSegmentId.ok THEN Fail ELSE
     LET massActionReason == ReadBytes(marketSegmentId.rest, 1) IN IF ~massActionReason.ok THEN Fail ELSE
     LET execInst == ReadBytes(massActionReason.rest, 1) IN IF ~execInst.ok THEN Fail ELSE
-    LET pad2v2 == ReadBytes(execInst.rest, 2) IN IF ~pad2v2.ok THEN Fail ELSE
+    LET pad2v3 == ReadBytes(execInst.rest, 2) IN IF ~pad2v3.ok THEN Fail ELSE
     Ok([ pad2               |-> pad2.value,
          rbcHeaderMeComp    |-> rbcHeaderMeComp.value,
          massActionReportId |-> massActionReportId.value,
@@ -1406,7 +1406,7 @@ DecodeDeleteAllOrderQuoteEventBroadcast(bytes) ==
          marketSegmentId    |-> marketSegmentId.value,
          massActionReason   |-> massActionReason.value,
          execInst           |-> execInst.value,
-         pad2v2             |-> pad2v2.value ], pad2v2.rest)
+         pad2v3             |-> pad2v3.value ], pad2v3.rest)
 
 ZeroDeleteAllOrderQuoteEventBroadcast ==
     [ pad2               |-> [i \in 1 .. 2 |-> 0],
@@ -1416,7 +1416,7 @@ ZeroDeleteAllOrderQuoteEventBroadcast ==
       marketSegmentId    |-> [i \in 1 .. 4 |-> 0],
       massActionReason   |-> [i \in 1 .. 1 |-> 0],
       execInst           |-> [i \in 1 .. 1 |-> 0],
-      pad2v2             |-> [i \in 1 .. 2 |-> 0] ]
+      pad2v3             |-> [i \in 1 .. 2 |-> 0] ]
 
 (* Delete All Order Quote Event Broadcast at zero, then each field in turn at the values it is checked at *)
 CheckedDeleteAllOrderQuoteEventBroadcast ==
@@ -1428,7 +1428,7 @@ CheckedDeleteAllOrderQuoteEventBroadcast ==
         \cup { [ZeroDeleteAllOrderQuoteEventBroadcast EXCEPT !.marketSegmentId = one] : one \in Sample(4) }
         \cup { [ZeroDeleteAllOrderQuoteEventBroadcast EXCEPT !.massActionReason = one] : one \in Sample(1) }
         \cup { [ZeroDeleteAllOrderQuoteEventBroadcast EXCEPT !.execInst = one] : one \in Sample(1) }
-        \cup { [ZeroDeleteAllOrderQuoteEventBroadcast EXCEPT !.pad2v2 = one] : one \in Sample(2) }
+        \cup { [ZeroDeleteAllOrderQuoteEventBroadcast EXCEPT !.pad2v3 = one] : one \in Sample(2) }
 
 (***************************************************************************)
 (* Response Header Me Comp: 64 bytes                                       *)
@@ -1661,7 +1661,7 @@ DeleteAllOrderResponse ==
     [ pad2                         : Sample(2),
       responseHeaderMeComp         : ResponseHeaderMeComp,
       massActionReportId           : Sample(8),
-      pad2v2                       : Sample(2),
+      pad2v3                       : Sample(2),
       notAffectedOrdersGrpComp     : SampleLists(OneNotAffectedOrdersGrpComp2),
       affectedOrdGrpComp           : SampleLists(OneAffectedOrdGrpComp2),
       affectedOrderRequestsGrpComp : SampleLists(OneAffectedOrderRequestsGrpComp2) ]
@@ -1673,7 +1673,7 @@ EncodeDeleteAllOrderResponse(message) ==
         \o EncodeUIntLE(Len(message.notAffectedOrdersGrpComp), 2)
         \o EncodeUIntLE(Len(message.affectedOrdGrpComp), 2)
         \o EncodeUIntLE(Len(message.affectedOrderRequestsGrpComp), 2)
-        \o message.pad2v2
+        \o message.pad2v3
         \o EncodeNotAffectedOrdersGrpComp2List(message.notAffectedOrdersGrpComp)
         \o EncodeAffectedOrdGrpComp2List(message.affectedOrdGrpComp)
         \o EncodeAffectedOrderRequestsGrpComp2List(message.affectedOrderRequestsGrpComp)
@@ -1685,14 +1685,14 @@ DecodeDeleteAllOrderResponse(bytes) ==
     LET noNotAffectedOrders == ReadUIntLE(massActionReportId.rest, 2) IN IF ~noNotAffectedOrders.ok THEN Fail ELSE
     LET noAffectedOrders == ReadUIntLE(noNotAffectedOrders.rest, 2) IN IF ~noAffectedOrders.ok THEN Fail ELSE
     LET noAffectedOrderRequests == ReadUIntLE(noAffectedOrders.rest, 2) IN IF ~noAffectedOrderRequests.ok THEN Fail ELSE
-    LET pad2v2 == ReadBytes(noAffectedOrderRequests.rest, 2) IN IF ~pad2v2.ok THEN Fail ELSE
-    LET notAffectedOrdersGrpComp == ReadNotAffectedOrdersGrpComp2List(pad2v2.rest, noNotAffectedOrders.value) IN IF ~notAffectedOrdersGrpComp.ok THEN Fail ELSE
+    LET pad2v3 == ReadBytes(noAffectedOrderRequests.rest, 2) IN IF ~pad2v3.ok THEN Fail ELSE
+    LET notAffectedOrdersGrpComp == ReadNotAffectedOrdersGrpComp2List(pad2v3.rest, noNotAffectedOrders.value) IN IF ~notAffectedOrdersGrpComp.ok THEN Fail ELSE
     LET affectedOrdGrpComp == ReadAffectedOrdGrpComp2List(notAffectedOrdersGrpComp.rest, noAffectedOrders.value) IN IF ~affectedOrdGrpComp.ok THEN Fail ELSE
     LET affectedOrderRequestsGrpComp == ReadAffectedOrderRequestsGrpComp2List(affectedOrdGrpComp.rest, noAffectedOrderRequests.value) IN IF ~affectedOrderRequestsGrpComp.ok THEN Fail ELSE
     Ok([ pad2                         |-> pad2.value,
          responseHeaderMeComp         |-> responseHeaderMeComp.value,
          massActionReportId           |-> massActionReportId.value,
-         pad2v2                       |-> pad2v2.value,
+         pad2v3                       |-> pad2v3.value,
          notAffectedOrdersGrpComp     |-> notAffectedOrdersGrpComp.value,
          affectedOrdGrpComp           |-> affectedOrdGrpComp.value,
          affectedOrderRequestsGrpComp |-> affectedOrderRequestsGrpComp.value ], affectedOrderRequestsGrpComp.rest)
@@ -1701,7 +1701,7 @@ ZeroDeleteAllOrderResponse ==
     [ pad2                         |-> [i \in 1 .. 2 |-> 0],
       responseHeaderMeComp         |-> ZeroResponseHeaderMeComp,
       massActionReportId           |-> [i \in 1 .. 8 |-> 0],
-      pad2v2                       |-> [i \in 1 .. 2 |-> 0],
+      pad2v3                       |-> [i \in 1 .. 2 |-> 0],
       notAffectedOrdersGrpComp     |-> << >>,
       affectedOrdGrpComp           |-> << >>,
       affectedOrderRequestsGrpComp |-> << >> ]
@@ -1712,7 +1712,7 @@ CheckedDeleteAllOrderResponse ==
         \cup { [ZeroDeleteAllOrderResponse EXCEPT !.pad2 = one] : one \in Sample(2) }
         \cup { [ZeroDeleteAllOrderResponse EXCEPT !.responseHeaderMeComp = one] : one \in CheckedResponseHeaderMeComp }
         \cup { [ZeroDeleteAllOrderResponse EXCEPT !.massActionReportId = one] : one \in Sample(8) }
-        \cup { [ZeroDeleteAllOrderResponse EXCEPT !.pad2v2 = one] : one \in Sample(2) }
+        \cup { [ZeroDeleteAllOrderResponse EXCEPT !.pad2v3 = one] : one \in Sample(2) }
         \cup { [ZeroDeleteAllOrderResponse EXCEPT !.notAffectedOrdersGrpComp = one] : one \in SampleLists(OneNotAffectedOrdersGrpComp2) }
         \cup { [ZeroDeleteAllOrderResponse EXCEPT !.affectedOrdGrpComp = one] : one \in SampleLists(OneAffectedOrdGrpComp2) }
         \cup { [ZeroDeleteAllOrderResponse EXCEPT !.affectedOrderRequestsGrpComp = one] : one \in SampleLists(OneAffectedOrderRequestsGrpComp2) }
@@ -2191,7 +2191,7 @@ DeleteOrderBroadcast ==
       fixClOrdId            : Sample(20),
       partyEnteringFirm     : Sample(5),
       partyEnteringTrader   : Sample(6),
-      pad2v2                : Sample(2) ]
+      pad2v3                : Sample(2) ]
 
 EncodeDeleteOrderBroadcast(message) ==
     message.pad2
@@ -2217,7 +2217,7 @@ EncodeDeleteOrderBroadcast(message) ==
         \o message.fixClOrdId
         \o message.partyEnteringFirm
         \o message.partyEnteringTrader
-        \o message.pad2v2
+        \o message.pad2v3
 
 DecodeDeleteOrderBroadcast(bytes) ==
     LET pad2 == ReadBytes(bytes, 2) IN IF ~pad2.ok THEN Fail ELSE
@@ -2243,7 +2243,7 @@ DecodeDeleteOrderBroadcast(bytes) ==
     LET fixClOrdId == ReadBytes(orderEventType.rest, 20) IN IF ~fixClOrdId.ok THEN Fail ELSE
     LET partyEnteringFirm == ReadBytes(fixClOrdId.rest, 5) IN IF ~partyEnteringFirm.ok THEN Fail ELSE
     LET partyEnteringTrader == ReadBytes(partyEnteringFirm.rest, 6) IN IF ~partyEnteringTrader.ok THEN Fail ELSE
-    LET pad2v2 == ReadBytes(partyEnteringTrader.rest, 2) IN IF ~pad2v2.ok THEN Fail ELSE
+    LET pad2v3 == ReadBytes(partyEnteringTrader.rest, 2) IN IF ~pad2v3.ok THEN Fail ELSE
     Ok([ pad2                  |-> pad2.value,
          rbcHeaderMeComp       |-> rbcHeaderMeComp.value,
          orderId               |-> orderId.value,
@@ -2267,7 +2267,7 @@ DecodeDeleteOrderBroadcast(bytes) ==
          fixClOrdId            |-> fixClOrdId.value,
          partyEnteringFirm     |-> partyEnteringFirm.value,
          partyEnteringTrader   |-> partyEnteringTrader.value,
-         pad2v2                |-> pad2v2.value ], pad2v2.rest)
+         pad2v3                |-> pad2v3.value ], pad2v3.rest)
 
 ZeroDeleteOrderBroadcast ==
     [ pad2                  |-> [i \in 1 .. 2 |-> 0],
@@ -2293,7 +2293,7 @@ ZeroDeleteOrderBroadcast ==
       fixClOrdId            |-> [i \in 1 .. 20 |-> 0],
       partyEnteringFirm     |-> [i \in 1 .. 5 |-> 0],
       partyEnteringTrader   |-> [i \in 1 .. 6 |-> 0],
-      pad2v2                |-> [i \in 1 .. 2 |-> 0] ]
+      pad2v3                |-> [i \in 1 .. 2 |-> 0] ]
 
 (* Delete Order Broadcast at zero, then each field in turn at the values it is checked at *)
 CheckedDeleteOrderBroadcast ==
@@ -2321,7 +2321,7 @@ CheckedDeleteOrderBroadcast ==
         \cup { [ZeroDeleteOrderBroadcast EXCEPT !.fixClOrdId = one] : one \in Sample(20) }
         \cup { [ZeroDeleteOrderBroadcast EXCEPT !.partyEnteringFirm = one] : one \in Sample(5) }
         \cup { [ZeroDeleteOrderBroadcast EXCEPT !.partyEnteringTrader = one] : one \in Sample(6) }
-        \cup { [ZeroDeleteOrderBroadcast EXCEPT !.pad2v2 = one] : one \in Sample(2) }
+        \cup { [ZeroDeleteOrderBroadcast EXCEPT !.pad2v3 = one] : one \in Sample(2) }
 
 (***************************************************************************)
 (* Nr Response Header Me Comp: 48 bytes                                    *)
@@ -4176,7 +4176,7 @@ LogonResponse ==
       tradSesMode             : Sample(1),
       defaultCstmApplVerId    : Sample(30),
       defaultCstmApplVerSubId : Sample(5),
-      pad2v2                  : Sample(2) ]
+      pad2v3                  : Sample(2) ]
 
 EncodeLogonResponse(message) ==
     message.pad2
@@ -4190,7 +4190,7 @@ EncodeLogonResponse(message) ==
         \o message.tradSesMode
         \o message.defaultCstmApplVerId
         \o message.defaultCstmApplVerSubId
-        \o message.pad2v2
+        \o message.pad2v3
 
 DecodeLogonResponse(bytes) ==
     LET pad2 == ReadBytes(bytes, 2) IN IF ~pad2.ok THEN Fail ELSE
@@ -4204,7 +4204,7 @@ DecodeLogonResponse(bytes) ==
     LET tradSesMode == ReadBytes(marketId.rest, 1) IN IF ~tradSesMode.ok THEN Fail ELSE
     LET defaultCstmApplVerId == ReadBytes(tradSesMode.rest, 30) IN IF ~defaultCstmApplVerId.ok THEN Fail ELSE
     LET defaultCstmApplVerSubId == ReadBytes(defaultCstmApplVerId.rest, 5) IN IF ~defaultCstmApplVerSubId.ok THEN Fail ELSE
-    LET pad2v2 == ReadBytes(defaultCstmApplVerSubId.rest, 2) IN IF ~pad2v2.ok THEN Fail ELSE
+    LET pad2v3 == ReadBytes(defaultCstmApplVerSubId.rest, 2) IN IF ~pad2v3.ok THEN Fail ELSE
     Ok([ pad2                    |-> pad2.value,
          responseHeaderComp      |-> responseHeaderComp.value,
          throttleTimeInterval    |-> throttleTimeInterval.value,
@@ -4216,7 +4216,7 @@ DecodeLogonResponse(bytes) ==
          tradSesMode             |-> tradSesMode.value,
          defaultCstmApplVerId    |-> defaultCstmApplVerId.value,
          defaultCstmApplVerSubId |-> defaultCstmApplVerSubId.value,
-         pad2v2                  |-> pad2v2.value ], pad2v2.rest)
+         pad2v3                  |-> pad2v3.value ], pad2v3.rest)
 
 ZeroLogonResponse ==
     [ pad2                    |-> [i \in 1 .. 2 |-> 0],
@@ -4230,7 +4230,7 @@ ZeroLogonResponse ==
       tradSesMode             |-> [i \in 1 .. 1 |-> 0],
       defaultCstmApplVerId    |-> [i \in 1 .. 30 |-> 0],
       defaultCstmApplVerSubId |-> [i \in 1 .. 5 |-> 0],
-      pad2v2                  |-> [i \in 1 .. 2 |-> 0] ]
+      pad2v3                  |-> [i \in 1 .. 2 |-> 0] ]
 
 (* Logon Response at zero, then each field in turn at the values it is checked at *)
 CheckedLogonResponse ==
@@ -4246,7 +4246,7 @@ CheckedLogonResponse ==
         \cup { [ZeroLogonResponse EXCEPT !.tradSesMode = one] : one \in Sample(1) }
         \cup { [ZeroLogonResponse EXCEPT !.defaultCstmApplVerId = one] : one \in Sample(30) }
         \cup { [ZeroLogonResponse EXCEPT !.defaultCstmApplVerSubId = one] : one \in Sample(5) }
-        \cup { [ZeroLogonResponse EXCEPT !.pad2v2 = one] : one \in Sample(2) }
+        \cup { [ZeroLogonResponse EXCEPT !.pad2v3 = one] : one \in Sample(2) }
 
 (***************************************************************************)
 (* Response Header Comp: 24 bytes                                          *)
@@ -5583,7 +5583,7 @@ OrderExecNotification ==
       triggered             : Sample(1),
       crossedIndicator      : Sample(1),
       fixClOrdId            : Sample(20),
-      pad2v2                : Sample(2),
+      pad2v3                : Sample(2),
       fillsGrpComp          : SampleLists(OneFillsGrpComp) ]
 
 EncodeOrderExecNotification(message) ==
@@ -5610,7 +5610,7 @@ EncodeOrderExecNotification(message) ==
         \o message.crossedIndicator
         \o message.fixClOrdId
         \o EncodeUIntBE(Len(message.fillsGrpComp), 1)
-        \o message.pad2v2
+        \o message.pad2v3
         \o EncodeFillsGrpCompList(message.fillsGrpComp)
 
 DecodeOrderExecNotification(bytes) ==
@@ -5637,8 +5637,8 @@ DecodeOrderExecNotification(bytes) ==
     LET crossedIndicator == ReadBytes(triggered.rest, 1) IN IF ~crossedIndicator.ok THEN Fail ELSE
     LET fixClOrdId == ReadBytes(crossedIndicator.rest, 20) IN IF ~fixClOrdId.ok THEN Fail ELSE
     LET noFills == ReadUIntBE(fixClOrdId.rest, 1) IN IF ~noFills.ok THEN Fail ELSE
-    LET pad2v2 == ReadBytes(noFills.rest, 2) IN IF ~pad2v2.ok THEN Fail ELSE
-    LET fillsGrpComp == ReadFillsGrpCompList(pad2v2.rest, noFills.value) IN IF ~fillsGrpComp.ok THEN Fail ELSE
+    LET pad2v3 == ReadBytes(noFills.rest, 2) IN IF ~pad2v3.ok THEN Fail ELSE
+    LET fillsGrpComp == ReadFillsGrpCompList(pad2v3.rest, noFills.value) IN IF ~fillsGrpComp.ok THEN Fail ELSE
     Ok([ pad2                  |-> pad2.value,
          rbcHeaderMeComp       |-> rbcHeaderMeComp.value,
          orderId               |-> orderId.value,
@@ -5661,7 +5661,7 @@ DecodeOrderExecNotification(bytes) ==
          triggered             |-> triggered.value,
          crossedIndicator      |-> crossedIndicator.value,
          fixClOrdId            |-> fixClOrdId.value,
-         pad2v2                |-> pad2v2.value,
+         pad2v3                |-> pad2v3.value,
          fillsGrpComp          |-> fillsGrpComp.value ], fillsGrpComp.rest)
 
 ZeroOrderExecNotification ==
@@ -5687,7 +5687,7 @@ ZeroOrderExecNotification ==
       triggered             |-> [i \in 1 .. 1 |-> 0],
       crossedIndicator      |-> [i \in 1 .. 1 |-> 0],
       fixClOrdId            |-> [i \in 1 .. 20 |-> 0],
-      pad2v2                |-> [i \in 1 .. 2 |-> 0],
+      pad2v3                |-> [i \in 1 .. 2 |-> 0],
       fillsGrpComp          |-> << >> ]
 
 (* Order Exec Notification at zero, then each field in turn at the values it is checked at *)
@@ -5715,7 +5715,7 @@ CheckedOrderExecNotification ==
         \cup { [ZeroOrderExecNotification EXCEPT !.triggered = one] : one \in Sample(1) }
         \cup { [ZeroOrderExecNotification EXCEPT !.crossedIndicator = one] : one \in Sample(1) }
         \cup { [ZeroOrderExecNotification EXCEPT !.fixClOrdId = one] : one \in Sample(20) }
-        \cup { [ZeroOrderExecNotification EXCEPT !.pad2v2 = one] : one \in Sample(2) }
+        \cup { [ZeroOrderExecNotification EXCEPT !.pad2v3 = one] : one \in Sample(2) }
         \cup { [ZeroOrderExecNotification EXCEPT !.fillsGrpComp = one] : one \in SampleLists(OneFillsGrpComp) }
 
 (***************************************************************************)
@@ -8695,7 +8695,7 @@ SpecialistDeleteAllOrderBroadcast ==
       partyIdEnteringTrader    : Sample(4),
       partyIdEnteringFirm      : Sample(1),
       massActionReason         : Sample(1),
-      pad2v2                   : Sample(2),
+      pad2v3                   : Sample(2),
       affectedOrdGrpComp       : SampleLists(OneAffectedOrdGrpComp3),
       notAffectedOrdersGrpComp : SampleLists(OneNotAffectedOrdersGrpComp3) ]
 
@@ -8709,7 +8709,7 @@ EncodeSpecialistDeleteAllOrderBroadcast(message) ==
         \o EncodeUIntLE(Len(message.notAffectedOrdersGrpComp), 2)
         \o message.partyIdEnteringFirm
         \o message.massActionReason
-        \o message.pad2v2
+        \o message.pad2v3
         \o EncodeAffectedOrdGrpComp3List(message.affectedOrdGrpComp)
         \o EncodeNotAffectedOrdersGrpComp3List(message.notAffectedOrdersGrpComp)
 
@@ -8723,8 +8723,8 @@ DecodeSpecialistDeleteAllOrderBroadcast(bytes) ==
     LET noNotAffectedOrders == ReadUIntLE(noAffectedOrders.rest, 2) IN IF ~noNotAffectedOrders.ok THEN Fail ELSE
     LET partyIdEnteringFirm == ReadBytes(noNotAffectedOrders.rest, 1) IN IF ~partyIdEnteringFirm.ok THEN Fail ELSE
     LET massActionReason == ReadBytes(partyIdEnteringFirm.rest, 1) IN IF ~massActionReason.ok THEN Fail ELSE
-    LET pad2v2 == ReadBytes(massActionReason.rest, 2) IN IF ~pad2v2.ok THEN Fail ELSE
-    LET affectedOrdGrpComp == ReadAffectedOrdGrpComp3List(pad2v2.rest, noAffectedOrders.value) IN IF ~affectedOrdGrpComp.ok THEN Fail ELSE
+    LET pad2v3 == ReadBytes(massActionReason.rest, 2) IN IF ~pad2v3.ok THEN Fail ELSE
+    LET affectedOrdGrpComp == ReadAffectedOrdGrpComp3List(pad2v3.rest, noAffectedOrders.value) IN IF ~affectedOrdGrpComp.ok THEN Fail ELSE
     LET notAffectedOrdersGrpComp == ReadNotAffectedOrdersGrpComp3List(affectedOrdGrpComp.rest, noNotAffectedOrders.value) IN IF ~notAffectedOrdersGrpComp.ok THEN Fail ELSE
     Ok([ pad2                     |-> pad2.value,
          rbcHeaderMeComp          |-> rbcHeaderMeComp.value,
@@ -8733,7 +8733,7 @@ DecodeSpecialistDeleteAllOrderBroadcast(bytes) ==
          partyIdEnteringTrader    |-> partyIdEnteringTrader.value,
          partyIdEnteringFirm      |-> partyIdEnteringFirm.value,
          massActionReason         |-> massActionReason.value,
-         pad2v2                   |-> pad2v2.value,
+         pad2v3                   |-> pad2v3.value,
          affectedOrdGrpComp       |-> affectedOrdGrpComp.value,
          notAffectedOrdersGrpComp |-> notAffectedOrdersGrpComp.value ], notAffectedOrdersGrpComp.rest)
 
@@ -8745,7 +8745,7 @@ ZeroSpecialistDeleteAllOrderBroadcast ==
       partyIdEnteringTrader    |-> [i \in 1 .. 4 |-> 0],
       partyIdEnteringFirm      |-> [i \in 1 .. 1 |-> 0],
       massActionReason         |-> [i \in 1 .. 1 |-> 0],
-      pad2v2                   |-> [i \in 1 .. 2 |-> 0],
+      pad2v3                   |-> [i \in 1 .. 2 |-> 0],
       affectedOrdGrpComp       |-> << >>,
       notAffectedOrdersGrpComp |-> << >> ]
 
@@ -8759,7 +8759,7 @@ CheckedSpecialistDeleteAllOrderBroadcast ==
         \cup { [ZeroSpecialistDeleteAllOrderBroadcast EXCEPT !.partyIdEnteringTrader = one] : one \in Sample(4) }
         \cup { [ZeroSpecialistDeleteAllOrderBroadcast EXCEPT !.partyIdEnteringFirm = one] : one \in Sample(1) }
         \cup { [ZeroSpecialistDeleteAllOrderBroadcast EXCEPT !.massActionReason = one] : one \in Sample(1) }
-        \cup { [ZeroSpecialistDeleteAllOrderBroadcast EXCEPT !.pad2v2 = one] : one \in Sample(2) }
+        \cup { [ZeroSpecialistDeleteAllOrderBroadcast EXCEPT !.pad2v3 = one] : one \in Sample(2) }
         \cup { [ZeroSpecialistDeleteAllOrderBroadcast EXCEPT !.affectedOrdGrpComp = one] : one \in SampleLists(OneAffectedOrdGrpComp3) }
         \cup { [ZeroSpecialistDeleteAllOrderBroadcast EXCEPT !.notAffectedOrdersGrpComp = one] : one \in SampleLists(OneNotAffectedOrdersGrpComp3) }
 
@@ -10239,7 +10239,7 @@ TesBroadcast ==
       tradeReportId            : Sample(20),
       rootPartyExecutingFirm   : Sample(5),
       rootPartyExecutingTrader : Sample(6),
-      pad2v2                   : Sample(2),
+      pad2v3                   : Sample(2),
       sideAllocGrpBcComp       : SampleLists(OneSideAllocGrpBcComp),
       varText                  : SampleBytes,
       alignmentPadding         : SampleBytes ]
@@ -10266,7 +10266,7 @@ EncodeTesBroadcast(message) ==
         \o message.tradeReportId
         \o message.rootPartyExecutingFirm
         \o message.rootPartyExecutingTrader
-        \o message.pad2v2
+        \o message.pad2v3
         \o EncodeSideAllocGrpBcCompList(message.sideAllocGrpBcComp)
         \o message.varText
         \o message.alignmentPadding
@@ -10293,8 +10293,8 @@ DecodeTesBroadcast(bytes) ==
     LET tradeReportId == ReadBytes(tradeReportText.rest, 20) IN IF ~tradeReportId.ok THEN Fail ELSE
     LET rootPartyExecutingFirm == ReadBytes(tradeReportId.rest, 5) IN IF ~rootPartyExecutingFirm.ok THEN Fail ELSE
     LET rootPartyExecutingTrader == ReadBytes(rootPartyExecutingFirm.rest, 6) IN IF ~rootPartyExecutingTrader.ok THEN Fail ELSE
-    LET pad2v2 == ReadBytes(rootPartyExecutingTrader.rest, 2) IN IF ~pad2v2.ok THEN Fail ELSE
-    LET sideAllocGrpBcComp == ReadSideAllocGrpBcCompList(pad2v2.rest, noSideAllocs.value) IN IF ~sideAllocGrpBcComp.ok THEN Fail ELSE
+    LET pad2v3 == ReadBytes(rootPartyExecutingTrader.rest, 2) IN IF ~pad2v3.ok THEN Fail ELSE
+    LET sideAllocGrpBcComp == ReadSideAllocGrpBcCompList(pad2v3.rest, noSideAllocs.value) IN IF ~sideAllocGrpBcComp.ok THEN Fail ELSE
     LET varText == ReadBytes(sideAllocGrpBcComp.rest, varTextLen.value) IN IF ~varText.ok THEN Fail ELSE
     LET alignmentPadding == Ok(varText.rest, << >>) IN IF ~alignmentPadding.ok THEN Fail ELSE
     Ok([ pad2                     |-> pad2.value,
@@ -10316,7 +10316,7 @@ DecodeTesBroadcast(bytes) ==
          tradeReportId            |-> tradeReportId.value,
          rootPartyExecutingFirm   |-> rootPartyExecutingFirm.value,
          rootPartyExecutingTrader |-> rootPartyExecutingTrader.value,
-         pad2v2                   |-> pad2v2.value,
+         pad2v3                   |-> pad2v3.value,
          sideAllocGrpBcComp       |-> sideAllocGrpBcComp.value,
          varText                  |-> varText.value,
          alignmentPadding         |-> alignmentPadding.value ], alignmentPadding.rest)
@@ -10341,7 +10341,7 @@ ZeroTesBroadcast ==
       tradeReportId            |-> [i \in 1 .. 20 |-> 0],
       rootPartyExecutingFirm   |-> [i \in 1 .. 5 |-> 0],
       rootPartyExecutingTrader |-> [i \in 1 .. 6 |-> 0],
-      pad2v2                   |-> [i \in 1 .. 2 |-> 0],
+      pad2v3                   |-> [i \in 1 .. 2 |-> 0],
       sideAllocGrpBcComp       |-> << >>,
       varText                  |-> << >>,
       alignmentPadding         |-> << >> ]
@@ -10368,7 +10368,7 @@ CheckedTesBroadcast ==
         \cup { [ZeroTesBroadcast EXCEPT !.tradeReportId = one] : one \in Sample(20) }
         \cup { [ZeroTesBroadcast EXCEPT !.rootPartyExecutingFirm = one] : one \in Sample(5) }
         \cup { [ZeroTesBroadcast EXCEPT !.rootPartyExecutingTrader = one] : one \in Sample(6) }
-        \cup { [ZeroTesBroadcast EXCEPT !.pad2v2 = one] : one \in Sample(2) }
+        \cup { [ZeroTesBroadcast EXCEPT !.pad2v3 = one] : one \in Sample(2) }
         \cup { [ZeroTesBroadcast EXCEPT !.sideAllocGrpBcComp = one] : one \in SampleLists(OneSideAllocGrpBcComp) }
         \cup { [ZeroTesBroadcast EXCEPT !.varText = one] : one \in SampleBytes }
         \cup { [ZeroTesBroadcast EXCEPT !.alignmentPadding = one] : one \in SampleBytes }
@@ -14050,7 +14050,7 @@ XetraEnLightOpenNegotiationRequesterNotification ==
       partyEnteringTrader               : Sample(6),
       firmNegotiationId                 : Sample(20),
       freeText5                         : Sample(132),
-      pad2v2                            : Sample(2),
+      pad2v3                            : Sample(2),
       xetraEnLightTargetPartiesComp     : SampleLists(OneXetraEnLightTargetPartiesComp2) ]
 
 EncodeXetraEnLightOpenNegotiationRequesterNotification(message) ==
@@ -14078,7 +14078,7 @@ EncodeXetraEnLightOpenNegotiationRequesterNotification(message) ==
         \o message.partyEnteringTrader
         \o message.firmNegotiationId
         \o message.freeText5
-        \o message.pad2v2
+        \o message.pad2v3
         \o EncodeXetraEnLightTargetPartiesComp2List(message.xetraEnLightTargetPartiesComp)
 
 DecodeXetraEnLightOpenNegotiationRequesterNotification(bytes) ==
@@ -14106,8 +14106,8 @@ DecodeXetraEnLightOpenNegotiationRequesterNotification(bytes) ==
     LET partyEnteringTrader == ReadBytes(partyExecutingTrader.rest, 6) IN IF ~partyEnteringTrader.ok THEN Fail ELSE
     LET firmNegotiationId == ReadBytes(partyEnteringTrader.rest, 20) IN IF ~firmNegotiationId.ok THEN Fail ELSE
     LET freeText5 == ReadBytes(firmNegotiationId.rest, 132) IN IF ~freeText5.ok THEN Fail ELSE
-    LET pad2v2 == ReadBytes(freeText5.rest, 2) IN IF ~pad2v2.ok THEN Fail ELSE
-    LET xetraEnLightTargetPartiesComp == ReadXetraEnLightTargetPartiesComp2List(pad2v2.rest, noTargetPartyIDs.value) IN IF ~xetraEnLightTargetPartiesComp.ok THEN Fail ELSE
+    LET pad2v3 == ReadBytes(freeText5.rest, 2) IN IF ~pad2v3.ok THEN Fail ELSE
+    LET xetraEnLightTargetPartiesComp == ReadXetraEnLightTargetPartiesComp2List(pad2v3.rest, noTargetPartyIDs.value) IN IF ~xetraEnLightTargetPartiesComp.ok THEN Fail ELSE
     Ok([ pad2                              |-> pad2.value,
          rbcHeaderComp                     |-> rbcHeaderComp.value,
          transactTime                      |-> transactTime.value,
@@ -14131,7 +14131,7 @@ DecodeXetraEnLightOpenNegotiationRequesterNotification(bytes) ==
          partyEnteringTrader               |-> partyEnteringTrader.value,
          firmNegotiationId                 |-> firmNegotiationId.value,
          freeText5                         |-> freeText5.value,
-         pad2v2                            |-> pad2v2.value,
+         pad2v3                            |-> pad2v3.value,
          xetraEnLightTargetPartiesComp     |-> xetraEnLightTargetPartiesComp.value ], xetraEnLightTargetPartiesComp.rest)
 
 ZeroXetraEnLightOpenNegotiationRequesterNotification ==
@@ -14158,7 +14158,7 @@ ZeroXetraEnLightOpenNegotiationRequesterNotification ==
       partyEnteringTrader               |-> [i \in 1 .. 6 |-> 0],
       firmNegotiationId                 |-> [i \in 1 .. 20 |-> 0],
       freeText5                         |-> [i \in 1 .. 132 |-> 0],
-      pad2v2                            |-> [i \in 1 .. 2 |-> 0],
+      pad2v3                            |-> [i \in 1 .. 2 |-> 0],
       xetraEnLightTargetPartiesComp     |-> << >> ]
 
 (* Xetra En Light Open Negotiation Requester Notification at zero, then each field in turn at the values it is checked at *)
@@ -14187,7 +14187,7 @@ CheckedXetraEnLightOpenNegotiationRequesterNotification ==
         \cup { [ZeroXetraEnLightOpenNegotiationRequesterNotification EXCEPT !.partyEnteringTrader = one] : one \in Sample(6) }
         \cup { [ZeroXetraEnLightOpenNegotiationRequesterNotification EXCEPT !.firmNegotiationId = one] : one \in Sample(20) }
         \cup { [ZeroXetraEnLightOpenNegotiationRequesterNotification EXCEPT !.freeText5 = one] : one \in Sample(132) }
-        \cup { [ZeroXetraEnLightOpenNegotiationRequesterNotification EXCEPT !.pad2v2 = one] : one \in Sample(2) }
+        \cup { [ZeroXetraEnLightOpenNegotiationRequesterNotification EXCEPT !.pad2v3 = one] : one \in Sample(2) }
         \cup { [ZeroXetraEnLightOpenNegotiationRequesterNotification EXCEPT !.xetraEnLightTargetPartiesComp = one] : one \in SampleLists(OneXetraEnLightTargetPartiesComp2) }
 
 (***************************************************************************)

@@ -374,7 +374,7 @@ AddComplexInstrumentRequest ==
       securitySubType   : Sample(4),
       productComplex    : Sample(1),
       complianceText    : Sample(20),
-      pad2v2            : Sample(2),
+      pad2v3            : Sample(2),
       instrmtLegGrpComp : SampleLists(OneInstrmtLegGrpComp) ]
 
 EncodeAddComplexInstrumentRequest(message) ==
@@ -386,7 +386,7 @@ EncodeAddComplexInstrumentRequest(message) ==
         \o message.productComplex
         \o EncodeUIntBE(Len(message.instrmtLegGrpComp), 1)
         \o message.complianceText
-        \o message.pad2v2
+        \o message.pad2v3
         \o EncodeInstrmtLegGrpCompList(message.instrmtLegGrpComp)
 
 DecodeAddComplexInstrumentRequest(bytes) ==
@@ -398,8 +398,8 @@ DecodeAddComplexInstrumentRequest(bytes) ==
     LET productComplex == ReadBytes(securitySubType.rest, 1) IN IF ~productComplex.ok THEN Fail ELSE
     LET noLegs == ReadUIntBE(productComplex.rest, 1) IN IF ~noLegs.ok THEN Fail ELSE
     LET complianceText == ReadBytes(noLegs.rest, 20) IN IF ~complianceText.ok THEN Fail ELSE
-    LET pad2v2 == ReadBytes(complianceText.rest, 2) IN IF ~pad2v2.ok THEN Fail ELSE
-    LET instrmtLegGrpComp == ReadInstrmtLegGrpCompList(pad2v2.rest, noLegs.value) IN IF ~instrmtLegGrpComp.ok THEN Fail ELSE
+    LET pad2v3 == ReadBytes(complianceText.rest, 2) IN IF ~pad2v3.ok THEN Fail ELSE
+    LET instrmtLegGrpComp == ReadInstrmtLegGrpCompList(pad2v3.rest, noLegs.value) IN IF ~instrmtLegGrpComp.ok THEN Fail ELSE
     Ok([ networkMsgId      |-> networkMsgId.value,
          pad2              |-> pad2.value,
          requestHeaderComp |-> requestHeaderComp.value,
@@ -407,7 +407,7 @@ DecodeAddComplexInstrumentRequest(bytes) ==
          securitySubType   |-> securitySubType.value,
          productComplex    |-> productComplex.value,
          complianceText    |-> complianceText.value,
-         pad2v2            |-> pad2v2.value,
+         pad2v3            |-> pad2v3.value,
          instrmtLegGrpComp |-> instrmtLegGrpComp.value ], instrmtLegGrpComp.rest)
 
 ZeroAddComplexInstrumentRequest ==
@@ -418,7 +418,7 @@ ZeroAddComplexInstrumentRequest ==
       securitySubType   |-> [i \in 1 .. 4 |-> 0],
       productComplex    |-> [i \in 1 .. 1 |-> 0],
       complianceText    |-> [i \in 1 .. 20 |-> 0],
-      pad2v2            |-> [i \in 1 .. 2 |-> 0],
+      pad2v3            |-> [i \in 1 .. 2 |-> 0],
       instrmtLegGrpComp |-> << >> ]
 
 (* Add Complex Instrument Request at zero, then each field in turn at the values it is checked at *)
@@ -431,7 +431,7 @@ CheckedAddComplexInstrumentRequest ==
         \cup { [ZeroAddComplexInstrumentRequest EXCEPT !.securitySubType = one] : one \in Sample(4) }
         \cup { [ZeroAddComplexInstrumentRequest EXCEPT !.productComplex = one] : one \in Sample(1) }
         \cup { [ZeroAddComplexInstrumentRequest EXCEPT !.complianceText = one] : one \in Sample(20) }
-        \cup { [ZeroAddComplexInstrumentRequest EXCEPT !.pad2v2 = one] : one \in Sample(2) }
+        \cup { [ZeroAddComplexInstrumentRequest EXCEPT !.pad2v3 = one] : one \in Sample(2) }
         \cup { [ZeroAddComplexInstrumentRequest EXCEPT !.instrmtLegGrpComp = one] : one \in SampleLists(OneInstrmtLegGrpComp) }
 
 (***************************************************************************)
@@ -1226,7 +1226,7 @@ ApproveBasketTradeRequest ==
       basketTradeReportText     : Sample(20),
       tradeReportId             : Sample(20),
       basketSideTradeReportId   : Sample(20),
-      pad2v2                    : Sample(2),
+      pad2v3                    : Sample(2),
       basketSideAllocExtGrpComp : SampleLists(OneBasketSideAllocExtGrpComp) ]
 
 EncodeApproveBasketTradeRequest(message) ==
@@ -1244,7 +1244,7 @@ EncodeApproveBasketTradeRequest(message) ==
         \o message.basketTradeReportText
         \o message.tradeReportId
         \o message.basketSideTradeReportId
-        \o message.pad2v2
+        \o message.pad2v3
         \o EncodeBasketSideAllocExtGrpCompList(message.basketSideAllocExtGrpComp)
 
 DecodeApproveBasketTradeRequest(bytes) ==
@@ -1262,8 +1262,8 @@ DecodeApproveBasketTradeRequest(bytes) ==
     LET basketTradeReportText == ReadBytes(noBasketSideAlloc.rest, 20) IN IF ~basketTradeReportText.ok THEN Fail ELSE
     LET tradeReportId == ReadBytes(basketTradeReportText.rest, 20) IN IF ~tradeReportId.ok THEN Fail ELSE
     LET basketSideTradeReportId == ReadBytes(tradeReportId.rest, 20) IN IF ~basketSideTradeReportId.ok THEN Fail ELSE
-    LET pad2v2 == ReadBytes(basketSideTradeReportId.rest, 2) IN IF ~pad2v2.ok THEN Fail ELSE
-    LET basketSideAllocExtGrpComp == ReadBasketSideAllocExtGrpCompList(pad2v2.rest, noBasketSideAlloc.value) IN IF ~basketSideAllocExtGrpComp.ok THEN Fail ELSE
+    LET pad2v3 == ReadBytes(basketSideTradeReportId.rest, 2) IN IF ~pad2v3.ok THEN Fail ELSE
+    LET basketSideAllocExtGrpComp == ReadBasketSideAllocExtGrpCompList(pad2v3.rest, noBasketSideAlloc.value) IN IF ~basketSideAllocExtGrpComp.ok THEN Fail ELSE
     Ok([ networkMsgId              |-> networkMsgId.value,
          pad2                      |-> pad2.value,
          requestHeaderComp         |-> requestHeaderComp.value,
@@ -1277,7 +1277,7 @@ DecodeApproveBasketTradeRequest(bytes) ==
          basketTradeReportText     |-> basketTradeReportText.value,
          tradeReportId             |-> tradeReportId.value,
          basketSideTradeReportId   |-> basketSideTradeReportId.value,
-         pad2v2                    |-> pad2v2.value,
+         pad2v3                    |-> pad2v3.value,
          basketSideAllocExtGrpComp |-> basketSideAllocExtGrpComp.value ], basketSideAllocExtGrpComp.rest)
 
 ZeroApproveBasketTradeRequest ==
@@ -1294,7 +1294,7 @@ ZeroApproveBasketTradeRequest ==
       basketTradeReportText     |-> [i \in 1 .. 20 |-> 0],
       tradeReportId             |-> [i \in 1 .. 20 |-> 0],
       basketSideTradeReportId   |-> [i \in 1 .. 20 |-> 0],
-      pad2v2                    |-> [i \in 1 .. 2 |-> 0],
+      pad2v3                    |-> [i \in 1 .. 2 |-> 0],
       basketSideAllocExtGrpComp |-> << >> ]
 
 (* Approve Basket Trade Request at zero, then each field in turn at the values it is checked at *)
@@ -1313,7 +1313,7 @@ CheckedApproveBasketTradeRequest ==
         \cup { [ZeroApproveBasketTradeRequest EXCEPT !.basketTradeReportText = one] : one \in Sample(20) }
         \cup { [ZeroApproveBasketTradeRequest EXCEPT !.tradeReportId = one] : one \in Sample(20) }
         \cup { [ZeroApproveBasketTradeRequest EXCEPT !.basketSideTradeReportId = one] : one \in Sample(20) }
-        \cup { [ZeroApproveBasketTradeRequest EXCEPT !.pad2v2 = one] : one \in Sample(2) }
+        \cup { [ZeroApproveBasketTradeRequest EXCEPT !.pad2v3 = one] : one \in Sample(2) }
         \cup { [ZeroApproveBasketTradeRequest EXCEPT !.basketSideAllocExtGrpComp = one] : one \in SampleLists(OneBasketSideAllocExtGrpComp) }
 
 (***************************************************************************)
@@ -2047,7 +2047,7 @@ DeleteClipRequest ==
       marketSegmentId                         : Sample(4),
       executingTraderQualifier                : Sample(1),
       partyIdInvestmentDecisionMakerQualifier : Sample(1),
-      pad2v2                                  : Sample(2),
+      pad2v3                                  : Sample(2),
       crossRequestId                          : Sample(4),
       pad4                                    : Sample(4) ]
 
@@ -2062,7 +2062,7 @@ EncodeDeleteClipRequest(message) ==
         \o message.marketSegmentId
         \o message.executingTraderQualifier
         \o message.partyIdInvestmentDecisionMakerQualifier
-        \o message.pad2v2
+        \o message.pad2v3
         \o message.crossRequestId
         \o message.pad4
 
@@ -2077,8 +2077,8 @@ DecodeDeleteClipRequest(bytes) ==
     LET marketSegmentId == ReadBytes(executingTrader.rest, 4) IN IF ~marketSegmentId.ok THEN Fail ELSE
     LET executingTraderQualifier == ReadBytes(marketSegmentId.rest, 1) IN IF ~executingTraderQualifier.ok THEN Fail ELSE
     LET partyIdInvestmentDecisionMakerQualifier == ReadBytes(executingTraderQualifier.rest, 1) IN IF ~partyIdInvestmentDecisionMakerQualifier.ok THEN Fail ELSE
-    LET pad2v2 == ReadBytes(partyIdInvestmentDecisionMakerQualifier.rest, 2) IN IF ~pad2v2.ok THEN Fail ELSE
-    LET crossRequestId == ReadBytes(pad2v2.rest, 4) IN IF ~crossRequestId.ok THEN Fail ELSE
+    LET pad2v3 == ReadBytes(partyIdInvestmentDecisionMakerQualifier.rest, 2) IN IF ~pad2v3.ok THEN Fail ELSE
+    LET crossRequestId == ReadBytes(pad2v3.rest, 4) IN IF ~crossRequestId.ok THEN Fail ELSE
     LET pad4 == ReadBytes(crossRequestId.rest, 4) IN IF ~pad4.ok THEN Fail ELSE
     Ok([ networkMsgId                            |-> networkMsgId.value,
          pad2                                    |-> pad2.value,
@@ -2090,7 +2090,7 @@ DecodeDeleteClipRequest(bytes) ==
          marketSegmentId                         |-> marketSegmentId.value,
          executingTraderQualifier                |-> executingTraderQualifier.value,
          partyIdInvestmentDecisionMakerQualifier |-> partyIdInvestmentDecisionMakerQualifier.value,
-         pad2v2                                  |-> pad2v2.value,
+         pad2v3                                  |-> pad2v3.value,
          crossRequestId                          |-> crossRequestId.value,
          pad4                                    |-> pad4.value ], pad4.rest)
 
@@ -2105,7 +2105,7 @@ ZeroDeleteClipRequest ==
       marketSegmentId                         |-> [i \in 1 .. 4 |-> 0],
       executingTraderQualifier                |-> [i \in 1 .. 1 |-> 0],
       partyIdInvestmentDecisionMakerQualifier |-> [i \in 1 .. 1 |-> 0],
-      pad2v2                                  |-> [i \in 1 .. 2 |-> 0],
+      pad2v3                                  |-> [i \in 1 .. 2 |-> 0],
       crossRequestId                          |-> [i \in 1 .. 4 |-> 0],
       pad4                                    |-> [i \in 1 .. 4 |-> 0] ]
 
@@ -2122,7 +2122,7 @@ CheckedDeleteClipRequest ==
         \cup { [ZeroDeleteClipRequest EXCEPT !.marketSegmentId = one] : one \in Sample(4) }
         \cup { [ZeroDeleteClipRequest EXCEPT !.executingTraderQualifier = one] : one \in Sample(1) }
         \cup { [ZeroDeleteClipRequest EXCEPT !.partyIdInvestmentDecisionMakerQualifier = one] : one \in Sample(1) }
-        \cup { [ZeroDeleteClipRequest EXCEPT !.pad2v2 = one] : one \in Sample(2) }
+        \cup { [ZeroDeleteClipRequest EXCEPT !.pad2v3 = one] : one \in Sample(2) }
         \cup { [ZeroDeleteClipRequest EXCEPT !.crossRequestId = one] : one \in Sample(4) }
         \cup { [ZeroDeleteClipRequest EXCEPT !.pad4 = one] : one \in Sample(4) }
 
@@ -5208,7 +5208,7 @@ ModifyBasketTradeRequest ==
       tradeReportType         : Sample(1),
       basketTradeReportText   : Sample(20),
       tradeReportId           : Sample(20),
-      pad2v2                  : Sample(2),
+      pad2v3                  : Sample(2),
       basketRootPartyGrpComp  : SampleLists(OneBasketRootPartyGrpComp3),
       instrmtMatchSideGrpComp : SampleLists(OneInstrmtMatchSideGrpComp3),
       basketSideAllocGrpComp  : SampleLists(OneBasketSideAllocGrpComp3) ]
@@ -5229,7 +5229,7 @@ EncodeModifyBasketTradeRequest(message) ==
         \o EncodeUIntBE(Len(message.basketSideAllocGrpComp), 1)
         \o message.basketTradeReportText
         \o message.tradeReportId
-        \o message.pad2v2
+        \o message.pad2v3
         \o EncodeBasketRootPartyGrpComp3List(message.basketRootPartyGrpComp)
         \o EncodeInstrmtMatchSideGrpComp3List(message.instrmtMatchSideGrpComp)
         \o EncodeBasketSideAllocGrpComp3List(message.basketSideAllocGrpComp)
@@ -5250,8 +5250,8 @@ DecodeModifyBasketTradeRequest(bytes) ==
     LET noBasketSideAlloc == ReadUIntBE(noInstrmtMatchSides.rest, 1) IN IF ~noBasketSideAlloc.ok THEN Fail ELSE
     LET basketTradeReportText == ReadBytes(noBasketSideAlloc.rest, 20) IN IF ~basketTradeReportText.ok THEN Fail ELSE
     LET tradeReportId == ReadBytes(basketTradeReportText.rest, 20) IN IF ~tradeReportId.ok THEN Fail ELSE
-    LET pad2v2 == ReadBytes(tradeReportId.rest, 2) IN IF ~pad2v2.ok THEN Fail ELSE
-    LET basketRootPartyGrpComp == ReadBasketRootPartyGrpComp3List(pad2v2.rest, noBasketRootPartyGrps.value) IN IF ~basketRootPartyGrpComp.ok THEN Fail ELSE
+    LET pad2v3 == ReadBytes(tradeReportId.rest, 2) IN IF ~pad2v3.ok THEN Fail ELSE
+    LET basketRootPartyGrpComp == ReadBasketRootPartyGrpComp3List(pad2v3.rest, noBasketRootPartyGrps.value) IN IF ~basketRootPartyGrpComp.ok THEN Fail ELSE
     LET instrmtMatchSideGrpComp == ReadInstrmtMatchSideGrpComp3List(basketRootPartyGrpComp.rest, noInstrmtMatchSides.value) IN IF ~instrmtMatchSideGrpComp.ok THEN Fail ELSE
     LET basketSideAllocGrpComp == ReadBasketSideAllocGrpComp3List(instrmtMatchSideGrpComp.rest, noBasketSideAlloc.value) IN IF ~basketSideAllocGrpComp.ok THEN Fail ELSE
     Ok([ networkMsgId            |-> networkMsgId.value,
@@ -5266,7 +5266,7 @@ DecodeModifyBasketTradeRequest(bytes) ==
          tradeReportType         |-> tradeReportType.value,
          basketTradeReportText   |-> basketTradeReportText.value,
          tradeReportId           |-> tradeReportId.value,
-         pad2v2                  |-> pad2v2.value,
+         pad2v3                  |-> pad2v3.value,
          basketRootPartyGrpComp  |-> basketRootPartyGrpComp.value,
          instrmtMatchSideGrpComp |-> instrmtMatchSideGrpComp.value,
          basketSideAllocGrpComp  |-> basketSideAllocGrpComp.value ], basketSideAllocGrpComp.rest)
@@ -5284,7 +5284,7 @@ ZeroModifyBasketTradeRequest ==
       tradeReportType         |-> [i \in 1 .. 1 |-> 0],
       basketTradeReportText   |-> [i \in 1 .. 20 |-> 0],
       tradeReportId           |-> [i \in 1 .. 20 |-> 0],
-      pad2v2                  |-> [i \in 1 .. 2 |-> 0],
+      pad2v3                  |-> [i \in 1 .. 2 |-> 0],
       basketRootPartyGrpComp  |-> << >>,
       instrmtMatchSideGrpComp |-> << >>,
       basketSideAllocGrpComp  |-> << >> ]
@@ -5304,7 +5304,7 @@ CheckedModifyBasketTradeRequest ==
         \cup { [ZeroModifyBasketTradeRequest EXCEPT !.tradeReportType = one] : one \in Sample(1) }
         \cup { [ZeroModifyBasketTradeRequest EXCEPT !.basketTradeReportText = one] : one \in Sample(20) }
         \cup { [ZeroModifyBasketTradeRequest EXCEPT !.tradeReportId = one] : one \in Sample(20) }
-        \cup { [ZeroModifyBasketTradeRequest EXCEPT !.pad2v2 = one] : one \in Sample(2) }
+        \cup { [ZeroModifyBasketTradeRequest EXCEPT !.pad2v3 = one] : one \in Sample(2) }
         \cup { [ZeroModifyBasketTradeRequest EXCEPT !.basketRootPartyGrpComp = one] : one \in SampleLists(OneBasketRootPartyGrpComp3) }
         \cup { [ZeroModifyBasketTradeRequest EXCEPT !.instrmtMatchSideGrpComp = one] : one \in SampleLists(OneInstrmtMatchSideGrpComp3) }
         \cup { [ZeroModifyBasketTradeRequest EXCEPT !.basketSideAllocGrpComp = one] : one \in SampleLists(OneBasketSideAllocGrpComp3) }
@@ -5727,7 +5727,7 @@ ModifyOrderComplexShortRequest ==
       orderOrigination                        : Sample(1),
       partyIdInvestmentDecisionMakerQualifier : Sample(1),
       executingTraderQualifier                : Sample(1),
-      pad2v2                                  : Sample(2) ]
+      pad2v3                                  : Sample(2) ]
 
 EncodeModifyOrderComplexShortRequest(message) ==
     message.networkMsgId
@@ -5756,7 +5756,7 @@ EncodeModifyOrderComplexShortRequest(message) ==
         \o message.orderOrigination
         \o message.partyIdInvestmentDecisionMakerQualifier
         \o message.executingTraderQualifier
-        \o message.pad2v2
+        \o message.pad2v3
 
 DecodeModifyOrderComplexShortRequest(bytes) ==
     LET networkMsgId == ReadBytes(bytes, 8) IN IF ~networkMsgId.ok THEN Fail ELSE
@@ -5785,7 +5785,7 @@ DecodeModifyOrderComplexShortRequest(bytes) ==
     LET orderOrigination == ReadBytes(tradingCapacity.rest, 1) IN IF ~orderOrigination.ok THEN Fail ELSE
     LET partyIdInvestmentDecisionMakerQualifier == ReadBytes(orderOrigination.rest, 1) IN IF ~partyIdInvestmentDecisionMakerQualifier.ok THEN Fail ELSE
     LET executingTraderQualifier == ReadBytes(partyIdInvestmentDecisionMakerQualifier.rest, 1) IN IF ~executingTraderQualifier.ok THEN Fail ELSE
-    LET pad2v2 == ReadBytes(executingTraderQualifier.rest, 2) IN IF ~pad2v2.ok THEN Fail ELSE
+    LET pad2v3 == ReadBytes(executingTraderQualifier.rest, 2) IN IF ~pad2v3.ok THEN Fail ELSE
     Ok([ networkMsgId                            |-> networkMsgId.value,
          pad2                                    |-> pad2.value,
          requestHeaderComp                       |-> requestHeaderComp.value,
@@ -5812,7 +5812,7 @@ DecodeModifyOrderComplexShortRequest(bytes) ==
          orderOrigination                        |-> orderOrigination.value,
          partyIdInvestmentDecisionMakerQualifier |-> partyIdInvestmentDecisionMakerQualifier.value,
          executingTraderQualifier                |-> executingTraderQualifier.value,
-         pad2v2                                  |-> pad2v2.value ], pad2v2.rest)
+         pad2v3                                  |-> pad2v3.value ], pad2v3.rest)
 
 ZeroModifyOrderComplexShortRequest ==
     [ networkMsgId                            |-> [i \in 1 .. 8 |-> 0],
@@ -5841,7 +5841,7 @@ ZeroModifyOrderComplexShortRequest ==
       orderOrigination                        |-> [i \in 1 .. 1 |-> 0],
       partyIdInvestmentDecisionMakerQualifier |-> [i \in 1 .. 1 |-> 0],
       executingTraderQualifier                |-> [i \in 1 .. 1 |-> 0],
-      pad2v2                                  |-> [i \in 1 .. 2 |-> 0] ]
+      pad2v3                                  |-> [i \in 1 .. 2 |-> 0] ]
 
 (* Modify Order Complex Short Request at zero, then each field in turn at the values it is checked at *)
 CheckedModifyOrderComplexShortRequest ==
@@ -5872,7 +5872,7 @@ CheckedModifyOrderComplexShortRequest ==
         \cup { [ZeroModifyOrderComplexShortRequest EXCEPT !.orderOrigination = one] : one \in Sample(1) }
         \cup { [ZeroModifyOrderComplexShortRequest EXCEPT !.partyIdInvestmentDecisionMakerQualifier = one] : one \in Sample(1) }
         \cup { [ZeroModifyOrderComplexShortRequest EXCEPT !.executingTraderQualifier = one] : one \in Sample(1) }
-        \cup { [ZeroModifyOrderComplexShortRequest EXCEPT !.pad2v2 = one] : one \in Sample(2) }
+        \cup { [ZeroModifyOrderComplexShortRequest EXCEPT !.pad2v3 = one] : one \in Sample(2) }
 
 (***************************************************************************)
 (* Request Header Comp: 8 bytes                                            *)
@@ -7134,7 +7134,7 @@ NewOrderComplexShortRequest ==
       orderOrigination                        : Sample(1),
       partyIdInvestmentDecisionMakerQualifier : Sample(1),
       executingTraderQualifier                : Sample(1),
-      pad2v2                                  : Sample(2) ]
+      pad2v3                                  : Sample(2) ]
 
 EncodeNewOrderComplexShortRequest(message) ==
     message.networkMsgId
@@ -7162,7 +7162,7 @@ EncodeNewOrderComplexShortRequest(message) ==
         \o message.orderOrigination
         \o message.partyIdInvestmentDecisionMakerQualifier
         \o message.executingTraderQualifier
-        \o message.pad2v2
+        \o message.pad2v3
 
 DecodeNewOrderComplexShortRequest(bytes) ==
     LET networkMsgId == ReadBytes(bytes, 8) IN IF ~networkMsgId.ok THEN Fail ELSE
@@ -7190,7 +7190,7 @@ DecodeNewOrderComplexShortRequest(bytes) ==
     LET orderOrigination == ReadBytes(tradingCapacity.rest, 1) IN IF ~orderOrigination.ok THEN Fail ELSE
     LET partyIdInvestmentDecisionMakerQualifier == ReadBytes(orderOrigination.rest, 1) IN IF ~partyIdInvestmentDecisionMakerQualifier.ok THEN Fail ELSE
     LET executingTraderQualifier == ReadBytes(partyIdInvestmentDecisionMakerQualifier.rest, 1) IN IF ~executingTraderQualifier.ok THEN Fail ELSE
-    LET pad2v2 == ReadBytes(executingTraderQualifier.rest, 2) IN IF ~pad2v2.ok THEN Fail ELSE
+    LET pad2v3 == ReadBytes(executingTraderQualifier.rest, 2) IN IF ~pad2v3.ok THEN Fail ELSE
     Ok([ networkMsgId                            |-> networkMsgId.value,
          pad2                                    |-> pad2.value,
          requestHeaderComp                       |-> requestHeaderComp.value,
@@ -7216,7 +7216,7 @@ DecodeNewOrderComplexShortRequest(bytes) ==
          orderOrigination                        |-> orderOrigination.value,
          partyIdInvestmentDecisionMakerQualifier |-> partyIdInvestmentDecisionMakerQualifier.value,
          executingTraderQualifier                |-> executingTraderQualifier.value,
-         pad2v2                                  |-> pad2v2.value ], pad2v2.rest)
+         pad2v3                                  |-> pad2v3.value ], pad2v3.rest)
 
 ZeroNewOrderComplexShortRequest ==
     [ networkMsgId                            |-> [i \in 1 .. 8 |-> 0],
@@ -7244,7 +7244,7 @@ ZeroNewOrderComplexShortRequest ==
       orderOrigination                        |-> [i \in 1 .. 1 |-> 0],
       partyIdInvestmentDecisionMakerQualifier |-> [i \in 1 .. 1 |-> 0],
       executingTraderQualifier                |-> [i \in 1 .. 1 |-> 0],
-      pad2v2                                  |-> [i \in 1 .. 2 |-> 0] ]
+      pad2v3                                  |-> [i \in 1 .. 2 |-> 0] ]
 
 (* New Order Complex Short Request at zero, then each field in turn at the values it is checked at *)
 CheckedNewOrderComplexShortRequest ==
@@ -7274,7 +7274,7 @@ CheckedNewOrderComplexShortRequest ==
         \cup { [ZeroNewOrderComplexShortRequest EXCEPT !.orderOrigination = one] : one \in Sample(1) }
         \cup { [ZeroNewOrderComplexShortRequest EXCEPT !.partyIdInvestmentDecisionMakerQualifier = one] : one \in Sample(1) }
         \cup { [ZeroNewOrderComplexShortRequest EXCEPT !.executingTraderQualifier = one] : one \in Sample(1) }
-        \cup { [ZeroNewOrderComplexShortRequest EXCEPT !.pad2v2 = one] : one \in Sample(2) }
+        \cup { [ZeroNewOrderComplexShortRequest EXCEPT !.pad2v3 = one] : one \in Sample(2) }
 
 (***************************************************************************)
 (* Request Header Comp: 8 bytes                                            *)
@@ -8649,7 +8649,7 @@ SrqsHitQuoteRequest ==
       partyIdLocationId                       : Sample(2),
       complianceText                          : Sample(20),
       partyIdTakeUpTradingFirm                : Sample(5),
-      pad2v2                                  : Sample(2) ]
+      pad2v3                                  : Sample(2) ]
 
 EncodeSrqsHitQuoteRequest(message) ==
     message.networkMsgId
@@ -8689,7 +8689,7 @@ EncodeSrqsHitQuoteRequest(message) ==
         \o message.partyIdLocationId
         \o message.complianceText
         \o message.partyIdTakeUpTradingFirm
-        \o message.pad2v2
+        \o message.pad2v3
 
 DecodeSrqsHitQuoteRequest(bytes) ==
     LET networkMsgId == ReadBytes(bytes, 8) IN IF ~networkMsgId.ok THEN Fail ELSE
@@ -8729,7 +8729,7 @@ DecodeSrqsHitQuoteRequest(bytes) ==
     LET partyIdLocationId == ReadBytes(partyIdPositionAccount.rest, 2) IN IF ~partyIdLocationId.ok THEN Fail ELSE
     LET complianceText == ReadBytes(partyIdLocationId.rest, 20) IN IF ~complianceText.ok THEN Fail ELSE
     LET partyIdTakeUpTradingFirm == ReadBytes(complianceText.rest, 5) IN IF ~partyIdTakeUpTradingFirm.ok THEN Fail ELSE
-    LET pad2v2 == ReadBytes(partyIdTakeUpTradingFirm.rest, 2) IN IF ~pad2v2.ok THEN Fail ELSE
+    LET pad2v3 == ReadBytes(partyIdTakeUpTradingFirm.rest, 2) IN IF ~pad2v3.ok THEN Fail ELSE
     Ok([ networkMsgId                            |-> networkMsgId.value,
          pad2                                    |-> pad2.value,
          requestHeaderComp                       |-> requestHeaderComp.value,
@@ -8767,7 +8767,7 @@ DecodeSrqsHitQuoteRequest(bytes) ==
          partyIdLocationId                       |-> partyIdLocationId.value,
          complianceText                          |-> complianceText.value,
          partyIdTakeUpTradingFirm                |-> partyIdTakeUpTradingFirm.value,
-         pad2v2                                  |-> pad2v2.value ], pad2v2.rest)
+         pad2v3                                  |-> pad2v3.value ], pad2v3.rest)
 
 ZeroSrqsHitQuoteRequest ==
     [ networkMsgId                            |-> [i \in 1 .. 8 |-> 0],
@@ -8807,7 +8807,7 @@ ZeroSrqsHitQuoteRequest ==
       partyIdLocationId                       |-> [i \in 1 .. 2 |-> 0],
       complianceText                          |-> [i \in 1 .. 20 |-> 0],
       partyIdTakeUpTradingFirm                |-> [i \in 1 .. 5 |-> 0],
-      pad2v2                                  |-> [i \in 1 .. 2 |-> 0] ]
+      pad2v3                                  |-> [i \in 1 .. 2 |-> 0] ]
 
 (* Srqs Hit Quote Request at zero, then each field in turn at the values it is checked at *)
 CheckedSrqsHitQuoteRequest ==
@@ -8849,7 +8849,7 @@ CheckedSrqsHitQuoteRequest ==
         \cup { [ZeroSrqsHitQuoteRequest EXCEPT !.partyIdLocationId = one] : one \in Sample(2) }
         \cup { [ZeroSrqsHitQuoteRequest EXCEPT !.complianceText = one] : one \in Sample(20) }
         \cup { [ZeroSrqsHitQuoteRequest EXCEPT !.partyIdTakeUpTradingFirm = one] : one \in Sample(5) }
-        \cup { [ZeroSrqsHitQuoteRequest EXCEPT !.pad2v2 = one] : one \in Sample(2) }
+        \cup { [ZeroSrqsHitQuoteRequest EXCEPT !.pad2v3 = one] : one \in Sample(2) }
 
 (***************************************************************************)
 (* Request Header Comp: 8 bytes                                            *)
@@ -9183,7 +9183,7 @@ SrqsOpenNegotiationRequest ==
       partyExecutingTrader              : Sample(6),
       freeText5                         : Sample(132),
       quoteReqId                        : Sample(20),
-      pad2v2                            : Sample(2),
+      pad2v3                            : Sample(2),
       quotReqLegsGrpComp                : SampleLists(OneQuotReqLegsGrpComp),
       targetPartiesComp                 : SampleLists(OneTargetPartiesComp) ]
 
@@ -9215,7 +9215,7 @@ EncodeSrqsOpenNegotiationRequest(message) ==
         \o message.partyExecutingTrader
         \o message.freeText5
         \o message.quoteReqId
-        \o message.pad2v2
+        \o message.pad2v3
         \o EncodeQuotReqLegsGrpCompList(message.quotReqLegsGrpComp)
         \o EncodeTargetPartiesCompList(message.targetPartiesComp)
 
@@ -9247,8 +9247,8 @@ DecodeSrqsOpenNegotiationRequest(bytes) ==
     LET partyExecutingTrader == ReadBytes(partyExecutingFirm.rest, 6) IN IF ~partyExecutingTrader.ok THEN Fail ELSE
     LET freeText5 == ReadBytes(partyExecutingTrader.rest, 132) IN IF ~freeText5.ok THEN Fail ELSE
     LET quoteReqId == ReadBytes(freeText5.rest, 20) IN IF ~quoteReqId.ok THEN Fail ELSE
-    LET pad2v2 == ReadBytes(quoteReqId.rest, 2) IN IF ~pad2v2.ok THEN Fail ELSE
-    LET quotReqLegsGrpComp == ReadQuotReqLegsGrpCompList(pad2v2.rest, noLegs.value) IN IF ~quotReqLegsGrpComp.ok THEN Fail ELSE
+    LET pad2v3 == ReadBytes(quoteReqId.rest, 2) IN IF ~pad2v3.ok THEN Fail ELSE
+    LET quotReqLegsGrpComp == ReadQuotReqLegsGrpCompList(pad2v3.rest, noLegs.value) IN IF ~quotReqLegsGrpComp.ok THEN Fail ELSE
     LET targetPartiesComp == ReadTargetPartiesCompList(quotReqLegsGrpComp.rest, noTargetPartyIDs.value) IN IF ~targetPartiesComp.ok THEN Fail ELSE
     Ok([ networkMsgId                      |-> networkMsgId.value,
          pad2                              |-> pad2.value,
@@ -9275,7 +9275,7 @@ DecodeSrqsOpenNegotiationRequest(bytes) ==
          partyExecutingTrader              |-> partyExecutingTrader.value,
          freeText5                         |-> freeText5.value,
          quoteReqId                        |-> quoteReqId.value,
-         pad2v2                            |-> pad2v2.value,
+         pad2v3                            |-> pad2v3.value,
          quotReqLegsGrpComp                |-> quotReqLegsGrpComp.value,
          targetPartiesComp                 |-> targetPartiesComp.value ], targetPartiesComp.rest)
 
@@ -9305,7 +9305,7 @@ ZeroSrqsOpenNegotiationRequest ==
       partyExecutingTrader              |-> [i \in 1 .. 6 |-> 0],
       freeText5                         |-> [i \in 1 .. 132 |-> 0],
       quoteReqId                        |-> [i \in 1 .. 20 |-> 0],
-      pad2v2                            |-> [i \in 1 .. 2 |-> 0],
+      pad2v3                            |-> [i \in 1 .. 2 |-> 0],
       quotReqLegsGrpComp                |-> << >>,
       targetPartiesComp                 |-> << >> ]
 
@@ -9337,7 +9337,7 @@ CheckedSrqsOpenNegotiationRequest ==
         \cup { [ZeroSrqsOpenNegotiationRequest EXCEPT !.partyExecutingTrader = one] : one \in Sample(6) }
         \cup { [ZeroSrqsOpenNegotiationRequest EXCEPT !.freeText5 = one] : one \in Sample(132) }
         \cup { [ZeroSrqsOpenNegotiationRequest EXCEPT !.quoteReqId = one] : one \in Sample(20) }
-        \cup { [ZeroSrqsOpenNegotiationRequest EXCEPT !.pad2v2 = one] : one \in Sample(2) }
+        \cup { [ZeroSrqsOpenNegotiationRequest EXCEPT !.pad2v3 = one] : one \in Sample(2) }
         \cup { [ZeroSrqsOpenNegotiationRequest EXCEPT !.quotReqLegsGrpComp = one] : one \in SampleLists(OneQuotReqLegsGrpComp) }
         \cup { [ZeroSrqsOpenNegotiationRequest EXCEPT !.targetPartiesComp = one] : one \in SampleLists(OneTargetPartiesComp) }
 

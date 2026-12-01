@@ -2392,7 +2392,7 @@ ModifyOrderRequest ==
       fixClOrdId                              : Sample(20),
       executingTraderQualifier                : Sample(1),
       partyIdInvestmentDecisionMakerQualifier : Sample(1),
-      pad2v2                                  : Sample(2),
+      pad2v3                                  : Sample(2),
       partyIdInvestmentDecisionMaker          : Sample(8),
       orderAttributeLiquidityProvision        : Sample(1),
       tradingCapacity                         : Sample(1),
@@ -2445,7 +2445,7 @@ EncodeModifyOrderRequest(message) ==
         \o message.fixClOrdId
         \o message.executingTraderQualifier
         \o message.partyIdInvestmentDecisionMakerQualifier
-        \o message.pad2v2
+        \o message.pad2v3
         \o message.partyIdInvestmentDecisionMaker
         \o message.orderAttributeLiquidityProvision
         \o message.tradingCapacity
@@ -2498,8 +2498,8 @@ DecodeModifyOrderRequest(bytes) ==
     LET fixClOrdId == ReadBytes(freeText4.rest, 20) IN IF ~fixClOrdId.ok THEN Fail ELSE
     LET executingTraderQualifier == ReadBytes(fixClOrdId.rest, 1) IN IF ~executingTraderQualifier.ok THEN Fail ELSE
     LET partyIdInvestmentDecisionMakerQualifier == ReadBytes(executingTraderQualifier.rest, 1) IN IF ~partyIdInvestmentDecisionMakerQualifier.ok THEN Fail ELSE
-    LET pad2v2 == ReadBytes(partyIdInvestmentDecisionMakerQualifier.rest, 2) IN IF ~pad2v2.ok THEN Fail ELSE
-    LET partyIdInvestmentDecisionMaker == ReadBytes(pad2v2.rest, 8) IN IF ~partyIdInvestmentDecisionMaker.ok THEN Fail ELSE
+    LET pad2v3 == ReadBytes(partyIdInvestmentDecisionMakerQualifier.rest, 2) IN IF ~pad2v3.ok THEN Fail ELSE
+    LET partyIdInvestmentDecisionMaker == ReadBytes(pad2v3.rest, 8) IN IF ~partyIdInvestmentDecisionMaker.ok THEN Fail ELSE
     LET orderAttributeLiquidityProvision == ReadBytes(partyIdInvestmentDecisionMaker.rest, 1) IN IF ~orderAttributeLiquidityProvision.ok THEN Fail ELSE
     LET tradingCapacity == ReadBytes(orderAttributeLiquidityProvision.rest, 1) IN IF ~tradingCapacity.ok THEN Fail ELSE
     LET crossMatchInstruction == ReadBytes(tradingCapacity.rest, 1) IN IF ~crossMatchInstruction.ok THEN Fail ELSE
@@ -2549,7 +2549,7 @@ DecodeModifyOrderRequest(bytes) ==
          fixClOrdId                              |-> fixClOrdId.value,
          executingTraderQualifier                |-> executingTraderQualifier.value,
          partyIdInvestmentDecisionMakerQualifier |-> partyIdInvestmentDecisionMakerQualifier.value,
-         pad2v2                                  |-> pad2v2.value,
+         pad2v3                                  |-> pad2v3.value,
          partyIdInvestmentDecisionMaker          |-> partyIdInvestmentDecisionMaker.value,
          orderAttributeLiquidityProvision        |-> orderAttributeLiquidityProvision.value,
          tradingCapacity                         |-> tradingCapacity.value,
@@ -2602,7 +2602,7 @@ ZeroModifyOrderRequest ==
       fixClOrdId                              |-> [i \in 1 .. 20 |-> 0],
       executingTraderQualifier                |-> [i \in 1 .. 1 |-> 0],
       partyIdInvestmentDecisionMakerQualifier |-> [i \in 1 .. 1 |-> 0],
-      pad2v2                                  |-> [i \in 1 .. 2 |-> 0],
+      pad2v3                                  |-> [i \in 1 .. 2 |-> 0],
       partyIdInvestmentDecisionMaker          |-> [i \in 1 .. 8 |-> 0],
       orderAttributeLiquidityProvision        |-> [i \in 1 .. 1 |-> 0],
       tradingCapacity                         |-> [i \in 1 .. 1 |-> 0],
@@ -2657,7 +2657,7 @@ CheckedModifyOrderRequest ==
         \cup { [ZeroModifyOrderRequest EXCEPT !.fixClOrdId = one] : one \in Sample(20) }
         \cup { [ZeroModifyOrderRequest EXCEPT !.executingTraderQualifier = one] : one \in Sample(1) }
         \cup { [ZeroModifyOrderRequest EXCEPT !.partyIdInvestmentDecisionMakerQualifier = one] : one \in Sample(1) }
-        \cup { [ZeroModifyOrderRequest EXCEPT !.pad2v2 = one] : one \in Sample(2) }
+        \cup { [ZeroModifyOrderRequest EXCEPT !.pad2v3 = one] : one \in Sample(2) }
         \cup { [ZeroModifyOrderRequest EXCEPT !.partyIdInvestmentDecisionMaker = one] : one \in Sample(8) }
         \cup { [ZeroModifyOrderRequest EXCEPT !.orderAttributeLiquidityProvision = one] : one \in Sample(1) }
         \cup { [ZeroModifyOrderRequest EXCEPT !.tradingCapacity = one] : one \in Sample(1) }
@@ -2739,7 +2739,7 @@ ModifyOrderShortRequest ==
       timeInForce                             : Sample(1),
       midPointType                            : Sample(1),
       checkSumCorrection                      : Sample(2),
-      pad2v2                                  : Sample(2) ]
+      pad2v3                                  : Sample(2) ]
 
 EncodeModifyOrderShortRequest(message) ==
     message.networkMsgId
@@ -2773,7 +2773,7 @@ EncodeModifyOrderShortRequest(message) ==
         \o message.timeInForce
         \o message.midPointType
         \o message.checkSumCorrection
-        \o message.pad2v2
+        \o message.pad2v3
 
 DecodeModifyOrderShortRequest(bytes) ==
     LET networkMsgId == ReadBytes(bytes, 8) IN IF ~networkMsgId.ok THEN Fail ELSE
@@ -2807,7 +2807,7 @@ DecodeModifyOrderShortRequest(bytes) ==
     LET timeInForce == ReadBytes(execInst.rest, 1) IN IF ~timeInForce.ok THEN Fail ELSE
     LET midPointType == ReadBytes(timeInForce.rest, 1) IN IF ~midPointType.ok THEN Fail ELSE
     LET checkSumCorrection == ReadBytes(midPointType.rest, 2) IN IF ~checkSumCorrection.ok THEN Fail ELSE
-    LET pad2v2 == ReadBytes(checkSumCorrection.rest, 2) IN IF ~pad2v2.ok THEN Fail ELSE
+    LET pad2v3 == ReadBytes(checkSumCorrection.rest, 2) IN IF ~pad2v3.ok THEN Fail ELSE
     Ok([ networkMsgId                            |-> networkMsgId.value,
          pad2                                    |-> pad2.value,
          requestHeaderComp                       |-> requestHeaderComp.value,
@@ -2839,7 +2839,7 @@ DecodeModifyOrderShortRequest(bytes) ==
          timeInForce                             |-> timeInForce.value,
          midPointType                            |-> midPointType.value,
          checkSumCorrection                      |-> checkSumCorrection.value,
-         pad2v2                                  |-> pad2v2.value ], pad2v2.rest)
+         pad2v3                                  |-> pad2v3.value ], pad2v3.rest)
 
 ZeroModifyOrderShortRequest ==
     [ networkMsgId                            |-> [i \in 1 .. 8 |-> 0],
@@ -2873,7 +2873,7 @@ ZeroModifyOrderShortRequest ==
       timeInForce                             |-> [i \in 1 .. 1 |-> 0],
       midPointType                            |-> [i \in 1 .. 1 |-> 0],
       checkSumCorrection                      |-> [i \in 1 .. 2 |-> 0],
-      pad2v2                                  |-> [i \in 1 .. 2 |-> 0] ]
+      pad2v3                                  |-> [i \in 1 .. 2 |-> 0] ]
 
 (* Modify Order Short Request at zero, then each field in turn at the values it is checked at *)
 CheckedModifyOrderShortRequest ==
@@ -2909,7 +2909,7 @@ CheckedModifyOrderShortRequest ==
         \cup { [ZeroModifyOrderShortRequest EXCEPT !.timeInForce = one] : one \in Sample(1) }
         \cup { [ZeroModifyOrderShortRequest EXCEPT !.midPointType = one] : one \in Sample(1) }
         \cup { [ZeroModifyOrderShortRequest EXCEPT !.checkSumCorrection = one] : one \in Sample(2) }
-        \cup { [ZeroModifyOrderShortRequest EXCEPT !.pad2v2 = one] : one \in Sample(2) }
+        \cup { [ZeroModifyOrderShortRequest EXCEPT !.pad2v3 = one] : one \in Sample(2) }
 
 (***************************************************************************)
 (* Request Header Comp: 8 bytes                                            *)
@@ -4083,7 +4083,7 @@ NewOrderShortRequest ==
       timeInForce                             : Sample(1),
       midPointType                            : Sample(1),
       checkSumCorrection                      : Sample(2),
-      pad2v2                                  : Sample(2) ]
+      pad2v3                                  : Sample(2) ]
 
 EncodeNewOrderShortRequest(message) ==
     message.networkMsgId
@@ -4116,7 +4116,7 @@ EncodeNewOrderShortRequest(message) ==
         \o message.timeInForce
         \o message.midPointType
         \o message.checkSumCorrection
-        \o message.pad2v2
+        \o message.pad2v3
 
 DecodeNewOrderShortRequest(bytes) ==
     LET networkMsgId == ReadBytes(bytes, 8) IN IF ~networkMsgId.ok THEN Fail ELSE
@@ -4149,7 +4149,7 @@ DecodeNewOrderShortRequest(bytes) ==
     LET timeInForce == ReadBytes(execInst.rest, 1) IN IF ~timeInForce.ok THEN Fail ELSE
     LET midPointType == ReadBytes(timeInForce.rest, 1) IN IF ~midPointType.ok THEN Fail ELSE
     LET checkSumCorrection == ReadBytes(midPointType.rest, 2) IN IF ~checkSumCorrection.ok THEN Fail ELSE
-    LET pad2v2 == ReadBytes(checkSumCorrection.rest, 2) IN IF ~pad2v2.ok THEN Fail ELSE
+    LET pad2v3 == ReadBytes(checkSumCorrection.rest, 2) IN IF ~pad2v3.ok THEN Fail ELSE
     Ok([ networkMsgId                            |-> networkMsgId.value,
          pad2                                    |-> pad2.value,
          requestHeaderComp                       |-> requestHeaderComp.value,
@@ -4180,7 +4180,7 @@ DecodeNewOrderShortRequest(bytes) ==
          timeInForce                             |-> timeInForce.value,
          midPointType                            |-> midPointType.value,
          checkSumCorrection                      |-> checkSumCorrection.value,
-         pad2v2                                  |-> pad2v2.value ], pad2v2.rest)
+         pad2v3                                  |-> pad2v3.value ], pad2v3.rest)
 
 ZeroNewOrderShortRequest ==
     [ networkMsgId                            |-> [i \in 1 .. 8 |-> 0],
@@ -4213,7 +4213,7 @@ ZeroNewOrderShortRequest ==
       timeInForce                             |-> [i \in 1 .. 1 |-> 0],
       midPointType                            |-> [i \in 1 .. 1 |-> 0],
       checkSumCorrection                      |-> [i \in 1 .. 2 |-> 0],
-      pad2v2                                  |-> [i \in 1 .. 2 |-> 0] ]
+      pad2v3                                  |-> [i \in 1 .. 2 |-> 0] ]
 
 (* New Order Short Request at zero, then each field in turn at the values it is checked at *)
 CheckedNewOrderShortRequest ==
@@ -4248,7 +4248,7 @@ CheckedNewOrderShortRequest ==
         \cup { [ZeroNewOrderShortRequest EXCEPT !.timeInForce = one] : one \in Sample(1) }
         \cup { [ZeroNewOrderShortRequest EXCEPT !.midPointType = one] : one \in Sample(1) }
         \cup { [ZeroNewOrderShortRequest EXCEPT !.checkSumCorrection = one] : one \in Sample(2) }
-        \cup { [ZeroNewOrderShortRequest EXCEPT !.pad2v2 = one] : one \in Sample(2) }
+        \cup { [ZeroNewOrderShortRequest EXCEPT !.pad2v3 = one] : one \in Sample(2) }
 
 (***************************************************************************)
 (* Request Header Comp: 8 bytes                                            *)
@@ -5190,7 +5190,7 @@ PreTradeRiskLimitsDefinitionRequest ==
       partyDetailStatus        : Sample(1),
       riskLimitGroup           : Sample(3),
       partyDetailExecutingUnit : Sample(5),
-      pad2v2                   : Sample(2),
+      pad2v3                   : Sample(2),
       riskLimitAmountGrpComp   : SampleLists(OneRiskLimitAmountGrpComp) ]
 
 EncodePreTradeRiskLimitsDefinitionRequest(message) ==
@@ -5202,7 +5202,7 @@ EncodePreTradeRiskLimitsDefinitionRequest(message) ==
         \o message.partyDetailStatus
         \o message.riskLimitGroup
         \o message.partyDetailExecutingUnit
-        \o message.pad2v2
+        \o message.pad2v3
         \o EncodeRiskLimitAmountGrpCompList(message.riskLimitAmountGrpComp)
 
 DecodePreTradeRiskLimitsDefinitionRequest(bytes) ==
@@ -5214,8 +5214,8 @@ DecodePreTradeRiskLimitsDefinitionRequest(bytes) ==
     LET partyDetailStatus == ReadBytes(noRiskLimitAmount.rest, 1) IN IF ~partyDetailStatus.ok THEN Fail ELSE
     LET riskLimitGroup == ReadBytes(partyDetailStatus.rest, 3) IN IF ~riskLimitGroup.ok THEN Fail ELSE
     LET partyDetailExecutingUnit == ReadBytes(riskLimitGroup.rest, 5) IN IF ~partyDetailExecutingUnit.ok THEN Fail ELSE
-    LET pad2v2 == ReadBytes(partyDetailExecutingUnit.rest, 2) IN IF ~pad2v2.ok THEN Fail ELSE
-    LET riskLimitAmountGrpComp == ReadRiskLimitAmountGrpCompList(pad2v2.rest, noRiskLimitAmount.value) IN IF ~riskLimitAmountGrpComp.ok THEN Fail ELSE
+    LET pad2v3 == ReadBytes(partyDetailExecutingUnit.rest, 2) IN IF ~pad2v3.ok THEN Fail ELSE
+    LET riskLimitAmountGrpComp == ReadRiskLimitAmountGrpCompList(pad2v3.rest, noRiskLimitAmount.value) IN IF ~riskLimitAmountGrpComp.ok THEN Fail ELSE
     Ok([ networkMsgId             |-> networkMsgId.value,
          pad2                     |-> pad2.value,
          requestHeaderComp        |-> requestHeaderComp.value,
@@ -5223,7 +5223,7 @@ DecodePreTradeRiskLimitsDefinitionRequest(bytes) ==
          partyDetailStatus        |-> partyDetailStatus.value,
          riskLimitGroup           |-> riskLimitGroup.value,
          partyDetailExecutingUnit |-> partyDetailExecutingUnit.value,
-         pad2v2                   |-> pad2v2.value,
+         pad2v3                   |-> pad2v3.value,
          riskLimitAmountGrpComp   |-> riskLimitAmountGrpComp.value ], riskLimitAmountGrpComp.rest)
 
 ZeroPreTradeRiskLimitsDefinitionRequest ==
@@ -5234,7 +5234,7 @@ ZeroPreTradeRiskLimitsDefinitionRequest ==
       partyDetailStatus        |-> [i \in 1 .. 1 |-> 0],
       riskLimitGroup           |-> [i \in 1 .. 3 |-> 0],
       partyDetailExecutingUnit |-> [i \in 1 .. 5 |-> 0],
-      pad2v2                   |-> [i \in 1 .. 2 |-> 0],
+      pad2v3                   |-> [i \in 1 .. 2 |-> 0],
       riskLimitAmountGrpComp   |-> << >> ]
 
 (* Pre Trade Risk Limits Definition Request at zero, then each field in turn at the values it is checked at *)
@@ -5247,7 +5247,7 @@ CheckedPreTradeRiskLimitsDefinitionRequest ==
         \cup { [ZeroPreTradeRiskLimitsDefinitionRequest EXCEPT !.partyDetailStatus = one] : one \in Sample(1) }
         \cup { [ZeroPreTradeRiskLimitsDefinitionRequest EXCEPT !.riskLimitGroup = one] : one \in Sample(3) }
         \cup { [ZeroPreTradeRiskLimitsDefinitionRequest EXCEPT !.partyDetailExecutingUnit = one] : one \in Sample(5) }
-        \cup { [ZeroPreTradeRiskLimitsDefinitionRequest EXCEPT !.pad2v2 = one] : one \in Sample(2) }
+        \cup { [ZeroPreTradeRiskLimitsDefinitionRequest EXCEPT !.pad2v3 = one] : one \in Sample(2) }
         \cup { [ZeroPreTradeRiskLimitsDefinitionRequest EXCEPT !.riskLimitAmountGrpComp = one] : one \in SampleLists(OneRiskLimitAmountGrpComp) }
 
 (***************************************************************************)
