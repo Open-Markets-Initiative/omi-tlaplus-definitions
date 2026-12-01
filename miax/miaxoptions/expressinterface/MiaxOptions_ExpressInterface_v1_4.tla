@@ -997,7 +997,7 @@ BulkQuoteResponse ==
     [ clientMessageId         : Sample(4),
       mpid                    : Sample(4),
       bulkQuoteStatus         : Sample(1),
-      quoteCount              : Sample(1),
+      invalidQuoteCount       : Sample(1),
       quoteAckTime            : Sample(8),
       singleSideQuoteResponse : SampleLists(OneSingleSideQuoteResponse) ]
 
@@ -1005,8 +1005,8 @@ EncodeBulkQuoteResponse(message) ==
     message.clientMessageId
         \o message.mpid
         \o message.bulkQuoteStatus
-        \o message.quoteCount
         \o EncodeUIntBE(Len(message.singleSideQuoteResponse), 1)
+        \o message.invalidQuoteCount
         \o message.quoteAckTime
         \o EncodeSingleSideQuoteResponseList(message.singleSideQuoteResponse)
 
@@ -1014,14 +1014,14 @@ DecodeBulkQuoteResponse(bytes) ==
     LET clientMessageId == ReadBytes(bytes, 4) IN IF ~clientMessageId.ok THEN Fail ELSE
     LET mpid == ReadBytes(clientMessageId.rest, 4) IN IF ~mpid.ok THEN Fail ELSE
     LET bulkQuoteStatus == ReadBytes(mpid.rest, 1) IN IF ~bulkQuoteStatus.ok THEN Fail ELSE
-    LET quoteCount == ReadBytes(bulkQuoteStatus.rest, 1) IN IF ~quoteCount.ok THEN Fail ELSE
-    LET invalidQuoteCount == ReadUIntBE(quoteCount.rest, 1) IN IF ~invalidQuoteCount.ok THEN Fail ELSE
+    LET quoteCount == ReadUIntBE(bulkQuoteStatus.rest, 1) IN IF ~quoteCount.ok THEN Fail ELSE
+    LET invalidQuoteCount == ReadBytes(quoteCount.rest, 1) IN IF ~invalidQuoteCount.ok THEN Fail ELSE
     LET quoteAckTime == ReadBytes(invalidQuoteCount.rest, 8) IN IF ~quoteAckTime.ok THEN Fail ELSE
-    LET singleSideQuoteResponse == ReadSingleSideQuoteResponseList(quoteAckTime.rest, invalidQuoteCount.value) IN IF ~singleSideQuoteResponse.ok THEN Fail ELSE
+    LET singleSideQuoteResponse == ReadSingleSideQuoteResponseList(quoteAckTime.rest, quoteCount.value) IN IF ~singleSideQuoteResponse.ok THEN Fail ELSE
     Ok([ clientMessageId         |-> clientMessageId.value,
          mpid                    |-> mpid.value,
          bulkQuoteStatus         |-> bulkQuoteStatus.value,
-         quoteCount              |-> quoteCount.value,
+         invalidQuoteCount       |-> invalidQuoteCount.value,
          quoteAckTime            |-> quoteAckTime.value,
          singleSideQuoteResponse |-> singleSideQuoteResponse.value ], singleSideQuoteResponse.rest)
 
@@ -1029,7 +1029,7 @@ ZeroBulkQuoteResponse ==
     [ clientMessageId         |-> [i \in 1 .. 4 |-> 0],
       mpid                    |-> [i \in 1 .. 4 |-> 0],
       bulkQuoteStatus         |-> [i \in 1 .. 1 |-> 0],
-      quoteCount              |-> [i \in 1 .. 1 |-> 0],
+      invalidQuoteCount       |-> [i \in 1 .. 1 |-> 0],
       quoteAckTime            |-> [i \in 1 .. 8 |-> 0],
       singleSideQuoteResponse |-> << >> ]
 
@@ -1039,7 +1039,7 @@ CheckedBulkQuoteResponse ==
         \cup { [ZeroBulkQuoteResponse EXCEPT !.clientMessageId = one] : one \in Sample(4) }
         \cup { [ZeroBulkQuoteResponse EXCEPT !.mpid = one] : one \in Sample(4) }
         \cup { [ZeroBulkQuoteResponse EXCEPT !.bulkQuoteStatus = one] : one \in Sample(1) }
-        \cup { [ZeroBulkQuoteResponse EXCEPT !.quoteCount = one] : one \in Sample(1) }
+        \cup { [ZeroBulkQuoteResponse EXCEPT !.invalidQuoteCount = one] : one \in Sample(1) }
         \cup { [ZeroBulkQuoteResponse EXCEPT !.quoteAckTime = one] : one \in Sample(8) }
         \cup { [ZeroBulkQuoteResponse EXCEPT !.singleSideQuoteResponse = one] : one \in SampleLists(OneSingleSideQuoteResponse) }
 

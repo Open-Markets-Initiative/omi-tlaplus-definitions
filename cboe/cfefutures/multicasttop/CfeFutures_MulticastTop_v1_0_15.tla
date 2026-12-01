@@ -368,31 +368,31 @@ StandardFutureCode == 0  \* 0x00
 VarianceFutureCode == 41  \* 0x29
 
 FutureBlock ==
-    { [tag |-> StandardFutureCode, body |-> one] : one \in SampleLists(OneFutureLeg) }
+    { [tag |-> StandardFutureCode, body |-> [entries |-> one]] : one \in SampleLists(OneFutureLeg) }
         \cup [ tag : {VarianceFutureCode}, body : VarianceFuture ]
 
 EncodeFutureBlock(message) ==
-    CASE message.tag = StandardFutureCode -> EncodeFutureLegList(message.body)
+    CASE message.tag = StandardFutureCode -> EncodeFutureLegList(message.body.entries)
       [] message.tag = VarianceFutureCode -> EncodeVarianceFuture(message.body)
 
 (* How many Future Leg a Future Block holds, which is what Leg Count states. *)
 (* A case that is no run of them says nothing about the number, so it holds whatever was stated. *)
 CountFutureBlock(choice, stated) ==
-    CASE choice.tag = StandardFutureCode -> Len(choice.body)
+    CASE choice.tag = StandardFutureCode -> Len(choice.body.entries)
       [] choice.tag = VarianceFutureCode -> Len(choice.body.futureLeg)
 
 DecodeFutureBlock(tag, count, bytes) ==
     LET read ==
-            CASE tag = StandardFutureCode -> ReadFutureLegList(bytes, count)
+            CASE tag = StandardFutureCode -> (LET listed == ReadFutureLegList(bytes, count) IN IF ~listed.ok THEN Fail ELSE Ok([entries |-> listed.value], listed.rest))
               [] tag = VarianceFutureCode -> DecodeVarianceFuture(bytes, count)
               [] OTHER -> Fail
     IN  IF ~read.ok THEN Fail ELSE Ok([tag |-> tag, body |-> read.value], read.rest)
 
-ZeroFutureBlock == [tag |-> StandardFutureCode, body |-> << >>]
+ZeroFutureBlock == [tag |-> StandardFutureCode, body |-> [entries |-> << >>]]
 
 (* Each Future Block in turn, at the values the message it names is checked at *)
 CheckedFutureBlock ==
-    { [tag |-> StandardFutureCode, body |-> one] : one \in SampleLists(OneFutureLeg) }
+    { [tag |-> StandardFutureCode, body |-> [entries |-> one]] : one \in SampleLists(OneFutureLeg) }
         \cup { [tag |-> VarianceFutureCode, body |-> one] : one \in CheckedVarianceFuture }
 
 (***************************************************************************)

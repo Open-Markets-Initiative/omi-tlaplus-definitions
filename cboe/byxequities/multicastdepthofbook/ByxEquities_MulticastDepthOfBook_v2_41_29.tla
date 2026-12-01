@@ -153,7 +153,7 @@ AddOrderLongMessage ==
       quantity      : Sample(4),
       symbolShort   : Sample(6),
       price         : Sample(8),
-      addOrderFlags : Sample(1) ]
+      addFlags      : Sample(1) ]
 
 EncodeAddOrderLongMessage(message) ==
     message.timeOffset
@@ -162,7 +162,7 @@ EncodeAddOrderLongMessage(message) ==
         \o message.quantity
         \o message.symbolShort
         \o message.price
-        \o message.addOrderFlags
+        \o message.addFlags
 
 DecodeAddOrderLongMessage(bytes) ==
     LET timeOffset == ReadBytes(bytes, 4) IN IF ~timeOffset.ok THEN Fail ELSE
@@ -171,14 +171,14 @@ DecodeAddOrderLongMessage(bytes) ==
     LET quantity == ReadBytes(sideIndicator.rest, 4) IN IF ~quantity.ok THEN Fail ELSE
     LET symbolShort == ReadBytes(quantity.rest, 6) IN IF ~symbolShort.ok THEN Fail ELSE
     LET price == ReadBytes(symbolShort.rest, 8) IN IF ~price.ok THEN Fail ELSE
-    LET addOrderFlags == ReadBytes(price.rest, 1) IN IF ~addOrderFlags.ok THEN Fail ELSE
+    LET addFlags == ReadBytes(price.rest, 1) IN IF ~addFlags.ok THEN Fail ELSE
     Ok([ timeOffset    |-> timeOffset.value,
          orderId       |-> orderId.value,
          sideIndicator |-> sideIndicator.value,
          quantity      |-> quantity.value,
          symbolShort   |-> symbolShort.value,
          price         |-> price.value,
-         addOrderFlags |-> addOrderFlags.value ], addOrderFlags.rest)
+         addFlags      |-> addFlags.value ], addFlags.rest)
 
 ZeroAddOrderLongMessage ==
     [ timeOffset    |-> [i \in 1 .. 4 |-> 0],
@@ -187,7 +187,7 @@ ZeroAddOrderLongMessage ==
       quantity      |-> [i \in 1 .. 4 |-> 0],
       symbolShort   |-> [i \in 1 .. 6 |-> 0],
       price         |-> [i \in 1 .. 8 |-> 0],
-      addOrderFlags |-> [i \in 1 .. 1 |-> 0] ]
+      addFlags      |-> [i \in 1 .. 1 |-> 0] ]
 
 (* Add Order Long Message at zero, then each field in turn at the values it is checked at *)
 CheckedAddOrderLongMessage ==
@@ -198,7 +198,7 @@ CheckedAddOrderLongMessage ==
         \cup { [ZeroAddOrderLongMessage EXCEPT !.quantity = one] : one \in Sample(4) }
         \cup { [ZeroAddOrderLongMessage EXCEPT !.symbolShort = one] : one \in Sample(6) }
         \cup { [ZeroAddOrderLongMessage EXCEPT !.price = one] : one \in Sample(8) }
-        \cup { [ZeroAddOrderLongMessage EXCEPT !.addOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroAddOrderLongMessage EXCEPT !.addFlags = one] : one \in Sample(1) }
 
 (***************************************************************************)
 (* Add Order Short Message: 24 bytes                                       *)
@@ -211,7 +211,7 @@ AddOrderShortMessage ==
       quantityShort : Sample(2),
       symbolShort   : Sample(6),
       priceShort    : Sample(2),
-      addOrderFlags : Sample(1) ]
+      addFlags      : Sample(1) ]
 
 EncodeAddOrderShortMessage(message) ==
     message.timeOffset
@@ -220,7 +220,7 @@ EncodeAddOrderShortMessage(message) ==
         \o message.quantityShort
         \o message.symbolShort
         \o message.priceShort
-        \o message.addOrderFlags
+        \o message.addFlags
 
 DecodeAddOrderShortMessage(bytes) ==
     LET timeOffset == ReadBytes(bytes, 4) IN IF ~timeOffset.ok THEN Fail ELSE
@@ -229,14 +229,14 @@ DecodeAddOrderShortMessage(bytes) ==
     LET quantityShort == ReadBytes(sideIndicator.rest, 2) IN IF ~quantityShort.ok THEN Fail ELSE
     LET symbolShort == ReadBytes(quantityShort.rest, 6) IN IF ~symbolShort.ok THEN Fail ELSE
     LET priceShort == ReadBytes(symbolShort.rest, 2) IN IF ~priceShort.ok THEN Fail ELSE
-    LET addOrderFlags == ReadBytes(priceShort.rest, 1) IN IF ~addOrderFlags.ok THEN Fail ELSE
+    LET addFlags == ReadBytes(priceShort.rest, 1) IN IF ~addFlags.ok THEN Fail ELSE
     Ok([ timeOffset    |-> timeOffset.value,
          orderId       |-> orderId.value,
          sideIndicator |-> sideIndicator.value,
          quantityShort |-> quantityShort.value,
          symbolShort   |-> symbolShort.value,
          priceShort    |-> priceShort.value,
-         addOrderFlags |-> addOrderFlags.value ], addOrderFlags.rest)
+         addFlags      |-> addFlags.value ], addFlags.rest)
 
 ZeroAddOrderShortMessage ==
     [ timeOffset    |-> [i \in 1 .. 4 |-> 0],
@@ -245,7 +245,7 @@ ZeroAddOrderShortMessage ==
       quantityShort |-> [i \in 1 .. 2 |-> 0],
       symbolShort   |-> [i \in 1 .. 6 |-> 0],
       priceShort    |-> [i \in 1 .. 2 |-> 0],
-      addOrderFlags |-> [i \in 1 .. 1 |-> 0] ]
+      addFlags      |-> [i \in 1 .. 1 |-> 0] ]
 
 (* Add Order Short Message at zero, then each field in turn at the values it is checked at *)
 CheckedAddOrderShortMessage ==
@@ -256,7 +256,7 @@ CheckedAddOrderShortMessage ==
         \cup { [ZeroAddOrderShortMessage EXCEPT !.quantityShort = one] : one \in Sample(2) }
         \cup { [ZeroAddOrderShortMessage EXCEPT !.symbolShort = one] : one \in Sample(6) }
         \cup { [ZeroAddOrderShortMessage EXCEPT !.priceShort = one] : one \in Sample(2) }
-        \cup { [ZeroAddOrderShortMessage EXCEPT !.addOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroAddOrderShortMessage EXCEPT !.addFlags = one] : one \in Sample(1) }
 
 (***************************************************************************)
 (* Add Order Expanded Message: 39 bytes                                    *)
@@ -269,7 +269,7 @@ AddOrderExpandedMessage ==
       quantity          : Sample(4),
       symbolLong        : Sample(8),
       price             : Sample(8),
-      addOrderFlags     : Sample(1),
+      addFlags          : Sample(1),
       participantId     : Sample(4),
       customerIndicator : Sample(1) ]
 
@@ -280,7 +280,7 @@ EncodeAddOrderExpandedMessage(message) ==
         \o message.quantity
         \o message.symbolLong
         \o message.price
-        \o message.addOrderFlags
+        \o message.addFlags
         \o message.participantId
         \o message.customerIndicator
 
@@ -291,8 +291,8 @@ DecodeAddOrderExpandedMessage(bytes) ==
     LET quantity == ReadBytes(sideIndicator.rest, 4) IN IF ~quantity.ok THEN Fail ELSE
     LET symbolLong == ReadBytes(quantity.rest, 8) IN IF ~symbolLong.ok THEN Fail ELSE
     LET price == ReadBytes(symbolLong.rest, 8) IN IF ~price.ok THEN Fail ELSE
-    LET addOrderFlags == ReadBytes(price.rest, 1) IN IF ~addOrderFlags.ok THEN Fail ELSE
-    LET participantId == ReadBytes(addOrderFlags.rest, 4) IN IF ~participantId.ok THEN Fail ELSE
+    LET addFlags == ReadBytes(price.rest, 1) IN IF ~addFlags.ok THEN Fail ELSE
+    LET participantId == ReadBytes(addFlags.rest, 4) IN IF ~participantId.ok THEN Fail ELSE
     LET customerIndicator == ReadBytes(participantId.rest, 1) IN IF ~customerIndicator.ok THEN Fail ELSE
     Ok([ timeOffset        |-> timeOffset.value,
          orderId           |-> orderId.value,
@@ -300,7 +300,7 @@ DecodeAddOrderExpandedMessage(bytes) ==
          quantity          |-> quantity.value,
          symbolLong        |-> symbolLong.value,
          price             |-> price.value,
-         addOrderFlags     |-> addOrderFlags.value,
+         addFlags          |-> addFlags.value,
          participantId     |-> participantId.value,
          customerIndicator |-> customerIndicator.value ], customerIndicator.rest)
 
@@ -311,7 +311,7 @@ ZeroAddOrderExpandedMessage ==
       quantity          |-> [i \in 1 .. 4 |-> 0],
       symbolLong        |-> [i \in 1 .. 8 |-> 0],
       price             |-> [i \in 1 .. 8 |-> 0],
-      addOrderFlags     |-> [i \in 1 .. 1 |-> 0],
+      addFlags          |-> [i \in 1 .. 1 |-> 0],
       participantId     |-> [i \in 1 .. 4 |-> 0],
       customerIndicator |-> [i \in 1 .. 1 |-> 0] ]
 
@@ -324,7 +324,7 @@ CheckedAddOrderExpandedMessage ==
         \cup { [ZeroAddOrderExpandedMessage EXCEPT !.quantity = one] : one \in Sample(4) }
         \cup { [ZeroAddOrderExpandedMessage EXCEPT !.symbolLong = one] : one \in Sample(8) }
         \cup { [ZeroAddOrderExpandedMessage EXCEPT !.price = one] : one \in Sample(8) }
-        \cup { [ZeroAddOrderExpandedMessage EXCEPT !.addOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroAddOrderExpandedMessage EXCEPT !.addFlags = one] : one \in Sample(1) }
         \cup { [ZeroAddOrderExpandedMessage EXCEPT !.participantId = one] : one \in Sample(4) }
         \cup { [ZeroAddOrderExpandedMessage EXCEPT !.customerIndicator = one] : one \in Sample(1) }
 
@@ -493,37 +493,37 @@ CheckedReduceSizeShortMessage ==
 (***************************************************************************)
 
 ModifyOrderLongMessage ==
-    [ timeOffset       : Sample(4),
-      orderId          : Sample(8),
-      quantity         : Sample(4),
-      price            : Sample(8),
-      modifyOrderFlags : Sample(1) ]
+    [ timeOffset  : Sample(4),
+      orderId     : Sample(8),
+      quantity    : Sample(4),
+      price       : Sample(8),
+      modifyFlags : Sample(1) ]
 
 EncodeModifyOrderLongMessage(message) ==
     message.timeOffset
         \o message.orderId
         \o message.quantity
         \o message.price
-        \o message.modifyOrderFlags
+        \o message.modifyFlags
 
 DecodeModifyOrderLongMessage(bytes) ==
     LET timeOffset == ReadBytes(bytes, 4) IN IF ~timeOffset.ok THEN Fail ELSE
     LET orderId == ReadBytes(timeOffset.rest, 8) IN IF ~orderId.ok THEN Fail ELSE
     LET quantity == ReadBytes(orderId.rest, 4) IN IF ~quantity.ok THEN Fail ELSE
     LET price == ReadBytes(quantity.rest, 8) IN IF ~price.ok THEN Fail ELSE
-    LET modifyOrderFlags == ReadBytes(price.rest, 1) IN IF ~modifyOrderFlags.ok THEN Fail ELSE
-    Ok([ timeOffset       |-> timeOffset.value,
-         orderId          |-> orderId.value,
-         quantity         |-> quantity.value,
-         price            |-> price.value,
-         modifyOrderFlags |-> modifyOrderFlags.value ], modifyOrderFlags.rest)
+    LET modifyFlags == ReadBytes(price.rest, 1) IN IF ~modifyFlags.ok THEN Fail ELSE
+    Ok([ timeOffset  |-> timeOffset.value,
+         orderId     |-> orderId.value,
+         quantity    |-> quantity.value,
+         price       |-> price.value,
+         modifyFlags |-> modifyFlags.value ], modifyFlags.rest)
 
 ZeroModifyOrderLongMessage ==
-    [ timeOffset       |-> [i \in 1 .. 4 |-> 0],
-      orderId          |-> [i \in 1 .. 8 |-> 0],
-      quantity         |-> [i \in 1 .. 4 |-> 0],
-      price            |-> [i \in 1 .. 8 |-> 0],
-      modifyOrderFlags |-> [i \in 1 .. 1 |-> 0] ]
+    [ timeOffset  |-> [i \in 1 .. 4 |-> 0],
+      orderId     |-> [i \in 1 .. 8 |-> 0],
+      quantity    |-> [i \in 1 .. 4 |-> 0],
+      price       |-> [i \in 1 .. 8 |-> 0],
+      modifyFlags |-> [i \in 1 .. 1 |-> 0] ]
 
 (* Modify Order Long Message at zero, then each field in turn at the values it is checked at *)
 CheckedModifyOrderLongMessage ==
@@ -532,44 +532,44 @@ CheckedModifyOrderLongMessage ==
         \cup { [ZeroModifyOrderLongMessage EXCEPT !.orderId = one] : one \in Sample(8) }
         \cup { [ZeroModifyOrderLongMessage EXCEPT !.quantity = one] : one \in Sample(4) }
         \cup { [ZeroModifyOrderLongMessage EXCEPT !.price = one] : one \in Sample(8) }
-        \cup { [ZeroModifyOrderLongMessage EXCEPT !.modifyOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroModifyOrderLongMessage EXCEPT !.modifyFlags = one] : one \in Sample(1) }
 
 (***************************************************************************)
 (* Modify Order Short Message: 17 bytes                                    *)
 (***************************************************************************)
 
 ModifyOrderShortMessage ==
-    [ timeOffset       : Sample(4),
-      orderId          : Sample(8),
-      quantityShort    : Sample(2),
-      priceShort       : Sample(2),
-      modifyOrderFlags : Sample(1) ]
+    [ timeOffset    : Sample(4),
+      orderId       : Sample(8),
+      quantityShort : Sample(2),
+      priceShort    : Sample(2),
+      modifyFlags   : Sample(1) ]
 
 EncodeModifyOrderShortMessage(message) ==
     message.timeOffset
         \o message.orderId
         \o message.quantityShort
         \o message.priceShort
-        \o message.modifyOrderFlags
+        \o message.modifyFlags
 
 DecodeModifyOrderShortMessage(bytes) ==
     LET timeOffset == ReadBytes(bytes, 4) IN IF ~timeOffset.ok THEN Fail ELSE
     LET orderId == ReadBytes(timeOffset.rest, 8) IN IF ~orderId.ok THEN Fail ELSE
     LET quantityShort == ReadBytes(orderId.rest, 2) IN IF ~quantityShort.ok THEN Fail ELSE
     LET priceShort == ReadBytes(quantityShort.rest, 2) IN IF ~priceShort.ok THEN Fail ELSE
-    LET modifyOrderFlags == ReadBytes(priceShort.rest, 1) IN IF ~modifyOrderFlags.ok THEN Fail ELSE
-    Ok([ timeOffset       |-> timeOffset.value,
-         orderId          |-> orderId.value,
-         quantityShort    |-> quantityShort.value,
-         priceShort       |-> priceShort.value,
-         modifyOrderFlags |-> modifyOrderFlags.value ], modifyOrderFlags.rest)
+    LET modifyFlags == ReadBytes(priceShort.rest, 1) IN IF ~modifyFlags.ok THEN Fail ELSE
+    Ok([ timeOffset    |-> timeOffset.value,
+         orderId       |-> orderId.value,
+         quantityShort |-> quantityShort.value,
+         priceShort    |-> priceShort.value,
+         modifyFlags   |-> modifyFlags.value ], modifyFlags.rest)
 
 ZeroModifyOrderShortMessage ==
-    [ timeOffset       |-> [i \in 1 .. 4 |-> 0],
-      orderId          |-> [i \in 1 .. 8 |-> 0],
-      quantityShort    |-> [i \in 1 .. 2 |-> 0],
-      priceShort       |-> [i \in 1 .. 2 |-> 0],
-      modifyOrderFlags |-> [i \in 1 .. 1 |-> 0] ]
+    [ timeOffset    |-> [i \in 1 .. 4 |-> 0],
+      orderId       |-> [i \in 1 .. 8 |-> 0],
+      quantityShort |-> [i \in 1 .. 2 |-> 0],
+      priceShort    |-> [i \in 1 .. 2 |-> 0],
+      modifyFlags   |-> [i \in 1 .. 1 |-> 0] ]
 
 (* Modify Order Short Message at zero, then each field in turn at the values it is checked at *)
 CheckedModifyOrderShortMessage ==
@@ -578,7 +578,7 @@ CheckedModifyOrderShortMessage ==
         \cup { [ZeroModifyOrderShortMessage EXCEPT !.orderId = one] : one \in Sample(8) }
         \cup { [ZeroModifyOrderShortMessage EXCEPT !.quantityShort = one] : one \in Sample(2) }
         \cup { [ZeroModifyOrderShortMessage EXCEPT !.priceShort = one] : one \in Sample(2) }
-        \cup { [ZeroModifyOrderShortMessage EXCEPT !.modifyOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroModifyOrderShortMessage EXCEPT !.modifyFlags = one] : one \in Sample(1) }
 
 (***************************************************************************)
 (* Delete Order Message: 12 bytes                                          *)

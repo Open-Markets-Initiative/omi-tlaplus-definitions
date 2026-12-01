@@ -261,16 +261,100 @@ CheckedEquityAndIndexLastSaleMessage ==
 (***************************************************************************)
 
 EquityAndIndexLastSaleMessageCode == 32  \* " "
+EquityAndIndexLastSaleMessageCode2 == 65  \* "A"
+EquityAndIndexLastSaleMessageCode3 == 66  \* "B"
+EquityAndIndexLastSaleMessageCode4 == 67  \* "C"
+EquityAndIndexLastSaleMessageCode5 == 68  \* "D"
+EquityAndIndexLastSaleMessageCode6 == 69  \* "E"
+EquityAndIndexLastSaleMessageCode7 == 70  \* "F"
+EquityAndIndexLastSaleMessageCode8 == 71  \* "G"
+EquityAndIndexLastSaleMessageCode9 == 72  \* "H"
+EquityAndIndexLastSaleMessageCode10 == 73  \* "I"
+EquityAndIndexLastSaleMessageCode11 == 74  \* "J"
+EquityAndIndexLastSaleMessageCode12 == 75  \* "K"
+EquityAndIndexLastSaleMessageCode13 == 76  \* "L"
+EquityAndIndexLastSaleMessageCode14 == 77  \* "M"
+EquityAndIndexLastSaleMessageCode15 == 78  \* "N"
+EquityAndIndexLastSaleMessageCode16 == 79  \* "O"
+EquityAndIndexLastSaleMessageCode17 == 80  \* "P"
+EquityAndIndexLastSaleMessageCode18 == 81  \* "Q"
+EquityAndIndexLastSaleMessageCode19 == 82  \* "R"
+EquityAndIndexLastSaleMessageCode20 == 83  \* "S"
+EquityAndIndexLastSaleMessageCode21 == 84  \* "T"
+EquityAndIndexLastSaleMessageCode22 == 88  \* "X"
 
 EquityAndIndexLastSaleMessagePayload ==
     [ tag : {EquityAndIndexLastSaleMessageCode}, body : EquityAndIndexLastSaleMessage ]
+        \cup [ tag : {EquityAndIndexLastSaleMessageCode2}, body : EquityAndIndexLastSaleMessage ]
+        \cup [ tag : {EquityAndIndexLastSaleMessageCode3}, body : EquityAndIndexLastSaleMessage ]
+        \cup [ tag : {EquityAndIndexLastSaleMessageCode4}, body : EquityAndIndexLastSaleMessage ]
+        \cup [ tag : {EquityAndIndexLastSaleMessageCode5}, body : EquityAndIndexLastSaleMessage ]
+        \cup [ tag : {EquityAndIndexLastSaleMessageCode6}, body : EquityAndIndexLastSaleMessage ]
+        \cup [ tag : {EquityAndIndexLastSaleMessageCode7}, body : EquityAndIndexLastSaleMessage ]
+        \cup [ tag : {EquityAndIndexLastSaleMessageCode8}, body : EquityAndIndexLastSaleMessage ]
+        \cup [ tag : {EquityAndIndexLastSaleMessageCode9}, body : EquityAndIndexLastSaleMessage ]
+        \cup [ tag : {EquityAndIndexLastSaleMessageCode10}, body : EquityAndIndexLastSaleMessage ]
+        \cup [ tag : {EquityAndIndexLastSaleMessageCode11}, body : EquityAndIndexLastSaleMessage ]
+        \cup [ tag : {EquityAndIndexLastSaleMessageCode12}, body : EquityAndIndexLastSaleMessage ]
+        \cup [ tag : {EquityAndIndexLastSaleMessageCode13}, body : EquityAndIndexLastSaleMessage ]
+        \cup [ tag : {EquityAndIndexLastSaleMessageCode14}, body : EquityAndIndexLastSaleMessage ]
+        \cup [ tag : {EquityAndIndexLastSaleMessageCode15}, body : EquityAndIndexLastSaleMessage ]
+        \cup [ tag : {EquityAndIndexLastSaleMessageCode16}, body : EquityAndIndexLastSaleMessage ]
+        \cup [ tag : {EquityAndIndexLastSaleMessageCode17}, body : EquityAndIndexLastSaleMessage ]
+        \cup [ tag : {EquityAndIndexLastSaleMessageCode18}, body : EquityAndIndexLastSaleMessage ]
+        \cup [ tag : {EquityAndIndexLastSaleMessageCode19}, body : EquityAndIndexLastSaleMessage ]
+        \cup [ tag : {EquityAndIndexLastSaleMessageCode20}, body : EquityAndIndexLastSaleMessage ]
+        \cup [ tag : {EquityAndIndexLastSaleMessageCode21}, body : EquityAndIndexLastSaleMessage ]
+        \cup [ tag : {EquityAndIndexLastSaleMessageCode22}, body : EquityAndIndexLastSaleMessage ]
 
 EncodeEquityAndIndexLastSaleMessagePayload(message) ==
     CASE message.tag = EquityAndIndexLastSaleMessageCode -> EncodeEquityAndIndexLastSaleMessage(message.body)
+      [] message.tag = EquityAndIndexLastSaleMessageCode2 -> EncodeEquityAndIndexLastSaleMessage(message.body)
+      [] message.tag = EquityAndIndexLastSaleMessageCode3 -> EncodeEquityAndIndexLastSaleMessage(message.body)
+      [] message.tag = EquityAndIndexLastSaleMessageCode4 -> EncodeEquityAndIndexLastSaleMessage(message.body)
+      [] message.tag = EquityAndIndexLastSaleMessageCode5 -> EncodeEquityAndIndexLastSaleMessage(message.body)
+      [] message.tag = EquityAndIndexLastSaleMessageCode6 -> EncodeEquityAndIndexLastSaleMessage(message.body)
+      [] message.tag = EquityAndIndexLastSaleMessageCode7 -> EncodeEquityAndIndexLastSaleMessage(message.body)
+      [] message.tag = EquityAndIndexLastSaleMessageCode8 -> EncodeEquityAndIndexLastSaleMessage(message.body)
+      [] message.tag = EquityAndIndexLastSaleMessageCode9 -> EncodeEquityAndIndexLastSaleMessage(message.body)
+      [] message.tag = EquityAndIndexLastSaleMessageCode10 -> EncodeEquityAndIndexLastSaleMessage(message.body)
+      [] message.tag = EquityAndIndexLastSaleMessageCode11 -> EncodeEquityAndIndexLastSaleMessage(message.body)
+      [] message.tag = EquityAndIndexLastSaleMessageCode12 -> EncodeEquityAndIndexLastSaleMessage(message.body)
+      [] message.tag = EquityAndIndexLastSaleMessageCode13 -> EncodeEquityAndIndexLastSaleMessage(message.body)
+      [] message.tag = EquityAndIndexLastSaleMessageCode14 -> EncodeEquityAndIndexLastSaleMessage(message.body)
+      [] message.tag = EquityAndIndexLastSaleMessageCode15 -> EncodeEquityAndIndexLastSaleMessage(message.body)
+      [] message.tag = EquityAndIndexLastSaleMessageCode16 -> EncodeEquityAndIndexLastSaleMessage(message.body)
+      [] message.tag = EquityAndIndexLastSaleMessageCode17 -> EncodeEquityAndIndexLastSaleMessage(message.body)
+      [] message.tag = EquityAndIndexLastSaleMessageCode18 -> EncodeEquityAndIndexLastSaleMessage(message.body)
+      [] message.tag = EquityAndIndexLastSaleMessageCode19 -> EncodeEquityAndIndexLastSaleMessage(message.body)
+      [] message.tag = EquityAndIndexLastSaleMessageCode20 -> EncodeEquityAndIndexLastSaleMessage(message.body)
+      [] message.tag = EquityAndIndexLastSaleMessageCode21 -> EncodeEquityAndIndexLastSaleMessage(message.body)
+      [] message.tag = EquityAndIndexLastSaleMessageCode22 -> EncodeEquityAndIndexLastSaleMessage(message.body)
 
 DecodeEquityAndIndexLastSaleMessagePayload(tag, bytes) ==
     LET read ==
             CASE tag = EquityAndIndexLastSaleMessageCode -> DecodeEquityAndIndexLastSaleMessage(bytes)
+              [] tag = EquityAndIndexLastSaleMessageCode2 -> DecodeEquityAndIndexLastSaleMessage(bytes)
+              [] tag = EquityAndIndexLastSaleMessageCode3 -> DecodeEquityAndIndexLastSaleMessage(bytes)
+              [] tag = EquityAndIndexLastSaleMessageCode4 -> DecodeEquityAndIndexLastSaleMessage(bytes)
+              [] tag = EquityAndIndexLastSaleMessageCode5 -> DecodeEquityAndIndexLastSaleMessage(bytes)
+              [] tag = EquityAndIndexLastSaleMessageCode6 -> DecodeEquityAndIndexLastSaleMessage(bytes)
+              [] tag = EquityAndIndexLastSaleMessageCode7 -> DecodeEquityAndIndexLastSaleMessage(bytes)
+              [] tag = EquityAndIndexLastSaleMessageCode8 -> DecodeEquityAndIndexLastSaleMessage(bytes)
+              [] tag = EquityAndIndexLastSaleMessageCode9 -> DecodeEquityAndIndexLastSaleMessage(bytes)
+              [] tag = EquityAndIndexLastSaleMessageCode10 -> DecodeEquityAndIndexLastSaleMessage(bytes)
+              [] tag = EquityAndIndexLastSaleMessageCode11 -> DecodeEquityAndIndexLastSaleMessage(bytes)
+              [] tag = EquityAndIndexLastSaleMessageCode12 -> DecodeEquityAndIndexLastSaleMessage(bytes)
+              [] tag = EquityAndIndexLastSaleMessageCode13 -> DecodeEquityAndIndexLastSaleMessage(bytes)
+              [] tag = EquityAndIndexLastSaleMessageCode14 -> DecodeEquityAndIndexLastSaleMessage(bytes)
+              [] tag = EquityAndIndexLastSaleMessageCode15 -> DecodeEquityAndIndexLastSaleMessage(bytes)
+              [] tag = EquityAndIndexLastSaleMessageCode16 -> DecodeEquityAndIndexLastSaleMessage(bytes)
+              [] tag = EquityAndIndexLastSaleMessageCode17 -> DecodeEquityAndIndexLastSaleMessage(bytes)
+              [] tag = EquityAndIndexLastSaleMessageCode18 -> DecodeEquityAndIndexLastSaleMessage(bytes)
+              [] tag = EquityAndIndexLastSaleMessageCode19 -> DecodeEquityAndIndexLastSaleMessage(bytes)
+              [] tag = EquityAndIndexLastSaleMessageCode20 -> DecodeEquityAndIndexLastSaleMessage(bytes)
+              [] tag = EquityAndIndexLastSaleMessageCode21 -> DecodeEquityAndIndexLastSaleMessage(bytes)
+              [] tag = EquityAndIndexLastSaleMessageCode22 -> DecodeEquityAndIndexLastSaleMessage(bytes)
               [] OTHER -> Fail
     IN  IF ~read.ok THEN Fail ELSE Ok([tag |-> tag, body |-> read.value], read.rest)
 
@@ -279,6 +363,27 @@ ZeroEquityAndIndexLastSaleMessagePayload == [tag |-> EquityAndIndexLastSaleMessa
 (* Each Equity And Index Last Sale Message Payload in turn, at the values the message it names is checked at *)
 CheckedEquityAndIndexLastSaleMessagePayload ==
     { [tag |-> EquityAndIndexLastSaleMessageCode, body |-> one] : one \in CheckedEquityAndIndexLastSaleMessage }
+        \cup { [tag |-> EquityAndIndexLastSaleMessageCode2, body |-> one] : one \in CheckedEquityAndIndexLastSaleMessage }
+        \cup { [tag |-> EquityAndIndexLastSaleMessageCode3, body |-> one] : one \in CheckedEquityAndIndexLastSaleMessage }
+        \cup { [tag |-> EquityAndIndexLastSaleMessageCode4, body |-> one] : one \in CheckedEquityAndIndexLastSaleMessage }
+        \cup { [tag |-> EquityAndIndexLastSaleMessageCode5, body |-> one] : one \in CheckedEquityAndIndexLastSaleMessage }
+        \cup { [tag |-> EquityAndIndexLastSaleMessageCode6, body |-> one] : one \in CheckedEquityAndIndexLastSaleMessage }
+        \cup { [tag |-> EquityAndIndexLastSaleMessageCode7, body |-> one] : one \in CheckedEquityAndIndexLastSaleMessage }
+        \cup { [tag |-> EquityAndIndexLastSaleMessageCode8, body |-> one] : one \in CheckedEquityAndIndexLastSaleMessage }
+        \cup { [tag |-> EquityAndIndexLastSaleMessageCode9, body |-> one] : one \in CheckedEquityAndIndexLastSaleMessage }
+        \cup { [tag |-> EquityAndIndexLastSaleMessageCode10, body |-> one] : one \in CheckedEquityAndIndexLastSaleMessage }
+        \cup { [tag |-> EquityAndIndexLastSaleMessageCode11, body |-> one] : one \in CheckedEquityAndIndexLastSaleMessage }
+        \cup { [tag |-> EquityAndIndexLastSaleMessageCode12, body |-> one] : one \in CheckedEquityAndIndexLastSaleMessage }
+        \cup { [tag |-> EquityAndIndexLastSaleMessageCode13, body |-> one] : one \in CheckedEquityAndIndexLastSaleMessage }
+        \cup { [tag |-> EquityAndIndexLastSaleMessageCode14, body |-> one] : one \in CheckedEquityAndIndexLastSaleMessage }
+        \cup { [tag |-> EquityAndIndexLastSaleMessageCode15, body |-> one] : one \in CheckedEquityAndIndexLastSaleMessage }
+        \cup { [tag |-> EquityAndIndexLastSaleMessageCode16, body |-> one] : one \in CheckedEquityAndIndexLastSaleMessage }
+        \cup { [tag |-> EquityAndIndexLastSaleMessageCode17, body |-> one] : one \in CheckedEquityAndIndexLastSaleMessage }
+        \cup { [tag |-> EquityAndIndexLastSaleMessageCode18, body |-> one] : one \in CheckedEquityAndIndexLastSaleMessage }
+        \cup { [tag |-> EquityAndIndexLastSaleMessageCode19, body |-> one] : one \in CheckedEquityAndIndexLastSaleMessage }
+        \cup { [tag |-> EquityAndIndexLastSaleMessageCode20, body |-> one] : one \in CheckedEquityAndIndexLastSaleMessage }
+        \cup { [tag |-> EquityAndIndexLastSaleMessageCode21, body |-> one] : one \in CheckedEquityAndIndexLastSaleMessage }
+        \cup { [tag |-> EquityAndIndexLastSaleMessageCode22, body |-> one] : one \in CheckedEquityAndIndexLastSaleMessage }
 
 (***************************************************************************)
 (* Equity And Index Last Sale Category                                     *)
@@ -975,16 +1080,56 @@ CheckedLongEquityAndIndexQuoteMessage ==
 (***************************************************************************)
 
 LongEquityAndIndexQuoteMessageCode == 32  \* " "
+LongEquityAndIndexQuoteMessageCode2 == 70  \* "F"
+LongEquityAndIndexQuoteMessageCode3 == 73  \* "I"
+LongEquityAndIndexQuoteMessageCode4 == 82  \* "R"
+LongEquityAndIndexQuoteMessageCode5 == 84  \* "T"
+LongEquityAndIndexQuoteMessageCode6 == 65  \* "A"
+LongEquityAndIndexQuoteMessageCode7 == 66  \* "B"
+LongEquityAndIndexQuoteMessageCode8 == 79  \* "O"
+LongEquityAndIndexQuoteMessageCode9 == 67  \* "C"
+LongEquityAndIndexQuoteMessageCode10 == 88  \* "X"
+LongEquityAndIndexQuoteMessageCode11 == 89  \* "Y"
 
 LongEquityAndIndexQuoteMessagePayload ==
     [ tag : {LongEquityAndIndexQuoteMessageCode}, body : LongEquityAndIndexQuoteMessage ]
+        \cup [ tag : {LongEquityAndIndexQuoteMessageCode2}, body : LongEquityAndIndexQuoteMessage ]
+        \cup [ tag : {LongEquityAndIndexQuoteMessageCode3}, body : LongEquityAndIndexQuoteMessage ]
+        \cup [ tag : {LongEquityAndIndexQuoteMessageCode4}, body : LongEquityAndIndexQuoteMessage ]
+        \cup [ tag : {LongEquityAndIndexQuoteMessageCode5}, body : LongEquityAndIndexQuoteMessage ]
+        \cup [ tag : {LongEquityAndIndexQuoteMessageCode6}, body : LongEquityAndIndexQuoteMessage ]
+        \cup [ tag : {LongEquityAndIndexQuoteMessageCode7}, body : LongEquityAndIndexQuoteMessage ]
+        \cup [ tag : {LongEquityAndIndexQuoteMessageCode8}, body : LongEquityAndIndexQuoteMessage ]
+        \cup [ tag : {LongEquityAndIndexQuoteMessageCode9}, body : LongEquityAndIndexQuoteMessage ]
+        \cup [ tag : {LongEquityAndIndexQuoteMessageCode10}, body : LongEquityAndIndexQuoteMessage ]
+        \cup [ tag : {LongEquityAndIndexQuoteMessageCode11}, body : LongEquityAndIndexQuoteMessage ]
 
 EncodeLongEquityAndIndexQuoteMessagePayload(message) ==
     CASE message.tag = LongEquityAndIndexQuoteMessageCode -> EncodeLongEquityAndIndexQuoteMessage(message.body)
+      [] message.tag = LongEquityAndIndexQuoteMessageCode2 -> EncodeLongEquityAndIndexQuoteMessage(message.body)
+      [] message.tag = LongEquityAndIndexQuoteMessageCode3 -> EncodeLongEquityAndIndexQuoteMessage(message.body)
+      [] message.tag = LongEquityAndIndexQuoteMessageCode4 -> EncodeLongEquityAndIndexQuoteMessage(message.body)
+      [] message.tag = LongEquityAndIndexQuoteMessageCode5 -> EncodeLongEquityAndIndexQuoteMessage(message.body)
+      [] message.tag = LongEquityAndIndexQuoteMessageCode6 -> EncodeLongEquityAndIndexQuoteMessage(message.body)
+      [] message.tag = LongEquityAndIndexQuoteMessageCode7 -> EncodeLongEquityAndIndexQuoteMessage(message.body)
+      [] message.tag = LongEquityAndIndexQuoteMessageCode8 -> EncodeLongEquityAndIndexQuoteMessage(message.body)
+      [] message.tag = LongEquityAndIndexQuoteMessageCode9 -> EncodeLongEquityAndIndexQuoteMessage(message.body)
+      [] message.tag = LongEquityAndIndexQuoteMessageCode10 -> EncodeLongEquityAndIndexQuoteMessage(message.body)
+      [] message.tag = LongEquityAndIndexQuoteMessageCode11 -> EncodeLongEquityAndIndexQuoteMessage(message.body)
 
 DecodeLongEquityAndIndexQuoteMessagePayload(tag, bytes) ==
     LET read ==
             CASE tag = LongEquityAndIndexQuoteMessageCode -> DecodeLongEquityAndIndexQuoteMessage(bytes)
+              [] tag = LongEquityAndIndexQuoteMessageCode2 -> DecodeLongEquityAndIndexQuoteMessage(bytes)
+              [] tag = LongEquityAndIndexQuoteMessageCode3 -> DecodeLongEquityAndIndexQuoteMessage(bytes)
+              [] tag = LongEquityAndIndexQuoteMessageCode4 -> DecodeLongEquityAndIndexQuoteMessage(bytes)
+              [] tag = LongEquityAndIndexQuoteMessageCode5 -> DecodeLongEquityAndIndexQuoteMessage(bytes)
+              [] tag = LongEquityAndIndexQuoteMessageCode6 -> DecodeLongEquityAndIndexQuoteMessage(bytes)
+              [] tag = LongEquityAndIndexQuoteMessageCode7 -> DecodeLongEquityAndIndexQuoteMessage(bytes)
+              [] tag = LongEquityAndIndexQuoteMessageCode8 -> DecodeLongEquityAndIndexQuoteMessage(bytes)
+              [] tag = LongEquityAndIndexQuoteMessageCode9 -> DecodeLongEquityAndIndexQuoteMessage(bytes)
+              [] tag = LongEquityAndIndexQuoteMessageCode10 -> DecodeLongEquityAndIndexQuoteMessage(bytes)
+              [] tag = LongEquityAndIndexQuoteMessageCode11 -> DecodeLongEquityAndIndexQuoteMessage(bytes)
               [] OTHER -> Fail
     IN  IF ~read.ok THEN Fail ELSE Ok([tag |-> tag, body |-> read.value], read.rest)
 
@@ -993,6 +1138,16 @@ ZeroLongEquityAndIndexQuoteMessagePayload == [tag |-> LongEquityAndIndexQuoteMes
 (* Each Long Equity And Index Quote Message Payload in turn, at the values the message it names is checked at *)
 CheckedLongEquityAndIndexQuoteMessagePayload ==
     { [tag |-> LongEquityAndIndexQuoteMessageCode, body |-> one] : one \in CheckedLongEquityAndIndexQuoteMessage }
+        \cup { [tag |-> LongEquityAndIndexQuoteMessageCode2, body |-> one] : one \in CheckedLongEquityAndIndexQuoteMessage }
+        \cup { [tag |-> LongEquityAndIndexQuoteMessageCode3, body |-> one] : one \in CheckedLongEquityAndIndexQuoteMessage }
+        \cup { [tag |-> LongEquityAndIndexQuoteMessageCode4, body |-> one] : one \in CheckedLongEquityAndIndexQuoteMessage }
+        \cup { [tag |-> LongEquityAndIndexQuoteMessageCode5, body |-> one] : one \in CheckedLongEquityAndIndexQuoteMessage }
+        \cup { [tag |-> LongEquityAndIndexQuoteMessageCode6, body |-> one] : one \in CheckedLongEquityAndIndexQuoteMessage }
+        \cup { [tag |-> LongEquityAndIndexQuoteMessageCode7, body |-> one] : one \in CheckedLongEquityAndIndexQuoteMessage }
+        \cup { [tag |-> LongEquityAndIndexQuoteMessageCode8, body |-> one] : one \in CheckedLongEquityAndIndexQuoteMessage }
+        \cup { [tag |-> LongEquityAndIndexQuoteMessageCode9, body |-> one] : one \in CheckedLongEquityAndIndexQuoteMessage }
+        \cup { [tag |-> LongEquityAndIndexQuoteMessageCode10, body |-> one] : one \in CheckedLongEquityAndIndexQuoteMessage }
+        \cup { [tag |-> LongEquityAndIndexQuoteMessageCode11, body |-> one] : one \in CheckedLongEquityAndIndexQuoteMessage }
 
 (***************************************************************************)
 (* Long Equity And Index Quote Category                                    *)
@@ -1243,16 +1398,56 @@ CheckedShortEquityAndIndexQuoteMessage ==
 (***************************************************************************)
 
 ShortEquityAndIndexQuoteMessageCode == 32  \* " "
+ShortEquityAndIndexQuoteMessageCode2 == 70  \* "F"
+ShortEquityAndIndexQuoteMessageCode3 == 73  \* "I"
+ShortEquityAndIndexQuoteMessageCode4 == 82  \* "R"
+ShortEquityAndIndexQuoteMessageCode5 == 84  \* "T"
+ShortEquityAndIndexQuoteMessageCode6 == 65  \* "A"
+ShortEquityAndIndexQuoteMessageCode7 == 66  \* "B"
+ShortEquityAndIndexQuoteMessageCode8 == 79  \* "O"
+ShortEquityAndIndexQuoteMessageCode9 == 67  \* "C"
+ShortEquityAndIndexQuoteMessageCode10 == 88  \* "X"
+ShortEquityAndIndexQuoteMessageCode11 == 89  \* "Y"
 
 ShortEquityAndIndexQuoteMessagePayload ==
     [ tag : {ShortEquityAndIndexQuoteMessageCode}, body : ShortEquityAndIndexQuoteMessage ]
+        \cup [ tag : {ShortEquityAndIndexQuoteMessageCode2}, body : ShortEquityAndIndexQuoteMessage ]
+        \cup [ tag : {ShortEquityAndIndexQuoteMessageCode3}, body : ShortEquityAndIndexQuoteMessage ]
+        \cup [ tag : {ShortEquityAndIndexQuoteMessageCode4}, body : ShortEquityAndIndexQuoteMessage ]
+        \cup [ tag : {ShortEquityAndIndexQuoteMessageCode5}, body : ShortEquityAndIndexQuoteMessage ]
+        \cup [ tag : {ShortEquityAndIndexQuoteMessageCode6}, body : ShortEquityAndIndexQuoteMessage ]
+        \cup [ tag : {ShortEquityAndIndexQuoteMessageCode7}, body : ShortEquityAndIndexQuoteMessage ]
+        \cup [ tag : {ShortEquityAndIndexQuoteMessageCode8}, body : ShortEquityAndIndexQuoteMessage ]
+        \cup [ tag : {ShortEquityAndIndexQuoteMessageCode9}, body : ShortEquityAndIndexQuoteMessage ]
+        \cup [ tag : {ShortEquityAndIndexQuoteMessageCode10}, body : ShortEquityAndIndexQuoteMessage ]
+        \cup [ tag : {ShortEquityAndIndexQuoteMessageCode11}, body : ShortEquityAndIndexQuoteMessage ]
 
 EncodeShortEquityAndIndexQuoteMessagePayload(message) ==
     CASE message.tag = ShortEquityAndIndexQuoteMessageCode -> EncodeShortEquityAndIndexQuoteMessage(message.body)
+      [] message.tag = ShortEquityAndIndexQuoteMessageCode2 -> EncodeShortEquityAndIndexQuoteMessage(message.body)
+      [] message.tag = ShortEquityAndIndexQuoteMessageCode3 -> EncodeShortEquityAndIndexQuoteMessage(message.body)
+      [] message.tag = ShortEquityAndIndexQuoteMessageCode4 -> EncodeShortEquityAndIndexQuoteMessage(message.body)
+      [] message.tag = ShortEquityAndIndexQuoteMessageCode5 -> EncodeShortEquityAndIndexQuoteMessage(message.body)
+      [] message.tag = ShortEquityAndIndexQuoteMessageCode6 -> EncodeShortEquityAndIndexQuoteMessage(message.body)
+      [] message.tag = ShortEquityAndIndexQuoteMessageCode7 -> EncodeShortEquityAndIndexQuoteMessage(message.body)
+      [] message.tag = ShortEquityAndIndexQuoteMessageCode8 -> EncodeShortEquityAndIndexQuoteMessage(message.body)
+      [] message.tag = ShortEquityAndIndexQuoteMessageCode9 -> EncodeShortEquityAndIndexQuoteMessage(message.body)
+      [] message.tag = ShortEquityAndIndexQuoteMessageCode10 -> EncodeShortEquityAndIndexQuoteMessage(message.body)
+      [] message.tag = ShortEquityAndIndexQuoteMessageCode11 -> EncodeShortEquityAndIndexQuoteMessage(message.body)
 
 DecodeShortEquityAndIndexQuoteMessagePayload(tag, bytes) ==
     LET read ==
             CASE tag = ShortEquityAndIndexQuoteMessageCode -> DecodeShortEquityAndIndexQuoteMessage(bytes)
+              [] tag = ShortEquityAndIndexQuoteMessageCode2 -> DecodeShortEquityAndIndexQuoteMessage(bytes)
+              [] tag = ShortEquityAndIndexQuoteMessageCode3 -> DecodeShortEquityAndIndexQuoteMessage(bytes)
+              [] tag = ShortEquityAndIndexQuoteMessageCode4 -> DecodeShortEquityAndIndexQuoteMessage(bytes)
+              [] tag = ShortEquityAndIndexQuoteMessageCode5 -> DecodeShortEquityAndIndexQuoteMessage(bytes)
+              [] tag = ShortEquityAndIndexQuoteMessageCode6 -> DecodeShortEquityAndIndexQuoteMessage(bytes)
+              [] tag = ShortEquityAndIndexQuoteMessageCode7 -> DecodeShortEquityAndIndexQuoteMessage(bytes)
+              [] tag = ShortEquityAndIndexQuoteMessageCode8 -> DecodeShortEquityAndIndexQuoteMessage(bytes)
+              [] tag = ShortEquityAndIndexQuoteMessageCode9 -> DecodeShortEquityAndIndexQuoteMessage(bytes)
+              [] tag = ShortEquityAndIndexQuoteMessageCode10 -> DecodeShortEquityAndIndexQuoteMessage(bytes)
+              [] tag = ShortEquityAndIndexQuoteMessageCode11 -> DecodeShortEquityAndIndexQuoteMessage(bytes)
               [] OTHER -> Fail
     IN  IF ~read.ok THEN Fail ELSE Ok([tag |-> tag, body |-> read.value], read.rest)
 
@@ -1261,6 +1456,16 @@ ZeroShortEquityAndIndexQuoteMessagePayload == [tag |-> ShortEquityAndIndexQuoteM
 (* Each Short Equity And Index Quote Message Payload in turn, at the values the message it names is checked at *)
 CheckedShortEquityAndIndexQuoteMessagePayload ==
     { [tag |-> ShortEquityAndIndexQuoteMessageCode, body |-> one] : one \in CheckedShortEquityAndIndexQuoteMessage }
+        \cup { [tag |-> ShortEquityAndIndexQuoteMessageCode2, body |-> one] : one \in CheckedShortEquityAndIndexQuoteMessage }
+        \cup { [tag |-> ShortEquityAndIndexQuoteMessageCode3, body |-> one] : one \in CheckedShortEquityAndIndexQuoteMessage }
+        \cup { [tag |-> ShortEquityAndIndexQuoteMessageCode4, body |-> one] : one \in CheckedShortEquityAndIndexQuoteMessage }
+        \cup { [tag |-> ShortEquityAndIndexQuoteMessageCode5, body |-> one] : one \in CheckedShortEquityAndIndexQuoteMessage }
+        \cup { [tag |-> ShortEquityAndIndexQuoteMessageCode6, body |-> one] : one \in CheckedShortEquityAndIndexQuoteMessage }
+        \cup { [tag |-> ShortEquityAndIndexQuoteMessageCode7, body |-> one] : one \in CheckedShortEquityAndIndexQuoteMessage }
+        \cup { [tag |-> ShortEquityAndIndexQuoteMessageCode8, body |-> one] : one \in CheckedShortEquityAndIndexQuoteMessage }
+        \cup { [tag |-> ShortEquityAndIndexQuoteMessageCode9, body |-> one] : one \in CheckedShortEquityAndIndexQuoteMessage }
+        \cup { [tag |-> ShortEquityAndIndexQuoteMessageCode10, body |-> one] : one \in CheckedShortEquityAndIndexQuoteMessage }
+        \cup { [tag |-> ShortEquityAndIndexQuoteMessageCode11, body |-> one] : one \in CheckedShortEquityAndIndexQuoteMessage }
 
 (***************************************************************************)
 (* Short Equity And Index Quote Category                                   *)
@@ -1411,16 +1616,72 @@ CheckedControlMessage ==
 (***************************************************************************)
 
 ControlMessageCode == 65  \* "A"
+ControlMessageCode2 == 66  \* "B"
+ControlMessageCode3 == 67  \* "C"
+ControlMessageCode4 == 68  \* "D"
+ControlMessageCode5 == 69  \* "E"
+ControlMessageCode6 == 70  \* "F"
+ControlMessageCode7 == 71  \* "G"
+ControlMessageCode8 == 72  \* "H"
+ControlMessageCode9 == 73  \* "I"
+ControlMessageCode10 == 74  \* "J"
+ControlMessageCode11 == 75  \* "K"
+ControlMessageCode12 == 76  \* "L"
+ControlMessageCode13 == 77  \* "M"
+ControlMessageCode14 == 78  \* "N"
+ControlMessageCode15 == 80  \* "P"
 
 ControlMessagePayload ==
     [ tag : {ControlMessageCode}, body : ControlMessage ]
+        \cup [ tag : {ControlMessageCode2}, body : ControlMessage ]
+        \cup [ tag : {ControlMessageCode3}, body : ControlMessage ]
+        \cup [ tag : {ControlMessageCode4}, body : ControlMessage ]
+        \cup [ tag : {ControlMessageCode5}, body : ControlMessage ]
+        \cup [ tag : {ControlMessageCode6}, body : ControlMessage ]
+        \cup [ tag : {ControlMessageCode7}, body : ControlMessage ]
+        \cup [ tag : {ControlMessageCode8}, body : ControlMessage ]
+        \cup [ tag : {ControlMessageCode9}, body : ControlMessage ]
+        \cup [ tag : {ControlMessageCode10}, body : ControlMessage ]
+        \cup [ tag : {ControlMessageCode11}, body : ControlMessage ]
+        \cup [ tag : {ControlMessageCode12}, body : ControlMessage ]
+        \cup [ tag : {ControlMessageCode13}, body : ControlMessage ]
+        \cup [ tag : {ControlMessageCode14}, body : ControlMessage ]
+        \cup [ tag : {ControlMessageCode15}, body : ControlMessage ]
 
 EncodeControlMessagePayload(message) ==
     CASE message.tag = ControlMessageCode -> EncodeControlMessage(message.body)
+      [] message.tag = ControlMessageCode2 -> EncodeControlMessage(message.body)
+      [] message.tag = ControlMessageCode3 -> EncodeControlMessage(message.body)
+      [] message.tag = ControlMessageCode4 -> EncodeControlMessage(message.body)
+      [] message.tag = ControlMessageCode5 -> EncodeControlMessage(message.body)
+      [] message.tag = ControlMessageCode6 -> EncodeControlMessage(message.body)
+      [] message.tag = ControlMessageCode7 -> EncodeControlMessage(message.body)
+      [] message.tag = ControlMessageCode8 -> EncodeControlMessage(message.body)
+      [] message.tag = ControlMessageCode9 -> EncodeControlMessage(message.body)
+      [] message.tag = ControlMessageCode10 -> EncodeControlMessage(message.body)
+      [] message.tag = ControlMessageCode11 -> EncodeControlMessage(message.body)
+      [] message.tag = ControlMessageCode12 -> EncodeControlMessage(message.body)
+      [] message.tag = ControlMessageCode13 -> EncodeControlMessage(message.body)
+      [] message.tag = ControlMessageCode14 -> EncodeControlMessage(message.body)
+      [] message.tag = ControlMessageCode15 -> EncodeControlMessage(message.body)
 
 DecodeControlMessagePayload(tag, bytes) ==
     LET read ==
             CASE tag = ControlMessageCode -> DecodeControlMessage(bytes)
+              [] tag = ControlMessageCode2 -> DecodeControlMessage(bytes)
+              [] tag = ControlMessageCode3 -> DecodeControlMessage(bytes)
+              [] tag = ControlMessageCode4 -> DecodeControlMessage(bytes)
+              [] tag = ControlMessageCode5 -> DecodeControlMessage(bytes)
+              [] tag = ControlMessageCode6 -> DecodeControlMessage(bytes)
+              [] tag = ControlMessageCode7 -> DecodeControlMessage(bytes)
+              [] tag = ControlMessageCode8 -> DecodeControlMessage(bytes)
+              [] tag = ControlMessageCode9 -> DecodeControlMessage(bytes)
+              [] tag = ControlMessageCode10 -> DecodeControlMessage(bytes)
+              [] tag = ControlMessageCode11 -> DecodeControlMessage(bytes)
+              [] tag = ControlMessageCode12 -> DecodeControlMessage(bytes)
+              [] tag = ControlMessageCode13 -> DecodeControlMessage(bytes)
+              [] tag = ControlMessageCode14 -> DecodeControlMessage(bytes)
+              [] tag = ControlMessageCode15 -> DecodeControlMessage(bytes)
               [] OTHER -> Fail
     IN  IF ~read.ok THEN Fail ELSE Ok([tag |-> tag, body |-> read.value], read.rest)
 
@@ -1429,6 +1690,20 @@ ZeroControlMessagePayload == [tag |-> ControlMessageCode, body |-> ZeroControlMe
 (* Each Control Message Payload in turn, at the values the message it names is checked at *)
 CheckedControlMessagePayload ==
     { [tag |-> ControlMessageCode, body |-> one] : one \in CheckedControlMessage }
+        \cup { [tag |-> ControlMessageCode2, body |-> one] : one \in CheckedControlMessage }
+        \cup { [tag |-> ControlMessageCode3, body |-> one] : one \in CheckedControlMessage }
+        \cup { [tag |-> ControlMessageCode4, body |-> one] : one \in CheckedControlMessage }
+        \cup { [tag |-> ControlMessageCode5, body |-> one] : one \in CheckedControlMessage }
+        \cup { [tag |-> ControlMessageCode6, body |-> one] : one \in CheckedControlMessage }
+        \cup { [tag |-> ControlMessageCode7, body |-> one] : one \in CheckedControlMessage }
+        \cup { [tag |-> ControlMessageCode8, body |-> one] : one \in CheckedControlMessage }
+        \cup { [tag |-> ControlMessageCode9, body |-> one] : one \in CheckedControlMessage }
+        \cup { [tag |-> ControlMessageCode10, body |-> one] : one \in CheckedControlMessage }
+        \cup { [tag |-> ControlMessageCode11, body |-> one] : one \in CheckedControlMessage }
+        \cup { [tag |-> ControlMessageCode12, body |-> one] : one \in CheckedControlMessage }
+        \cup { [tag |-> ControlMessageCode13, body |-> one] : one \in CheckedControlMessage }
+        \cup { [tag |-> ControlMessageCode14, body |-> one] : one \in CheckedControlMessage }
+        \cup { [tag |-> ControlMessageCode15, body |-> one] : one \in CheckedControlMessage }
 
 (***************************************************************************)
 (* Control Category                                                        *)
@@ -1513,7 +1788,7 @@ CheckedUnderlyingValueLastSaleMessage ==
         \cup { [ZeroUnderlyingValueLastSaleMessage EXCEPT !.reserved4 = one] : one \in Sample(4) }
 
 (***************************************************************************)
-(* Underlying Value Bid And Offer Message: 28 bytes                        *)
+(* Underlying Value Bid And Offer Message: 24 bytes                        *)
 (***************************************************************************)
 
 UnderlyingValueBidAndOfferMessage ==
@@ -1523,7 +1798,7 @@ UnderlyingValueBidAndOfferMessage ==
       reserved1                 : Sample(1),
       indexValueDenominatorCode : Sample(1),
       bidIndexValue             : Sample(4),
-      offerIndexValue           : Sample(8) ]
+      offerIndexValue           : Sample(4) ]
 
 EncodeUnderlyingValueBidAndOfferMessage(message) ==
     message.messageIndicator
@@ -1541,7 +1816,7 @@ DecodeUnderlyingValueBidAndOfferMessage(bytes) ==
     LET reserved1 == ReadBytes(securitySymbol.rest, 1) IN IF ~reserved1.ok THEN Fail ELSE
     LET indexValueDenominatorCode == ReadBytes(reserved1.rest, 1) IN IF ~indexValueDenominatorCode.ok THEN Fail ELSE
     LET bidIndexValue == ReadBytes(indexValueDenominatorCode.rest, 4) IN IF ~bidIndexValue.ok THEN Fail ELSE
-    LET offerIndexValue == ReadBytes(bidIndexValue.rest, 8) IN IF ~offerIndexValue.ok THEN Fail ELSE
+    LET offerIndexValue == ReadBytes(bidIndexValue.rest, 4) IN IF ~offerIndexValue.ok THEN Fail ELSE
     Ok([ messageIndicator          |-> messageIndicator.value,
          transactionId             |-> transactionId.value,
          securitySymbol            |-> securitySymbol.value,
@@ -1557,7 +1832,7 @@ ZeroUnderlyingValueBidAndOfferMessage ==
       reserved1                 |-> [i \in 1 .. 1 |-> 0],
       indexValueDenominatorCode |-> [i \in 1 .. 1 |-> 0],
       bidIndexValue             |-> [i \in 1 .. 4 |-> 0],
-      offerIndexValue           |-> [i \in 1 .. 8 |-> 0] ]
+      offerIndexValue           |-> [i \in 1 .. 4 |-> 0] ]
 
 (* Underlying Value Bid And Offer Message at zero, then each field in turn at the values it is checked at *)
 CheckedUnderlyingValueBidAndOfferMessage ==
@@ -1568,7 +1843,7 @@ CheckedUnderlyingValueBidAndOfferMessage ==
         \cup { [ZeroUnderlyingValueBidAndOfferMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
         \cup { [ZeroUnderlyingValueBidAndOfferMessage EXCEPT !.indexValueDenominatorCode = one] : one \in Sample(1) }
         \cup { [ZeroUnderlyingValueBidAndOfferMessage EXCEPT !.bidIndexValue = one] : one \in Sample(4) }
-        \cup { [ZeroUnderlyingValueBidAndOfferMessage EXCEPT !.offerIndexValue = one] : one \in Sample(8) }
+        \cup { [ZeroUnderlyingValueBidAndOfferMessage EXCEPT !.offerIndexValue = one] : one \in Sample(4) }
 
 (***************************************************************************)
 (* Underlying Value Message Payload, selected by Underlying Value Message  *)

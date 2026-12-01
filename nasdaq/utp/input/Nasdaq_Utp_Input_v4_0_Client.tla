@@ -17,6 +17,9 @@
 (*                                                                         *)
 (* License: MIT No Attribution                                             *)
 (*                                                                         *)
+(* Note: a Ol Attachmen Type of any value but 50 or 51 or 53 carries none  *)
+(* of them.                                                                *)
+(*                                                                         *)
 (* Note: Client Packet fills its datagram with as many messages as the     *)
 (* bytes hold, so it is read as a run of them.                             *)
 (***************************************************************************)
@@ -3760,18 +3763,164 @@ CheckedSequenceAcknowledgementMessage ==
         \cup { [ZeroSequenceAcknowledgementMessage EXCEPT !.partToken = one] : one \in Sample(8) }
 
 (***************************************************************************)
-(* Participant Input Warning Message: 42 bytes                             *)
+(* Short Form Return Price Level Attachment: 5 bytes                       *)
+(***************************************************************************)
+
+ShortFormReturnPriceLevelAttachment ==
+    [ olSide       : Sample(1),
+      olPriceShort : Sample(2),
+      olSize       : Sample(2) ]
+
+EncodeShortFormReturnPriceLevelAttachment(message) ==
+    message.olSide
+        \o message.olPriceShort
+        \o message.olSize
+
+DecodeShortFormReturnPriceLevelAttachment(bytes) ==
+    LET olSide == ReadBytes(bytes, 1) IN IF ~olSide.ok THEN Fail ELSE
+    LET olPriceShort == ReadBytes(olSide.rest, 2) IN IF ~olPriceShort.ok THEN Fail ELSE
+    LET olSize == ReadBytes(olPriceShort.rest, 2) IN IF ~olSize.ok THEN Fail ELSE
+    Ok([ olSide       |-> olSide.value,
+         olPriceShort |-> olPriceShort.value,
+         olSize       |-> olSize.value ], olSize.rest)
+
+ZeroShortFormReturnPriceLevelAttachment ==
+    [ olSide       |-> [i \in 1 .. 1 |-> 0],
+      olPriceShort |-> [i \in 1 .. 2 |-> 0],
+      olSize       |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Short Form Return Price Level Attachment at zero, then each field in turn at the values it is checked at *)
+CheckedShortFormReturnPriceLevelAttachment ==
+    { ZeroShortFormReturnPriceLevelAttachment }
+        \cup { [ZeroShortFormReturnPriceLevelAttachment EXCEPT !.olSide = one] : one \in Sample(1) }
+        \cup { [ZeroShortFormReturnPriceLevelAttachment EXCEPT !.olPriceShort = one] : one \in Sample(2) }
+        \cup { [ZeroShortFormReturnPriceLevelAttachment EXCEPT !.olSize = one] : one \in Sample(2) }
+
+(***************************************************************************)
+(* Long Form Return Price Level Attachment: 11 bytes                       *)
+(***************************************************************************)
+
+LongFormReturnPriceLevelAttachment ==
+    [ olSide      : Sample(1),
+      olPriceLong : Sample(8),
+      olSize      : Sample(2) ]
+
+EncodeLongFormReturnPriceLevelAttachment(message) ==
+    message.olSide
+        \o message.olPriceLong
+        \o message.olSize
+
+DecodeLongFormReturnPriceLevelAttachment(bytes) ==
+    LET olSide == ReadBytes(bytes, 1) IN IF ~olSide.ok THEN Fail ELSE
+    LET olPriceLong == ReadBytes(olSide.rest, 8) IN IF ~olPriceLong.ok THEN Fail ELSE
+    LET olSize == ReadBytes(olPriceLong.rest, 2) IN IF ~olSize.ok THEN Fail ELSE
+    Ok([ olSide      |-> olSide.value,
+         olPriceLong |-> olPriceLong.value,
+         olSize      |-> olSize.value ], olSize.rest)
+
+ZeroLongFormReturnPriceLevelAttachment ==
+    [ olSide      |-> [i \in 1 .. 1 |-> 0],
+      olPriceLong |-> [i \in 1 .. 8 |-> 0],
+      olSize      |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Long Form Return Price Level Attachment at zero, then each field in turn at the values it is checked at *)
+CheckedLongFormReturnPriceLevelAttachment ==
+    { ZeroLongFormReturnPriceLevelAttachment }
+        \cup { [ZeroLongFormReturnPriceLevelAttachment EXCEPT !.olSide = one] : one \in Sample(1) }
+        \cup { [ZeroLongFormReturnPriceLevelAttachment EXCEPT !.olPriceLong = one] : one \in Sample(8) }
+        \cup { [ZeroLongFormReturnPriceLevelAttachment EXCEPT !.olSize = one] : one \in Sample(2) }
+
+(***************************************************************************)
+(* Adf Mpid Return Price Level Attachment: 15 bytes                        *)
+(***************************************************************************)
+
+AdfMpidReturnPriceLevelAttachment ==
+    [ olSide      : Sample(1),
+      olPriceLong : Sample(8),
+      olSize      : Sample(2),
+      mpid        : Sample(4) ]
+
+EncodeAdfMpidReturnPriceLevelAttachment(message) ==
+    message.olSide
+        \o message.olPriceLong
+        \o message.olSize
+        \o message.mpid
+
+DecodeAdfMpidReturnPriceLevelAttachment(bytes) ==
+    LET olSide == ReadBytes(bytes, 1) IN IF ~olSide.ok THEN Fail ELSE
+    LET olPriceLong == ReadBytes(olSide.rest, 8) IN IF ~olPriceLong.ok THEN Fail ELSE
+    LET olSize == ReadBytes(olPriceLong.rest, 2) IN IF ~olSize.ok THEN Fail ELSE
+    LET mpid == ReadBytes(olSize.rest, 4) IN IF ~mpid.ok THEN Fail ELSE
+    Ok([ olSide      |-> olSide.value,
+         olPriceLong |-> olPriceLong.value,
+         olSize      |-> olSize.value,
+         mpid        |-> mpid.value ], mpid.rest)
+
+ZeroAdfMpidReturnPriceLevelAttachment ==
+    [ olSide      |-> [i \in 1 .. 1 |-> 0],
+      olPriceLong |-> [i \in 1 .. 8 |-> 0],
+      olSize      |-> [i \in 1 .. 2 |-> 0],
+      mpid        |-> [i \in 1 .. 4 |-> 0] ]
+
+(* Adf Mpid Return Price Level Attachment at zero, then each field in turn at the values it is checked at *)
+CheckedAdfMpidReturnPriceLevelAttachment ==
+    { ZeroAdfMpidReturnPriceLevelAttachment }
+        \cup { [ZeroAdfMpidReturnPriceLevelAttachment EXCEPT !.olSide = one] : one \in Sample(1) }
+        \cup { [ZeroAdfMpidReturnPriceLevelAttachment EXCEPT !.olPriceLong = one] : one \in Sample(8) }
+        \cup { [ZeroAdfMpidReturnPriceLevelAttachment EXCEPT !.olSize = one] : one \in Sample(2) }
+        \cup { [ZeroAdfMpidReturnPriceLevelAttachment EXCEPT !.mpid = one] : one \in Sample(4) }
+
+(***************************************************************************)
+(* What Ol Attachmen Type decides is present                               *)
+(***************************************************************************)
+
+ShortFormReturnPriceLevelAttachmentCode == 50  \* "2"
+LongFormReturnPriceLevelAttachmentCode == 51  \* "3"
+AdfMpidReturnPriceLevelAttachmentCode == 53  \* "5"
+OlAttachmenTypeNoneCode == 0  \* 
+
+OlAttachmenTypeChoice ==
+    [ tag : {ShortFormReturnPriceLevelAttachmentCode}, body : ShortFormReturnPriceLevelAttachment ]
+        \cup [ tag : {LongFormReturnPriceLevelAttachmentCode}, body : LongFormReturnPriceLevelAttachment ]
+        \cup [ tag : {AdfMpidReturnPriceLevelAttachmentCode}, body : AdfMpidReturnPriceLevelAttachment ]
+        \cup [ tag : {OlAttachmenTypeNoneCode}, body : {[empty |-> 0]} ]
+
+EncodeOlAttachmenTypeChoice(message) ==
+    CASE message.tag = ShortFormReturnPriceLevelAttachmentCode -> EncodeShortFormReturnPriceLevelAttachment(message.body)
+      [] message.tag = LongFormReturnPriceLevelAttachmentCode -> EncodeLongFormReturnPriceLevelAttachment(message.body)
+      [] message.tag = AdfMpidReturnPriceLevelAttachmentCode -> EncodeAdfMpidReturnPriceLevelAttachment(message.body)
+      [] OTHER -> << >>
+
+DecodeOlAttachmenTypeChoice(tag, bytes) ==
+    LET read ==
+            CASE tag = ShortFormReturnPriceLevelAttachmentCode -> DecodeShortFormReturnPriceLevelAttachment(bytes)
+              [] tag = LongFormReturnPriceLevelAttachmentCode -> DecodeLongFormReturnPriceLevelAttachment(bytes)
+              [] tag = AdfMpidReturnPriceLevelAttachmentCode -> DecodeAdfMpidReturnPriceLevelAttachment(bytes)
+              [] OTHER -> Ok([empty |-> 0], bytes)
+    IN  IF ~read.ok THEN Fail ELSE Ok([tag |-> tag, body |-> read.value], read.rest)
+
+ZeroOlAttachmenTypeChoice == [tag |-> ShortFormReturnPriceLevelAttachmentCode, body |-> ZeroShortFormReturnPriceLevelAttachment]
+
+(* Each Ol Attachmen Type in turn, at the values the message it names is checked at *)
+CheckedOlAttachmenTypeChoice ==
+    { [tag |-> ShortFormReturnPriceLevelAttachmentCode, body |-> one] : one \in CheckedShortFormReturnPriceLevelAttachment }
+        \cup { [tag |-> LongFormReturnPriceLevelAttachmentCode, body |-> one] : one \in CheckedLongFormReturnPriceLevelAttachment }
+        \cup { [tag |-> AdfMpidReturnPriceLevelAttachmentCode, body |-> one] : one \in CheckedAdfMpidReturnPriceLevelAttachment }
+        \cup { [tag |-> OlAttachmenTypeNoneCode, body |-> [empty |-> 0]] }
+
+(***************************************************************************)
+(* Participant Input Warning Message                                       *)
 (***************************************************************************)
 
 ParticipantInputWarningMessage ==
-    [ orig              : Sample(2),
-      sipTime           : Sample(8),
-      feedSequence      : Sample(8),
-      partToken         : Sample(8),
-      warningCode       : Sample(2),
-      symbolLong        : Sample(11),
-      olAttachmenType   : Sample(1),
-      olAttachmentCount : Sample(2) ]
+    [ orig                  : Sample(2),
+      sipTime               : Sample(8),
+      feedSequence          : Sample(8),
+      partToken             : Sample(8),
+      warningCode           : Sample(2),
+      symbolLong            : Sample(11),
+      olAttachmentCount     : 0 .. 255,
+      olAttachmenTypeChoice : OlAttachmenTypeChoice ]
 
 EncodeParticipantInputWarningMessage(message) ==
     message.orig
@@ -3780,8 +3929,9 @@ EncodeParticipantInputWarningMessage(message) ==
         \o message.partToken
         \o message.warningCode
         \o message.symbolLong
-        \o message.olAttachmenType
-        \o message.olAttachmentCount
+        \o EncodeUIntBE(message.olAttachmenTypeChoice.tag, 1)
+        \o EncodeUIntBE(message.olAttachmentCount, 2)
+        \o EncodeOlAttachmenTypeChoice(message.olAttachmenTypeChoice)
 
 DecodeParticipantInputWarningMessage(bytes) ==
     LET orig == ReadBytes(bytes, 2) IN IF ~orig.ok THEN Fail ELSE
@@ -3790,26 +3940,27 @@ DecodeParticipantInputWarningMessage(bytes) ==
     LET partToken == ReadBytes(feedSequence.rest, 8) IN IF ~partToken.ok THEN Fail ELSE
     LET warningCode == ReadBytes(partToken.rest, 2) IN IF ~warningCode.ok THEN Fail ELSE
     LET symbolLong == ReadBytes(warningCode.rest, 11) IN IF ~symbolLong.ok THEN Fail ELSE
-    LET olAttachmenType == ReadBytes(symbolLong.rest, 1) IN IF ~olAttachmenType.ok THEN Fail ELSE
-    LET olAttachmentCount == ReadBytes(olAttachmenType.rest, 2) IN IF ~olAttachmentCount.ok THEN Fail ELSE
-    Ok([ orig              |-> orig.value,
-         sipTime           |-> sipTime.value,
-         feedSequence      |-> feedSequence.value,
-         partToken         |-> partToken.value,
-         warningCode       |-> warningCode.value,
-         symbolLong        |-> symbolLong.value,
-         olAttachmenType   |-> olAttachmenType.value,
-         olAttachmentCount |-> olAttachmentCount.value ], olAttachmentCount.rest)
+    LET olAttachmenType == ReadUIntBE(symbolLong.rest, 1) IN IF ~olAttachmenType.ok THEN Fail ELSE
+    LET olAttachmentCount == ReadUIntBE(olAttachmenType.rest, 2) IN IF ~olAttachmentCount.ok THEN Fail ELSE
+    LET olAttachmenTypeChoice == DecodeOlAttachmenTypeChoice(olAttachmenType.value, olAttachmentCount.rest) IN IF ~olAttachmenTypeChoice.ok THEN Fail ELSE
+    Ok([ orig                  |-> orig.value,
+         sipTime               |-> sipTime.value,
+         feedSequence          |-> feedSequence.value,
+         partToken             |-> partToken.value,
+         warningCode           |-> warningCode.value,
+         symbolLong            |-> symbolLong.value,
+         olAttachmentCount     |-> olAttachmentCount.value,
+         olAttachmenTypeChoice |-> olAttachmenTypeChoice.value ], olAttachmenTypeChoice.rest)
 
 ZeroParticipantInputWarningMessage ==
-    [ orig              |-> [i \in 1 .. 2 |-> 0],
-      sipTime           |-> [i \in 1 .. 8 |-> 0],
-      feedSequence      |-> [i \in 1 .. 8 |-> 0],
-      partToken         |-> [i \in 1 .. 8 |-> 0],
-      warningCode       |-> [i \in 1 .. 2 |-> 0],
-      symbolLong        |-> [i \in 1 .. 11 |-> 0],
-      olAttachmenType   |-> [i \in 1 .. 1 |-> 0],
-      olAttachmentCount |-> [i \in 1 .. 2 |-> 0] ]
+    [ orig                  |-> [i \in 1 .. 2 |-> 0],
+      sipTime               |-> [i \in 1 .. 8 |-> 0],
+      feedSequence          |-> [i \in 1 .. 8 |-> 0],
+      partToken             |-> [i \in 1 .. 8 |-> 0],
+      warningCode           |-> [i \in 1 .. 2 |-> 0],
+      symbolLong            |-> [i \in 1 .. 11 |-> 0],
+      olAttachmentCount     |-> 0,
+      olAttachmenTypeChoice |-> ZeroOlAttachmenTypeChoice ]
 
 (* Participant Input Warning Message at zero, then each field in turn at the values it is checked at *)
 CheckedParticipantInputWarningMessage ==
@@ -3820,8 +3971,8 @@ CheckedParticipantInputWarningMessage ==
         \cup { [ZeroParticipantInputWarningMessage EXCEPT !.partToken = one] : one \in Sample(8) }
         \cup { [ZeroParticipantInputWarningMessage EXCEPT !.warningCode = one] : one \in Sample(2) }
         \cup { [ZeroParticipantInputWarningMessage EXCEPT !.symbolLong = one] : one \in Sample(11) }
-        \cup { [ZeroParticipantInputWarningMessage EXCEPT !.olAttachmenType = one] : one \in Sample(1) }
-        \cup { [ZeroParticipantInputWarningMessage EXCEPT !.olAttachmentCount = one] : one \in Sample(2) }
+        \cup { [ZeroParticipantInputWarningMessage EXCEPT !.olAttachmentCount = one] : one \in {0, 1, 255} }
+        \cup { [ZeroParticipantInputWarningMessage EXCEPT !.olAttachmenTypeChoice = one] : one \in CheckedOlAttachmenTypeChoice }
 
 (***************************************************************************)
 (* Return Administrative Messages Message Payload, selected by Return      *)
@@ -4810,6 +4961,30 @@ RoundTripSequenceAcknowledgementMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
+(* Every Short Form Return Price Level Attachment decodes back to what was encoded, and leaves nothing over *)
+RoundTripShortFormReturnPriceLevelAttachment ==
+    \A message \in CheckedShortFormReturnPriceLevelAttachment :
+        LET read == DecodeShortFormReturnPriceLevelAttachment(EncodeShortFormReturnPriceLevelAttachment(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Long Form Return Price Level Attachment decodes back to what was encoded, and leaves nothing over *)
+RoundTripLongFormReturnPriceLevelAttachment ==
+    \A message \in CheckedLongFormReturnPriceLevelAttachment :
+        LET read == DecodeLongFormReturnPriceLevelAttachment(EncodeLongFormReturnPriceLevelAttachment(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Adf Mpid Return Price Level Attachment decodes back to what was encoded, and leaves nothing over *)
+RoundTripAdfMpidReturnPriceLevelAttachment ==
+    \A message \in CheckedAdfMpidReturnPriceLevelAttachment :
+        LET read == DecodeAdfMpidReturnPriceLevelAttachment(EncodeAdfMpidReturnPriceLevelAttachment(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
 (* Every Participant Input Warning Message decodes back to what was encoded, and leaves nothing over *)
 RoundTripParticipantInputWarningMessage ==
     \A message \in CheckedParticipantInputWarningMessage :
@@ -4924,6 +5099,13 @@ SelectsInboundControlMessagesMessagePayload ==
     \A message \in CheckedInboundControlMessagesMessagePayload :
         LET sent == EncodeInboundControlMessagesMessagePayload(message)
             read == DecodeInboundControlMessagesMessagePayload(message.tag, sent)
+        IN  read.ok /\ read.value.tag = message.tag
+
+(* A Ol Attachmen Type is selected by the Ol Attachmen Type it is written under *)
+SelectsOlAttachmenTypeChoice ==
+    \A message \in CheckedOlAttachmenTypeChoice :
+        LET sent == EncodeOlAttachmenTypeChoice(message)
+            read == DecodeOlAttachmenTypeChoice(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
 
 (* A Return Administrative Messages Message Payload is selected by the Return Administrative Messages Message Type it is written under *)

@@ -993,7 +993,7 @@ CheckedParticipantTimestamp10 ==
         \cup { [ZeroParticipantTimestamp10 EXCEPT !.nanoseconds = one] : one \in Sample(4) }
 
 (***************************************************************************)
-(* Auction Status Message: 63 bytes                                        *)
+(* Auction Status Message: 124 bytes                                       *)
 (***************************************************************************)
 
 AuctionStatusMessage ==
@@ -1011,7 +1011,7 @@ AuctionStatusMessage ==
       shortSaleRestrictionIndicator     : Sample(1),
       primaryListingMarketParticipantId : Sample(1),
       financialStatusIndicator          : Sample(1),
-      future                            : Sample(1) ]
+      reserved62                        : Sample(62) ]
 
 EncodeAuctionStatusMessage(message) ==
     message.participantId
@@ -1028,7 +1028,7 @@ EncodeAuctionStatusMessage(message) ==
         \o message.shortSaleRestrictionIndicator
         \o message.primaryListingMarketParticipantId
         \o message.financialStatusIndicator
-        \o message.future
+        \o message.reserved62
 
 DecodeAuctionStatusMessage(bytes) ==
     LET participantId == ReadBytes(bytes, 1) IN IF ~participantId.ok THEN Fail ELSE
@@ -1045,7 +1045,7 @@ DecodeAuctionStatusMessage(bytes) ==
     LET shortSaleRestrictionIndicator == ReadBytes(numberOfExtensions.rest, 1) IN IF ~shortSaleRestrictionIndicator.ok THEN Fail ELSE
     LET primaryListingMarketParticipantId == ReadBytes(shortSaleRestrictionIndicator.rest, 1) IN IF ~primaryListingMarketParticipantId.ok THEN Fail ELSE
     LET financialStatusIndicator == ReadBytes(primaryListingMarketParticipantId.rest, 1) IN IF ~financialStatusIndicator.ok THEN Fail ELSE
-    LET future == ReadBytes(financialStatusIndicator.rest, 1) IN IF ~future.ok THEN Fail ELSE
+    LET reserved62 == ReadBytes(financialStatusIndicator.rest, 62) IN IF ~reserved62.ok THEN Fail ELSE
     Ok([ participantId                     |-> participantId.value,
          participantTimestamp              |-> participantTimestamp.value,
          messageId                         |-> messageId.value,
@@ -1060,7 +1060,7 @@ DecodeAuctionStatusMessage(bytes) ==
          shortSaleRestrictionIndicator     |-> shortSaleRestrictionIndicator.value,
          primaryListingMarketParticipantId |-> primaryListingMarketParticipantId.value,
          financialStatusIndicator          |-> financialStatusIndicator.value,
-         future                            |-> future.value ], future.rest)
+         reserved62                        |-> reserved62.value ], reserved62.rest)
 
 ZeroAuctionStatusMessage ==
     [ participantId                     |-> [i \in 1 .. 1 |-> 0],
@@ -1077,7 +1077,7 @@ ZeroAuctionStatusMessage ==
       shortSaleRestrictionIndicator     |-> [i \in 1 .. 1 |-> 0],
       primaryListingMarketParticipantId |-> [i \in 1 .. 1 |-> 0],
       financialStatusIndicator          |-> [i \in 1 .. 1 |-> 0],
-      future                            |-> [i \in 1 .. 1 |-> 0] ]
+      reserved62                        |-> [i \in 1 .. 62 |-> 0] ]
 
 (* Auction Status Message at zero, then each field in turn at the values it is checked at *)
 CheckedAuctionStatusMessage ==
@@ -1096,7 +1096,7 @@ CheckedAuctionStatusMessage ==
         \cup { [ZeroAuctionStatusMessage EXCEPT !.shortSaleRestrictionIndicator = one] : one \in Sample(1) }
         \cup { [ZeroAuctionStatusMessage EXCEPT !.primaryListingMarketParticipantId = one] : one \in Sample(1) }
         \cup { [ZeroAuctionStatusMessage EXCEPT !.financialStatusIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroAuctionStatusMessage EXCEPT !.future = one] : one \in Sample(1) }
+        \cup { [ZeroAuctionStatusMessage EXCEPT !.reserved62 = one] : one \in Sample(62) }
 
 (***************************************************************************)
 (* Participant Timestamp: 8 bytes                                          *)

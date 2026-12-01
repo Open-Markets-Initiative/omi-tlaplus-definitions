@@ -2287,44 +2287,40 @@ CheckedSpecialFieldMessage ==
         \cup { [ZeroSpecialFieldMessage EXCEPT !.specialField = one] : one \in SampleLists(OneSpecialField) }
 
 (***************************************************************************)
-(* Fragment Wrapper Message: 15 bytes                                      *)
+(* Fragment Wrapper Message                                                *)
 (***************************************************************************)
 
 FragmentWrapperMessage ==
     [ totalLength    : Sample(2),
       fragmentOffset : Sample(2),
-      fragmentLength : Sample(2),
-      fragmentBytes  : Sample(9) ]
+      fragmentBytes  : SampleBytes ]
 
 EncodeFragmentWrapperMessage(message) ==
     message.totalLength
         \o message.fragmentOffset
-        \o message.fragmentLength
+        \o EncodeUIntBE(Len(message.fragmentBytes), 2)
         \o message.fragmentBytes
 
 DecodeFragmentWrapperMessage(bytes) ==
     LET totalLength == ReadBytes(bytes, 2) IN IF ~totalLength.ok THEN Fail ELSE
     LET fragmentOffset == ReadBytes(totalLength.rest, 2) IN IF ~fragmentOffset.ok THEN Fail ELSE
-    LET fragmentLength == ReadBytes(fragmentOffset.rest, 2) IN IF ~fragmentLength.ok THEN Fail ELSE
-    LET fragmentBytes == ReadBytes(fragmentLength.rest, 9) IN IF ~fragmentBytes.ok THEN Fail ELSE
+    LET fragmentLength == ReadUIntBE(fragmentOffset.rest, 2) IN IF ~fragmentLength.ok THEN Fail ELSE
+    LET fragmentBytes == ReadBytes(fragmentLength.rest, fragmentLength.value) IN IF ~fragmentBytes.ok THEN Fail ELSE
     Ok([ totalLength    |-> totalLength.value,
          fragmentOffset |-> fragmentOffset.value,
-         fragmentLength |-> fragmentLength.value,
          fragmentBytes  |-> fragmentBytes.value ], fragmentBytes.rest)
 
 ZeroFragmentWrapperMessage ==
     [ totalLength    |-> [i \in 1 .. 2 |-> 0],
       fragmentOffset |-> [i \in 1 .. 2 |-> 0],
-      fragmentLength |-> [i \in 1 .. 2 |-> 0],
-      fragmentBytes  |-> [i \in 1 .. 9 |-> 0] ]
+      fragmentBytes  |-> << >> ]
 
 (* Fragment Wrapper Message at zero, then each field in turn at the values it is checked at *)
 CheckedFragmentWrapperMessage ==
     { ZeroFragmentWrapperMessage }
         \cup { [ZeroFragmentWrapperMessage EXCEPT !.totalLength = one] : one \in Sample(2) }
         \cup { [ZeroFragmentWrapperMessage EXCEPT !.fragmentOffset = one] : one \in Sample(2) }
-        \cup { [ZeroFragmentWrapperMessage EXCEPT !.fragmentLength = one] : one \in Sample(2) }
-        \cup { [ZeroFragmentWrapperMessage EXCEPT !.fragmentBytes = one] : one \in Sample(9) }
+        \cup { [ZeroFragmentWrapperMessage EXCEPT !.fragmentBytes = one] : one \in SampleBytes }
 
 (***************************************************************************)
 (* Market Snapshot Order Message: 41 bytes                                 *)

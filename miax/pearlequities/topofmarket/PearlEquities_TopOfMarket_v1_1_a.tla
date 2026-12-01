@@ -391,7 +391,7 @@ CheckedWideTopOfMarketBestBidAndOfferMessage ==
         \cup { [ZeroWideTopOfMarketBestBidAndOfferMessage EXCEPT !.offerSize = one] : one \in Sample(2) }
 
 (***************************************************************************)
-(* Last Sale Message                                                       *)
+(* Last Sale Message: 30 bytes                                             *)
 (***************************************************************************)
 
 LastSaleMessage ==
@@ -401,7 +401,7 @@ LastSaleMessage ==
       correctionNumber : Sample(1),
       price            : Sample(8),
       size             : Sample(4),
-      flags            : SampleBytes ]
+      flags            : Sample(1) ]
 
 EncodeLastSaleMessage(message) ==
     message.nanoseconds
@@ -419,7 +419,7 @@ DecodeLastSaleMessage(bytes) ==
     LET correctionNumber == ReadBytes(tradeId.rest, 1) IN IF ~correctionNumber.ok THEN Fail ELSE
     LET price == ReadBytes(correctionNumber.rest, 8) IN IF ~price.ok THEN Fail ELSE
     LET size == ReadBytes(price.rest, 4) IN IF ~size.ok THEN Fail ELSE
-    LET flags == Ok(size.rest, << >>) IN IF ~flags.ok THEN Fail ELSE
+    LET flags == ReadBytes(size.rest, 1) IN IF ~flags.ok THEN Fail ELSE
     Ok([ nanoseconds      |-> nanoseconds.value,
          symbolId         |-> symbolId.value,
          tradeId          |-> tradeId.value,
@@ -435,7 +435,7 @@ ZeroLastSaleMessage ==
       correctionNumber |-> [i \in 1 .. 1 |-> 0],
       price            |-> [i \in 1 .. 8 |-> 0],
       size             |-> [i \in 1 .. 4 |-> 0],
-      flags            |-> << >> ]
+      flags            |-> [i \in 1 .. 1 |-> 0] ]
 
 (* Last Sale Message at zero, then each field in turn at the values it is checked at *)
 CheckedLastSaleMessage ==
@@ -446,7 +446,7 @@ CheckedLastSaleMessage ==
         \cup { [ZeroLastSaleMessage EXCEPT !.correctionNumber = one] : one \in Sample(1) }
         \cup { [ZeroLastSaleMessage EXCEPT !.price = one] : one \in Sample(8) }
         \cup { [ZeroLastSaleMessage EXCEPT !.size = one] : one \in Sample(4) }
-        \cup { [ZeroLastSaleMessage EXCEPT !.flags = one] : one \in SampleBytes }
+        \cup { [ZeroLastSaleMessage EXCEPT !.flags = one] : one \in Sample(1) }
 
 (***************************************************************************)
 (* Trade Cancel Message: 29 bytes                                          *)

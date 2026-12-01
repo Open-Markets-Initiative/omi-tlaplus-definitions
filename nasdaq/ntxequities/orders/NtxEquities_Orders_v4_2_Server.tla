@@ -498,19 +498,20 @@ CheckedCanceledMessage ==
         \cup { [ZeroCanceledMessage EXCEPT !.canceledReason = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* Aiq Canceled Message: 36 bytes                                          *)
+(* Aiq Cancelled Message: 37 bytes                                         *)
 (***************************************************************************)
 
-AiqCanceledMessage ==
+AiqCancelledMessage ==
     [ timestamp                    : Sample(8),
       orderToken                   : Sample(14),
       decrementShares              : Sample(4),
       aiqCanceledReason            : Sample(1),
       quantityPreventedFromTrading : Sample(4),
       executionPrice               : Sample(4),
-      liquidityFlag                : Sample(1) ]
+      liquidityFlag                : Sample(1),
+      aiqStrategy                  : Sample(1) ]
 
-EncodeAiqCanceledMessage(message) ==
+EncodeAiqCancelledMessage(message) ==
     message.timestamp
         \o message.orderToken
         \o message.decrementShares
@@ -518,8 +519,9 @@ EncodeAiqCanceledMessage(message) ==
         \o message.quantityPreventedFromTrading
         \o message.executionPrice
         \o message.liquidityFlag
+        \o message.aiqStrategy
 
-DecodeAiqCanceledMessage(bytes) ==
+DecodeAiqCancelledMessage(bytes) ==
     LET timestamp == ReadBytes(bytes, 8) IN IF ~timestamp.ok THEN Fail ELSE
     LET orderToken == ReadBytes(timestamp.rest, 14) IN IF ~orderToken.ok THEN Fail ELSE
     LET decrementShares == ReadBytes(orderToken.rest, 4) IN IF ~decrementShares.ok THEN Fail ELSE
@@ -527,33 +529,37 @@ DecodeAiqCanceledMessage(bytes) ==
     LET quantityPreventedFromTrading == ReadBytes(aiqCanceledReason.rest, 4) IN IF ~quantityPreventedFromTrading.ok THEN Fail ELSE
     LET executionPrice == ReadBytes(quantityPreventedFromTrading.rest, 4) IN IF ~executionPrice.ok THEN Fail ELSE
     LET liquidityFlag == ReadBytes(executionPrice.rest, 1) IN IF ~liquidityFlag.ok THEN Fail ELSE
+    LET aiqStrategy == ReadBytes(liquidityFlag.rest, 1) IN IF ~aiqStrategy.ok THEN Fail ELSE
     Ok([ timestamp                    |-> timestamp.value,
          orderToken                   |-> orderToken.value,
          decrementShares              |-> decrementShares.value,
          aiqCanceledReason            |-> aiqCanceledReason.value,
          quantityPreventedFromTrading |-> quantityPreventedFromTrading.value,
          executionPrice               |-> executionPrice.value,
-         liquidityFlag                |-> liquidityFlag.value ], liquidityFlag.rest)
+         liquidityFlag                |-> liquidityFlag.value,
+         aiqStrategy                  |-> aiqStrategy.value ], aiqStrategy.rest)
 
-ZeroAiqCanceledMessage ==
+ZeroAiqCancelledMessage ==
     [ timestamp                    |-> [i \in 1 .. 8 |-> 0],
       orderToken                   |-> [i \in 1 .. 14 |-> 0],
       decrementShares              |-> [i \in 1 .. 4 |-> 0],
       aiqCanceledReason            |-> [i \in 1 .. 1 |-> 0],
       quantityPreventedFromTrading |-> [i \in 1 .. 4 |-> 0],
       executionPrice               |-> [i \in 1 .. 4 |-> 0],
-      liquidityFlag                |-> [i \in 1 .. 1 |-> 0] ]
+      liquidityFlag                |-> [i \in 1 .. 1 |-> 0],
+      aiqStrategy                  |-> [i \in 1 .. 1 |-> 0] ]
 
-(* Aiq Canceled Message at zero, then each field in turn at the values it is checked at *)
-CheckedAiqCanceledMessage ==
-    { ZeroAiqCanceledMessage }
-        \cup { [ZeroAiqCanceledMessage EXCEPT !.timestamp = one] : one \in Sample(8) }
-        \cup { [ZeroAiqCanceledMessage EXCEPT !.orderToken = one] : one \in Sample(14) }
-        \cup { [ZeroAiqCanceledMessage EXCEPT !.decrementShares = one] : one \in Sample(4) }
-        \cup { [ZeroAiqCanceledMessage EXCEPT !.aiqCanceledReason = one] : one \in Sample(1) }
-        \cup { [ZeroAiqCanceledMessage EXCEPT !.quantityPreventedFromTrading = one] : one \in Sample(4) }
-        \cup { [ZeroAiqCanceledMessage EXCEPT !.executionPrice = one] : one \in Sample(4) }
-        \cup { [ZeroAiqCanceledMessage EXCEPT !.liquidityFlag = one] : one \in Sample(1) }
+(* Aiq Cancelled Message at zero, then each field in turn at the values it is checked at *)
+CheckedAiqCancelledMessage ==
+    { ZeroAiqCancelledMessage }
+        \cup { [ZeroAiqCancelledMessage EXCEPT !.timestamp = one] : one \in Sample(8) }
+        \cup { [ZeroAiqCancelledMessage EXCEPT !.orderToken = one] : one \in Sample(14) }
+        \cup { [ZeroAiqCancelledMessage EXCEPT !.decrementShares = one] : one \in Sample(4) }
+        \cup { [ZeroAiqCancelledMessage EXCEPT !.aiqCanceledReason = one] : one \in Sample(1) }
+        \cup { [ZeroAiqCancelledMessage EXCEPT !.quantityPreventedFromTrading = one] : one \in Sample(4) }
+        \cup { [ZeroAiqCancelledMessage EXCEPT !.executionPrice = one] : one \in Sample(4) }
+        \cup { [ZeroAiqCancelledMessage EXCEPT !.liquidityFlag = one] : one \in Sample(1) }
+        \cup { [ZeroAiqCancelledMessage EXCEPT !.aiqStrategy = one] : one \in Sample(1) }
 
 (***************************************************************************)
 (* Executed Message: 39 bytes                                              *)
@@ -831,7 +837,7 @@ SystemEventMessageCode == 83  \* "S"
 AcceptedMessageCode == 65  \* "A"
 ReplacedMessageCode == 85  \* "U"
 CanceledMessageCode == 67  \* "C"
-AiqCanceledMessageCode == 68  \* "D"
+AiqCancelledMessageCode == 68  \* "D"
 ExecutedMessageCode == 69  \* "E"
 BrokenTradeMessageCode == 66  \* "B"
 RejectedMessageCode == 74  \* "J"
@@ -845,7 +851,7 @@ SequencedMessage ==
         \cup [ tag : {AcceptedMessageCode}, body : AcceptedMessage ]
         \cup [ tag : {ReplacedMessageCode}, body : ReplacedMessage ]
         \cup [ tag : {CanceledMessageCode}, body : CanceledMessage ]
-        \cup [ tag : {AiqCanceledMessageCode}, body : AiqCanceledMessage ]
+        \cup [ tag : {AiqCancelledMessageCode}, body : AiqCancelledMessage ]
         \cup [ tag : {ExecutedMessageCode}, body : ExecutedMessage ]
         \cup [ tag : {BrokenTradeMessageCode}, body : BrokenTradeMessage ]
         \cup [ tag : {RejectedMessageCode}, body : RejectedMessage ]
@@ -859,7 +865,7 @@ EncodeSequencedMessage(message) ==
       [] message.tag = AcceptedMessageCode -> EncodeAcceptedMessage(message.body)
       [] message.tag = ReplacedMessageCode -> EncodeReplacedMessage(message.body)
       [] message.tag = CanceledMessageCode -> EncodeCanceledMessage(message.body)
-      [] message.tag = AiqCanceledMessageCode -> EncodeAiqCanceledMessage(message.body)
+      [] message.tag = AiqCancelledMessageCode -> EncodeAiqCancelledMessage(message.body)
       [] message.tag = ExecutedMessageCode -> EncodeExecutedMessage(message.body)
       [] message.tag = BrokenTradeMessageCode -> EncodeBrokenTradeMessage(message.body)
       [] message.tag = RejectedMessageCode -> EncodeRejectedMessage(message.body)
@@ -874,7 +880,7 @@ DecodeSequencedMessage(tag, bytes) ==
               [] tag = AcceptedMessageCode -> DecodeAcceptedMessage(bytes)
               [] tag = ReplacedMessageCode -> DecodeReplacedMessage(bytes)
               [] tag = CanceledMessageCode -> DecodeCanceledMessage(bytes)
-              [] tag = AiqCanceledMessageCode -> DecodeAiqCanceledMessage(bytes)
+              [] tag = AiqCancelledMessageCode -> DecodeAiqCancelledMessage(bytes)
               [] tag = ExecutedMessageCode -> DecodeExecutedMessage(bytes)
               [] tag = BrokenTradeMessageCode -> DecodeBrokenTradeMessage(bytes)
               [] tag = RejectedMessageCode -> DecodeRejectedMessage(bytes)
@@ -893,7 +899,7 @@ CheckedSequencedMessage ==
         \cup { [tag |-> AcceptedMessageCode, body |-> one] : one \in CheckedAcceptedMessage }
         \cup { [tag |-> ReplacedMessageCode, body |-> one] : one \in CheckedReplacedMessage }
         \cup { [tag |-> CanceledMessageCode, body |-> one] : one \in CheckedCanceledMessage }
-        \cup { [tag |-> AiqCanceledMessageCode, body |-> one] : one \in CheckedAiqCanceledMessage }
+        \cup { [tag |-> AiqCancelledMessageCode, body |-> one] : one \in CheckedAiqCancelledMessage }
         \cup { [tag |-> ExecutedMessageCode, body |-> one] : one \in CheckedExecutedMessage }
         \cup { [tag |-> BrokenTradeMessageCode, body |-> one] : one \in CheckedBrokenTradeMessage }
         \cup { [tag |-> RejectedMessageCode, body |-> one] : one \in CheckedRejectedMessage }
@@ -1146,10 +1152,10 @@ RoundTripCanceledMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Aiq Canceled Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripAiqCanceledMessage ==
-    \A message \in CheckedAiqCanceledMessage :
-        LET read == DecodeAiqCanceledMessage(EncodeAiqCanceledMessage(message))
+(* Every Aiq Cancelled Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripAiqCancelledMessage ==
+    \A message \in CheckedAiqCancelledMessage :
+        LET read == DecodeAiqCancelledMessage(EncodeAiqCancelledMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>

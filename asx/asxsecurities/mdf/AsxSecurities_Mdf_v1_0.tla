@@ -1829,6 +1829,7 @@ OrderBookDirectoryExtensionMessageCode == 102  \* "f"
 SystemEventMessageCode == 83  \* "S"
 OrderBookStateMessageCode == 79  \* "O"
 BusinessDateMessageCode == 66  \* "B"
+EndOfRecoveryMessageCode == 103  \* "g"
 InstrumentStatusMessageCode == 116  \* "t"
 EquilibriumPriceMessageCode == 90  \* "Z"
 MarketByPriceMessageCode == 98  \* "b"
@@ -1853,6 +1854,7 @@ Payload ==
         \cup [ tag : {SystemEventMessageCode}, body : SystemEventMessage ]
         \cup [ tag : {OrderBookStateMessageCode}, body : OrderBookStateMessage ]
         \cup [ tag : {BusinessDateMessageCode}, body : BusinessDateMessage ]
+        \cup [ tag : {EndOfRecoveryMessageCode}, body : {[empty |-> 0]} ]
         \cup [ tag : {InstrumentStatusMessageCode}, body : InstrumentStatusMessage ]
         \cup [ tag : {EquilibriumPriceMessageCode}, body : EquilibriumPriceMessage ]
         \cup [ tag : {MarketByPriceMessageCode}, body : MarketByPriceMessage ]
@@ -1877,6 +1879,7 @@ EncodePayload(message) ==
       [] message.tag = SystemEventMessageCode -> EncodeSystemEventMessage(message.body)
       [] message.tag = OrderBookStateMessageCode -> EncodeOrderBookStateMessage(message.body)
       [] message.tag = BusinessDateMessageCode -> EncodeBusinessDateMessage(message.body)
+      [] message.tag = EndOfRecoveryMessageCode -> << >>
       [] message.tag = InstrumentStatusMessageCode -> EncodeInstrumentStatusMessage(message.body)
       [] message.tag = EquilibriumPriceMessageCode -> EncodeEquilibriumPriceMessage(message.body)
       [] message.tag = MarketByPriceMessageCode -> EncodeMarketByPriceMessage(message.body)
@@ -1902,6 +1905,7 @@ DecodePayload(tag, bytes) ==
               [] tag = SystemEventMessageCode -> DecodeSystemEventMessage(bytes)
               [] tag = OrderBookStateMessageCode -> DecodeOrderBookStateMessage(bytes)
               [] tag = BusinessDateMessageCode -> DecodeBusinessDateMessage(bytes)
+              [] tag = EndOfRecoveryMessageCode -> Ok([empty |-> 0], bytes)
               [] tag = InstrumentStatusMessageCode -> DecodeInstrumentStatusMessage(bytes)
               [] tag = EquilibriumPriceMessageCode -> DecodeEquilibriumPriceMessage(bytes)
               [] tag = MarketByPriceMessageCode -> DecodeMarketByPriceMessage(bytes)
@@ -1931,6 +1935,7 @@ CheckedPayload ==
         \cup { [tag |-> SystemEventMessageCode, body |-> one] : one \in CheckedSystemEventMessage }
         \cup { [tag |-> OrderBookStateMessageCode, body |-> one] : one \in CheckedOrderBookStateMessage }
         \cup { [tag |-> BusinessDateMessageCode, body |-> one] : one \in CheckedBusinessDateMessage }
+        \cup { [tag |-> EndOfRecoveryMessageCode, body |-> [empty |-> 0]] }
         \cup { [tag |-> InstrumentStatusMessageCode, body |-> one] : one \in CheckedInstrumentStatusMessage }
         \cup { [tag |-> EquilibriumPriceMessageCode, body |-> one] : one \in CheckedEquilibriumPriceMessage }
         \cup { [tag |-> MarketByPriceMessageCode, body |-> one] : one \in CheckedMarketByPriceMessage }
@@ -2012,6 +2017,7 @@ OneMessage ==
       [ZeroMessage EXCEPT !.payload = [tag |-> SystemEventMessageCode, body |-> ZeroSystemEventMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> OrderBookStateMessageCode, body |-> ZeroOrderBookStateMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> BusinessDateMessageCode, body |-> ZeroBusinessDateMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> EndOfRecoveryMessageCode, body |-> [empty |-> 0]]],
       [ZeroMessage EXCEPT !.payload = [tag |-> InstrumentStatusMessageCode, body |-> ZeroInstrumentStatusMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> EquilibriumPriceMessageCode, body |-> ZeroEquilibriumPriceMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> MarketByPriceMessageCode, body |-> ZeroMarketByPriceMessage]],

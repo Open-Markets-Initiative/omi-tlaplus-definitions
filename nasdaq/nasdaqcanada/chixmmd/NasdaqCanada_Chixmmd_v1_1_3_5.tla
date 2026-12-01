@@ -857,16 +857,16 @@ HeartbeatCode == 0  \* 0x00
 
 Messages ==
     [ tag : {HeartbeatCode}, body : Heartbeat ]
-        \cup { [tag |-> Len(one), body |-> one] : one \in { run \in SampleLists(OneMessage) : Len(run) # HeartbeatCode } }
+        \cup { [tag |-> Len(one), body |-> [entries |-> one]] : one \in { run \in SampleLists(OneMessage) : Len(run) # HeartbeatCode } }
 
 EncodeMessages(message) ==
     CASE message.tag = HeartbeatCode -> EncodeHeartbeat(message.body)
-      [] OTHER -> EncodeMessageList(message.body)
+      [] OTHER -> EncodeMessageList(message.body.entries)
 
 DecodeMessages(tag, bytes) ==
     LET read ==
             CASE tag = HeartbeatCode -> DecodeHeartbeat(bytes)
-              [] OTHER -> ReadMessageList(bytes, tag)
+              [] OTHER -> (LET listed == ReadMessageList(bytes, tag) IN IF ~listed.ok THEN Fail ELSE Ok([entries |-> listed.value], listed.rest))
     IN  IF ~read.ok THEN Fail ELSE Ok([tag |-> tag, body |-> read.value], read.rest)
 
 ZeroMessages == [tag |-> HeartbeatCode, body |-> ZeroHeartbeat]
@@ -874,7 +874,7 @@ ZeroMessages == [tag |-> HeartbeatCode, body |-> ZeroHeartbeat]
 (* Each Messages in turn, at the values the message it names is checked at *)
 CheckedMessages ==
     { [tag |-> HeartbeatCode, body |-> one] : one \in CheckedHeartbeat }
-        \cup { [tag |-> Len(one), body |-> one] : one \in { run \in SampleLists(OneMessage) : Len(run) # HeartbeatCode } }
+        \cup { [tag |-> Len(one), body |-> [entries |-> one]] : one \in { run \in SampleLists(OneMessage) : Len(run) # HeartbeatCode } }
 
 (***************************************************************************)
 (* Packet                                                                  *)

@@ -209,7 +209,7 @@ ModifyOrderMessage ==
       volume              : Sample(4),
       side                : Sample(1),
       orderIdgtcIndicator : Sample(1),
-      reasonCode          : Sample(1) ]
+      modifyReasonCode    : Sample(1) ]
 
 EncodeModifyOrderMessage(message) ==
     message.sourceTimeNs
@@ -220,7 +220,7 @@ EncodeModifyOrderMessage(message) ==
         \o message.volume
         \o message.side
         \o message.orderIdgtcIndicator
-        \o message.reasonCode
+        \o message.modifyReasonCode
 
 DecodeModifyOrderMessage(bytes) ==
     LET sourceTimeNs == ReadBytes(bytes, 4) IN IF ~sourceTimeNs.ok THEN Fail ELSE
@@ -231,7 +231,7 @@ DecodeModifyOrderMessage(bytes) ==
     LET volume == ReadBytes(price.rest, 4) IN IF ~volume.ok THEN Fail ELSE
     LET side == ReadBytes(volume.rest, 1) IN IF ~side.ok THEN Fail ELSE
     LET orderIdgtcIndicator == ReadBytes(side.rest, 1) IN IF ~orderIdgtcIndicator.ok THEN Fail ELSE
-    LET reasonCode == ReadBytes(orderIdgtcIndicator.rest, 1) IN IF ~reasonCode.ok THEN Fail ELSE
+    LET modifyReasonCode == ReadBytes(orderIdgtcIndicator.rest, 1) IN IF ~modifyReasonCode.ok THEN Fail ELSE
     Ok([ sourceTimeNs        |-> sourceTimeNs.value,
          symbolIndex         |-> symbolIndex.value,
          symbolSeqNum        |-> symbolSeqNum.value,
@@ -240,7 +240,7 @@ DecodeModifyOrderMessage(bytes) ==
          volume              |-> volume.value,
          side                |-> side.value,
          orderIdgtcIndicator |-> orderIdgtcIndicator.value,
-         reasonCode          |-> reasonCode.value ], reasonCode.rest)
+         modifyReasonCode    |-> modifyReasonCode.value ], modifyReasonCode.rest)
 
 ZeroModifyOrderMessage ==
     [ sourceTimeNs        |-> [i \in 1 .. 4 |-> 0],
@@ -251,7 +251,7 @@ ZeroModifyOrderMessage ==
       volume              |-> [i \in 1 .. 4 |-> 0],
       side                |-> [i \in 1 .. 1 |-> 0],
       orderIdgtcIndicator |-> [i \in 1 .. 1 |-> 0],
-      reasonCode          |-> [i \in 1 .. 1 |-> 0] ]
+      modifyReasonCode    |-> [i \in 1 .. 1 |-> 0] ]
 
 (* Modify Order Message at zero, then each field in turn at the values it is checked at *)
 CheckedModifyOrderMessage ==
@@ -264,7 +264,7 @@ CheckedModifyOrderMessage ==
         \cup { [ZeroModifyOrderMessage EXCEPT !.volume = one] : one \in Sample(4) }
         \cup { [ZeroModifyOrderMessage EXCEPT !.side = one] : one \in Sample(1) }
         \cup { [ZeroModifyOrderMessage EXCEPT !.orderIdgtcIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroModifyOrderMessage EXCEPT !.reasonCode = one] : one \in Sample(1) }
+        \cup { [ZeroModifyOrderMessage EXCEPT !.modifyReasonCode = one] : one \in Sample(1) }
 
 (***************************************************************************)
 (* Delete Order Message: 19 bytes                                          *)
@@ -277,7 +277,7 @@ DeleteOrderMessage ==
       orderId             : Sample(4),
       side                : Sample(1),
       orderIdgtcIndicator : Sample(1),
-      reasonCode          : Sample(1) ]
+      deleteReasonCode    : Sample(1) ]
 
 EncodeDeleteOrderMessage(message) ==
     message.sourceTimeNs
@@ -286,7 +286,7 @@ EncodeDeleteOrderMessage(message) ==
         \o message.orderId
         \o message.side
         \o message.orderIdgtcIndicator
-        \o message.reasonCode
+        \o message.deleteReasonCode
 
 DecodeDeleteOrderMessage(bytes) ==
     LET sourceTimeNs == ReadBytes(bytes, 4) IN IF ~sourceTimeNs.ok THEN Fail ELSE
@@ -295,14 +295,14 @@ DecodeDeleteOrderMessage(bytes) ==
     LET orderId == ReadBytes(symbolSeqNum.rest, 4) IN IF ~orderId.ok THEN Fail ELSE
     LET side == ReadBytes(orderId.rest, 1) IN IF ~side.ok THEN Fail ELSE
     LET orderIdgtcIndicator == ReadBytes(side.rest, 1) IN IF ~orderIdgtcIndicator.ok THEN Fail ELSE
-    LET reasonCode == ReadBytes(orderIdgtcIndicator.rest, 1) IN IF ~reasonCode.ok THEN Fail ELSE
+    LET deleteReasonCode == ReadBytes(orderIdgtcIndicator.rest, 1) IN IF ~deleteReasonCode.ok THEN Fail ELSE
     Ok([ sourceTimeNs        |-> sourceTimeNs.value,
          symbolIndex         |-> symbolIndex.value,
          symbolSeqNum        |-> symbolSeqNum.value,
          orderId             |-> orderId.value,
          side                |-> side.value,
          orderIdgtcIndicator |-> orderIdgtcIndicator.value,
-         reasonCode          |-> reasonCode.value ], reasonCode.rest)
+         deleteReasonCode    |-> deleteReasonCode.value ], deleteReasonCode.rest)
 
 ZeroDeleteOrderMessage ==
     [ sourceTimeNs        |-> [i \in 1 .. 4 |-> 0],
@@ -311,7 +311,7 @@ ZeroDeleteOrderMessage ==
       orderId             |-> [i \in 1 .. 4 |-> 0],
       side                |-> [i \in 1 .. 1 |-> 0],
       orderIdgtcIndicator |-> [i \in 1 .. 1 |-> 0],
-      reasonCode          |-> [i \in 1 .. 1 |-> 0] ]
+      deleteReasonCode    |-> [i \in 1 .. 1 |-> 0] ]
 
 (* Delete Order Message at zero, then each field in turn at the values it is checked at *)
 CheckedDeleteOrderMessage ==
@@ -322,7 +322,7 @@ CheckedDeleteOrderMessage ==
         \cup { [ZeroDeleteOrderMessage EXCEPT !.orderId = one] : one \in Sample(4) }
         \cup { [ZeroDeleteOrderMessage EXCEPT !.side = one] : one \in Sample(1) }
         \cup { [ZeroDeleteOrderMessage EXCEPT !.orderIdgtcIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroDeleteOrderMessage EXCEPT !.reasonCode = one] : one \in Sample(1) }
+        \cup { [ZeroDeleteOrderMessage EXCEPT !.deleteReasonCode = one] : one \in Sample(1) }
 
 (***************************************************************************)
 (* Execution Message: 30 bytes                                             *)
@@ -336,7 +336,7 @@ ExecutionMessage ==
       price               : Sample(4),
       volume              : Sample(4),
       orderIdgtcIndicator : Sample(1),
-      reasonCode          : Sample(1),
+      executionReasonCode : Sample(1),
       tradeId             : Sample(4) ]
 
 EncodeExecutionMessage(message) ==
@@ -347,7 +347,7 @@ EncodeExecutionMessage(message) ==
         \o message.price
         \o message.volume
         \o message.orderIdgtcIndicator
-        \o message.reasonCode
+        \o message.executionReasonCode
         \o message.tradeId
 
 DecodeExecutionMessage(bytes) ==
@@ -358,8 +358,8 @@ DecodeExecutionMessage(bytes) ==
     LET price == ReadBytes(orderId.rest, 4) IN IF ~price.ok THEN Fail ELSE
     LET volume == ReadBytes(price.rest, 4) IN IF ~volume.ok THEN Fail ELSE
     LET orderIdgtcIndicator == ReadBytes(volume.rest, 1) IN IF ~orderIdgtcIndicator.ok THEN Fail ELSE
-    LET reasonCode == ReadBytes(orderIdgtcIndicator.rest, 1) IN IF ~reasonCode.ok THEN Fail ELSE
-    LET tradeId == ReadBytes(reasonCode.rest, 4) IN IF ~tradeId.ok THEN Fail ELSE
+    LET executionReasonCode == ReadBytes(orderIdgtcIndicator.rest, 1) IN IF ~executionReasonCode.ok THEN Fail ELSE
+    LET tradeId == ReadBytes(executionReasonCode.rest, 4) IN IF ~tradeId.ok THEN Fail ELSE
     Ok([ sourceTimeNs        |-> sourceTimeNs.value,
          symbolIndex         |-> symbolIndex.value,
          symbolSeqNum        |-> symbolSeqNum.value,
@@ -367,7 +367,7 @@ DecodeExecutionMessage(bytes) ==
          price               |-> price.value,
          volume              |-> volume.value,
          orderIdgtcIndicator |-> orderIdgtcIndicator.value,
-         reasonCode          |-> reasonCode.value,
+         executionReasonCode |-> executionReasonCode.value,
          tradeId             |-> tradeId.value ], tradeId.rest)
 
 ZeroExecutionMessage ==
@@ -378,7 +378,7 @@ ZeroExecutionMessage ==
       price               |-> [i \in 1 .. 4 |-> 0],
       volume              |-> [i \in 1 .. 4 |-> 0],
       orderIdgtcIndicator |-> [i \in 1 .. 1 |-> 0],
-      reasonCode          |-> [i \in 1 .. 1 |-> 0],
+      executionReasonCode |-> [i \in 1 .. 1 |-> 0],
       tradeId             |-> [i \in 1 .. 4 |-> 0] ]
 
 (* Execution Message at zero, then each field in turn at the values it is checked at *)
@@ -391,7 +391,7 @@ CheckedExecutionMessage ==
         \cup { [ZeroExecutionMessage EXCEPT !.price = one] : one \in Sample(4) }
         \cup { [ZeroExecutionMessage EXCEPT !.volume = one] : one \in Sample(4) }
         \cup { [ZeroExecutionMessage EXCEPT !.orderIdgtcIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroExecutionMessage EXCEPT !.reasonCode = one] : one \in Sample(1) }
+        \cup { [ZeroExecutionMessage EXCEPT !.executionReasonCode = one] : one \in Sample(1) }
         \cup { [ZeroExecutionMessage EXCEPT !.tradeId = one] : one \in Sample(4) }
 
 (***************************************************************************)

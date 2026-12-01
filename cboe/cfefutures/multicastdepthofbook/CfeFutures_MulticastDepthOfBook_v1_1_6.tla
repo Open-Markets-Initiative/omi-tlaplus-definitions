@@ -368,31 +368,31 @@ StandardCode == 0  \* 0x00
 VarianceCode == 1  \* 0x01
 
 FutureBlock ==
-    { [tag |-> StandardCode, body |-> one] : one \in SampleLists(OneFutureLeg) }
+    { [tag |-> StandardCode, body |-> [entries |-> one]] : one \in SampleLists(OneFutureLeg) }
         \cup [ tag : {VarianceCode}, body : Variance ]
 
 EncodeFutureBlock(message) ==
-    CASE message.tag = StandardCode -> EncodeFutureLegList(message.body)
+    CASE message.tag = StandardCode -> EncodeFutureLegList(message.body.entries)
       [] message.tag = VarianceCode -> EncodeVariance(message.body)
 
 (* How many Future Leg a Future Block holds, which is what Leg Count states. *)
 (* A case that is no run of them says nothing about the number, so it holds whatever was stated. *)
 CountFutureBlock(choice, stated) ==
-    CASE choice.tag = StandardCode -> Len(choice.body)
+    CASE choice.tag = StandardCode -> Len(choice.body.entries)
       [] choice.tag = VarianceCode -> Len(choice.body.futureLeg)
 
 DecodeFutureBlock(tag, count, bytes) ==
     LET read ==
-            CASE tag = StandardCode -> ReadFutureLegList(bytes, count)
+            CASE tag = StandardCode -> (LET listed == ReadFutureLegList(bytes, count) IN IF ~listed.ok THEN Fail ELSE Ok([entries |-> listed.value], listed.rest))
               [] tag = VarianceCode -> DecodeVariance(bytes, count)
               [] OTHER -> Fail
     IN  IF ~read.ok THEN Fail ELSE Ok([tag |-> tag, body |-> read.value], read.rest)
 
-ZeroFutureBlock == [tag |-> StandardCode, body |-> << >>]
+ZeroFutureBlock == [tag |-> StandardCode, body |-> [entries |-> << >>]]
 
 (* Each Future Block in turn, at the values the message it names is checked at *)
 CheckedFutureBlock ==
-    { [tag |-> StandardCode, body |-> one] : one \in SampleLists(OneFutureLeg) }
+    { [tag |-> StandardCode, body |-> [entries |-> one]] : one \in SampleLists(OneFutureLeg) }
         \cup { [tag |-> VarianceCode, body |-> one] : one \in CheckedVariance }
 
 (***************************************************************************)

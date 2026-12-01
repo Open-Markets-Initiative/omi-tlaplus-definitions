@@ -969,7 +969,7 @@ TradeSummaryMessage ==
       totalExecutedQuantity       : Sample(8),
       totalHiddenExecutedQuantity : Sample(8),
       deletedOrderQuantity        : Sample(8),
-      side                        : Sample(1),
+      tradeSummarySide            : Sample(1),
       bestBidSize                 : Sample(8),
       bestBidPrice                : Sample(8),
       bestOfferSize               : Sample(8),
@@ -984,7 +984,7 @@ EncodeTradeSummaryMessage(message) ==
         \o message.totalExecutedQuantity
         \o message.totalHiddenExecutedQuantity
         \o message.deletedOrderQuantity
-        \o message.side
+        \o message.tradeSummarySide
         \o message.bestBidSize
         \o message.bestBidPrice
         \o message.bestOfferSize
@@ -999,8 +999,8 @@ DecodeTradeSummaryMessage(bytes) ==
     LET totalExecutedQuantity == ReadBytes(farPrice.rest, 8) IN IF ~totalExecutedQuantity.ok THEN Fail ELSE
     LET totalHiddenExecutedQuantity == ReadBytes(totalExecutedQuantity.rest, 8) IN IF ~totalHiddenExecutedQuantity.ok THEN Fail ELSE
     LET deletedOrderQuantity == ReadBytes(totalHiddenExecutedQuantity.rest, 8) IN IF ~deletedOrderQuantity.ok THEN Fail ELSE
-    LET side == ReadBytes(deletedOrderQuantity.rest, 1) IN IF ~side.ok THEN Fail ELSE
-    LET bestBidSize == ReadBytes(side.rest, 8) IN IF ~bestBidSize.ok THEN Fail ELSE
+    LET tradeSummarySide == ReadBytes(deletedOrderQuantity.rest, 1) IN IF ~tradeSummarySide.ok THEN Fail ELSE
+    LET bestBidSize == ReadBytes(tradeSummarySide.rest, 8) IN IF ~bestBidSize.ok THEN Fail ELSE
     LET bestBidPrice == ReadBytes(bestBidSize.rest, 8) IN IF ~bestBidPrice.ok THEN Fail ELSE
     LET bestOfferSize == ReadBytes(bestBidPrice.rest, 8) IN IF ~bestOfferSize.ok THEN Fail ELSE
     LET bestOfferPrice == ReadBytes(bestOfferSize.rest, 8) IN IF ~bestOfferPrice.ok THEN Fail ELSE
@@ -1012,7 +1012,7 @@ DecodeTradeSummaryMessage(bytes) ==
          totalExecutedQuantity       |-> totalExecutedQuantity.value,
          totalHiddenExecutedQuantity |-> totalHiddenExecutedQuantity.value,
          deletedOrderQuantity        |-> deletedOrderQuantity.value,
-         side                        |-> side.value,
+         tradeSummarySide            |-> tradeSummarySide.value,
          bestBidSize                 |-> bestBidSize.value,
          bestBidPrice                |-> bestBidPrice.value,
          bestOfferSize               |-> bestOfferSize.value,
@@ -1027,7 +1027,7 @@ ZeroTradeSummaryMessage ==
       totalExecutedQuantity       |-> [i \in 1 .. 8 |-> 0],
       totalHiddenExecutedQuantity |-> [i \in 1 .. 8 |-> 0],
       deletedOrderQuantity        |-> [i \in 1 .. 8 |-> 0],
-      side                        |-> [i \in 1 .. 1 |-> 0],
+      tradeSummarySide            |-> [i \in 1 .. 1 |-> 0],
       bestBidSize                 |-> [i \in 1 .. 8 |-> 0],
       bestBidPrice                |-> [i \in 1 .. 8 |-> 0],
       bestOfferSize               |-> [i \in 1 .. 8 |-> 0],
@@ -1044,7 +1044,7 @@ CheckedTradeSummaryMessage ==
         \cup { [ZeroTradeSummaryMessage EXCEPT !.totalExecutedQuantity = one] : one \in Sample(8) }
         \cup { [ZeroTradeSummaryMessage EXCEPT !.totalHiddenExecutedQuantity = one] : one \in Sample(8) }
         \cup { [ZeroTradeSummaryMessage EXCEPT !.deletedOrderQuantity = one] : one \in Sample(8) }
-        \cup { [ZeroTradeSummaryMessage EXCEPT !.side = one] : one \in Sample(1) }
+        \cup { [ZeroTradeSummaryMessage EXCEPT !.tradeSummarySide = one] : one \in Sample(1) }
         \cup { [ZeroTradeSummaryMessage EXCEPT !.bestBidSize = one] : one \in Sample(8) }
         \cup { [ZeroTradeSummaryMessage EXCEPT !.bestBidPrice = one] : one \in Sample(8) }
         \cup { [ZeroTradeSummaryMessage EXCEPT !.bestOfferSize = one] : one \in Sample(8) }

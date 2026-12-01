@@ -2545,9 +2545,15 @@ CheckedTradingStatusMessage ==
 (***************************************************************************)
 
 LoginMessageCode == 1  \* 0x01
+LoginAcknowledgementMessageCode == 2  \* 0x02
+LogoutMessageCode == 3  \* 0x03
+LogoutAcknowledgementMessageCode == 4  \* 0x04
 RetransmissionRequestMessageCode == 5  \* 0x05
+RetransmissionBeginMessageCode == 6  \* 0x06
+RetransmissionEndMessageCode == 7  \* 0x07
 RetransmissionLineStatusMessageCode == 8  \* 0x08
 HeartbeatMessageCode == 9  \* 0x09
+EndOfTransmissionMessageCode == 11  \* 0x0b
 ErrorMessageCode == 12  \* 0x0c
 NonFlexOptionInstrumentMessageCode == 20  \* 0x14
 FlexOptionInstrumentMessageCode == 21  \* 0x15
@@ -2576,9 +2582,15 @@ TradingStatusMessageCode == 110  \* 0x6e
 
 Payload ==
     [ tag : {LoginMessageCode}, body : LoginMessage ]
+        \cup [ tag : {LoginAcknowledgementMessageCode}, body : {[empty |-> 0]} ]
+        \cup [ tag : {LogoutMessageCode}, body : {[empty |-> 0]} ]
+        \cup [ tag : {LogoutAcknowledgementMessageCode}, body : {[empty |-> 0]} ]
         \cup [ tag : {RetransmissionRequestMessageCode}, body : RetransmissionRequestMessage ]
+        \cup [ tag : {RetransmissionBeginMessageCode}, body : {[empty |-> 0]} ]
+        \cup [ tag : {RetransmissionEndMessageCode}, body : {[empty |-> 0]} ]
         \cup [ tag : {RetransmissionLineStatusMessageCode}, body : RetransmissionLineStatusMessage ]
         \cup [ tag : {HeartbeatMessageCode}, body : HeartbeatMessage ]
+        \cup [ tag : {EndOfTransmissionMessageCode}, body : {[empty |-> 0]} ]
         \cup [ tag : {ErrorMessageCode}, body : ErrorMessage ]
         \cup [ tag : {NonFlexOptionInstrumentMessageCode}, body : NonFlexOptionInstrumentMessage ]
         \cup [ tag : {FlexOptionInstrumentMessageCode}, body : FlexOptionInstrumentMessage ]
@@ -2607,9 +2619,15 @@ Payload ==
 
 EncodePayload(message) ==
     CASE message.tag = LoginMessageCode -> EncodeLoginMessage(message.body)
+      [] message.tag = LoginAcknowledgementMessageCode -> << >>
+      [] message.tag = LogoutMessageCode -> << >>
+      [] message.tag = LogoutAcknowledgementMessageCode -> << >>
       [] message.tag = RetransmissionRequestMessageCode -> EncodeRetransmissionRequestMessage(message.body)
+      [] message.tag = RetransmissionBeginMessageCode -> << >>
+      [] message.tag = RetransmissionEndMessageCode -> << >>
       [] message.tag = RetransmissionLineStatusMessageCode -> EncodeRetransmissionLineStatusMessage(message.body)
       [] message.tag = HeartbeatMessageCode -> EncodeHeartbeatMessage(message.body)
+      [] message.tag = EndOfTransmissionMessageCode -> << >>
       [] message.tag = ErrorMessageCode -> EncodeErrorMessage(message.body)
       [] message.tag = NonFlexOptionInstrumentMessageCode -> EncodeNonFlexOptionInstrumentMessage(message.body)
       [] message.tag = FlexOptionInstrumentMessageCode -> EncodeFlexOptionInstrumentMessage(message.body)
@@ -2639,9 +2657,15 @@ EncodePayload(message) ==
 DecodePayload(tag, bytes) ==
     LET read ==
             CASE tag = LoginMessageCode -> DecodeLoginMessage(bytes)
+              [] tag = LoginAcknowledgementMessageCode -> Ok([empty |-> 0], bytes)
+              [] tag = LogoutMessageCode -> Ok([empty |-> 0], bytes)
+              [] tag = LogoutAcknowledgementMessageCode -> Ok([empty |-> 0], bytes)
               [] tag = RetransmissionRequestMessageCode -> DecodeRetransmissionRequestMessage(bytes)
+              [] tag = RetransmissionBeginMessageCode -> Ok([empty |-> 0], bytes)
+              [] tag = RetransmissionEndMessageCode -> Ok([empty |-> 0], bytes)
               [] tag = RetransmissionLineStatusMessageCode -> DecodeRetransmissionLineStatusMessage(bytes)
               [] tag = HeartbeatMessageCode -> DecodeHeartbeatMessage(bytes)
+              [] tag = EndOfTransmissionMessageCode -> Ok([empty |-> 0], bytes)
               [] tag = ErrorMessageCode -> DecodeErrorMessage(bytes)
               [] tag = NonFlexOptionInstrumentMessageCode -> DecodeNonFlexOptionInstrumentMessage(bytes)
               [] tag = FlexOptionInstrumentMessageCode -> DecodeFlexOptionInstrumentMessage(bytes)
@@ -2675,9 +2699,15 @@ ZeroPayload == [tag |-> LoginMessageCode, body |-> ZeroLoginMessage]
 (* Each Payload in turn, at the values the message it names is checked at *)
 CheckedPayload ==
     { [tag |-> LoginMessageCode, body |-> one] : one \in CheckedLoginMessage }
+        \cup { [tag |-> LoginAcknowledgementMessageCode, body |-> [empty |-> 0]] }
+        \cup { [tag |-> LogoutMessageCode, body |-> [empty |-> 0]] }
+        \cup { [tag |-> LogoutAcknowledgementMessageCode, body |-> [empty |-> 0]] }
         \cup { [tag |-> RetransmissionRequestMessageCode, body |-> one] : one \in CheckedRetransmissionRequestMessage }
+        \cup { [tag |-> RetransmissionBeginMessageCode, body |-> [empty |-> 0]] }
+        \cup { [tag |-> RetransmissionEndMessageCode, body |-> [empty |-> 0]] }
         \cup { [tag |-> RetransmissionLineStatusMessageCode, body |-> one] : one \in CheckedRetransmissionLineStatusMessage }
         \cup { [tag |-> HeartbeatMessageCode, body |-> one] : one \in CheckedHeartbeatMessage }
+        \cup { [tag |-> EndOfTransmissionMessageCode, body |-> [empty |-> 0]] }
         \cup { [tag |-> ErrorMessageCode, body |-> one] : one \in CheckedErrorMessage }
         \cup { [tag |-> NonFlexOptionInstrumentMessageCode, body |-> one] : one \in CheckedNonFlexOptionInstrumentMessage }
         \cup { [tag |-> FlexOptionInstrumentMessageCode, body |-> one] : one \in CheckedFlexOptionInstrumentMessage }
@@ -2777,9 +2807,15 @@ ReadMessageAll(bytes) ==
 (* One Message of each kind, for the lists that carry them *)
 OneMessage ==
     { [ZeroMessage EXCEPT !.payload = [tag |-> LoginMessageCode, body |-> ZeroLoginMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> LoginAcknowledgementMessageCode, body |-> [empty |-> 0]]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> LogoutMessageCode, body |-> [empty |-> 0]]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> LogoutAcknowledgementMessageCode, body |-> [empty |-> 0]]],
       [ZeroMessage EXCEPT !.payload = [tag |-> RetransmissionRequestMessageCode, body |-> ZeroRetransmissionRequestMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> RetransmissionBeginMessageCode, body |-> [empty |-> 0]]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> RetransmissionEndMessageCode, body |-> [empty |-> 0]]],
       [ZeroMessage EXCEPT !.payload = [tag |-> RetransmissionLineStatusMessageCode, body |-> ZeroRetransmissionLineStatusMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> HeartbeatMessageCode, body |-> ZeroHeartbeatMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> EndOfTransmissionMessageCode, body |-> [empty |-> 0]]],
       [ZeroMessage EXCEPT !.payload = [tag |-> ErrorMessageCode, body |-> ZeroErrorMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> NonFlexOptionInstrumentMessageCode, body |-> ZeroNonFlexOptionInstrumentMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> FlexOptionInstrumentMessageCode, body |-> ZeroFlexOptionInstrumentMessage]],

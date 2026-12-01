@@ -1,0 +1,74 @@
+---------------- MODULE Nasdaq_Uqdf_Output_v3_0_c_Captures -----------------
+(***************************************************************************)
+(* Recorded National Association of Securities Dealers Automated           *)
+(* Quotations (Nasdaq) Output v3.0.c packets, as the bytes they were       *)
+(* captured as. Each one decodes, consumes the whole packet, and encodes   *)
+(* back to exactly the bytes it was read from.                             *)
+(***************************************************************************)
+EXTENDS Nasdaq_Uqdf_Output_v3_0_c
+
+CombinedQuoteMessageLongFormMessageCapture ==
+    << 48, 48, 48, 48, 49, 49, 49, 56, 53, 81, 0, 0, 0, 0, 0, 87,
+       172, 104, 0, 1, 0, 83, 49, 81, 68, 88, 32, 24, 215, 89, 38, 199,
+       223, 99, 157, 24, 215, 89, 38, 199, 223, 51, 68, 83, 84, 88, 32, 32,
+       32, 32, 32, 0, 0, 0, 0, 0, 0, 0, 0, 83, 84, 88, 32, 32,
+       32, 32, 32, 32, 32, 32, 0, 0, 0, 0, 50, 188, 72, 0, 0, 0,
+       0, 40, 0, 0, 0, 0, 56, 52, 109, 128, 0, 0, 0, 40, 82, 32,
+       32, 32, 48, 32, 32, 49, 48, 0, 0 >>
+
+CombinedQuoteMessageShortFormMessageCapture ==
+    << 48, 48, 48, 48, 49, 49, 49, 56, 53, 81, 0, 0, 0, 0, 0, 122,
+       254, 166, 0, 1, 0, 52, 49, 81, 67, 81, 32, 24, 215, 89, 38, 199,
+       220, 242, 15, 24, 215, 89, 38, 199, 220, 193, 125, 80, 83, 76, 32, 32,
+       32, 32, 32, 80, 83, 76, 32, 32, 42, 102, 1, 244, 42, 228, 1, 244,
+       82, 32, 32, 32, 52, 32, 48, 48, 0, 0 >>
+
+LimitUpLimitDownPriceBandMessageCapture ==
+    << 48, 48, 48, 48, 49, 49, 49, 56, 53, 81, 0, 0, 0, 0, 0, 75,
+       67, 61, 0, 2, 0, 65, 49, 65, 80, 69, 32, 24, 215, 89, 38, 200,
+       4, 36, 255, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255, 255,
+       255, 255, 255, 67, 73, 78, 71, 32, 32, 32, 32, 32, 32, 32, 65, 24,
+       215, 89, 38, 199, 255, 121, 240, 0, 0, 0, 0, 0, 72, 83, 160, 0,
+       0, 0, 0, 0, 88, 128, 64, 0, 63, 49, 81, 67, 80, 32, 24, 215,
+       89, 38, 200, 4, 36, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+       0, 0, 0, 0, 0, 0, 67, 73, 78, 71, 32, 1, 254, 35, 240, 2,
+       78, 0, 100, 82, 69, 32, 32, 50, 65, 48, 48, 0, 0, 82, 80, 1,
+       254, 35, 240, 75, 2, 58, 1, 244 >>
+
+MarketSessionOpenMessageCapture ==
+    << 48, 48, 48, 48, 49, 49, 49, 56, 53, 81, 0, 0, 0, 0, 0, 75,
+       66, 128, 0, 1, 0, 29, 49, 67, 79, 69, 32, 24, 215, 89, 38, 199,
+       223, 129, 174, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255, 255,
+       255, 255, 255 >>
+
+OddLotQuoteMessageShortFormMessageCapture ==
+    << 48, 48, 48, 48, 49, 49, 49, 56, 53, 81, 0, 0, 0, 0, 0, 122,
+       254, 184, 0, 1, 0, 55, 49, 81, 65, 80, 32, 24, 215, 89, 38, 199,
+       223, 108, 30, 24, 215, 89, 38, 199, 218, 46, 189, 0, 0, 0, 0, 0,
+       4, 9, 225, 81, 78, 68, 88, 32, 32, 50, 50, 0, 1, 80, 9, 162,
+       0, 11, 32, 0, 0, 0, 0, 80, 66, 9, 162, 0, 11 >>
+
+RegShoShortSalePriceTestRestrictedIndicatorMessageCapture ==
+    << 48, 48, 48, 48, 49, 49, 49, 56, 53, 81, 0, 0, 0, 0, 0, 115,
+       226, 234, 0, 2, 0, 41, 49, 65, 86, 81, 32, 24, 215, 89, 38, 200,
+       241, 201, 86, 24, 215, 89, 38, 200, 240, 237, 248, 75, 76, 88, 69, 82,
+       32, 32, 32, 75, 76, 88, 69, 82, 32, 32, 32, 32, 32, 32, 49, 0,
+       52, 49, 81, 67, 89, 32, 24, 215, 89, 38, 200, 241, 224, 57, 24, 215,
+       89, 38, 200, 239, 12, 59, 0, 0, 0, 0, 0, 0, 0, 0, 70, 71,
+       83, 73, 32, 7, 246, 0, 100, 8, 6, 0, 100, 82, 32, 32, 67, 48,
+       32, 49, 48, 0, 0 >>
+
+Captures == { CombinedQuoteMessageLongFormMessageCapture, CombinedQuoteMessageShortFormMessageCapture, LimitUpLimitDownPriceBandMessageCapture, MarketSessionOpenMessageCapture, OddLotQuoteMessageShortFormMessageCapture, RegShoShortSalePriceTestRestrictedIndicatorMessageCapture }
+
+(* Every recorded packet reads, reads whole, and writes back unchanged *)
+CapturesRoundTrip ==
+    \A bytes \in Captures :
+        LET read == DecodePacket(bytes)
+        IN  /\ read.ok
+            /\ read.rest = << >>
+            /\ EncodePacket(read.value) = bytes
+
+(* Every recorded packet is bytes *)
+CapturesAreBytes == \A bytes \in Captures : \A i \in 1 .. Len(bytes) : bytes[i] \in Byte
+
+=============================================================================

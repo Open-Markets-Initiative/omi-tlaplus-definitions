@@ -410,7 +410,7 @@ CheckedSystemStateMessage ==
         \cup { [ZeroSystemStateMessage EXCEPT !.systemStatus = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* Compact Complex Top Of Market Bid Message: 13 bytes                     *)
+(* Compact Complex Top Of Market Bid Message: 15 bytes                     *)
 (***************************************************************************)
 
 CompactComplexTopOfMarketBidMessage ==
@@ -418,6 +418,7 @@ CompactComplexTopOfMarketBidMessage ==
       strategyId                : Sample(4),
       compactPrice              : Sample(2),
       compactSize               : Sample(2),
+      reserved2                 : Sample(2),
       topOfMarketQuoteCondition : Sample(1) ]
 
 EncodeCompactComplexTopOfMarketBidMessage(message) ==
@@ -425,6 +426,7 @@ EncodeCompactComplexTopOfMarketBidMessage(message) ==
         \o message.strategyId
         \o message.compactPrice
         \o message.compactSize
+        \o message.reserved2
         \o message.topOfMarketQuoteCondition
 
 DecodeCompactComplexTopOfMarketBidMessage(bytes) ==
@@ -432,11 +434,13 @@ DecodeCompactComplexTopOfMarketBidMessage(bytes) ==
     LET strategyId == ReadBytes(nanoseconds.rest, 4) IN IF ~strategyId.ok THEN Fail ELSE
     LET compactPrice == ReadBytes(strategyId.rest, 2) IN IF ~compactPrice.ok THEN Fail ELSE
     LET compactSize == ReadBytes(compactPrice.rest, 2) IN IF ~compactSize.ok THEN Fail ELSE
-    LET topOfMarketQuoteCondition == ReadBytes(compactSize.rest, 1) IN IF ~topOfMarketQuoteCondition.ok THEN Fail ELSE
+    LET reserved2 == ReadBytes(compactSize.rest, 2) IN IF ~reserved2.ok THEN Fail ELSE
+    LET topOfMarketQuoteCondition == ReadBytes(reserved2.rest, 1) IN IF ~topOfMarketQuoteCondition.ok THEN Fail ELSE
     Ok([ nanoseconds               |-> nanoseconds.value,
          strategyId                |-> strategyId.value,
          compactPrice              |-> compactPrice.value,
          compactSize               |-> compactSize.value,
+         reserved2                 |-> reserved2.value,
          topOfMarketQuoteCondition |-> topOfMarketQuoteCondition.value ], topOfMarketQuoteCondition.rest)
 
 ZeroCompactComplexTopOfMarketBidMessage ==
@@ -444,6 +448,7 @@ ZeroCompactComplexTopOfMarketBidMessage ==
       strategyId                |-> [i \in 1 .. 4 |-> 0],
       compactPrice              |-> [i \in 1 .. 2 |-> 0],
       compactSize               |-> [i \in 1 .. 2 |-> 0],
+      reserved2                 |-> [i \in 1 .. 2 |-> 0],
       topOfMarketQuoteCondition |-> [i \in 1 .. 1 |-> 0] ]
 
 (* Compact Complex Top Of Market Bid Message at zero, then each field in turn at the values it is checked at *)
@@ -453,6 +458,7 @@ CheckedCompactComplexTopOfMarketBidMessage ==
         \cup { [ZeroCompactComplexTopOfMarketBidMessage EXCEPT !.strategyId = one] : one \in Sample(4) }
         \cup { [ZeroCompactComplexTopOfMarketBidMessage EXCEPT !.compactPrice = one] : one \in Sample(2) }
         \cup { [ZeroCompactComplexTopOfMarketBidMessage EXCEPT !.compactSize = one] : one \in Sample(2) }
+        \cup { [ZeroCompactComplexTopOfMarketBidMessage EXCEPT !.reserved2 = one] : one \in Sample(2) }
         \cup { [ZeroCompactComplexTopOfMarketBidMessage EXCEPT !.topOfMarketQuoteCondition = one] : one \in Sample(1) }
 
 (***************************************************************************)

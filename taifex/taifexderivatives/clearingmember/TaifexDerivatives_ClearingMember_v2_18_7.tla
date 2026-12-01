@@ -674,7 +674,7 @@ OrderStatusReportMessage ==
       leavesQty           : Sample(2),
       beforeQty           : Sample(2),
       bothLegSides        : Sample(1),
-      legPx               : Sample(4),
+      bothLegPxs          : Sample(4),
       bothLegQtys         : Sample(2),
       orgTransTimeMsgTime : OrgTransTimeMsgTime,
       transactTimeMsgTime : TransactTimeMsgTime,
@@ -708,7 +708,7 @@ EncodeOrderStatusReportMessage(message) ==
         \o message.leavesQty
         \o message.beforeQty
         \o message.bothLegSides
-        \o message.legPx
+        \o message.bothLegPxs
         \o message.bothLegQtys
         \o EncodeOrgTransTimeMsgTime(message.orgTransTimeMsgTime)
         \o EncodeTransactTimeMsgTime(message.transactTimeMsgTime)
@@ -742,8 +742,8 @@ DecodeOrderStatusReportMessage(bytes) ==
     LET leavesQty == ReadBytes(cumQty.rest, 2) IN IF ~leavesQty.ok THEN Fail ELSE
     LET beforeQty == ReadBytes(leavesQty.rest, 2) IN IF ~beforeQty.ok THEN Fail ELSE
     LET bothLegSides == ReadBytes(beforeQty.rest, 1) IN IF ~bothLegSides.ok THEN Fail ELSE
-    LET legPx == ReadBytes(bothLegSides.rest, 4) IN IF ~legPx.ok THEN Fail ELSE
-    LET bothLegQtys == ReadBytes(legPx.rest, 2) IN IF ~bothLegQtys.ok THEN Fail ELSE
+    LET bothLegPxs == ReadBytes(bothLegSides.rest, 4) IN IF ~bothLegPxs.ok THEN Fail ELSE
+    LET bothLegQtys == ReadBytes(bothLegPxs.rest, 2) IN IF ~bothLegQtys.ok THEN Fail ELSE
     LET orgTransTimeMsgTime == DecodeOrgTransTimeMsgTime(bothLegQtys.rest) IN IF ~orgTransTimeMsgTime.ok THEN Fail ELSE
     LET transactTimeMsgTime == DecodeTransactTimeMsgTime(orgTransTimeMsgTime.rest) IN IF ~transactTimeMsgTime.ok THEN Fail ELSE
     LET targetId == ReadBytes(transactTimeMsgTime.rest, 1) IN IF ~targetId.ok THEN Fail ELSE
@@ -773,7 +773,7 @@ DecodeOrderStatusReportMessage(bytes) ==
          leavesQty           |-> leavesQty.value,
          beforeQty           |-> beforeQty.value,
          bothLegSides        |-> bothLegSides.value,
-         legPx               |-> legPx.value,
+         bothLegPxs          |-> bothLegPxs.value,
          bothLegQtys         |-> bothLegQtys.value,
          orgTransTimeMsgTime |-> orgTransTimeMsgTime.value,
          transactTimeMsgTime |-> transactTimeMsgTime.value,
@@ -806,7 +806,7 @@ ZeroOrderStatusReportMessage ==
       leavesQty           |-> [i \in 1 .. 2 |-> 0],
       beforeQty           |-> [i \in 1 .. 2 |-> 0],
       bothLegSides        |-> [i \in 1 .. 1 |-> 0],
-      legPx               |-> [i \in 1 .. 4 |-> 0],
+      bothLegPxs          |-> [i \in 1 .. 4 |-> 0],
       bothLegQtys         |-> [i \in 1 .. 2 |-> 0],
       orgTransTimeMsgTime |-> ZeroOrgTransTimeMsgTime,
       transactTimeMsgTime |-> ZeroTransactTimeMsgTime,
@@ -841,7 +841,7 @@ CheckedOrderStatusReportMessage ==
         \cup { [ZeroOrderStatusReportMessage EXCEPT !.leavesQty = one] : one \in Sample(2) }
         \cup { [ZeroOrderStatusReportMessage EXCEPT !.beforeQty = one] : one \in Sample(2) }
         \cup { [ZeroOrderStatusReportMessage EXCEPT !.bothLegSides = one] : one \in Sample(1) }
-        \cup { [ZeroOrderStatusReportMessage EXCEPT !.legPx = one] : one \in Sample(4) }
+        \cup { [ZeroOrderStatusReportMessage EXCEPT !.bothLegPxs = one] : one \in Sample(4) }
         \cup { [ZeroOrderStatusReportMessage EXCEPT !.bothLegQtys = one] : one \in Sample(2) }
         \cup { [ZeroOrderStatusReportMessage EXCEPT !.orgTransTimeMsgTime = one] : one \in CheckedOrgTransTimeMsgTime }
         \cup { [ZeroOrderStatusReportMessage EXCEPT !.transactTimeMsgTime = one] : one \in CheckedTransactTimeMsgTime }
@@ -1031,7 +1031,7 @@ OrderStatusReportLongFormatMessage ==
       leavesQty           : Sample(2),
       beforeQty           : Sample(2),
       bothLegSides        : Sample(1),
-      legPx               : Sample(4),
+      bothLegPxs          : Sample(4),
       bothLegQtys         : Sample(2),
       orgTransTimeMsgTime : OrgTransTimeMsgTime2,
       transactTimeMsgTime : TransactTimeMsgTime2,
@@ -1065,7 +1065,7 @@ EncodeOrderStatusReportLongFormatMessage(message) ==
         \o message.leavesQty
         \o message.beforeQty
         \o message.bothLegSides
-        \o message.legPx
+        \o message.bothLegPxs
         \o message.bothLegQtys
         \o EncodeOrgTransTimeMsgTime2(message.orgTransTimeMsgTime)
         \o EncodeTransactTimeMsgTime2(message.transactTimeMsgTime)
@@ -1099,8 +1099,8 @@ DecodeOrderStatusReportLongFormatMessage(bytes) ==
     LET leavesQty == ReadBytes(cumQty.rest, 2) IN IF ~leavesQty.ok THEN Fail ELSE
     LET beforeQty == ReadBytes(leavesQty.rest, 2) IN IF ~beforeQty.ok THEN Fail ELSE
     LET bothLegSides == ReadBytes(beforeQty.rest, 1) IN IF ~bothLegSides.ok THEN Fail ELSE
-    LET legPx == ReadBytes(bothLegSides.rest, 4) IN IF ~legPx.ok THEN Fail ELSE
-    LET bothLegQtys == ReadBytes(legPx.rest, 2) IN IF ~bothLegQtys.ok THEN Fail ELSE
+    LET bothLegPxs == ReadBytes(bothLegSides.rest, 4) IN IF ~bothLegPxs.ok THEN Fail ELSE
+    LET bothLegQtys == ReadBytes(bothLegPxs.rest, 2) IN IF ~bothLegQtys.ok THEN Fail ELSE
     LET orgTransTimeMsgTime == DecodeOrgTransTimeMsgTime2(bothLegQtys.rest) IN IF ~orgTransTimeMsgTime.ok THEN Fail ELSE
     LET transactTimeMsgTime == DecodeTransactTimeMsgTime2(orgTransTimeMsgTime.rest) IN IF ~transactTimeMsgTime.ok THEN Fail ELSE
     LET targetId == ReadBytes(transactTimeMsgTime.rest, 1) IN IF ~targetId.ok THEN Fail ELSE
@@ -1130,7 +1130,7 @@ DecodeOrderStatusReportLongFormatMessage(bytes) ==
          leavesQty           |-> leavesQty.value,
          beforeQty           |-> beforeQty.value,
          bothLegSides        |-> bothLegSides.value,
-         legPx               |-> legPx.value,
+         bothLegPxs          |-> bothLegPxs.value,
          bothLegQtys         |-> bothLegQtys.value,
          orgTransTimeMsgTime |-> orgTransTimeMsgTime.value,
          transactTimeMsgTime |-> transactTimeMsgTime.value,
@@ -1163,7 +1163,7 @@ ZeroOrderStatusReportLongFormatMessage ==
       leavesQty           |-> [i \in 1 .. 2 |-> 0],
       beforeQty           |-> [i \in 1 .. 2 |-> 0],
       bothLegSides        |-> [i \in 1 .. 1 |-> 0],
-      legPx               |-> [i \in 1 .. 4 |-> 0],
+      bothLegPxs          |-> [i \in 1 .. 4 |-> 0],
       bothLegQtys         |-> [i \in 1 .. 2 |-> 0],
       orgTransTimeMsgTime |-> ZeroOrgTransTimeMsgTime2,
       transactTimeMsgTime |-> ZeroTransactTimeMsgTime2,
@@ -1198,7 +1198,7 @@ CheckedOrderStatusReportLongFormatMessage ==
         \cup { [ZeroOrderStatusReportLongFormatMessage EXCEPT !.leavesQty = one] : one \in Sample(2) }
         \cup { [ZeroOrderStatusReportLongFormatMessage EXCEPT !.beforeQty = one] : one \in Sample(2) }
         \cup { [ZeroOrderStatusReportLongFormatMessage EXCEPT !.bothLegSides = one] : one \in Sample(1) }
-        \cup { [ZeroOrderStatusReportLongFormatMessage EXCEPT !.legPx = one] : one \in Sample(4) }
+        \cup { [ZeroOrderStatusReportLongFormatMessage EXCEPT !.bothLegPxs = one] : one \in Sample(4) }
         \cup { [ZeroOrderStatusReportLongFormatMessage EXCEPT !.bothLegQtys = one] : one \in Sample(2) }
         \cup { [ZeroOrderStatusReportLongFormatMessage EXCEPT !.orgTransTimeMsgTime = one] : one \in CheckedOrgTransTimeMsgTime2 }
         \cup { [ZeroOrderStatusReportLongFormatMessage EXCEPT !.transactTimeMsgTime = one] : one \in CheckedTransactTimeMsgTime2 }
@@ -1388,7 +1388,7 @@ ExecutionReportIncludingHeadOfficeAndBranchOfficesMessage ==
       leavesQty           : Sample(2),
       beforeQty           : Sample(2),
       bothLegSides        : Sample(1),
-      legPx               : Sample(4),
+      bothLegPxs          : Sample(4),
       bothLegQtys         : Sample(2),
       orgTransTimeMsgTime : OrgTransTimeMsgTime3,
       transactTimeMsgTime : TransactTimeMsgTime3,
@@ -1423,7 +1423,7 @@ EncodeExecutionReportIncludingHeadOfficeAndBranchOfficesMessage(message) ==
         \o message.leavesQty
         \o message.beforeQty
         \o message.bothLegSides
-        \o message.legPx
+        \o message.bothLegPxs
         \o message.bothLegQtys
         \o EncodeOrgTransTimeMsgTime3(message.orgTransTimeMsgTime)
         \o EncodeTransactTimeMsgTime3(message.transactTimeMsgTime)
@@ -1458,8 +1458,8 @@ DecodeExecutionReportIncludingHeadOfficeAndBranchOfficesMessage(bytes) ==
     LET leavesQty == ReadBytes(cumQty.rest, 2) IN IF ~leavesQty.ok THEN Fail ELSE
     LET beforeQty == ReadBytes(leavesQty.rest, 2) IN IF ~beforeQty.ok THEN Fail ELSE
     LET bothLegSides == ReadBytes(beforeQty.rest, 1) IN IF ~bothLegSides.ok THEN Fail ELSE
-    LET legPx == ReadBytes(bothLegSides.rest, 4) IN IF ~legPx.ok THEN Fail ELSE
-    LET bothLegQtys == ReadBytes(legPx.rest, 2) IN IF ~bothLegQtys.ok THEN Fail ELSE
+    LET bothLegPxs == ReadBytes(bothLegSides.rest, 4) IN IF ~bothLegPxs.ok THEN Fail ELSE
+    LET bothLegQtys == ReadBytes(bothLegPxs.rest, 2) IN IF ~bothLegQtys.ok THEN Fail ELSE
     LET orgTransTimeMsgTime == DecodeOrgTransTimeMsgTime3(bothLegQtys.rest) IN IF ~orgTransTimeMsgTime.ok THEN Fail ELSE
     LET transactTimeMsgTime == DecodeTransactTimeMsgTime3(orgTransTimeMsgTime.rest) IN IF ~transactTimeMsgTime.ok THEN Fail ELSE
     LET targetId == ReadBytes(transactTimeMsgTime.rest, 1) IN IF ~targetId.ok THEN Fail ELSE
@@ -1490,7 +1490,7 @@ DecodeExecutionReportIncludingHeadOfficeAndBranchOfficesMessage(bytes) ==
          leavesQty           |-> leavesQty.value,
          beforeQty           |-> beforeQty.value,
          bothLegSides        |-> bothLegSides.value,
-         legPx               |-> legPx.value,
+         bothLegPxs          |-> bothLegPxs.value,
          bothLegQtys         |-> bothLegQtys.value,
          orgTransTimeMsgTime |-> orgTransTimeMsgTime.value,
          transactTimeMsgTime |-> transactTimeMsgTime.value,
@@ -1524,7 +1524,7 @@ ZeroExecutionReportIncludingHeadOfficeAndBranchOfficesMessage ==
       leavesQty           |-> [i \in 1 .. 2 |-> 0],
       beforeQty           |-> [i \in 1 .. 2 |-> 0],
       bothLegSides        |-> [i \in 1 .. 1 |-> 0],
-      legPx               |-> [i \in 1 .. 4 |-> 0],
+      bothLegPxs          |-> [i \in 1 .. 4 |-> 0],
       bothLegQtys         |-> [i \in 1 .. 2 |-> 0],
       orgTransTimeMsgTime |-> ZeroOrgTransTimeMsgTime3,
       transactTimeMsgTime |-> ZeroTransactTimeMsgTime3,
@@ -1560,7 +1560,7 @@ CheckedExecutionReportIncludingHeadOfficeAndBranchOfficesMessage ==
         \cup { [ZeroExecutionReportIncludingHeadOfficeAndBranchOfficesMessage EXCEPT !.leavesQty = one] : one \in Sample(2) }
         \cup { [ZeroExecutionReportIncludingHeadOfficeAndBranchOfficesMessage EXCEPT !.beforeQty = one] : one \in Sample(2) }
         \cup { [ZeroExecutionReportIncludingHeadOfficeAndBranchOfficesMessage EXCEPT !.bothLegSides = one] : one \in Sample(1) }
-        \cup { [ZeroExecutionReportIncludingHeadOfficeAndBranchOfficesMessage EXCEPT !.legPx = one] : one \in Sample(4) }
+        \cup { [ZeroExecutionReportIncludingHeadOfficeAndBranchOfficesMessage EXCEPT !.bothLegPxs = one] : one \in Sample(4) }
         \cup { [ZeroExecutionReportIncludingHeadOfficeAndBranchOfficesMessage EXCEPT !.bothLegQtys = one] : one \in Sample(2) }
         \cup { [ZeroExecutionReportIncludingHeadOfficeAndBranchOfficesMessage EXCEPT !.orgTransTimeMsgTime = one] : one \in CheckedOrgTransTimeMsgTime3 }
         \cup { [ZeroExecutionReportIncludingHeadOfficeAndBranchOfficesMessage EXCEPT !.transactTimeMsgTime = one] : one \in CheckedTransactTimeMsgTime3 }
@@ -1637,89 +1637,93 @@ CheckedLegSymSymbolNumX ==
         \cup { [ZeroLegSymSymbolNumX EXCEPT !.pseq = one] : one \in Sample(4) }
 
 (***************************************************************************)
-(* Leg Entry Num: 7 bytes                                                  *)
+(* Leg Report Num: 11 bytes                                                *)
 (***************************************************************************)
 
-LegEntryNum ==
+LegReportNum ==
     [ legSymSymbolNumX : LegSymSymbolNumX,
       legSide          : Sample(1),
+      legPx            : Sample(4),
       legQty           : Sample(2) ]
 
-EncodeLegEntryNum(message) ==
+EncodeLegReportNum(message) ==
     EncodeLegSymSymbolNumX(message.legSymSymbolNumX)
         \o message.legSide
+        \o message.legPx
         \o message.legQty
 
-DecodeLegEntryNum(bytes) ==
+DecodeLegReportNum(bytes) ==
     LET legSymSymbolNumX == DecodeLegSymSymbolNumX(bytes) IN IF ~legSymSymbolNumX.ok THEN Fail ELSE
     LET legSide == ReadBytes(legSymSymbolNumX.rest, 1) IN IF ~legSide.ok THEN Fail ELSE
-    LET legQty == ReadBytes(legSide.rest, 2) IN IF ~legQty.ok THEN Fail ELSE
+    LET legPx == ReadBytes(legSide.rest, 4) IN IF ~legPx.ok THEN Fail ELSE
+    LET legQty == ReadBytes(legPx.rest, 2) IN IF ~legQty.ok THEN Fail ELSE
     Ok([ legSymSymbolNumX |-> legSymSymbolNumX.value,
          legSide          |-> legSide.value,
+         legPx            |-> legPx.value,
          legQty           |-> legQty.value ], legQty.rest)
 
-ZeroLegEntryNum ==
+ZeroLegReportNum ==
     [ legSymSymbolNumX |-> ZeroLegSymSymbolNumX,
       legSide          |-> [i \in 1 .. 1 |-> 0],
+      legPx            |-> [i \in 1 .. 4 |-> 0],
       legQty           |-> [i \in 1 .. 2 |-> 0] ]
 
-(* Leg Entry Num at zero, then each field in turn at the values it is checked at *)
-CheckedLegEntryNum ==
-    { ZeroLegEntryNum }
-        \cup { [ZeroLegEntryNum EXCEPT !.legSymSymbolNumX = one] : one \in CheckedLegSymSymbolNumX }
-        \cup { [ZeroLegEntryNum EXCEPT !.legSide = one] : one \in Sample(1) }
-        \cup { [ZeroLegEntryNum EXCEPT !.legQty = one] : one \in Sample(2) }
+(* Leg Report Num at zero, then each field in turn at the values it is checked at *)
+CheckedLegReportNum ==
+    { ZeroLegReportNum }
+        \cup { [ZeroLegReportNum EXCEPT !.legSymSymbolNumX = one] : one \in CheckedLegSymSymbolNumX }
+        \cup { [ZeroLegReportNum EXCEPT !.legSide = one] : one \in Sample(1) }
+        \cup { [ZeroLegReportNum EXCEPT !.legPx = one] : one \in Sample(4) }
+        \cup { [ZeroLegReportNum EXCEPT !.legQty = one] : one \in Sample(2) }
 
-(* A run of Leg Entry Num, written one after another *)
-RECURSIVE EncodeLegEntryNumList(_)
-EncodeLegEntryNumList(messages) ==
+(* A run of Leg Report Num, written one after another *)
+RECURSIVE EncodeLegReportNumList(_)
+EncodeLegReportNumList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeLegEntryNum(Head(messages)) \o EncodeLegEntryNumList(Tail(messages))
+    ELSE EncodeLegReportNum(Head(messages)) \o EncodeLegReportNumList(Tail(messages))
 
-(* As many Leg Entry Num as the field that counts them says *)
-RECURSIVE ReadLegEntryNumList(_, _)
-ReadLegEntryNumList(bytes, count) ==
+(* As many Leg Report Num as the field that counts them says *)
+RECURSIVE ReadLegReportNumList(_, _)
+ReadLegReportNumList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeLegEntryNum(bytes)
+    ELSE LET one == DecodeLegReportNum(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadLegEntryNumList(one.rest, count - 1)
+             ELSE LET more == ReadLegReportNumList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Leg Entry Num of each kind, for the lists that carry them *)
-OneLegEntryNum == { ZeroLegEntryNum }
+(* One Leg Report Num of each kind, for the lists that carry them *)
+OneLegReportNum == { ZeroLegReportNum }
 
 (***************************************************************************)
-(* Multi Leg Num                                                           *)
+(* Multi Leg Report Num                                                    *)
 (***************************************************************************)
 
-MultiLegNum ==
-    [ combOp      : Sample(1),
-      legEntryNum : SampleLists(OneLegEntryNum) ]
+MultiLegReportNum ==
+    [ combOp       : Sample(1),
+      legReportNum : SampleLists(OneLegReportNum) ]
 
-EncodeMultiLegNum(message) ==
-    EncodeUIntBE(Len(message.legEntryNum), 1)
-        \o message.combOp
-        \o EncodeLegEntryNumList(message.legEntryNum)
+EncodeMultiLegReportNum(message) ==
+    message.combOp
+        \o EncodeLegReportNumList(message.legReportNum)
 
-DecodeMultiLegNum(bytes) ==
-    LET noLeg == ReadUIntBE(bytes, 1) IN IF ~noLeg.ok THEN Fail ELSE
-    LET combOp == ReadBytes(noLeg.rest, 1) IN IF ~combOp.ok THEN Fail ELSE
-    LET legEntryNum == ReadLegEntryNumList(combOp.rest, noLeg.value) IN IF ~legEntryNum.ok THEN Fail ELSE
-    Ok([ combOp      |-> combOp.value,
-         legEntryNum |-> legEntryNum.value ], legEntryNum.rest)
+DecodeMultiLegReportNum(bytes, count) ==
+    LET combOp == ReadBytes(bytes, 1) IN IF ~combOp.ok THEN Fail ELSE
+    LET legReportNum == ReadLegReportNumList(combOp.rest, count) IN IF ~legReportNum.ok THEN Fail ELSE
+    Ok([ combOp       |-> combOp.value,
+         legReportNum |-> legReportNum.value ], legReportNum.rest)
 
-ZeroMultiLegNum ==
-    [ combOp      |-> [i \in 1 .. 1 |-> 0],
-      legEntryNum |-> << >> ]
+ZeroMultiLegReportNum ==
+    [ combOp       |-> [i \in 1 .. 1 |-> 0],
+      legReportNum |-> << >> ]
 
-(* Multi Leg Num at zero, then each field in turn at the values it is checked at *)
-CheckedMultiLegNum ==
-    { ZeroMultiLegNum }
-        \cup { [ZeroMultiLegNum EXCEPT !.combOp = one] : one \in Sample(1) }
-        \cup { [ZeroMultiLegNum EXCEPT !.legEntryNum = one] : one \in SampleLists(OneLegEntryNum) }
+(* Multi Leg Report Num at zero, then each field in turn at the values it is checked at *)
+CheckedMultiLegReportNum ==
+    { ZeroMultiLegReportNum }
+        \cup { [ZeroMultiLegReportNum EXCEPT !.combOp = one] : one \in Sample(1) }
+        \cup { [ZeroMultiLegReportNum EXCEPT !.legReportNum = one] : one \in SampleLists(OneLegReportNum) }
 
 (***************************************************************************)
 (* Leg Sym Symbol Txt X: 20 bytes                                          *)
@@ -1744,128 +1748,140 @@ CheckedLegSymSymbolTxtX ==
         \cup { [ZeroLegSymSymbolTxtX EXCEPT !.prodId = one] : one \in Sample(20) }
 
 (***************************************************************************)
-(* Leg Entry Txt: 23 bytes                                                 *)
+(* Leg Report Txt: 27 bytes                                                *)
 (***************************************************************************)
 
-LegEntryTxt ==
+LegReportTxt ==
     [ legSymSymbolTxtX : LegSymSymbolTxtX,
       legSide          : Sample(1),
+      legPx            : Sample(4),
       legQty           : Sample(2) ]
 
-EncodeLegEntryTxt(message) ==
+EncodeLegReportTxt(message) ==
     EncodeLegSymSymbolTxtX(message.legSymSymbolTxtX)
         \o message.legSide
+        \o message.legPx
         \o message.legQty
 
-DecodeLegEntryTxt(bytes) ==
+DecodeLegReportTxt(bytes) ==
     LET legSymSymbolTxtX == DecodeLegSymSymbolTxtX(bytes) IN IF ~legSymSymbolTxtX.ok THEN Fail ELSE
     LET legSide == ReadBytes(legSymSymbolTxtX.rest, 1) IN IF ~legSide.ok THEN Fail ELSE
-    LET legQty == ReadBytes(legSide.rest, 2) IN IF ~legQty.ok THEN Fail ELSE
+    LET legPx == ReadBytes(legSide.rest, 4) IN IF ~legPx.ok THEN Fail ELSE
+    LET legQty == ReadBytes(legPx.rest, 2) IN IF ~legQty.ok THEN Fail ELSE
     Ok([ legSymSymbolTxtX |-> legSymSymbolTxtX.value,
          legSide          |-> legSide.value,
+         legPx            |-> legPx.value,
          legQty           |-> legQty.value ], legQty.rest)
 
-ZeroLegEntryTxt ==
+ZeroLegReportTxt ==
     [ legSymSymbolTxtX |-> ZeroLegSymSymbolTxtX,
       legSide          |-> [i \in 1 .. 1 |-> 0],
+      legPx            |-> [i \in 1 .. 4 |-> 0],
       legQty           |-> [i \in 1 .. 2 |-> 0] ]
 
-(* Leg Entry Txt at zero, then each field in turn at the values it is checked at *)
-CheckedLegEntryTxt ==
-    { ZeroLegEntryTxt }
-        \cup { [ZeroLegEntryTxt EXCEPT !.legSymSymbolTxtX = one] : one \in CheckedLegSymSymbolTxtX }
-        \cup { [ZeroLegEntryTxt EXCEPT !.legSide = one] : one \in Sample(1) }
-        \cup { [ZeroLegEntryTxt EXCEPT !.legQty = one] : one \in Sample(2) }
+(* Leg Report Txt at zero, then each field in turn at the values it is checked at *)
+CheckedLegReportTxt ==
+    { ZeroLegReportTxt }
+        \cup { [ZeroLegReportTxt EXCEPT !.legSymSymbolTxtX = one] : one \in CheckedLegSymSymbolTxtX }
+        \cup { [ZeroLegReportTxt EXCEPT !.legSide = one] : one \in Sample(1) }
+        \cup { [ZeroLegReportTxt EXCEPT !.legPx = one] : one \in Sample(4) }
+        \cup { [ZeroLegReportTxt EXCEPT !.legQty = one] : one \in Sample(2) }
 
-(* A run of Leg Entry Txt, written one after another *)
-RECURSIVE EncodeLegEntryTxtList(_)
-EncodeLegEntryTxtList(messages) ==
+(* A run of Leg Report Txt, written one after another *)
+RECURSIVE EncodeLegReportTxtList(_)
+EncodeLegReportTxtList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeLegEntryTxt(Head(messages)) \o EncodeLegEntryTxtList(Tail(messages))
+    ELSE EncodeLegReportTxt(Head(messages)) \o EncodeLegReportTxtList(Tail(messages))
 
-(* As many Leg Entry Txt as the field that counts them says *)
-RECURSIVE ReadLegEntryTxtList(_, _)
-ReadLegEntryTxtList(bytes, count) ==
+(* As many Leg Report Txt as the field that counts them says *)
+RECURSIVE ReadLegReportTxtList(_, _)
+ReadLegReportTxtList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeLegEntryTxt(bytes)
+    ELSE LET one == DecodeLegReportTxt(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadLegEntryTxtList(one.rest, count - 1)
+             ELSE LET more == ReadLegReportTxtList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Leg Entry Txt of each kind, for the lists that carry them *)
-OneLegEntryTxt == { ZeroLegEntryTxt }
+(* One Leg Report Txt of each kind, for the lists that carry them *)
+OneLegReportTxt == { ZeroLegReportTxt }
 
 (***************************************************************************)
-(* Multi Leg Txt                                                           *)
+(* Multi Leg Report Txt                                                    *)
 (***************************************************************************)
 
-MultiLegTxt ==
-    [ combOp      : Sample(1),
-      legEntryTxt : SampleLists(OneLegEntryTxt) ]
+MultiLegReportTxt ==
+    [ combOp       : Sample(1),
+      legReportTxt : SampleLists(OneLegReportTxt) ]
 
-EncodeMultiLegTxt(message) ==
-    EncodeUIntBE(Len(message.legEntryTxt), 1)
-        \o message.combOp
-        \o EncodeLegEntryTxtList(message.legEntryTxt)
+EncodeMultiLegReportTxt(message) ==
+    message.combOp
+        \o EncodeLegReportTxtList(message.legReportTxt)
 
-DecodeMultiLegTxt(bytes) ==
-    LET noLeg == ReadUIntBE(bytes, 1) IN IF ~noLeg.ok THEN Fail ELSE
-    LET combOp == ReadBytes(noLeg.rest, 1) IN IF ~combOp.ok THEN Fail ELSE
-    LET legEntryTxt == ReadLegEntryTxtList(combOp.rest, noLeg.value) IN IF ~legEntryTxt.ok THEN Fail ELSE
-    Ok([ combOp      |-> combOp.value,
-         legEntryTxt |-> legEntryTxt.value ], legEntryTxt.rest)
+DecodeMultiLegReportTxt(bytes, count) ==
+    LET combOp == ReadBytes(bytes, 1) IN IF ~combOp.ok THEN Fail ELSE
+    LET legReportTxt == ReadLegReportTxtList(combOp.rest, count) IN IF ~legReportTxt.ok THEN Fail ELSE
+    Ok([ combOp       |-> combOp.value,
+         legReportTxt |-> legReportTxt.value ], legReportTxt.rest)
 
-ZeroMultiLegTxt ==
-    [ combOp      |-> [i \in 1 .. 1 |-> 0],
-      legEntryTxt |-> << >> ]
+ZeroMultiLegReportTxt ==
+    [ combOp       |-> [i \in 1 .. 1 |-> 0],
+      legReportTxt |-> << >> ]
 
-(* Multi Leg Txt at zero, then each field in turn at the values it is checked at *)
-CheckedMultiLegTxt ==
-    { ZeroMultiLegTxt }
-        \cup { [ZeroMultiLegTxt EXCEPT !.combOp = one] : one \in Sample(1) }
-        \cup { [ZeroMultiLegTxt EXCEPT !.legEntryTxt = one] : one \in SampleLists(OneLegEntryTxt) }
+(* Multi Leg Report Txt at zero, then each field in turn at the values it is checked at *)
+CheckedMultiLegReportTxt ==
+    { ZeroMultiLegReportTxt }
+        \cup { [ZeroMultiLegReportTxt EXCEPT !.combOp = one] : one \in Sample(1) }
+        \cup { [ZeroMultiLegReportTxt EXCEPT !.legReportTxt = one] : one \in SampleLists(OneLegReportTxt) }
 
 (***************************************************************************)
-(* Sym Flex Product X, selected by Msg Type Ext                            *)
+(* Sym Flex Report Product X, selected by Msg Type Ext                     *)
 (***************************************************************************)
 
 SymbolNumXCode == 1  \* 0x01
 SymbolTxtXCode == 2  \* 0x02
-MultiLegNumCode == 3  \* 0x03
-MultiLegTxtCode == 4  \* 0x04
+MultiLegReportNumCode == 3  \* 0x03
+MultiLegReportTxtCode == 4  \* 0x04
 
-SymFlexProductX ==
+SymFlexReportProductX ==
     [ tag : {SymbolNumXCode}, body : SymbolNumX ]
         \cup [ tag : {SymbolTxtXCode}, body : SymbolTxtX ]
-        \cup [ tag : {MultiLegNumCode}, body : MultiLegNum ]
-        \cup [ tag : {MultiLegTxtCode}, body : MultiLegTxt ]
+        \cup [ tag : {MultiLegReportNumCode}, body : MultiLegReportNum ]
+        \cup [ tag : {MultiLegReportTxtCode}, body : MultiLegReportTxt ]
 
-EncodeSymFlexProductX(message) ==
+EncodeSymFlexReportProductX(message) ==
     CASE message.tag = SymbolNumXCode -> EncodeSymbolNumX(message.body)
       [] message.tag = SymbolTxtXCode -> EncodeSymbolTxtX(message.body)
-      [] message.tag = MultiLegNumCode -> EncodeMultiLegNum(message.body)
-      [] message.tag = MultiLegTxtCode -> EncodeMultiLegTxt(message.body)
+      [] message.tag = MultiLegReportNumCode -> EncodeMultiLegReportNum(message.body)
+      [] message.tag = MultiLegReportTxtCode -> EncodeMultiLegReportTxt(message.body)
 
-DecodeSymFlexProductX(tag, bytes) ==
+(* How many entries a Sym Flex Report Product X holds, which is what No Leg states. *)
+(* A case that is no run of them says nothing about the number, so it holds whatever was stated. *)
+CountSymFlexReportProductX(choice, stated) ==
+    CASE choice.tag = SymbolNumXCode -> stated
+      [] choice.tag = SymbolTxtXCode -> stated
+      [] choice.tag = MultiLegReportNumCode -> Len(choice.body.legReportNum)
+      [] choice.tag = MultiLegReportTxtCode -> Len(choice.body.legReportTxt)
+
+DecodeSymFlexReportProductX(tag, count, bytes) ==
     LET read ==
             CASE tag = SymbolNumXCode -> DecodeSymbolNumX(bytes)
               [] tag = SymbolTxtXCode -> DecodeSymbolTxtX(bytes)
-              [] tag = MultiLegNumCode -> DecodeMultiLegNum(bytes)
-              [] tag = MultiLegTxtCode -> DecodeMultiLegTxt(bytes)
+              [] tag = MultiLegReportNumCode -> DecodeMultiLegReportNum(bytes, count)
+              [] tag = MultiLegReportTxtCode -> DecodeMultiLegReportTxt(bytes, count)
               [] OTHER -> Fail
     IN  IF ~read.ok THEN Fail ELSE Ok([tag |-> tag, body |-> read.value], read.rest)
 
-ZeroSymFlexProductX == [tag |-> SymbolNumXCode, body |-> ZeroSymbolNumX]
+ZeroSymFlexReportProductX == [tag |-> SymbolNumXCode, body |-> ZeroSymbolNumX]
 
-(* Each Sym Flex Product X in turn, at the values the message it names is checked at *)
-CheckedSymFlexProductX ==
+(* Each Sym Flex Report Product X in turn, at the values the message it names is checked at *)
+CheckedSymFlexReportProductX ==
     { [tag |-> SymbolNumXCode, body |-> one] : one \in CheckedSymbolNumX }
         \cup { [tag |-> SymbolTxtXCode, body |-> one] : one \in CheckedSymbolTxtX }
-        \cup { [tag |-> MultiLegNumCode, body |-> one] : one \in CheckedMultiLegNum }
-        \cup { [tag |-> MultiLegTxtCode, body |-> one] : one \in CheckedMultiLegTxt }
+        \cup { [tag |-> MultiLegReportNumCode, body |-> one] : one \in CheckedMultiLegReportNum }
+        \cup { [tag |-> MultiLegReportTxtCode, body |-> one] : one \in CheckedMultiLegReportTxt }
 
 (***************************************************************************)
 (* Org Trans Time Msg Time X: 8 bytes                                      *)
@@ -1928,47 +1944,47 @@ CheckedTransactTimeMsgTimeX ==
 (***************************************************************************)
 
 FlexOrderStatusReportMessage ==
-    [ preserve             : Sample(1),
-      msgTimeNs            : Sample(4),
-      partId               : Sample(1),
-      noLeg                : Sample(1),
-      wideStatusCode       : Sample(2),
-      execType             : Sample(1),
-      cmId                 : Sample(2),
-      fcmId                : Sample(2),
-      orderNo              : Sample(5),
-      ordId                : Sample(4),
-      userDefine           : Sample(8),
-      symFlexProductX      : SymFlexProductX,
-      price                : Sample(4),
-      qty                  : Sample(2),
-      investorAcno         : Sample(4),
-      investorFlag         : Sample(1),
-      side                 : Sample(1),
-      ordType              : Sample(1),
-      timeInForce          : Sample(1),
-      positionEffect       : Sample(1),
-      lastPx               : Sample(4),
-      lastQty              : Sample(2),
-      pxSubtotal           : Sample(8),
-      cumQty               : Sample(2),
-      leavesQty            : Sample(2),
-      beforeQty            : Sample(2),
-      orgTransTimeMsgTimeX : OrgTransTimeMsgTimeX,
-      transactTimeMsgTimeX : TransactTimeMsgTimeX,
-      targetId             : Sample(1),
-      uniqId               : Sample(4),
-      rptSeq               : Sample(4),
-      rptSessionId         : Sample(2),
-      rptSessionSeq        : Sample(4),
-      reserved12           : Sample(12) ]
+    [ preserve              : Sample(1),
+      msgTimeNs             : Sample(4),
+      partId                : Sample(1),
+      noLeg                 : 0 .. 255,
+      wideStatusCode        : Sample(2),
+      execType              : Sample(1),
+      cmId                  : Sample(2),
+      fcmId                 : Sample(2),
+      orderNo               : Sample(5),
+      ordId                 : Sample(4),
+      userDefine            : Sample(8),
+      symFlexReportProductX : SymFlexReportProductX,
+      price                 : Sample(4),
+      qty                   : Sample(2),
+      investorAcno          : Sample(4),
+      investorFlag          : Sample(1),
+      side                  : Sample(1),
+      ordType               : Sample(1),
+      timeInForce           : Sample(1),
+      positionEffect        : Sample(1),
+      lastPx                : Sample(4),
+      lastQty               : Sample(2),
+      pxSubtotal            : Sample(8),
+      cumQty                : Sample(2),
+      leavesQty             : Sample(2),
+      beforeQty             : Sample(2),
+      orgTransTimeMsgTimeX  : OrgTransTimeMsgTimeX,
+      transactTimeMsgTimeX  : TransactTimeMsgTimeX,
+      targetId              : Sample(1),
+      uniqId                : Sample(4),
+      rptSeq                : Sample(4),
+      rptSessionId          : Sample(2),
+      rptSessionSeq         : Sample(4),
+      reserved12            : Sample(12) ]
 
 EncodeFlexOrderStatusReportMessage(message) ==
-    EncodeUIntBE(message.symFlexProductX.tag, 1)
+    EncodeUIntBE(message.symFlexReportProductX.tag, 1)
         \o message.preserve
         \o message.msgTimeNs
         \o message.partId
-        \o message.noLeg
+        \o EncodeUIntBE(message.noLeg, 1)
         \o message.wideStatusCode
         \o message.execType
         \o message.cmId
@@ -1976,7 +1992,7 @@ EncodeFlexOrderStatusReportMessage(message) ==
         \o message.orderNo
         \o message.ordId
         \o message.userDefine
-        \o EncodeSymFlexProductX(message.symFlexProductX)
+        \o EncodeSymFlexReportProductX(message.symFlexReportProductX)
         \o message.price
         \o message.qty
         \o message.investorAcno
@@ -2005,7 +2021,7 @@ DecodeFlexOrderStatusReportMessage(bytes) ==
     LET preserve == ReadBytes(msgTypeExt.rest, 1) IN IF ~preserve.ok THEN Fail ELSE
     LET msgTimeNs == ReadBytes(preserve.rest, 4) IN IF ~msgTimeNs.ok THEN Fail ELSE
     LET partId == ReadBytes(msgTimeNs.rest, 1) IN IF ~partId.ok THEN Fail ELSE
-    LET noLeg == ReadBytes(partId.rest, 1) IN IF ~noLeg.ok THEN Fail ELSE
+    LET noLeg == ReadUIntBE(partId.rest, 1) IN IF ~noLeg.ok THEN Fail ELSE
     LET wideStatusCode == ReadBytes(noLeg.rest, 2) IN IF ~wideStatusCode.ok THEN Fail ELSE
     LET execType == ReadBytes(wideStatusCode.rest, 1) IN IF ~execType.ok THEN Fail ELSE
     LET cmId == ReadBytes(execType.rest, 2) IN IF ~cmId.ok THEN Fail ELSE
@@ -2013,8 +2029,8 @@ DecodeFlexOrderStatusReportMessage(bytes) ==
     LET orderNo == ReadBytes(fcmId.rest, 5) IN IF ~orderNo.ok THEN Fail ELSE
     LET ordId == ReadBytes(orderNo.rest, 4) IN IF ~ordId.ok THEN Fail ELSE
     LET userDefine == ReadBytes(ordId.rest, 8) IN IF ~userDefine.ok THEN Fail ELSE
-    LET symFlexProductX == DecodeSymFlexProductX(msgTypeExt.value, userDefine.rest) IN IF ~symFlexProductX.ok THEN Fail ELSE
-    LET price == ReadBytes(symFlexProductX.rest, 4) IN IF ~price.ok THEN Fail ELSE
+    LET symFlexReportProductX == DecodeSymFlexReportProductX(msgTypeExt.value, noLeg.value, userDefine.rest) IN IF ~symFlexReportProductX.ok THEN Fail ELSE
+    LET price == ReadBytes(symFlexReportProductX.rest, 4) IN IF ~price.ok THEN Fail ELSE
     LET qty == ReadBytes(price.rest, 2) IN IF ~qty.ok THEN Fail ELSE
     LET investorAcno == ReadBytes(qty.rest, 4) IN IF ~investorAcno.ok THEN Fail ELSE
     LET investorFlag == ReadBytes(investorAcno.rest, 1) IN IF ~investorFlag.ok THEN Fail ELSE
@@ -2036,84 +2052,85 @@ DecodeFlexOrderStatusReportMessage(bytes) ==
     LET rptSessionId == ReadBytes(rptSeq.rest, 2) IN IF ~rptSessionId.ok THEN Fail ELSE
     LET rptSessionSeq == ReadBytes(rptSessionId.rest, 4) IN IF ~rptSessionSeq.ok THEN Fail ELSE
     LET reserved12 == ReadBytes(rptSessionSeq.rest, 12) IN IF ~reserved12.ok THEN Fail ELSE
-    Ok([ preserve             |-> preserve.value,
-         msgTimeNs            |-> msgTimeNs.value,
-         partId               |-> partId.value,
-         noLeg                |-> noLeg.value,
-         wideStatusCode       |-> wideStatusCode.value,
-         execType             |-> execType.value,
-         cmId                 |-> cmId.value,
-         fcmId                |-> fcmId.value,
-         orderNo              |-> orderNo.value,
-         ordId                |-> ordId.value,
-         userDefine           |-> userDefine.value,
-         symFlexProductX      |-> symFlexProductX.value,
-         price                |-> price.value,
-         qty                  |-> qty.value,
-         investorAcno         |-> investorAcno.value,
-         investorFlag         |-> investorFlag.value,
-         side                 |-> side.value,
-         ordType              |-> ordType.value,
-         timeInForce          |-> timeInForce.value,
-         positionEffect       |-> positionEffect.value,
-         lastPx               |-> lastPx.value,
-         lastQty              |-> lastQty.value,
-         pxSubtotal           |-> pxSubtotal.value,
-         cumQty               |-> cumQty.value,
-         leavesQty            |-> leavesQty.value,
-         beforeQty            |-> beforeQty.value,
-         orgTransTimeMsgTimeX |-> orgTransTimeMsgTimeX.value,
-         transactTimeMsgTimeX |-> transactTimeMsgTimeX.value,
-         targetId             |-> targetId.value,
-         uniqId               |-> uniqId.value,
-         rptSeq               |-> rptSeq.value,
-         rptSessionId         |-> rptSessionId.value,
-         rptSessionSeq        |-> rptSessionSeq.value,
-         reserved12           |-> reserved12.value ], reserved12.rest)
+    Ok([ preserve              |-> preserve.value,
+         msgTimeNs             |-> msgTimeNs.value,
+         partId                |-> partId.value,
+         noLeg                 |-> noLeg.value,
+         wideStatusCode        |-> wideStatusCode.value,
+         execType              |-> execType.value,
+         cmId                  |-> cmId.value,
+         fcmId                 |-> fcmId.value,
+         orderNo               |-> orderNo.value,
+         ordId                 |-> ordId.value,
+         userDefine            |-> userDefine.value,
+         symFlexReportProductX |-> symFlexReportProductX.value,
+         price                 |-> price.value,
+         qty                   |-> qty.value,
+         investorAcno          |-> investorAcno.value,
+         investorFlag          |-> investorFlag.value,
+         side                  |-> side.value,
+         ordType               |-> ordType.value,
+         timeInForce           |-> timeInForce.value,
+         positionEffect        |-> positionEffect.value,
+         lastPx                |-> lastPx.value,
+         lastQty               |-> lastQty.value,
+         pxSubtotal            |-> pxSubtotal.value,
+         cumQty                |-> cumQty.value,
+         leavesQty             |-> leavesQty.value,
+         beforeQty             |-> beforeQty.value,
+         orgTransTimeMsgTimeX  |-> orgTransTimeMsgTimeX.value,
+         transactTimeMsgTimeX  |-> transactTimeMsgTimeX.value,
+         targetId              |-> targetId.value,
+         uniqId                |-> uniqId.value,
+         rptSeq                |-> rptSeq.value,
+         rptSessionId          |-> rptSessionId.value,
+         rptSessionSeq         |-> rptSessionSeq.value,
+         reserved12            |-> reserved12.value ], reserved12.rest)
 
 ZeroFlexOrderStatusReportMessage ==
-    [ preserve             |-> [i \in 1 .. 1 |-> 0],
-      msgTimeNs            |-> [i \in 1 .. 4 |-> 0],
-      partId               |-> [i \in 1 .. 1 |-> 0],
-      noLeg                |-> [i \in 1 .. 1 |-> 0],
-      wideStatusCode       |-> [i \in 1 .. 2 |-> 0],
-      execType             |-> [i \in 1 .. 1 |-> 0],
-      cmId                 |-> [i \in 1 .. 2 |-> 0],
-      fcmId                |-> [i \in 1 .. 2 |-> 0],
-      orderNo              |-> [i \in 1 .. 5 |-> 0],
-      ordId                |-> [i \in 1 .. 4 |-> 0],
-      userDefine           |-> [i \in 1 .. 8 |-> 0],
-      symFlexProductX      |-> ZeroSymFlexProductX,
-      price                |-> [i \in 1 .. 4 |-> 0],
-      qty                  |-> [i \in 1 .. 2 |-> 0],
-      investorAcno         |-> [i \in 1 .. 4 |-> 0],
-      investorFlag         |-> [i \in 1 .. 1 |-> 0],
-      side                 |-> [i \in 1 .. 1 |-> 0],
-      ordType              |-> [i \in 1 .. 1 |-> 0],
-      timeInForce          |-> [i \in 1 .. 1 |-> 0],
-      positionEffect       |-> [i \in 1 .. 1 |-> 0],
-      lastPx               |-> [i \in 1 .. 4 |-> 0],
-      lastQty              |-> [i \in 1 .. 2 |-> 0],
-      pxSubtotal           |-> [i \in 1 .. 8 |-> 0],
-      cumQty               |-> [i \in 1 .. 2 |-> 0],
-      leavesQty            |-> [i \in 1 .. 2 |-> 0],
-      beforeQty            |-> [i \in 1 .. 2 |-> 0],
-      orgTransTimeMsgTimeX |-> ZeroOrgTransTimeMsgTimeX,
-      transactTimeMsgTimeX |-> ZeroTransactTimeMsgTimeX,
-      targetId             |-> [i \in 1 .. 1 |-> 0],
-      uniqId               |-> [i \in 1 .. 4 |-> 0],
-      rptSeq               |-> [i \in 1 .. 4 |-> 0],
-      rptSessionId         |-> [i \in 1 .. 2 |-> 0],
-      rptSessionSeq        |-> [i \in 1 .. 4 |-> 0],
-      reserved12           |-> [i \in 1 .. 12 |-> 0] ]
+    [ preserve              |-> [i \in 1 .. 1 |-> 0],
+      msgTimeNs             |-> [i \in 1 .. 4 |-> 0],
+      partId                |-> [i \in 1 .. 1 |-> 0],
+      noLeg                 |-> 0,
+      wideStatusCode        |-> [i \in 1 .. 2 |-> 0],
+      execType              |-> [i \in 1 .. 1 |-> 0],
+      cmId                  |-> [i \in 1 .. 2 |-> 0],
+      fcmId                 |-> [i \in 1 .. 2 |-> 0],
+      orderNo               |-> [i \in 1 .. 5 |-> 0],
+      ordId                 |-> [i \in 1 .. 4 |-> 0],
+      userDefine            |-> [i \in 1 .. 8 |-> 0],
+      symFlexReportProductX |-> ZeroSymFlexReportProductX,
+      price                 |-> [i \in 1 .. 4 |-> 0],
+      qty                   |-> [i \in 1 .. 2 |-> 0],
+      investorAcno          |-> [i \in 1 .. 4 |-> 0],
+      investorFlag          |-> [i \in 1 .. 1 |-> 0],
+      side                  |-> [i \in 1 .. 1 |-> 0],
+      ordType               |-> [i \in 1 .. 1 |-> 0],
+      timeInForce           |-> [i \in 1 .. 1 |-> 0],
+      positionEffect        |-> [i \in 1 .. 1 |-> 0],
+      lastPx                |-> [i \in 1 .. 4 |-> 0],
+      lastQty               |-> [i \in 1 .. 2 |-> 0],
+      pxSubtotal            |-> [i \in 1 .. 8 |-> 0],
+      cumQty                |-> [i \in 1 .. 2 |-> 0],
+      leavesQty             |-> [i \in 1 .. 2 |-> 0],
+      beforeQty             |-> [i \in 1 .. 2 |-> 0],
+      orgTransTimeMsgTimeX  |-> ZeroOrgTransTimeMsgTimeX,
+      transactTimeMsgTimeX  |-> ZeroTransactTimeMsgTimeX,
+      targetId              |-> [i \in 1 .. 1 |-> 0],
+      uniqId                |-> [i \in 1 .. 4 |-> 0],
+      rptSeq                |-> [i \in 1 .. 4 |-> 0],
+      rptSessionId          |-> [i \in 1 .. 2 |-> 0],
+      rptSessionSeq         |-> [i \in 1 .. 4 |-> 0],
+      reserved12            |-> [i \in 1 .. 12 |-> 0] ]
 
 (* Flex Order Status Report Message at zero, then each field in turn at the values it is checked at *)
+(* No Leg is varied with the Sym Flex Report Product X it counts, which is read as many as it says *)
 CheckedFlexOrderStatusReportMessage ==
     { ZeroFlexOrderStatusReportMessage }
         \cup { [ZeroFlexOrderStatusReportMessage EXCEPT !.preserve = one] : one \in Sample(1) }
         \cup { [ZeroFlexOrderStatusReportMessage EXCEPT !.msgTimeNs = one] : one \in Sample(4) }
         \cup { [ZeroFlexOrderStatusReportMessage EXCEPT !.partId = one] : one \in Sample(1) }
-        \cup { [ZeroFlexOrderStatusReportMessage EXCEPT !.noLeg = one] : one \in Sample(1) }
+        \cup { [ZeroFlexOrderStatusReportMessage EXCEPT !.noLeg = one] : one \in {0, 1, 255} }
         \cup { [ZeroFlexOrderStatusReportMessage EXCEPT !.wideStatusCode = one] : one \in Sample(2) }
         \cup { [ZeroFlexOrderStatusReportMessage EXCEPT !.execType = one] : one \in Sample(1) }
         \cup { [ZeroFlexOrderStatusReportMessage EXCEPT !.cmId = one] : one \in Sample(2) }
@@ -2121,7 +2138,7 @@ CheckedFlexOrderStatusReportMessage ==
         \cup { [ZeroFlexOrderStatusReportMessage EXCEPT !.orderNo = one] : one \in Sample(5) }
         \cup { [ZeroFlexOrderStatusReportMessage EXCEPT !.ordId = one] : one \in Sample(4) }
         \cup { [ZeroFlexOrderStatusReportMessage EXCEPT !.userDefine = one] : one \in Sample(8) }
-        \cup { [ZeroFlexOrderStatusReportMessage EXCEPT !.symFlexProductX = one] : one \in CheckedSymFlexProductX }
+        \cup { [ZeroFlexOrderStatusReportMessage EXCEPT !.noLeg = CountSymFlexReportProductX(one, 0), !.symFlexReportProductX = one] : one \in CheckedSymFlexReportProductX }
         \cup { [ZeroFlexOrderStatusReportMessage EXCEPT !.price = one] : one \in Sample(4) }
         \cup { [ZeroFlexOrderStatusReportMessage EXCEPT !.qty = one] : one \in Sample(2) }
         \cup { [ZeroFlexOrderStatusReportMessage EXCEPT !.investorAcno = one] : one \in Sample(4) }
@@ -2852,18 +2869,18 @@ RoundTripLegSymSymbolNumX ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Leg Entry Num decodes back to what was encoded, and leaves nothing over *)
-RoundTripLegEntryNum ==
-    \A message \in CheckedLegEntryNum :
-        LET read == DecodeLegEntryNum(EncodeLegEntryNum(message))
+(* Every Leg Report Num decodes back to what was encoded, and leaves nothing over *)
+RoundTripLegReportNum ==
+    \A message \in CheckedLegReportNum :
+        LET read == DecodeLegReportNum(EncodeLegReportNum(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Multi Leg Num decodes back to what was encoded, and leaves nothing over *)
-RoundTripMultiLegNum ==
-    \A message \in CheckedMultiLegNum :
-        LET read == DecodeMultiLegNum(EncodeMultiLegNum(message))
+(* Every Multi Leg Report Num decodes back to what was encoded, and leaves nothing over *)
+RoundTripMultiLegReportNum ==
+    \A message \in CheckedMultiLegReportNum :
+        LET read == DecodeMultiLegReportNum(EncodeMultiLegReportNum(message), Len(message.legReportNum))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -2876,18 +2893,18 @@ RoundTripLegSymSymbolTxtX ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Leg Entry Txt decodes back to what was encoded, and leaves nothing over *)
-RoundTripLegEntryTxt ==
-    \A message \in CheckedLegEntryTxt :
-        LET read == DecodeLegEntryTxt(EncodeLegEntryTxt(message))
+(* Every Leg Report Txt decodes back to what was encoded, and leaves nothing over *)
+RoundTripLegReportTxt ==
+    \A message \in CheckedLegReportTxt :
+        LET read == DecodeLegReportTxt(EncodeLegReportTxt(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Multi Leg Txt decodes back to what was encoded, and leaves nothing over *)
-RoundTripMultiLegTxt ==
-    \A message \in CheckedMultiLegTxt :
-        LET read == DecodeMultiLegTxt(EncodeMultiLegTxt(message))
+(* Every Multi Leg Report Txt decodes back to what was encoded, and leaves nothing over *)
+RoundTripMultiLegReportTxt ==
+    \A message \in CheckedMultiLegReportTxt :
+        LET read == DecodeMultiLegReportTxt(EncodeMultiLegReportTxt(message), Len(message.legReportTxt))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -3001,11 +3018,11 @@ SelectsSymSymbolX2 ==
             read == DecodeSymSymbolX2(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
 
-(* A Sym Flex Product X is selected by the Msg Type Ext it is written under *)
-SelectsSymFlexProductX ==
-    \A message \in CheckedSymFlexProductX :
-        LET sent == EncodeSymFlexProductX(message)
-            read == DecodeSymFlexProductX(message.tag, sent)
+(* A Sym Flex Report Product X is selected by the Msg Type Ext it is written under *)
+SelectsSymFlexReportProductX ==
+    \A message \in CheckedSymFlexReportProductX :
+        LET sent == EncodeSymFlexReportProductX(message)
+            read == DecodeSymFlexReportProductX(message.tag, CountSymFlexReportProductX(message, 0), sent)
         IN  read.ok /\ read.value.tag = message.tag
 
 (* A Payload is selected by the Message Type it is written under *)

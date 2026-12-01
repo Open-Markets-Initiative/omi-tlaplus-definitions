@@ -135,10 +135,10 @@ CheckedSystemEventMessage ==
         \cup { [ZeroSystemEventMessage EXCEPT !.eventCode = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* Stock Directory: 24 bytes                                               *)
+(* Stock Directory Message: 24 bytes                                       *)
 (***************************************************************************)
 
-StockDirectory ==
+StockDirectoryMessage ==
     [ stockLocate    : Sample(2),
       timestamp      : Sample(8),
       stock          : Sample(8),
@@ -146,7 +146,7 @@ StockDirectory ==
       roundLotSize   : Sample(4),
       authenticity   : Sample(1) ]
 
-EncodeStockDirectory(message) ==
+EncodeStockDirectoryMessage(message) ==
     message.stockLocate
         \o message.timestamp
         \o message.stock
@@ -154,7 +154,7 @@ EncodeStockDirectory(message) ==
         \o message.roundLotSize
         \o message.authenticity
 
-DecodeStockDirectory(bytes) ==
+DecodeStockDirectoryMessage(bytes) ==
     LET stockLocate == ReadBytes(bytes, 2) IN IF ~stockLocate.ok THEN Fail ELSE
     LET timestamp == ReadBytes(stockLocate.rest, 8) IN IF ~timestamp.ok THEN Fail ELSE
     LET stock == ReadBytes(timestamp.rest, 8) IN IF ~stock.ok THEN Fail ELSE
@@ -168,7 +168,7 @@ DecodeStockDirectory(bytes) ==
          roundLotSize   |-> roundLotSize.value,
          authenticity   |-> authenticity.value ], authenticity.rest)
 
-ZeroStockDirectory ==
+ZeroStockDirectoryMessage ==
     [ stockLocate    |-> [i \in 1 .. 2 |-> 0],
       timestamp      |-> [i \in 1 .. 8 |-> 0],
       stock          |-> [i \in 1 .. 8 |-> 0],
@@ -176,33 +176,33 @@ ZeroStockDirectory ==
       roundLotSize   |-> [i \in 1 .. 4 |-> 0],
       authenticity   |-> [i \in 1 .. 1 |-> 0] ]
 
-(* Stock Directory at zero, then each field in turn at the values it is checked at *)
-CheckedStockDirectory ==
-    { ZeroStockDirectory }
-        \cup { [ZeroStockDirectory EXCEPT !.stockLocate = one] : one \in Sample(2) }
-        \cup { [ZeroStockDirectory EXCEPT !.timestamp = one] : one \in Sample(8) }
-        \cup { [ZeroStockDirectory EXCEPT !.stock = one] : one \in Sample(8) }
-        \cup { [ZeroStockDirectory EXCEPT !.marketCategory = one] : one \in Sample(1) }
-        \cup { [ZeroStockDirectory EXCEPT !.roundLotSize = one] : one \in Sample(4) }
-        \cup { [ZeroStockDirectory EXCEPT !.authenticity = one] : one \in Sample(1) }
+(* Stock Directory Message at zero, then each field in turn at the values it is checked at *)
+CheckedStockDirectoryMessage ==
+    { ZeroStockDirectoryMessage }
+        \cup { [ZeroStockDirectoryMessage EXCEPT !.stockLocate = one] : one \in Sample(2) }
+        \cup { [ZeroStockDirectoryMessage EXCEPT !.timestamp = one] : one \in Sample(8) }
+        \cup { [ZeroStockDirectoryMessage EXCEPT !.stock = one] : one \in Sample(8) }
+        \cup { [ZeroStockDirectoryMessage EXCEPT !.marketCategory = one] : one \in Sample(1) }
+        \cup { [ZeroStockDirectoryMessage EXCEPT !.roundLotSize = one] : one \in Sample(4) }
+        \cup { [ZeroStockDirectoryMessage EXCEPT !.authenticity = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* Stock Trading Action: 19 bytes                                          *)
+(* Stock Trading Action Message: 19 bytes                                  *)
 (***************************************************************************)
 
-StockTradingAction ==
+StockTradingActionMessage ==
     [ stockLocate  : Sample(2),
       timestamp    : Sample(8),
       stock        : Sample(8),
       tradingState : Sample(1) ]
 
-EncodeStockTradingAction(message) ==
+EncodeStockTradingActionMessage(message) ==
     message.stockLocate
         \o message.timestamp
         \o message.stock
         \o message.tradingState
 
-DecodeStockTradingAction(bytes) ==
+DecodeStockTradingActionMessage(bytes) ==
     LET stockLocate == ReadBytes(bytes, 2) IN IF ~stockLocate.ok THEN Fail ELSE
     LET timestamp == ReadBytes(stockLocate.rest, 8) IN IF ~timestamp.ok THEN Fail ELSE
     LET stock == ReadBytes(timestamp.rest, 8) IN IF ~stock.ok THEN Fail ELSE
@@ -212,37 +212,37 @@ DecodeStockTradingAction(bytes) ==
          stock        |-> stock.value,
          tradingState |-> tradingState.value ], tradingState.rest)
 
-ZeroStockTradingAction ==
+ZeroStockTradingActionMessage ==
     [ stockLocate  |-> [i \in 1 .. 2 |-> 0],
       timestamp    |-> [i \in 1 .. 8 |-> 0],
       stock        |-> [i \in 1 .. 8 |-> 0],
       tradingState |-> [i \in 1 .. 1 |-> 0] ]
 
-(* Stock Trading Action at zero, then each field in turn at the values it is checked at *)
-CheckedStockTradingAction ==
-    { ZeroStockTradingAction }
-        \cup { [ZeroStockTradingAction EXCEPT !.stockLocate = one] : one \in Sample(2) }
-        \cup { [ZeroStockTradingAction EXCEPT !.timestamp = one] : one \in Sample(8) }
-        \cup { [ZeroStockTradingAction EXCEPT !.stock = one] : one \in Sample(8) }
-        \cup { [ZeroStockTradingAction EXCEPT !.tradingState = one] : one \in Sample(1) }
+(* Stock Trading Action Message at zero, then each field in turn at the values it is checked at *)
+CheckedStockTradingActionMessage ==
+    { ZeroStockTradingActionMessage }
+        \cup { [ZeroStockTradingActionMessage EXCEPT !.stockLocate = one] : one \in Sample(2) }
+        \cup { [ZeroStockTradingActionMessage EXCEPT !.timestamp = one] : one \in Sample(8) }
+        \cup { [ZeroStockTradingActionMessage EXCEPT !.stock = one] : one \in Sample(8) }
+        \cup { [ZeroStockTradingActionMessage EXCEPT !.tradingState = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* Reg Sho Short Sale Price Test Restricted Indicator: 19 bytes            *)
+(* Reg Sho Short Sale Price Test Restricted Indicator Message: 19 bytes    *)
 (***************************************************************************)
 
-RegShoShortSalePriceTestRestrictedIndicator ==
+RegShoShortSalePriceTestRestrictedIndicatorMessage ==
     [ stockLocate  : Sample(2),
       timestamp    : Sample(8),
       stock        : Sample(8),
       regShoAction : Sample(1) ]
 
-EncodeRegShoShortSalePriceTestRestrictedIndicator(message) ==
+EncodeRegShoShortSalePriceTestRestrictedIndicatorMessage(message) ==
     message.stockLocate
         \o message.timestamp
         \o message.stock
         \o message.regShoAction
 
-DecodeRegShoShortSalePriceTestRestrictedIndicator(bytes) ==
+DecodeRegShoShortSalePriceTestRestrictedIndicatorMessage(bytes) ==
     LET stockLocate == ReadBytes(bytes, 2) IN IF ~stockLocate.ok THEN Fail ELSE
     LET timestamp == ReadBytes(stockLocate.rest, 8) IN IF ~timestamp.ok THEN Fail ELSE
     LET stock == ReadBytes(timestamp.rest, 8) IN IF ~stock.ok THEN Fail ELSE
@@ -252,109 +252,391 @@ DecodeRegShoShortSalePriceTestRestrictedIndicator(bytes) ==
          stock        |-> stock.value,
          regShoAction |-> regShoAction.value ], regShoAction.rest)
 
-ZeroRegShoShortSalePriceTestRestrictedIndicator ==
+ZeroRegShoShortSalePriceTestRestrictedIndicatorMessage ==
     [ stockLocate  |-> [i \in 1 .. 2 |-> 0],
       timestamp    |-> [i \in 1 .. 8 |-> 0],
       stock        |-> [i \in 1 .. 8 |-> 0],
       regShoAction |-> [i \in 1 .. 1 |-> 0] ]
 
-(* Reg Sho Short Sale Price Test Restricted Indicator at zero, then each field in turn at the values it is checked at *)
-CheckedRegShoShortSalePriceTestRestrictedIndicator ==
-    { ZeroRegShoShortSalePriceTestRestrictedIndicator }
-        \cup { [ZeroRegShoShortSalePriceTestRestrictedIndicator EXCEPT !.stockLocate = one] : one \in Sample(2) }
-        \cup { [ZeroRegShoShortSalePriceTestRestrictedIndicator EXCEPT !.timestamp = one] : one \in Sample(8) }
-        \cup { [ZeroRegShoShortSalePriceTestRestrictedIndicator EXCEPT !.stock = one] : one \in Sample(8) }
-        \cup { [ZeroRegShoShortSalePriceTestRestrictedIndicator EXCEPT !.regShoAction = one] : one \in Sample(1) }
+(* Reg Sho Short Sale Price Test Restricted Indicator Message at zero, then each field in turn at the values it is checked at *)
+CheckedRegShoShortSalePriceTestRestrictedIndicatorMessage ==
+    { ZeroRegShoShortSalePriceTestRestrictedIndicatorMessage }
+        \cup { [ZeroRegShoShortSalePriceTestRestrictedIndicatorMessage EXCEPT !.stockLocate = one] : one \in Sample(2) }
+        \cup { [ZeroRegShoShortSalePriceTestRestrictedIndicatorMessage EXCEPT !.timestamp = one] : one \in Sample(8) }
+        \cup { [ZeroRegShoShortSalePriceTestRestrictedIndicatorMessage EXCEPT !.stock = one] : one \in Sample(8) }
+        \cup { [ZeroRegShoShortSalePriceTestRestrictedIndicatorMessage EXCEPT !.regShoAction = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* Quotation Message: 42 bytes                                             *)
+(* Add Order Message: 39 bytes                                             *)
 (***************************************************************************)
 
-QuotationMessage ==
-    [ stockLocate    : Sample(2),
-      timestamp      : Sample(8),
-      stock          : Sample(8),
-      bestBidPrice   : Sample(8),
-      bestBidSize    : Sample(4),
-      bestOfferPrice : Sample(8),
-      bestOfferSize  : Sample(4) ]
+AddOrderMessage ==
+    [ stockLocate          : Sample(2),
+      timestamp            : Sample(8),
+      orderReferenceNumber : Sample(8),
+      buySellIndicator     : Sample(1),
+      shares               : Sample(4),
+      stock                : Sample(8),
+      price                : Sample(8) ]
 
-EncodeQuotationMessage(message) ==
+EncodeAddOrderMessage(message) ==
     message.stockLocate
         \o message.timestamp
+        \o message.orderReferenceNumber
+        \o message.buySellIndicator
+        \o message.shares
         \o message.stock
-        \o message.bestBidPrice
-        \o message.bestBidSize
-        \o message.bestOfferPrice
-        \o message.bestOfferSize
+        \o message.price
 
-DecodeQuotationMessage(bytes) ==
+DecodeAddOrderMessage(bytes) ==
     LET stockLocate == ReadBytes(bytes, 2) IN IF ~stockLocate.ok THEN Fail ELSE
     LET timestamp == ReadBytes(stockLocate.rest, 8) IN IF ~timestamp.ok THEN Fail ELSE
-    LET stock == ReadBytes(timestamp.rest, 8) IN IF ~stock.ok THEN Fail ELSE
-    LET bestBidPrice == ReadBytes(stock.rest, 8) IN IF ~bestBidPrice.ok THEN Fail ELSE
-    LET bestBidSize == ReadBytes(bestBidPrice.rest, 4) IN IF ~bestBidSize.ok THEN Fail ELSE
-    LET bestOfferPrice == ReadBytes(bestBidSize.rest, 8) IN IF ~bestOfferPrice.ok THEN Fail ELSE
-    LET bestOfferSize == ReadBytes(bestOfferPrice.rest, 4) IN IF ~bestOfferSize.ok THEN Fail ELSE
+    LET orderReferenceNumber == ReadBytes(timestamp.rest, 8) IN IF ~orderReferenceNumber.ok THEN Fail ELSE
+    LET buySellIndicator == ReadBytes(orderReferenceNumber.rest, 1) IN IF ~buySellIndicator.ok THEN Fail ELSE
+    LET shares == ReadBytes(buySellIndicator.rest, 4) IN IF ~shares.ok THEN Fail ELSE
+    LET stock == ReadBytes(shares.rest, 8) IN IF ~stock.ok THEN Fail ELSE
+    LET price == ReadBytes(stock.rest, 8) IN IF ~price.ok THEN Fail ELSE
+    Ok([ stockLocate          |-> stockLocate.value,
+         timestamp            |-> timestamp.value,
+         orderReferenceNumber |-> orderReferenceNumber.value,
+         buySellIndicator     |-> buySellIndicator.value,
+         shares               |-> shares.value,
+         stock                |-> stock.value,
+         price                |-> price.value ], price.rest)
+
+ZeroAddOrderMessage ==
+    [ stockLocate          |-> [i \in 1 .. 2 |-> 0],
+      timestamp            |-> [i \in 1 .. 8 |-> 0],
+      orderReferenceNumber |-> [i \in 1 .. 8 |-> 0],
+      buySellIndicator     |-> [i \in 1 .. 1 |-> 0],
+      shares               |-> [i \in 1 .. 4 |-> 0],
+      stock                |-> [i \in 1 .. 8 |-> 0],
+      price                |-> [i \in 1 .. 8 |-> 0] ]
+
+(* Add Order Message at zero, then each field in turn at the values it is checked at *)
+CheckedAddOrderMessage ==
+    { ZeroAddOrderMessage }
+        \cup { [ZeroAddOrderMessage EXCEPT !.stockLocate = one] : one \in Sample(2) }
+        \cup { [ZeroAddOrderMessage EXCEPT !.timestamp = one] : one \in Sample(8) }
+        \cup { [ZeroAddOrderMessage EXCEPT !.orderReferenceNumber = one] : one \in Sample(8) }
+        \cup { [ZeroAddOrderMessage EXCEPT !.buySellIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroAddOrderMessage EXCEPT !.shares = one] : one \in Sample(4) }
+        \cup { [ZeroAddOrderMessage EXCEPT !.stock = one] : one \in Sample(8) }
+        \cup { [ZeroAddOrderMessage EXCEPT !.price = one] : one \in Sample(8) }
+
+(***************************************************************************)
+(* Order Executed Message: 30 bytes                                        *)
+(***************************************************************************)
+
+OrderExecutedMessage ==
+    [ stockLocate          : Sample(2),
+      timestamp            : Sample(8),
+      orderReferenceNumber : Sample(8),
+      executedShares       : Sample(4),
+      matchNumber          : Sample(8) ]
+
+EncodeOrderExecutedMessage(message) ==
+    message.stockLocate
+        \o message.timestamp
+        \o message.orderReferenceNumber
+        \o message.executedShares
+        \o message.matchNumber
+
+DecodeOrderExecutedMessage(bytes) ==
+    LET stockLocate == ReadBytes(bytes, 2) IN IF ~stockLocate.ok THEN Fail ELSE
+    LET timestamp == ReadBytes(stockLocate.rest, 8) IN IF ~timestamp.ok THEN Fail ELSE
+    LET orderReferenceNumber == ReadBytes(timestamp.rest, 8) IN IF ~orderReferenceNumber.ok THEN Fail ELSE
+    LET executedShares == ReadBytes(orderReferenceNumber.rest, 4) IN IF ~executedShares.ok THEN Fail ELSE
+    LET matchNumber == ReadBytes(executedShares.rest, 8) IN IF ~matchNumber.ok THEN Fail ELSE
+    Ok([ stockLocate          |-> stockLocate.value,
+         timestamp            |-> timestamp.value,
+         orderReferenceNumber |-> orderReferenceNumber.value,
+         executedShares       |-> executedShares.value,
+         matchNumber          |-> matchNumber.value ], matchNumber.rest)
+
+ZeroOrderExecutedMessage ==
+    [ stockLocate          |-> [i \in 1 .. 2 |-> 0],
+      timestamp            |-> [i \in 1 .. 8 |-> 0],
+      orderReferenceNumber |-> [i \in 1 .. 8 |-> 0],
+      executedShares       |-> [i \in 1 .. 4 |-> 0],
+      matchNumber          |-> [i \in 1 .. 8 |-> 0] ]
+
+(* Order Executed Message at zero, then each field in turn at the values it is checked at *)
+CheckedOrderExecutedMessage ==
+    { ZeroOrderExecutedMessage }
+        \cup { [ZeroOrderExecutedMessage EXCEPT !.stockLocate = one] : one \in Sample(2) }
+        \cup { [ZeroOrderExecutedMessage EXCEPT !.timestamp = one] : one \in Sample(8) }
+        \cup { [ZeroOrderExecutedMessage EXCEPT !.orderReferenceNumber = one] : one \in Sample(8) }
+        \cup { [ZeroOrderExecutedMessage EXCEPT !.executedShares = one] : one \in Sample(4) }
+        \cup { [ZeroOrderExecutedMessage EXCEPT !.matchNumber = one] : one \in Sample(8) }
+
+(***************************************************************************)
+(* Order Cancel Message: 22 bytes                                          *)
+(***************************************************************************)
+
+OrderCancelMessage ==
+    [ stockLocate          : Sample(2),
+      timestamp            : Sample(8),
+      orderReferenceNumber : Sample(8),
+      cancelledShares      : Sample(4) ]
+
+EncodeOrderCancelMessage(message) ==
+    message.stockLocate
+        \o message.timestamp
+        \o message.orderReferenceNumber
+        \o message.cancelledShares
+
+DecodeOrderCancelMessage(bytes) ==
+    LET stockLocate == ReadBytes(bytes, 2) IN IF ~stockLocate.ok THEN Fail ELSE
+    LET timestamp == ReadBytes(stockLocate.rest, 8) IN IF ~timestamp.ok THEN Fail ELSE
+    LET orderReferenceNumber == ReadBytes(timestamp.rest, 8) IN IF ~orderReferenceNumber.ok THEN Fail ELSE
+    LET cancelledShares == ReadBytes(orderReferenceNumber.rest, 4) IN IF ~cancelledShares.ok THEN Fail ELSE
+    Ok([ stockLocate          |-> stockLocate.value,
+         timestamp            |-> timestamp.value,
+         orderReferenceNumber |-> orderReferenceNumber.value,
+         cancelledShares      |-> cancelledShares.value ], cancelledShares.rest)
+
+ZeroOrderCancelMessage ==
+    [ stockLocate          |-> [i \in 1 .. 2 |-> 0],
+      timestamp            |-> [i \in 1 .. 8 |-> 0],
+      orderReferenceNumber |-> [i \in 1 .. 8 |-> 0],
+      cancelledShares      |-> [i \in 1 .. 4 |-> 0] ]
+
+(* Order Cancel Message at zero, then each field in turn at the values it is checked at *)
+CheckedOrderCancelMessage ==
+    { ZeroOrderCancelMessage }
+        \cup { [ZeroOrderCancelMessage EXCEPT !.stockLocate = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelMessage EXCEPT !.timestamp = one] : one \in Sample(8) }
+        \cup { [ZeroOrderCancelMessage EXCEPT !.orderReferenceNumber = one] : one \in Sample(8) }
+        \cup { [ZeroOrderCancelMessage EXCEPT !.cancelledShares = one] : one \in Sample(4) }
+
+(***************************************************************************)
+(* Order Delete Message: 18 bytes                                          *)
+(***************************************************************************)
+
+OrderDeleteMessage ==
+    [ stockLocate          : Sample(2),
+      timestamp            : Sample(8),
+      orderReferenceNumber : Sample(8) ]
+
+EncodeOrderDeleteMessage(message) ==
+    message.stockLocate
+        \o message.timestamp
+        \o message.orderReferenceNumber
+
+DecodeOrderDeleteMessage(bytes) ==
+    LET stockLocate == ReadBytes(bytes, 2) IN IF ~stockLocate.ok THEN Fail ELSE
+    LET timestamp == ReadBytes(stockLocate.rest, 8) IN IF ~timestamp.ok THEN Fail ELSE
+    LET orderReferenceNumber == ReadBytes(timestamp.rest, 8) IN IF ~orderReferenceNumber.ok THEN Fail ELSE
+    Ok([ stockLocate          |-> stockLocate.value,
+         timestamp            |-> timestamp.value,
+         orderReferenceNumber |-> orderReferenceNumber.value ], orderReferenceNumber.rest)
+
+ZeroOrderDeleteMessage ==
+    [ stockLocate          |-> [i \in 1 .. 2 |-> 0],
+      timestamp            |-> [i \in 1 .. 8 |-> 0],
+      orderReferenceNumber |-> [i \in 1 .. 8 |-> 0] ]
+
+(* Order Delete Message at zero, then each field in turn at the values it is checked at *)
+CheckedOrderDeleteMessage ==
+    { ZeroOrderDeleteMessage }
+        \cup { [ZeroOrderDeleteMessage EXCEPT !.stockLocate = one] : one \in Sample(2) }
+        \cup { [ZeroOrderDeleteMessage EXCEPT !.timestamp = one] : one \in Sample(8) }
+        \cup { [ZeroOrderDeleteMessage EXCEPT !.orderReferenceNumber = one] : one \in Sample(8) }
+
+(***************************************************************************)
+(* Order Replace Message: 38 bytes                                         *)
+(***************************************************************************)
+
+OrderReplaceMessage ==
+    [ stockLocate                  : Sample(2),
+      timestamp                    : Sample(8),
+      originalOrderReferenceNumber : Sample(8),
+      newOrderReferenceNumber      : Sample(8),
+      shares                       : Sample(4),
+      price                        : Sample(8) ]
+
+EncodeOrderReplaceMessage(message) ==
+    message.stockLocate
+        \o message.timestamp
+        \o message.originalOrderReferenceNumber
+        \o message.newOrderReferenceNumber
+        \o message.shares
+        \o message.price
+
+DecodeOrderReplaceMessage(bytes) ==
+    LET stockLocate == ReadBytes(bytes, 2) IN IF ~stockLocate.ok THEN Fail ELSE
+    LET timestamp == ReadBytes(stockLocate.rest, 8) IN IF ~timestamp.ok THEN Fail ELSE
+    LET originalOrderReferenceNumber == ReadBytes(timestamp.rest, 8) IN IF ~originalOrderReferenceNumber.ok THEN Fail ELSE
+    LET newOrderReferenceNumber == ReadBytes(originalOrderReferenceNumber.rest, 8) IN IF ~newOrderReferenceNumber.ok THEN Fail ELSE
+    LET shares == ReadBytes(newOrderReferenceNumber.rest, 4) IN IF ~shares.ok THEN Fail ELSE
+    LET price == ReadBytes(shares.rest, 8) IN IF ~price.ok THEN Fail ELSE
+    Ok([ stockLocate                  |-> stockLocate.value,
+         timestamp                    |-> timestamp.value,
+         originalOrderReferenceNumber |-> originalOrderReferenceNumber.value,
+         newOrderReferenceNumber      |-> newOrderReferenceNumber.value,
+         shares                       |-> shares.value,
+         price                        |-> price.value ], price.rest)
+
+ZeroOrderReplaceMessage ==
+    [ stockLocate                  |-> [i \in 1 .. 2 |-> 0],
+      timestamp                    |-> [i \in 1 .. 8 |-> 0],
+      originalOrderReferenceNumber |-> [i \in 1 .. 8 |-> 0],
+      newOrderReferenceNumber      |-> [i \in 1 .. 8 |-> 0],
+      shares                       |-> [i \in 1 .. 4 |-> 0],
+      price                        |-> [i \in 1 .. 8 |-> 0] ]
+
+(* Order Replace Message at zero, then each field in turn at the values it is checked at *)
+CheckedOrderReplaceMessage ==
+    { ZeroOrderReplaceMessage }
+        \cup { [ZeroOrderReplaceMessage EXCEPT !.stockLocate = one] : one \in Sample(2) }
+        \cup { [ZeroOrderReplaceMessage EXCEPT !.timestamp = one] : one \in Sample(8) }
+        \cup { [ZeroOrderReplaceMessage EXCEPT !.originalOrderReferenceNumber = one] : one \in Sample(8) }
+        \cup { [ZeroOrderReplaceMessage EXCEPT !.newOrderReferenceNumber = one] : one \in Sample(8) }
+        \cup { [ZeroOrderReplaceMessage EXCEPT !.shares = one] : one \in Sample(4) }
+        \cup { [ZeroOrderReplaceMessage EXCEPT !.price = one] : one \in Sample(8) }
+
+(***************************************************************************)
+(* Trade Correction Message: 38 bytes                                      *)
+(***************************************************************************)
+
+TradeCorrectionMessage ==
+    [ stockLocate    : Sample(2),
+      timestamp      : Sample(8),
+      matchNumber    : Sample(8),
+      newMatchNumber : Sample(8),
+      shares         : Sample(4),
+      price          : Sample(8) ]
+
+EncodeTradeCorrectionMessage(message) ==
+    message.stockLocate
+        \o message.timestamp
+        \o message.matchNumber
+        \o message.newMatchNumber
+        \o message.shares
+        \o message.price
+
+DecodeTradeCorrectionMessage(bytes) ==
+    LET stockLocate == ReadBytes(bytes, 2) IN IF ~stockLocate.ok THEN Fail ELSE
+    LET timestamp == ReadBytes(stockLocate.rest, 8) IN IF ~timestamp.ok THEN Fail ELSE
+    LET matchNumber == ReadBytes(timestamp.rest, 8) IN IF ~matchNumber.ok THEN Fail ELSE
+    LET newMatchNumber == ReadBytes(matchNumber.rest, 8) IN IF ~newMatchNumber.ok THEN Fail ELSE
+    LET shares == ReadBytes(newMatchNumber.rest, 4) IN IF ~shares.ok THEN Fail ELSE
+    LET price == ReadBytes(shares.rest, 8) IN IF ~price.ok THEN Fail ELSE
     Ok([ stockLocate    |-> stockLocate.value,
          timestamp      |-> timestamp.value,
-         stock          |-> stock.value,
-         bestBidPrice   |-> bestBidPrice.value,
-         bestBidSize    |-> bestBidSize.value,
-         bestOfferPrice |-> bestOfferPrice.value,
-         bestOfferSize  |-> bestOfferSize.value ], bestOfferSize.rest)
+         matchNumber    |-> matchNumber.value,
+         newMatchNumber |-> newMatchNumber.value,
+         shares         |-> shares.value,
+         price          |-> price.value ], price.rest)
 
-ZeroQuotationMessage ==
+ZeroTradeCorrectionMessage ==
     [ stockLocate    |-> [i \in 1 .. 2 |-> 0],
       timestamp      |-> [i \in 1 .. 8 |-> 0],
-      stock          |-> [i \in 1 .. 8 |-> 0],
-      bestBidPrice   |-> [i \in 1 .. 8 |-> 0],
-      bestBidSize    |-> [i \in 1 .. 4 |-> 0],
-      bestOfferPrice |-> [i \in 1 .. 8 |-> 0],
-      bestOfferSize  |-> [i \in 1 .. 4 |-> 0] ]
+      matchNumber    |-> [i \in 1 .. 8 |-> 0],
+      newMatchNumber |-> [i \in 1 .. 8 |-> 0],
+      shares         |-> [i \in 1 .. 4 |-> 0],
+      price          |-> [i \in 1 .. 8 |-> 0] ]
 
-(* Quotation Message at zero, then each field in turn at the values it is checked at *)
-CheckedQuotationMessage ==
-    { ZeroQuotationMessage }
-        \cup { [ZeroQuotationMessage EXCEPT !.stockLocate = one] : one \in Sample(2) }
-        \cup { [ZeroQuotationMessage EXCEPT !.timestamp = one] : one \in Sample(8) }
-        \cup { [ZeroQuotationMessage EXCEPT !.stock = one] : one \in Sample(8) }
-        \cup { [ZeroQuotationMessage EXCEPT !.bestBidPrice = one] : one \in Sample(8) }
-        \cup { [ZeroQuotationMessage EXCEPT !.bestBidSize = one] : one \in Sample(4) }
-        \cup { [ZeroQuotationMessage EXCEPT !.bestOfferPrice = one] : one \in Sample(8) }
-        \cup { [ZeroQuotationMessage EXCEPT !.bestOfferSize = one] : one \in Sample(4) }
+(* Trade Correction Message at zero, then each field in turn at the values it is checked at *)
+CheckedTradeCorrectionMessage ==
+    { ZeroTradeCorrectionMessage }
+        \cup { [ZeroTradeCorrectionMessage EXCEPT !.stockLocate = one] : one \in Sample(2) }
+        \cup { [ZeroTradeCorrectionMessage EXCEPT !.timestamp = one] : one \in Sample(8) }
+        \cup { [ZeroTradeCorrectionMessage EXCEPT !.matchNumber = one] : one \in Sample(8) }
+        \cup { [ZeroTradeCorrectionMessage EXCEPT !.newMatchNumber = one] : one \in Sample(8) }
+        \cup { [ZeroTradeCorrectionMessage EXCEPT !.shares = one] : one \in Sample(4) }
+        \cup { [ZeroTradeCorrectionMessage EXCEPT !.price = one] : one \in Sample(8) }
+
+(***************************************************************************)
+(* Trade Break Message: 18 bytes                                           *)
+(***************************************************************************)
+
+TradeBreakMessage ==
+    [ stockLocate : Sample(2),
+      timestamp   : Sample(8),
+      matchNumber : Sample(8) ]
+
+EncodeTradeBreakMessage(message) ==
+    message.stockLocate
+        \o message.timestamp
+        \o message.matchNumber
+
+DecodeTradeBreakMessage(bytes) ==
+    LET stockLocate == ReadBytes(bytes, 2) IN IF ~stockLocate.ok THEN Fail ELSE
+    LET timestamp == ReadBytes(stockLocate.rest, 8) IN IF ~timestamp.ok THEN Fail ELSE
+    LET matchNumber == ReadBytes(timestamp.rest, 8) IN IF ~matchNumber.ok THEN Fail ELSE
+    Ok([ stockLocate |-> stockLocate.value,
+         timestamp   |-> timestamp.value,
+         matchNumber |-> matchNumber.value ], matchNumber.rest)
+
+ZeroTradeBreakMessage ==
+    [ stockLocate |-> [i \in 1 .. 2 |-> 0],
+      timestamp   |-> [i \in 1 .. 8 |-> 0],
+      matchNumber |-> [i \in 1 .. 8 |-> 0] ]
+
+(* Trade Break Message at zero, then each field in turn at the values it is checked at *)
+CheckedTradeBreakMessage ==
+    { ZeroTradeBreakMessage }
+        \cup { [ZeroTradeBreakMessage EXCEPT !.stockLocate = one] : one \in Sample(2) }
+        \cup { [ZeroTradeBreakMessage EXCEPT !.timestamp = one] : one \in Sample(8) }
+        \cup { [ZeroTradeBreakMessage EXCEPT !.matchNumber = one] : one \in Sample(8) }
 
 (***************************************************************************)
 (* Payload, selected by Message Type                                       *)
 (***************************************************************************)
 
 SystemEventMessageCode == 83  \* "S"
-StockDirectoryCode == 82  \* "R"
-StockTradingActionCode == 72  \* "H"
-RegShoShortSalePriceTestRestrictedIndicatorCode == 89  \* "Y"
-QuotationMessageCode == 81  \* "Q"
+StockDirectoryMessageCode == 82  \* "R"
+StockTradingActionMessageCode == 72  \* "H"
+RegShoShortSalePriceTestRestrictedIndicatorMessageCode == 89  \* "Y"
+AddOrderMessageCode == 65  \* "A"
+OrderExecutedMessageCode == 69  \* "E"
+OrderCancelMessageCode == 88  \* "X"
+OrderDeleteMessageCode == 68  \* "D"
+OrderReplaceMessageCode == 85  \* "U"
+TradeCorrectionMessageCode == 67  \* "C"
+TradeBreakMessageCode == 66  \* "B"
 
 Payload ==
     [ tag : {SystemEventMessageCode}, body : SystemEventMessage ]
-        \cup [ tag : {StockDirectoryCode}, body : StockDirectory ]
-        \cup [ tag : {StockTradingActionCode}, body : StockTradingAction ]
-        \cup [ tag : {RegShoShortSalePriceTestRestrictedIndicatorCode}, body : RegShoShortSalePriceTestRestrictedIndicator ]
-        \cup [ tag : {QuotationMessageCode}, body : QuotationMessage ]
+        \cup [ tag : {StockDirectoryMessageCode}, body : StockDirectoryMessage ]
+        \cup [ tag : {StockTradingActionMessageCode}, body : StockTradingActionMessage ]
+        \cup [ tag : {RegShoShortSalePriceTestRestrictedIndicatorMessageCode}, body : RegShoShortSalePriceTestRestrictedIndicatorMessage ]
+        \cup [ tag : {AddOrderMessageCode}, body : AddOrderMessage ]
+        \cup [ tag : {OrderExecutedMessageCode}, body : OrderExecutedMessage ]
+        \cup [ tag : {OrderCancelMessageCode}, body : OrderCancelMessage ]
+        \cup [ tag : {OrderDeleteMessageCode}, body : OrderDeleteMessage ]
+        \cup [ tag : {OrderReplaceMessageCode}, body : OrderReplaceMessage ]
+        \cup [ tag : {TradeCorrectionMessageCode}, body : TradeCorrectionMessage ]
+        \cup [ tag : {TradeBreakMessageCode}, body : TradeBreakMessage ]
 
 EncodePayload(message) ==
     CASE message.tag = SystemEventMessageCode -> EncodeSystemEventMessage(message.body)
-      [] message.tag = StockDirectoryCode -> EncodeStockDirectory(message.body)
-      [] message.tag = StockTradingActionCode -> EncodeStockTradingAction(message.body)
-      [] message.tag = RegShoShortSalePriceTestRestrictedIndicatorCode -> EncodeRegShoShortSalePriceTestRestrictedIndicator(message.body)
-      [] message.tag = QuotationMessageCode -> EncodeQuotationMessage(message.body)
+      [] message.tag = StockDirectoryMessageCode -> EncodeStockDirectoryMessage(message.body)
+      [] message.tag = StockTradingActionMessageCode -> EncodeStockTradingActionMessage(message.body)
+      [] message.tag = RegShoShortSalePriceTestRestrictedIndicatorMessageCode -> EncodeRegShoShortSalePriceTestRestrictedIndicatorMessage(message.body)
+      [] message.tag = AddOrderMessageCode -> EncodeAddOrderMessage(message.body)
+      [] message.tag = OrderExecutedMessageCode -> EncodeOrderExecutedMessage(message.body)
+      [] message.tag = OrderCancelMessageCode -> EncodeOrderCancelMessage(message.body)
+      [] message.tag = OrderDeleteMessageCode -> EncodeOrderDeleteMessage(message.body)
+      [] message.tag = OrderReplaceMessageCode -> EncodeOrderReplaceMessage(message.body)
+      [] message.tag = TradeCorrectionMessageCode -> EncodeTradeCorrectionMessage(message.body)
+      [] message.tag = TradeBreakMessageCode -> EncodeTradeBreakMessage(message.body)
 
 DecodePayload(tag, bytes) ==
     LET read ==
             CASE tag = SystemEventMessageCode -> DecodeSystemEventMessage(bytes)
-              [] tag = StockDirectoryCode -> DecodeStockDirectory(bytes)
-              [] tag = StockTradingActionCode -> DecodeStockTradingAction(bytes)
-              [] tag = RegShoShortSalePriceTestRestrictedIndicatorCode -> DecodeRegShoShortSalePriceTestRestrictedIndicator(bytes)
-              [] tag = QuotationMessageCode -> DecodeQuotationMessage(bytes)
+              [] tag = StockDirectoryMessageCode -> DecodeStockDirectoryMessage(bytes)
+              [] tag = StockTradingActionMessageCode -> DecodeStockTradingActionMessage(bytes)
+              [] tag = RegShoShortSalePriceTestRestrictedIndicatorMessageCode -> DecodeRegShoShortSalePriceTestRestrictedIndicatorMessage(bytes)
+              [] tag = AddOrderMessageCode -> DecodeAddOrderMessage(bytes)
+              [] tag = OrderExecutedMessageCode -> DecodeOrderExecutedMessage(bytes)
+              [] tag = OrderCancelMessageCode -> DecodeOrderCancelMessage(bytes)
+              [] tag = OrderDeleteMessageCode -> DecodeOrderDeleteMessage(bytes)
+              [] tag = OrderReplaceMessageCode -> DecodeOrderReplaceMessage(bytes)
+              [] tag = TradeCorrectionMessageCode -> DecodeTradeCorrectionMessage(bytes)
+              [] tag = TradeBreakMessageCode -> DecodeTradeBreakMessage(bytes)
               [] OTHER -> Fail
     IN  IF ~read.ok THEN Fail ELSE Ok([tag |-> tag, body |-> read.value], read.rest)
 
@@ -363,10 +645,16 @@ ZeroPayload == [tag |-> SystemEventMessageCode, body |-> ZeroSystemEventMessage]
 (* Each Payload in turn, at the values the message it names is checked at *)
 CheckedPayload ==
     { [tag |-> SystemEventMessageCode, body |-> one] : one \in CheckedSystemEventMessage }
-        \cup { [tag |-> StockDirectoryCode, body |-> one] : one \in CheckedStockDirectory }
-        \cup { [tag |-> StockTradingActionCode, body |-> one] : one \in CheckedStockTradingAction }
-        \cup { [tag |-> RegShoShortSalePriceTestRestrictedIndicatorCode, body |-> one] : one \in CheckedRegShoShortSalePriceTestRestrictedIndicator }
-        \cup { [tag |-> QuotationMessageCode, body |-> one] : one \in CheckedQuotationMessage }
+        \cup { [tag |-> StockDirectoryMessageCode, body |-> one] : one \in CheckedStockDirectoryMessage }
+        \cup { [tag |-> StockTradingActionMessageCode, body |-> one] : one \in CheckedStockTradingActionMessage }
+        \cup { [tag |-> RegShoShortSalePriceTestRestrictedIndicatorMessageCode, body |-> one] : one \in CheckedRegShoShortSalePriceTestRestrictedIndicatorMessage }
+        \cup { [tag |-> AddOrderMessageCode, body |-> one] : one \in CheckedAddOrderMessage }
+        \cup { [tag |-> OrderExecutedMessageCode, body |-> one] : one \in CheckedOrderExecutedMessage }
+        \cup { [tag |-> OrderCancelMessageCode, body |-> one] : one \in CheckedOrderCancelMessage }
+        \cup { [tag |-> OrderDeleteMessageCode, body |-> one] : one \in CheckedOrderDeleteMessage }
+        \cup { [tag |-> OrderReplaceMessageCode, body |-> one] : one \in CheckedOrderReplaceMessage }
+        \cup { [tag |-> TradeCorrectionMessageCode, body |-> one] : one \in CheckedTradeCorrectionMessage }
+        \cup { [tag |-> TradeBreakMessageCode, body |-> one] : one \in CheckedTradeBreakMessage }
 
 (***************************************************************************)
 (* Message, framed by Message Length                                       *)
@@ -427,10 +715,16 @@ ReadMessageList(bytes, count) ==
 (* One Message of each kind, for the lists that carry them *)
 OneMessage ==
     { [ZeroMessage EXCEPT !.payload = [tag |-> SystemEventMessageCode, body |-> ZeroSystemEventMessage]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> StockDirectoryCode, body |-> ZeroStockDirectory]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> StockTradingActionCode, body |-> ZeroStockTradingAction]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> RegShoShortSalePriceTestRestrictedIndicatorCode, body |-> ZeroRegShoShortSalePriceTestRestrictedIndicator]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> QuotationMessageCode, body |-> ZeroQuotationMessage]] }
+      [ZeroMessage EXCEPT !.payload = [tag |-> StockDirectoryMessageCode, body |-> ZeroStockDirectoryMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> StockTradingActionMessageCode, body |-> ZeroStockTradingActionMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> RegShoShortSalePriceTestRestrictedIndicatorMessageCode, body |-> ZeroRegShoShortSalePriceTestRestrictedIndicatorMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> AddOrderMessageCode, body |-> ZeroAddOrderMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> OrderExecutedMessageCode, body |-> ZeroOrderExecutedMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> OrderCancelMessageCode, body |-> ZeroOrderCancelMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> OrderDeleteMessageCode, body |-> ZeroOrderDeleteMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> OrderReplaceMessageCode, body |-> ZeroOrderReplaceMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> TradeCorrectionMessageCode, body |-> ZeroTradeCorrectionMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> TradeBreakMessageCode, body |-> ZeroTradeBreakMessage]] }
 
 (***************************************************************************)
 (* Packet                                                                  *)
@@ -492,34 +786,82 @@ RoundTripSystemEventMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Stock Directory decodes back to what was encoded, and leaves nothing over *)
-RoundTripStockDirectory ==
-    \A message \in CheckedStockDirectory :
-        LET read == DecodeStockDirectory(EncodeStockDirectory(message))
+(* Every Stock Directory Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripStockDirectoryMessage ==
+    \A message \in CheckedStockDirectoryMessage :
+        LET read == DecodeStockDirectoryMessage(EncodeStockDirectoryMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Stock Trading Action decodes back to what was encoded, and leaves nothing over *)
-RoundTripStockTradingAction ==
-    \A message \in CheckedStockTradingAction :
-        LET read == DecodeStockTradingAction(EncodeStockTradingAction(message))
+(* Every Stock Trading Action Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripStockTradingActionMessage ==
+    \A message \in CheckedStockTradingActionMessage :
+        LET read == DecodeStockTradingActionMessage(EncodeStockTradingActionMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Reg Sho Short Sale Price Test Restricted Indicator decodes back to what was encoded, and leaves nothing over *)
-RoundTripRegShoShortSalePriceTestRestrictedIndicator ==
-    \A message \in CheckedRegShoShortSalePriceTestRestrictedIndicator :
-        LET read == DecodeRegShoShortSalePriceTestRestrictedIndicator(EncodeRegShoShortSalePriceTestRestrictedIndicator(message))
+(* Every Reg Sho Short Sale Price Test Restricted Indicator Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripRegShoShortSalePriceTestRestrictedIndicatorMessage ==
+    \A message \in CheckedRegShoShortSalePriceTestRestrictedIndicatorMessage :
+        LET read == DecodeRegShoShortSalePriceTestRestrictedIndicatorMessage(EncodeRegShoShortSalePriceTestRestrictedIndicatorMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Quotation Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripQuotationMessage ==
-    \A message \in CheckedQuotationMessage :
-        LET read == DecodeQuotationMessage(EncodeQuotationMessage(message))
+(* Every Add Order Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripAddOrderMessage ==
+    \A message \in CheckedAddOrderMessage :
+        LET read == DecodeAddOrderMessage(EncodeAddOrderMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Order Executed Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripOrderExecutedMessage ==
+    \A message \in CheckedOrderExecutedMessage :
+        LET read == DecodeOrderExecutedMessage(EncodeOrderExecutedMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Order Cancel Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripOrderCancelMessage ==
+    \A message \in CheckedOrderCancelMessage :
+        LET read == DecodeOrderCancelMessage(EncodeOrderCancelMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Order Delete Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripOrderDeleteMessage ==
+    \A message \in CheckedOrderDeleteMessage :
+        LET read == DecodeOrderDeleteMessage(EncodeOrderDeleteMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Order Replace Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripOrderReplaceMessage ==
+    \A message \in CheckedOrderReplaceMessage :
+        LET read == DecodeOrderReplaceMessage(EncodeOrderReplaceMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Trade Correction Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripTradeCorrectionMessage ==
+    \A message \in CheckedTradeCorrectionMessage :
+        LET read == DecodeTradeCorrectionMessage(EncodeTradeCorrectionMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Trade Break Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripTradeBreakMessage ==
+    \A message \in CheckedTradeBreakMessage :
+        LET read == DecodeTradeBreakMessage(EncodeTradeBreakMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>

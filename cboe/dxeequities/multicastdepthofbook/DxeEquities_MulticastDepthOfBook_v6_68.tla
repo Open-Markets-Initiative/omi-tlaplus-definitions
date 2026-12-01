@@ -257,7 +257,7 @@ AddOrderExpandedMessage ==
       quantity      : Sample(4),
       symbolLong    : Sample(8),
       priceLong     : Sample(8),
-      addOrderFlags : Sample(1),
+      addFlags      : Sample(1),
       participantId : Sample(4) ]
 
 EncodeAddOrderExpandedMessage(message) ==
@@ -267,7 +267,7 @@ EncodeAddOrderExpandedMessage(message) ==
         \o message.quantity
         \o message.symbolLong
         \o message.priceLong
-        \o message.addOrderFlags
+        \o message.addFlags
         \o message.participantId
 
 DecodeAddOrderExpandedMessage(bytes) ==
@@ -277,15 +277,15 @@ DecodeAddOrderExpandedMessage(bytes) ==
     LET quantity == ReadBytes(sideIndicator.rest, 4) IN IF ~quantity.ok THEN Fail ELSE
     LET symbolLong == ReadBytes(quantity.rest, 8) IN IF ~symbolLong.ok THEN Fail ELSE
     LET priceLong == ReadBytes(symbolLong.rest, 8) IN IF ~priceLong.ok THEN Fail ELSE
-    LET addOrderFlags == ReadBytes(priceLong.rest, 1) IN IF ~addOrderFlags.ok THEN Fail ELSE
-    LET participantId == ReadBytes(addOrderFlags.rest, 4) IN IF ~participantId.ok THEN Fail ELSE
+    LET addFlags == ReadBytes(priceLong.rest, 1) IN IF ~addFlags.ok THEN Fail ELSE
+    LET participantId == ReadBytes(addFlags.rest, 4) IN IF ~participantId.ok THEN Fail ELSE
     Ok([ timeOffset    |-> timeOffset.value,
          orderId       |-> orderId.value,
          sideIndicator |-> sideIndicator.value,
          quantity      |-> quantity.value,
          symbolLong    |-> symbolLong.value,
          priceLong     |-> priceLong.value,
-         addOrderFlags |-> addOrderFlags.value,
+         addFlags      |-> addFlags.value,
          participantId |-> participantId.value ], participantId.rest)
 
 ZeroAddOrderExpandedMessage ==
@@ -295,7 +295,7 @@ ZeroAddOrderExpandedMessage ==
       quantity      |-> [i \in 1 .. 4 |-> 0],
       symbolLong    |-> [i \in 1 .. 8 |-> 0],
       priceLong     |-> [i \in 1 .. 8 |-> 0],
-      addOrderFlags |-> [i \in 1 .. 1 |-> 0],
+      addFlags      |-> [i \in 1 .. 1 |-> 0],
       participantId |-> [i \in 1 .. 4 |-> 0] ]
 
 (* Add Order Expanded Message at zero, then each field in turn at the values it is checked at *)
@@ -307,7 +307,7 @@ CheckedAddOrderExpandedMessage ==
         \cup { [ZeroAddOrderExpandedMessage EXCEPT !.quantity = one] : one \in Sample(4) }
         \cup { [ZeroAddOrderExpandedMessage EXCEPT !.symbolLong = one] : one \in Sample(8) }
         \cup { [ZeroAddOrderExpandedMessage EXCEPT !.priceLong = one] : one \in Sample(8) }
-        \cup { [ZeroAddOrderExpandedMessage EXCEPT !.addOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroAddOrderExpandedMessage EXCEPT !.addFlags = one] : one \in Sample(1) }
         \cup { [ZeroAddOrderExpandedMessage EXCEPT !.participantId = one] : one \in Sample(4) }
 
 (***************************************************************************)
@@ -499,68 +499,68 @@ CheckedOrderExecutedAtPriceSizeMessage ==
 (***************************************************************************)
 
 ReduceSizeLongMessage ==
-    [ timeOffset         : Sample(4),
-      orderId            : Sample(8),
-      canceledSharesLong : Sample(4) ]
+    [ timeOffset          : Sample(4),
+      orderId             : Sample(8),
+      cancelledSharesLong : Sample(4) ]
 
 EncodeReduceSizeLongMessage(message) ==
     message.timeOffset
         \o message.orderId
-        \o message.canceledSharesLong
+        \o message.cancelledSharesLong
 
 DecodeReduceSizeLongMessage(bytes) ==
     LET timeOffset == ReadBytes(bytes, 4) IN IF ~timeOffset.ok THEN Fail ELSE
     LET orderId == ReadBytes(timeOffset.rest, 8) IN IF ~orderId.ok THEN Fail ELSE
-    LET canceledSharesLong == ReadBytes(orderId.rest, 4) IN IF ~canceledSharesLong.ok THEN Fail ELSE
-    Ok([ timeOffset         |-> timeOffset.value,
-         orderId            |-> orderId.value,
-         canceledSharesLong |-> canceledSharesLong.value ], canceledSharesLong.rest)
+    LET cancelledSharesLong == ReadBytes(orderId.rest, 4) IN IF ~cancelledSharesLong.ok THEN Fail ELSE
+    Ok([ timeOffset          |-> timeOffset.value,
+         orderId             |-> orderId.value,
+         cancelledSharesLong |-> cancelledSharesLong.value ], cancelledSharesLong.rest)
 
 ZeroReduceSizeLongMessage ==
-    [ timeOffset         |-> [i \in 1 .. 4 |-> 0],
-      orderId            |-> [i \in 1 .. 8 |-> 0],
-      canceledSharesLong |-> [i \in 1 .. 4 |-> 0] ]
+    [ timeOffset          |-> [i \in 1 .. 4 |-> 0],
+      orderId             |-> [i \in 1 .. 8 |-> 0],
+      cancelledSharesLong |-> [i \in 1 .. 4 |-> 0] ]
 
 (* Reduce Size Long Message at zero, then each field in turn at the values it is checked at *)
 CheckedReduceSizeLongMessage ==
     { ZeroReduceSizeLongMessage }
         \cup { [ZeroReduceSizeLongMessage EXCEPT !.timeOffset = one] : one \in Sample(4) }
         \cup { [ZeroReduceSizeLongMessage EXCEPT !.orderId = one] : one \in Sample(8) }
-        \cup { [ZeroReduceSizeLongMessage EXCEPT !.canceledSharesLong = one] : one \in Sample(4) }
+        \cup { [ZeroReduceSizeLongMessage EXCEPT !.cancelledSharesLong = one] : one \in Sample(4) }
 
 (***************************************************************************)
 (* Reduce Size Short Message: 14 bytes                                     *)
 (***************************************************************************)
 
 ReduceSizeShortMessage ==
-    [ timeOffset          : Sample(4),
-      orderId             : Sample(8),
-      canceledSharesShort : Sample(2) ]
+    [ timeOffset           : Sample(4),
+      orderId              : Sample(8),
+      cancelledSharesShort : Sample(2) ]
 
 EncodeReduceSizeShortMessage(message) ==
     message.timeOffset
         \o message.orderId
-        \o message.canceledSharesShort
+        \o message.cancelledSharesShort
 
 DecodeReduceSizeShortMessage(bytes) ==
     LET timeOffset == ReadBytes(bytes, 4) IN IF ~timeOffset.ok THEN Fail ELSE
     LET orderId == ReadBytes(timeOffset.rest, 8) IN IF ~orderId.ok THEN Fail ELSE
-    LET canceledSharesShort == ReadBytes(orderId.rest, 2) IN IF ~canceledSharesShort.ok THEN Fail ELSE
-    Ok([ timeOffset          |-> timeOffset.value,
-         orderId             |-> orderId.value,
-         canceledSharesShort |-> canceledSharesShort.value ], canceledSharesShort.rest)
+    LET cancelledSharesShort == ReadBytes(orderId.rest, 2) IN IF ~cancelledSharesShort.ok THEN Fail ELSE
+    Ok([ timeOffset           |-> timeOffset.value,
+         orderId              |-> orderId.value,
+         cancelledSharesShort |-> cancelledSharesShort.value ], cancelledSharesShort.rest)
 
 ZeroReduceSizeShortMessage ==
-    [ timeOffset          |-> [i \in 1 .. 4 |-> 0],
-      orderId             |-> [i \in 1 .. 8 |-> 0],
-      canceledSharesShort |-> [i \in 1 .. 2 |-> 0] ]
+    [ timeOffset           |-> [i \in 1 .. 4 |-> 0],
+      orderId              |-> [i \in 1 .. 8 |-> 0],
+      cancelledSharesShort |-> [i \in 1 .. 2 |-> 0] ]
 
 (* Reduce Size Short Message at zero, then each field in turn at the values it is checked at *)
 CheckedReduceSizeShortMessage ==
     { ZeroReduceSizeShortMessage }
         \cup { [ZeroReduceSizeShortMessage EXCEPT !.timeOffset = one] : one \in Sample(4) }
         \cup { [ZeroReduceSizeShortMessage EXCEPT !.orderId = one] : one \in Sample(8) }
-        \cup { [ZeroReduceSizeShortMessage EXCEPT !.canceledSharesShort = one] : one \in Sample(2) }
+        \cup { [ZeroReduceSizeShortMessage EXCEPT !.cancelledSharesShort = one] : one \in Sample(2) }
 
 (***************************************************************************)
 (* Modify Order Long Message: 24 bytes                                     *)
@@ -1243,6 +1243,34 @@ CheckedTradeUnknownSymbolMessage ==
         \cup { [ZeroTradeUnknownSymbolMessage EXCEPT !.extendedTradeFlags = one] : one \in CheckedExtendedTradeFlags2 }
 
 (***************************************************************************)
+(* Trade Break Message: 12 bytes                                           *)
+(***************************************************************************)
+
+TradeBreakMessage ==
+    [ timeOffset  : Sample(4),
+      executionId : Sample(8) ]
+
+EncodeTradeBreakMessage(message) ==
+    message.timeOffset
+        \o message.executionId
+
+DecodeTradeBreakMessage(bytes) ==
+    LET timeOffset == ReadBytes(bytes, 4) IN IF ~timeOffset.ok THEN Fail ELSE
+    LET executionId == ReadBytes(timeOffset.rest, 8) IN IF ~executionId.ok THEN Fail ELSE
+    Ok([ timeOffset  |-> timeOffset.value,
+         executionId |-> executionId.value ], executionId.rest)
+
+ZeroTradeBreakMessage ==
+    [ timeOffset  |-> [i \in 1 .. 4 |-> 0],
+      executionId |-> [i \in 1 .. 8 |-> 0] ]
+
+(* Trade Break Message at zero, then each field in turn at the values it is checked at *)
+CheckedTradeBreakMessage ==
+    { ZeroTradeBreakMessage }
+        \cup { [ZeroTradeBreakMessage EXCEPT !.timeOffset = one] : one \in Sample(4) }
+        \cup { [ZeroTradeBreakMessage EXCEPT !.executionId = one] : one \in Sample(8) }
+
+(***************************************************************************)
 (* End Of Session: 4 bytes                                                 *)
 (***************************************************************************)
 
@@ -1598,6 +1626,7 @@ TradeLongMessageCode == 65  \* 0x41
 TradeShortMessageCode == 43  \* 0x2b
 TradeExtendedMessageCode == 50  \* 0x32
 TradeUnknownSymbolMessageCode == 53  \* 0x35
+TradeBreakMessageCode == 44  \* 0x2c
 EndOfSessionCode == 45  \* 0x2d
 TransactionBeginMessageCode == 188  \* 0xbc
 TransactionEndMessageCode == 189  \* 0xbd
@@ -1625,6 +1654,7 @@ Payload ==
         \cup [ tag : {TradeShortMessageCode}, body : TradeShortMessage ]
         \cup [ tag : {TradeExtendedMessageCode}, body : TradeExtendedMessage ]
         \cup [ tag : {TradeUnknownSymbolMessageCode}, body : TradeUnknownSymbolMessage ]
+        \cup [ tag : {TradeBreakMessageCode}, body : TradeBreakMessage ]
         \cup [ tag : {EndOfSessionCode}, body : EndOfSession ]
         \cup [ tag : {TransactionBeginMessageCode}, body : TransactionBeginMessage ]
         \cup [ tag : {TransactionEndMessageCode}, body : TransactionEndMessage ]
@@ -1652,6 +1682,7 @@ EncodePayload(message) ==
       [] message.tag = TradeShortMessageCode -> EncodeTradeShortMessage(message.body)
       [] message.tag = TradeExtendedMessageCode -> EncodeTradeExtendedMessage(message.body)
       [] message.tag = TradeUnknownSymbolMessageCode -> EncodeTradeUnknownSymbolMessage(message.body)
+      [] message.tag = TradeBreakMessageCode -> EncodeTradeBreakMessage(message.body)
       [] message.tag = EndOfSessionCode -> EncodeEndOfSession(message.body)
       [] message.tag = TransactionBeginMessageCode -> EncodeTransactionBeginMessage(message.body)
       [] message.tag = TransactionEndMessageCode -> EncodeTransactionEndMessage(message.body)
@@ -1680,6 +1711,7 @@ DecodePayload(tag, bytes) ==
               [] tag = TradeShortMessageCode -> DecodeTradeShortMessage(bytes)
               [] tag = TradeExtendedMessageCode -> DecodeTradeExtendedMessage(bytes)
               [] tag = TradeUnknownSymbolMessageCode -> DecodeTradeUnknownSymbolMessage(bytes)
+              [] tag = TradeBreakMessageCode -> DecodeTradeBreakMessage(bytes)
               [] tag = EndOfSessionCode -> DecodeEndOfSession(bytes)
               [] tag = TransactionBeginMessageCode -> DecodeTransactionBeginMessage(bytes)
               [] tag = TransactionEndMessageCode -> DecodeTransactionEndMessage(bytes)
@@ -1712,6 +1744,7 @@ CheckedPayload ==
         \cup { [tag |-> TradeShortMessageCode, body |-> one] : one \in CheckedTradeShortMessage }
         \cup { [tag |-> TradeExtendedMessageCode, body |-> one] : one \in CheckedTradeExtendedMessage }
         \cup { [tag |-> TradeUnknownSymbolMessageCode, body |-> one] : one \in CheckedTradeUnknownSymbolMessage }
+        \cup { [tag |-> TradeBreakMessageCode, body |-> one] : one \in CheckedTradeBreakMessage }
         \cup { [tag |-> EndOfSessionCode, body |-> one] : one \in CheckedEndOfSession }
         \cup { [tag |-> TransactionBeginMessageCode, body |-> one] : one \in CheckedTransactionBeginMessage }
         \cup { [tag |-> TransactionEndMessageCode, body |-> one] : one \in CheckedTransactionEndMessage }
@@ -1797,6 +1830,7 @@ OneMessage ==
       [ZeroMessage EXCEPT !.payload = [tag |-> TradeShortMessageCode, body |-> ZeroTradeShortMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> TradeExtendedMessageCode, body |-> ZeroTradeExtendedMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> TradeUnknownSymbolMessageCode, body |-> ZeroTradeUnknownSymbolMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> TradeBreakMessageCode, body |-> ZeroTradeBreakMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> EndOfSessionCode, body |-> ZeroEndOfSession]],
       [ZeroMessage EXCEPT !.payload = [tag |-> TransactionBeginMessageCode, body |-> ZeroTransactionBeginMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> TransactionEndMessageCode, body |-> ZeroTransactionEndMessage]],
@@ -2037,6 +2071,14 @@ RoundTripExtendedTradeFlags2 ==
 RoundTripTradeUnknownSymbolMessage ==
     \A message \in CheckedTradeUnknownSymbolMessage :
         LET read == DecodeTradeUnknownSymbolMessage(EncodeTradeUnknownSymbolMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Trade Break Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripTradeBreakMessage ==
+    \A message \in CheckedTradeBreakMessage :
+        LET read == DecodeTradeBreakMessage(EncodeTradeBreakMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>

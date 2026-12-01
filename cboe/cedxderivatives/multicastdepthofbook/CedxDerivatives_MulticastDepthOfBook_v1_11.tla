@@ -436,68 +436,68 @@ CheckedOrderExecutedAtPriceSizeMessage ==
 (***************************************************************************)
 
 ReduceSizeLongMessage ==
-    [ timeOffset            : Sample(4),
-      orderId               : Sample(8),
-      canceledContractsLong : Sample(4) ]
+    [ timeOffset             : Sample(4),
+      orderId                : Sample(8),
+      cancelledContractsLong : Sample(4) ]
 
 EncodeReduceSizeLongMessage(message) ==
     message.timeOffset
         \o message.orderId
-        \o message.canceledContractsLong
+        \o message.cancelledContractsLong
 
 DecodeReduceSizeLongMessage(bytes) ==
     LET timeOffset == ReadBytes(bytes, 4) IN IF ~timeOffset.ok THEN Fail ELSE
     LET orderId == ReadBytes(timeOffset.rest, 8) IN IF ~orderId.ok THEN Fail ELSE
-    LET canceledContractsLong == ReadBytes(orderId.rest, 4) IN IF ~canceledContractsLong.ok THEN Fail ELSE
-    Ok([ timeOffset            |-> timeOffset.value,
-         orderId               |-> orderId.value,
-         canceledContractsLong |-> canceledContractsLong.value ], canceledContractsLong.rest)
+    LET cancelledContractsLong == ReadBytes(orderId.rest, 4) IN IF ~cancelledContractsLong.ok THEN Fail ELSE
+    Ok([ timeOffset             |-> timeOffset.value,
+         orderId                |-> orderId.value,
+         cancelledContractsLong |-> cancelledContractsLong.value ], cancelledContractsLong.rest)
 
 ZeroReduceSizeLongMessage ==
-    [ timeOffset            |-> [i \in 1 .. 4 |-> 0],
-      orderId               |-> [i \in 1 .. 8 |-> 0],
-      canceledContractsLong |-> [i \in 1 .. 4 |-> 0] ]
+    [ timeOffset             |-> [i \in 1 .. 4 |-> 0],
+      orderId                |-> [i \in 1 .. 8 |-> 0],
+      cancelledContractsLong |-> [i \in 1 .. 4 |-> 0] ]
 
 (* Reduce Size Long Message at zero, then each field in turn at the values it is checked at *)
 CheckedReduceSizeLongMessage ==
     { ZeroReduceSizeLongMessage }
         \cup { [ZeroReduceSizeLongMessage EXCEPT !.timeOffset = one] : one \in Sample(4) }
         \cup { [ZeroReduceSizeLongMessage EXCEPT !.orderId = one] : one \in Sample(8) }
-        \cup { [ZeroReduceSizeLongMessage EXCEPT !.canceledContractsLong = one] : one \in Sample(4) }
+        \cup { [ZeroReduceSizeLongMessage EXCEPT !.cancelledContractsLong = one] : one \in Sample(4) }
 
 (***************************************************************************)
 (* Reduce Size Short Message: 14 bytes                                     *)
 (***************************************************************************)
 
 ReduceSizeShortMessage ==
-    [ timeOffset             : Sample(4),
-      orderId                : Sample(8),
-      canceledContractsShort : Sample(2) ]
+    [ timeOffset              : Sample(4),
+      orderId                 : Sample(8),
+      cancelledContractsShort : Sample(2) ]
 
 EncodeReduceSizeShortMessage(message) ==
     message.timeOffset
         \o message.orderId
-        \o message.canceledContractsShort
+        \o message.cancelledContractsShort
 
 DecodeReduceSizeShortMessage(bytes) ==
     LET timeOffset == ReadBytes(bytes, 4) IN IF ~timeOffset.ok THEN Fail ELSE
     LET orderId == ReadBytes(timeOffset.rest, 8) IN IF ~orderId.ok THEN Fail ELSE
-    LET canceledContractsShort == ReadBytes(orderId.rest, 2) IN IF ~canceledContractsShort.ok THEN Fail ELSE
-    Ok([ timeOffset             |-> timeOffset.value,
-         orderId                |-> orderId.value,
-         canceledContractsShort |-> canceledContractsShort.value ], canceledContractsShort.rest)
+    LET cancelledContractsShort == ReadBytes(orderId.rest, 2) IN IF ~cancelledContractsShort.ok THEN Fail ELSE
+    Ok([ timeOffset              |-> timeOffset.value,
+         orderId                 |-> orderId.value,
+         cancelledContractsShort |-> cancelledContractsShort.value ], cancelledContractsShort.rest)
 
 ZeroReduceSizeShortMessage ==
-    [ timeOffset             |-> [i \in 1 .. 4 |-> 0],
-      orderId                |-> [i \in 1 .. 8 |-> 0],
-      canceledContractsShort |-> [i \in 1 .. 2 |-> 0] ]
+    [ timeOffset              |-> [i \in 1 .. 4 |-> 0],
+      orderId                 |-> [i \in 1 .. 8 |-> 0],
+      cancelledContractsShort |-> [i \in 1 .. 2 |-> 0] ]
 
 (* Reduce Size Short Message at zero, then each field in turn at the values it is checked at *)
 CheckedReduceSizeShortMessage ==
     { ZeroReduceSizeShortMessage }
         \cup { [ZeroReduceSizeShortMessage EXCEPT !.timeOffset = one] : one \in Sample(4) }
         \cup { [ZeroReduceSizeShortMessage EXCEPT !.orderId = one] : one \in Sample(8) }
-        \cup { [ZeroReduceSizeShortMessage EXCEPT !.canceledContractsShort = one] : one \in Sample(2) }
+        \cup { [ZeroReduceSizeShortMessage EXCEPT !.cancelledContractsShort = one] : one \in Sample(2) }
 
 (***************************************************************************)
 (* Modify Order Long Message: 24 bytes                                     *)

@@ -1137,44 +1137,86 @@ CheckedOptionsDeleteOrderMessage ==
         \cup { [ZeroOptionsDeleteOrderMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* Options Order Execution Message: 17 bytes                               *)
+(* Options Order Execution Message: 38 bytes                               *)
 (***************************************************************************)
 
 OptionsOrderExecutionMessage ==
-    [ seriesIndex  : Sample(4),
-      seriesSeqNum : Sample(4),
-      orderId      : Sample(8),
-      reserved1    : Sample(1) ]
+    [ sourceTimeNs  : Sample(4),
+      seriesIndex   : Sample(4),
+      seriesSeqNum  : Sample(4),
+      orderId       : Sample(8),
+      tradeId       : Sample(4),
+      price         : Sample(4),
+      volume        : Sample(4),
+      printableFlag : Sample(1),
+      reserved1     : Sample(1),
+      tradeCond1    : Sample(1),
+      reserved3     : Sample(3) ]
 
 EncodeOptionsOrderExecutionMessage(message) ==
-    message.seriesIndex
+    message.sourceTimeNs
+        \o message.seriesIndex
         \o message.seriesSeqNum
         \o message.orderId
+        \o message.tradeId
+        \o message.price
+        \o message.volume
+        \o message.printableFlag
         \o message.reserved1
+        \o message.tradeCond1
+        \o message.reserved3
 
 DecodeOptionsOrderExecutionMessage(bytes) ==
-    LET seriesIndex == ReadBytes(bytes, 4) IN IF ~seriesIndex.ok THEN Fail ELSE
+    LET sourceTimeNs == ReadBytes(bytes, 4) IN IF ~sourceTimeNs.ok THEN Fail ELSE
+    LET seriesIndex == ReadBytes(sourceTimeNs.rest, 4) IN IF ~seriesIndex.ok THEN Fail ELSE
     LET seriesSeqNum == ReadBytes(seriesIndex.rest, 4) IN IF ~seriesSeqNum.ok THEN Fail ELSE
     LET orderId == ReadBytes(seriesSeqNum.rest, 8) IN IF ~orderId.ok THEN Fail ELSE
-    LET reserved1 == ReadBytes(orderId.rest, 1) IN IF ~reserved1.ok THEN Fail ELSE
-    Ok([ seriesIndex  |-> seriesIndex.value,
-         seriesSeqNum |-> seriesSeqNum.value,
-         orderId      |-> orderId.value,
-         reserved1    |-> reserved1.value ], reserved1.rest)
+    LET tradeId == ReadBytes(orderId.rest, 4) IN IF ~tradeId.ok THEN Fail ELSE
+    LET price == ReadBytes(tradeId.rest, 4) IN IF ~price.ok THEN Fail ELSE
+    LET volume == ReadBytes(price.rest, 4) IN IF ~volume.ok THEN Fail ELSE
+    LET printableFlag == ReadBytes(volume.rest, 1) IN IF ~printableFlag.ok THEN Fail ELSE
+    LET reserved1 == ReadBytes(printableFlag.rest, 1) IN IF ~reserved1.ok THEN Fail ELSE
+    LET tradeCond1 == ReadBytes(reserved1.rest, 1) IN IF ~tradeCond1.ok THEN Fail ELSE
+    LET reserved3 == ReadBytes(tradeCond1.rest, 3) IN IF ~reserved3.ok THEN Fail ELSE
+    Ok([ sourceTimeNs  |-> sourceTimeNs.value,
+         seriesIndex   |-> seriesIndex.value,
+         seriesSeqNum  |-> seriesSeqNum.value,
+         orderId       |-> orderId.value,
+         tradeId       |-> tradeId.value,
+         price         |-> price.value,
+         volume        |-> volume.value,
+         printableFlag |-> printableFlag.value,
+         reserved1     |-> reserved1.value,
+         tradeCond1    |-> tradeCond1.value,
+         reserved3     |-> reserved3.value ], reserved3.rest)
 
 ZeroOptionsOrderExecutionMessage ==
-    [ seriesIndex  |-> [i \in 1 .. 4 |-> 0],
-      seriesSeqNum |-> [i \in 1 .. 4 |-> 0],
-      orderId      |-> [i \in 1 .. 8 |-> 0],
-      reserved1    |-> [i \in 1 .. 1 |-> 0] ]
+    [ sourceTimeNs  |-> [i \in 1 .. 4 |-> 0],
+      seriesIndex   |-> [i \in 1 .. 4 |-> 0],
+      seriesSeqNum  |-> [i \in 1 .. 4 |-> 0],
+      orderId       |-> [i \in 1 .. 8 |-> 0],
+      tradeId       |-> [i \in 1 .. 4 |-> 0],
+      price         |-> [i \in 1 .. 4 |-> 0],
+      volume        |-> [i \in 1 .. 4 |-> 0],
+      printableFlag |-> [i \in 1 .. 1 |-> 0],
+      reserved1     |-> [i \in 1 .. 1 |-> 0],
+      tradeCond1    |-> [i \in 1 .. 1 |-> 0],
+      reserved3     |-> [i \in 1 .. 3 |-> 0] ]
 
 (* Options Order Execution Message at zero, then each field in turn at the values it is checked at *)
 CheckedOptionsOrderExecutionMessage ==
     { ZeroOptionsOrderExecutionMessage }
+        \cup { [ZeroOptionsOrderExecutionMessage EXCEPT !.sourceTimeNs = one] : one \in Sample(4) }
         \cup { [ZeroOptionsOrderExecutionMessage EXCEPT !.seriesIndex = one] : one \in Sample(4) }
         \cup { [ZeroOptionsOrderExecutionMessage EXCEPT !.seriesSeqNum = one] : one \in Sample(4) }
         \cup { [ZeroOptionsOrderExecutionMessage EXCEPT !.orderId = one] : one \in Sample(8) }
+        \cup { [ZeroOptionsOrderExecutionMessage EXCEPT !.tradeId = one] : one \in Sample(4) }
+        \cup { [ZeroOptionsOrderExecutionMessage EXCEPT !.price = one] : one \in Sample(4) }
+        \cup { [ZeroOptionsOrderExecutionMessage EXCEPT !.volume = one] : one \in Sample(4) }
+        \cup { [ZeroOptionsOrderExecutionMessage EXCEPT !.printableFlag = one] : one \in Sample(1) }
         \cup { [ZeroOptionsOrderExecutionMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOptionsOrderExecutionMessage EXCEPT !.tradeCond1 = one] : one \in Sample(1) }
+        \cup { [ZeroOptionsOrderExecutionMessage EXCEPT !.reserved3 = one] : one \in Sample(3) }
 
 (***************************************************************************)
 (* Options Replace Order Message: 39 bytes                                 *)
@@ -1253,11 +1295,12 @@ CheckedOptionsReplaceOrderMessage ==
         \cup { [ZeroOptionsReplaceOrderMessage EXCEPT !.custIndicator = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* Options Imbalance Message: 57 bytes                                     *)
+(* Options Imbalance Message: 61 bytes                                     *)
 (***************************************************************************)
 
 OptionsImbalanceMessage ==
-    [ sourceTimeNs                 : Sample(4),
+    [ sourceTime                   : Sample(4),
+      sourceTimeNs                 : Sample(4),
       seriesIndex                  : Sample(4),
       seriesSeqNum                 : Sample(4),
       reserved4                    : Sample(4),
@@ -1276,7 +1319,8 @@ OptionsImbalanceMessage ==
       auctionStatus                : Sample(1) ]
 
 EncodeOptionsImbalanceMessage(message) ==
-    message.sourceTimeNs
+    message.sourceTime
+        \o message.sourceTimeNs
         \o message.seriesIndex
         \o message.seriesSeqNum
         \o message.reserved4
@@ -1295,7 +1339,8 @@ EncodeOptionsImbalanceMessage(message) ==
         \o message.auctionStatus
 
 DecodeOptionsImbalanceMessage(bytes) ==
-    LET sourceTimeNs == ReadBytes(bytes, 4) IN IF ~sourceTimeNs.ok THEN Fail ELSE
+    LET sourceTime == ReadBytes(bytes, 4) IN IF ~sourceTime.ok THEN Fail ELSE
+    LET sourceTimeNs == ReadBytes(sourceTime.rest, 4) IN IF ~sourceTimeNs.ok THEN Fail ELSE
     LET seriesIndex == ReadBytes(sourceTimeNs.rest, 4) IN IF ~seriesIndex.ok THEN Fail ELSE
     LET seriesSeqNum == ReadBytes(seriesIndex.rest, 4) IN IF ~seriesSeqNum.ok THEN Fail ELSE
     LET reserved4 == ReadBytes(seriesSeqNum.rest, 4) IN IF ~reserved4.ok THEN Fail ELSE
@@ -1312,7 +1357,8 @@ DecodeOptionsImbalanceMessage(bytes) ==
     LET upperCollar == ReadBytes(indicativeMatchPrice.rest, 4) IN IF ~upperCollar.ok THEN Fail ELSE
     LET lowerCollar == ReadBytes(upperCollar.rest, 4) IN IF ~lowerCollar.ok THEN Fail ELSE
     LET auctionStatus == ReadBytes(lowerCollar.rest, 1) IN IF ~auctionStatus.ok THEN Fail ELSE
-    Ok([ sourceTimeNs                 |-> sourceTimeNs.value,
+    Ok([ sourceTime                   |-> sourceTime.value,
+         sourceTimeNs                 |-> sourceTimeNs.value,
          seriesIndex                  |-> seriesIndex.value,
          seriesSeqNum                 |-> seriesSeqNum.value,
          reserved4                    |-> reserved4.value,
@@ -1331,7 +1377,8 @@ DecodeOptionsImbalanceMessage(bytes) ==
          auctionStatus                |-> auctionStatus.value ], auctionStatus.rest)
 
 ZeroOptionsImbalanceMessage ==
-    [ sourceTimeNs                 |-> [i \in 1 .. 4 |-> 0],
+    [ sourceTime                   |-> [i \in 1 .. 4 |-> 0],
+      sourceTimeNs                 |-> [i \in 1 .. 4 |-> 0],
       seriesIndex                  |-> [i \in 1 .. 4 |-> 0],
       seriesSeqNum                 |-> [i \in 1 .. 4 |-> 0],
       reserved4                    |-> [i \in 1 .. 4 |-> 0],
@@ -1352,6 +1399,7 @@ ZeroOptionsImbalanceMessage ==
 (* Options Imbalance Message at zero, then each field in turn at the values it is checked at *)
 CheckedOptionsImbalanceMessage ==
     { ZeroOptionsImbalanceMessage }
+        \cup { [ZeroOptionsImbalanceMessage EXCEPT !.sourceTime = one] : one \in Sample(4) }
         \cup { [ZeroOptionsImbalanceMessage EXCEPT !.sourceTimeNs = one] : one \in Sample(4) }
         \cup { [ZeroOptionsImbalanceMessage EXCEPT !.seriesIndex = one] : one \in Sample(4) }
         \cup { [ZeroOptionsImbalanceMessage EXCEPT !.seriesSeqNum = one] : one \in Sample(4) }
@@ -1371,11 +1419,12 @@ CheckedOptionsImbalanceMessage ==
         \cup { [ZeroOptionsImbalanceMessage EXCEPT !.auctionStatus = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* Options Add Order Refresh Message: 36 bytes                             *)
+(* Options Add Order Refresh Message: 40 bytes                             *)
 (***************************************************************************)
 
 OptionsAddOrderRefreshMessage ==
-    [ sourceTimeNs  : Sample(4),
+    [ sourceTime    : Sample(4),
+      sourceTimeNs  : Sample(4),
       seriesIndex   : Sample(4),
       seriesSeqNum  : Sample(4),
       orderId       : Sample(8),
@@ -1387,7 +1436,8 @@ OptionsAddOrderRefreshMessage ==
       custIndicator : Sample(1) ]
 
 EncodeOptionsAddOrderRefreshMessage(message) ==
-    message.sourceTimeNs
+    message.sourceTime
+        \o message.sourceTimeNs
         \o message.seriesIndex
         \o message.seriesSeqNum
         \o message.orderId
@@ -1399,7 +1449,8 @@ EncodeOptionsAddOrderRefreshMessage(message) ==
         \o message.custIndicator
 
 DecodeOptionsAddOrderRefreshMessage(bytes) ==
-    LET sourceTimeNs == ReadBytes(bytes, 4) IN IF ~sourceTimeNs.ok THEN Fail ELSE
+    LET sourceTime == ReadBytes(bytes, 4) IN IF ~sourceTime.ok THEN Fail ELSE
+    LET sourceTimeNs == ReadBytes(sourceTime.rest, 4) IN IF ~sourceTimeNs.ok THEN Fail ELSE
     LET seriesIndex == ReadBytes(sourceTimeNs.rest, 4) IN IF ~seriesIndex.ok THEN Fail ELSE
     LET seriesSeqNum == ReadBytes(seriesIndex.rest, 4) IN IF ~seriesSeqNum.ok THEN Fail ELSE
     LET orderId == ReadBytes(seriesSeqNum.rest, 8) IN IF ~orderId.ok THEN Fail ELSE
@@ -1409,7 +1460,8 @@ DecodeOptionsAddOrderRefreshMessage(bytes) ==
     LET firmId == ReadBytes(side.rest, 5) IN IF ~firmId.ok THEN Fail ELSE
     LET reserved1 == ReadBytes(firmId.rest, 1) IN IF ~reserved1.ok THEN Fail ELSE
     LET custIndicator == ReadBytes(reserved1.rest, 1) IN IF ~custIndicator.ok THEN Fail ELSE
-    Ok([ sourceTimeNs  |-> sourceTimeNs.value,
+    Ok([ sourceTime    |-> sourceTime.value,
+         sourceTimeNs  |-> sourceTimeNs.value,
          seriesIndex   |-> seriesIndex.value,
          seriesSeqNum  |-> seriesSeqNum.value,
          orderId       |-> orderId.value,
@@ -1421,7 +1473,8 @@ DecodeOptionsAddOrderRefreshMessage(bytes) ==
          custIndicator |-> custIndicator.value ], custIndicator.rest)
 
 ZeroOptionsAddOrderRefreshMessage ==
-    [ sourceTimeNs  |-> [i \in 1 .. 4 |-> 0],
+    [ sourceTime    |-> [i \in 1 .. 4 |-> 0],
+      sourceTimeNs  |-> [i \in 1 .. 4 |-> 0],
       seriesIndex   |-> [i \in 1 .. 4 |-> 0],
       seriesSeqNum  |-> [i \in 1 .. 4 |-> 0],
       orderId       |-> [i \in 1 .. 8 |-> 0],
@@ -1435,6 +1488,7 @@ ZeroOptionsAddOrderRefreshMessage ==
 (* Options Add Order Refresh Message at zero, then each field in turn at the values it is checked at *)
 CheckedOptionsAddOrderRefreshMessage ==
     { ZeroOptionsAddOrderRefreshMessage }
+        \cup { [ZeroOptionsAddOrderRefreshMessage EXCEPT !.sourceTime = one] : one \in Sample(4) }
         \cup { [ZeroOptionsAddOrderRefreshMessage EXCEPT !.sourceTimeNs = one] : one \in Sample(4) }
         \cup { [ZeroOptionsAddOrderRefreshMessage EXCEPT !.seriesIndex = one] : one \in Sample(4) }
         \cup { [ZeroOptionsAddOrderRefreshMessage EXCEPT !.seriesSeqNum = one] : one \in Sample(4) }
@@ -1447,11 +1501,12 @@ CheckedOptionsAddOrderRefreshMessage ==
         \cup { [ZeroOptionsAddOrderRefreshMessage EXCEPT !.custIndicator = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* Options Series Rfq Message: 36 bytes                                    *)
+(* Options Series Rfq Message: 40 bytes                                    *)
 (***************************************************************************)
 
 OptionsSeriesRfqMessage ==
-    [ sourceTimeNs  : Sample(4),
+    [ sourceTime    : Sample(4),
+      sourceTimeNs  : Sample(4),
       seriesIndex   : Sample(4),
       seriesSeqNum  : Sample(4),
       side          : Sample(1),
@@ -1464,7 +1519,8 @@ OptionsSeriesRfqMessage ==
       rfqStatus     : Sample(1) ]
 
 EncodeOptionsSeriesRfqMessage(message) ==
-    message.sourceTimeNs
+    message.sourceTime
+        \o message.sourceTimeNs
         \o message.seriesIndex
         \o message.seriesSeqNum
         \o message.side
@@ -1477,7 +1533,8 @@ EncodeOptionsSeriesRfqMessage(message) ==
         \o message.rfqStatus
 
 DecodeOptionsSeriesRfqMessage(bytes) ==
-    LET sourceTimeNs == ReadBytes(bytes, 4) IN IF ~sourceTimeNs.ok THEN Fail ELSE
+    LET sourceTime == ReadBytes(bytes, 4) IN IF ~sourceTime.ok THEN Fail ELSE
+    LET sourceTimeNs == ReadBytes(sourceTime.rest, 4) IN IF ~sourceTimeNs.ok THEN Fail ELSE
     LET seriesIndex == ReadBytes(sourceTimeNs.rest, 4) IN IF ~seriesIndex.ok THEN Fail ELSE
     LET seriesSeqNum == ReadBytes(seriesIndex.rest, 4) IN IF ~seriesSeqNum.ok THEN Fail ELSE
     LET side == ReadBytes(seriesSeqNum.rest, 1) IN IF ~side.ok THEN Fail ELSE
@@ -1488,7 +1545,8 @@ DecodeOptionsSeriesRfqMessage(bytes) ==
     LET participant == ReadBytes(workingPrice.rest, 4) IN IF ~participant.ok THEN Fail ELSE
     LET auctionId == ReadBytes(participant.rest, 8) IN IF ~auctionId.ok THEN Fail ELSE
     LET rfqStatus == ReadBytes(auctionId.rest, 1) IN IF ~rfqStatus.ok THEN Fail ELSE
-    Ok([ sourceTimeNs  |-> sourceTimeNs.value,
+    Ok([ sourceTime    |-> sourceTime.value,
+         sourceTimeNs  |-> sourceTimeNs.value,
          seriesIndex   |-> seriesIndex.value,
          seriesSeqNum  |-> seriesSeqNum.value,
          side          |-> side.value,
@@ -1501,7 +1559,8 @@ DecodeOptionsSeriesRfqMessage(bytes) ==
          rfqStatus     |-> rfqStatus.value ], rfqStatus.rest)
 
 ZeroOptionsSeriesRfqMessage ==
-    [ sourceTimeNs  |-> [i \in 1 .. 4 |-> 0],
+    [ sourceTime    |-> [i \in 1 .. 4 |-> 0],
+      sourceTimeNs  |-> [i \in 1 .. 4 |-> 0],
       seriesIndex   |-> [i \in 1 .. 4 |-> 0],
       seriesSeqNum  |-> [i \in 1 .. 4 |-> 0],
       side          |-> [i \in 1 .. 1 |-> 0],
@@ -1516,6 +1575,7 @@ ZeroOptionsSeriesRfqMessage ==
 (* Options Series Rfq Message at zero, then each field in turn at the values it is checked at *)
 CheckedOptionsSeriesRfqMessage ==
     { ZeroOptionsSeriesRfqMessage }
+        \cup { [ZeroOptionsSeriesRfqMessage EXCEPT !.sourceTime = one] : one \in Sample(4) }
         \cup { [ZeroOptionsSeriesRfqMessage EXCEPT !.sourceTimeNs = one] : one \in Sample(4) }
         \cup { [ZeroOptionsSeriesRfqMessage EXCEPT !.seriesIndex = one] : one \in Sample(4) }
         \cup { [ZeroOptionsSeriesRfqMessage EXCEPT !.seriesSeqNum = one] : one \in Sample(4) }
@@ -1703,11 +1763,12 @@ CheckedOptionsTradeCancelMessage ==
         \cup { [ZeroOptionsTradeCancelMessage EXCEPT !.tradeId = one] : one \in Sample(4) }
 
 (***************************************************************************)
-(* Options Outright Series Summary Message: 28 bytes                       *)
+(* Options Outright Series Summary Message: 32 bytes                       *)
 (***************************************************************************)
 
 OptionsOutrightSeriesSummaryMessage ==
-    [ sourceTimeNs : Sample(4),
+    [ sourceTime   : Sample(4),
+      sourceTimeNs : Sample(4),
       seriesIndex  : Sample(4),
       highPrice    : Sample(4),
       lowPrice     : Sample(4),
@@ -1716,7 +1777,8 @@ OptionsOutrightSeriesSummaryMessage ==
       totalVolume  : Sample(4) ]
 
 EncodeOptionsOutrightSeriesSummaryMessage(message) ==
-    message.sourceTimeNs
+    message.sourceTime
+        \o message.sourceTimeNs
         \o message.seriesIndex
         \o message.highPrice
         \o message.lowPrice
@@ -1725,14 +1787,16 @@ EncodeOptionsOutrightSeriesSummaryMessage(message) ==
         \o message.totalVolume
 
 DecodeOptionsOutrightSeriesSummaryMessage(bytes) ==
-    LET sourceTimeNs == ReadBytes(bytes, 4) IN IF ~sourceTimeNs.ok THEN Fail ELSE
+    LET sourceTime == ReadBytes(bytes, 4) IN IF ~sourceTime.ok THEN Fail ELSE
+    LET sourceTimeNs == ReadBytes(sourceTime.rest, 4) IN IF ~sourceTimeNs.ok THEN Fail ELSE
     LET seriesIndex == ReadBytes(sourceTimeNs.rest, 4) IN IF ~seriesIndex.ok THEN Fail ELSE
     LET highPrice == ReadBytes(seriesIndex.rest, 4) IN IF ~highPrice.ok THEN Fail ELSE
     LET lowPrice == ReadBytes(highPrice.rest, 4) IN IF ~lowPrice.ok THEN Fail ELSE
     LET open == ReadBytes(lowPrice.rest, 4) IN IF ~open.ok THEN Fail ELSE
     LET close == ReadBytes(open.rest, 4) IN IF ~close.ok THEN Fail ELSE
     LET totalVolume == ReadBytes(close.rest, 4) IN IF ~totalVolume.ok THEN Fail ELSE
-    Ok([ sourceTimeNs |-> sourceTimeNs.value,
+    Ok([ sourceTime   |-> sourceTime.value,
+         sourceTimeNs |-> sourceTimeNs.value,
          seriesIndex  |-> seriesIndex.value,
          highPrice    |-> highPrice.value,
          lowPrice     |-> lowPrice.value,
@@ -1741,7 +1805,8 @@ DecodeOptionsOutrightSeriesSummaryMessage(bytes) ==
          totalVolume  |-> totalVolume.value ], totalVolume.rest)
 
 ZeroOptionsOutrightSeriesSummaryMessage ==
-    [ sourceTimeNs |-> [i \in 1 .. 4 |-> 0],
+    [ sourceTime   |-> [i \in 1 .. 4 |-> 0],
+      sourceTimeNs |-> [i \in 1 .. 4 |-> 0],
       seriesIndex  |-> [i \in 1 .. 4 |-> 0],
       highPrice    |-> [i \in 1 .. 4 |-> 0],
       lowPrice     |-> [i \in 1 .. 4 |-> 0],
@@ -1752,6 +1817,7 @@ ZeroOptionsOutrightSeriesSummaryMessage ==
 (* Options Outright Series Summary Message at zero, then each field in turn at the values it is checked at *)
 CheckedOptionsOutrightSeriesSummaryMessage ==
     { ZeroOptionsOutrightSeriesSummaryMessage }
+        \cup { [ZeroOptionsOutrightSeriesSummaryMessage EXCEPT !.sourceTime = one] : one \in Sample(4) }
         \cup { [ZeroOptionsOutrightSeriesSummaryMessage EXCEPT !.sourceTimeNs = one] : one \in Sample(4) }
         \cup { [ZeroOptionsOutrightSeriesSummaryMessage EXCEPT !.seriesIndex = one] : one \in Sample(4) }
         \cup { [ZeroOptionsOutrightSeriesSummaryMessage EXCEPT !.highPrice = one] : one \in Sample(4) }

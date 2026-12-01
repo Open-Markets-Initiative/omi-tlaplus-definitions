@@ -85,6 +85,11 @@ RetailPriceImprovementMessageCapture ==
     << 23, 0, 1, 15, 82, 186, 0, 0, 15, 152, 160, 50, 15, 0, 73, 87,
        77, 32, 32, 32, 32, 32, 78 >>
 
+TimeMessageCapture ==
+    << 40, 0, 2, 15, 74, 186, 0, 0, 6, 32, 152, 133, 0, 0, 26, 34,
+       112, 219, 9, 0, 21, 204, 203, 93, 170, 222, 202, 27, 66, 196, 84, 74,
+       68, 83, 84, 32, 32, 244, 2, 1 >>
+
 TradeLongMessageCapture ==
     << 49, 0, 1, 26, 68, 244, 1, 0, 41, 42, 248, 113, 187, 12, 221, 117,
        143, 162, 84, 160, 226, 47, 66, 35, 0, 0, 0, 84, 81, 81, 81, 32,
@@ -100,7 +105,7 @@ TradingStatusMessageCapture ==
     << 26, 0, 1, 24, 192, 109, 2, 0, 18, 49, 24, 173, 247, 6, 83, 79,
        80, 65, 32, 32, 32, 32, 84, 49, 32, 32 >>
 
-Captures == { AddOrderLongMessageCapture, AddOrderShortMessageCapture1, AddOrderShortMessageCapture2, AddOrderShortMessageCapture3, AddOrderShortMessageCapture4, AddOrderShortMessageCapture5, AuctionSummaryMessageCapture, AuctionUpdateMessageCapture, DeleteOrderMessageCapture, ModifyOrderLongMessageCapture, ModifyOrderShortMessageCapture, OrderExecutedAtPriceSizeMessageCapture, OrderExecutedMessageCapture, ReduceSizeShortMessageCapture, RetailPriceImprovementMessageCapture, TradeLongMessageCapture, TradeShortMessageCapture, TradingStatusMessageCapture }
+Captures == { AddOrderLongMessageCapture, AddOrderShortMessageCapture1, AddOrderShortMessageCapture2, AddOrderShortMessageCapture3, AddOrderShortMessageCapture4, AddOrderShortMessageCapture5, AuctionSummaryMessageCapture, AuctionUpdateMessageCapture, DeleteOrderMessageCapture, ModifyOrderLongMessageCapture, ModifyOrderShortMessageCapture, OrderExecutedAtPriceSizeMessageCapture, OrderExecutedMessageCapture, ReduceSizeShortMessageCapture, RetailPriceImprovementMessageCapture, TimeMessageCapture, TradeLongMessageCapture, TradeShortMessageCapture, TradingStatusMessageCapture }
 
 (* Every recorded packet reads, reads whole, and writes back unchanged *)
 CapturesRoundTrip ==

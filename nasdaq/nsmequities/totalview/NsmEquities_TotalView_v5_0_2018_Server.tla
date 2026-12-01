@@ -1050,33 +1050,33 @@ OrderCancelMessage ==
       trackingNumber       : Sample(2),
       timestamp            : Sample(6),
       orderReferenceNumber : Sample(8),
-      canceledShares       : Sample(4) ]
+      cancelledShares      : Sample(4) ]
 
 EncodeOrderCancelMessage(message) ==
     message.stockLocate
         \o message.trackingNumber
         \o message.timestamp
         \o message.orderReferenceNumber
-        \o message.canceledShares
+        \o message.cancelledShares
 
 DecodeOrderCancelMessage(bytes) ==
     LET stockLocate == ReadBytes(bytes, 2) IN IF ~stockLocate.ok THEN Fail ELSE
     LET trackingNumber == ReadBytes(stockLocate.rest, 2) IN IF ~trackingNumber.ok THEN Fail ELSE
     LET timestamp == ReadBytes(trackingNumber.rest, 6) IN IF ~timestamp.ok THEN Fail ELSE
     LET orderReferenceNumber == ReadBytes(timestamp.rest, 8) IN IF ~orderReferenceNumber.ok THEN Fail ELSE
-    LET canceledShares == ReadBytes(orderReferenceNumber.rest, 4) IN IF ~canceledShares.ok THEN Fail ELSE
+    LET cancelledShares == ReadBytes(orderReferenceNumber.rest, 4) IN IF ~cancelledShares.ok THEN Fail ELSE
     Ok([ stockLocate          |-> stockLocate.value,
          trackingNumber       |-> trackingNumber.value,
          timestamp            |-> timestamp.value,
          orderReferenceNumber |-> orderReferenceNumber.value,
-         canceledShares       |-> canceledShares.value ], canceledShares.rest)
+         cancelledShares      |-> cancelledShares.value ], cancelledShares.rest)
 
 ZeroOrderCancelMessage ==
     [ stockLocate          |-> [i \in 1 .. 2 |-> 0],
       trackingNumber       |-> [i \in 1 .. 2 |-> 0],
       timestamp            |-> [i \in 1 .. 6 |-> 0],
       orderReferenceNumber |-> [i \in 1 .. 8 |-> 0],
-      canceledShares       |-> [i \in 1 .. 4 |-> 0] ]
+      cancelledShares      |-> [i \in 1 .. 4 |-> 0] ]
 
 (* Order Cancel Message at zero, then each field in turn at the values it is checked at *)
 CheckedOrderCancelMessage ==
@@ -1085,7 +1085,7 @@ CheckedOrderCancelMessage ==
         \cup { [ZeroOrderCancelMessage EXCEPT !.trackingNumber = one] : one \in Sample(2) }
         \cup { [ZeroOrderCancelMessage EXCEPT !.timestamp = one] : one \in Sample(6) }
         \cup { [ZeroOrderCancelMessage EXCEPT !.orderReferenceNumber = one] : one \in Sample(8) }
-        \cup { [ZeroOrderCancelMessage EXCEPT !.canceledShares = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelMessage EXCEPT !.cancelledShares = one] : one \in Sample(4) }
 
 (***************************************************************************)
 (* Order Delete Message: 18 bytes                                          *)

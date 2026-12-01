@@ -1610,46 +1610,46 @@ OneOrderResponse == { ZeroOrderResponse }
 (***************************************************************************)
 
 SimpleBulkLiquidityMessageResponse ==
-    [ clientMessageId : Sample(4),
-      bulkOrderStatus : Sample(1),
-      orderCount      : Sample(1),
-      orderAckTime    : Sample(8),
-      orderResponse   : SampleLists(OneOrderResponse) ]
+    [ clientMessageId   : Sample(4),
+      bulkOrderStatus   : Sample(1),
+      invalidOrderCount : Sample(1),
+      orderAckTime      : Sample(8),
+      orderResponse     : SampleLists(OneOrderResponse) ]
 
 EncodeSimpleBulkLiquidityMessageResponse(message) ==
     message.clientMessageId
         \o message.bulkOrderStatus
-        \o message.orderCount
         \o EncodeUIntBE(Len(message.orderResponse), 1)
+        \o message.invalidOrderCount
         \o message.orderAckTime
         \o EncodeOrderResponseList(message.orderResponse)
 
 DecodeSimpleBulkLiquidityMessageResponse(bytes) ==
     LET clientMessageId == ReadBytes(bytes, 4) IN IF ~clientMessageId.ok THEN Fail ELSE
     LET bulkOrderStatus == ReadBytes(clientMessageId.rest, 1) IN IF ~bulkOrderStatus.ok THEN Fail ELSE
-    LET orderCount == ReadBytes(bulkOrderStatus.rest, 1) IN IF ~orderCount.ok THEN Fail ELSE
-    LET invalidOrderCount == ReadUIntBE(orderCount.rest, 1) IN IF ~invalidOrderCount.ok THEN Fail ELSE
+    LET orderCount == ReadUIntBE(bulkOrderStatus.rest, 1) IN IF ~orderCount.ok THEN Fail ELSE
+    LET invalidOrderCount == ReadBytes(orderCount.rest, 1) IN IF ~invalidOrderCount.ok THEN Fail ELSE
     LET orderAckTime == ReadBytes(invalidOrderCount.rest, 8) IN IF ~orderAckTime.ok THEN Fail ELSE
-    LET orderResponse == ReadOrderResponseList(orderAckTime.rest, invalidOrderCount.value) IN IF ~orderResponse.ok THEN Fail ELSE
-    Ok([ clientMessageId |-> clientMessageId.value,
-         bulkOrderStatus |-> bulkOrderStatus.value,
-         orderCount      |-> orderCount.value,
-         orderAckTime    |-> orderAckTime.value,
-         orderResponse   |-> orderResponse.value ], orderResponse.rest)
+    LET orderResponse == ReadOrderResponseList(orderAckTime.rest, orderCount.value) IN IF ~orderResponse.ok THEN Fail ELSE
+    Ok([ clientMessageId   |-> clientMessageId.value,
+         bulkOrderStatus   |-> bulkOrderStatus.value,
+         invalidOrderCount |-> invalidOrderCount.value,
+         orderAckTime      |-> orderAckTime.value,
+         orderResponse     |-> orderResponse.value ], orderResponse.rest)
 
 ZeroSimpleBulkLiquidityMessageResponse ==
-    [ clientMessageId |-> [i \in 1 .. 4 |-> 0],
-      bulkOrderStatus |-> [i \in 1 .. 1 |-> 0],
-      orderCount      |-> [i \in 1 .. 1 |-> 0],
-      orderAckTime    |-> [i \in 1 .. 8 |-> 0],
-      orderResponse   |-> << >> ]
+    [ clientMessageId   |-> [i \in 1 .. 4 |-> 0],
+      bulkOrderStatus   |-> [i \in 1 .. 1 |-> 0],
+      invalidOrderCount |-> [i \in 1 .. 1 |-> 0],
+      orderAckTime      |-> [i \in 1 .. 8 |-> 0],
+      orderResponse     |-> << >> ]
 
 (* Simple Bulk Liquidity Message Response at zero, then each field in turn at the values it is checked at *)
 CheckedSimpleBulkLiquidityMessageResponse ==
     { ZeroSimpleBulkLiquidityMessageResponse }
         \cup { [ZeroSimpleBulkLiquidityMessageResponse EXCEPT !.clientMessageId = one] : one \in Sample(4) }
         \cup { [ZeroSimpleBulkLiquidityMessageResponse EXCEPT !.bulkOrderStatus = one] : one \in Sample(1) }
-        \cup { [ZeroSimpleBulkLiquidityMessageResponse EXCEPT !.orderCount = one] : one \in Sample(1) }
+        \cup { [ZeroSimpleBulkLiquidityMessageResponse EXCEPT !.invalidOrderCount = one] : one \in Sample(1) }
         \cup { [ZeroSimpleBulkLiquidityMessageResponse EXCEPT !.orderAckTime = one] : one \in Sample(8) }
         \cup { [ZeroSimpleBulkLiquidityMessageResponse EXCEPT !.orderResponse = one] : one \in SampleLists(OneOrderResponse) }
 

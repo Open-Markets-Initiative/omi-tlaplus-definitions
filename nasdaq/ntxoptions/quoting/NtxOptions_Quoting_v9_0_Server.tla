@@ -1977,7 +1977,7 @@ QuoteBlockReplyMessage ==
       messageId       : Sample(8),
       sentTimestamp   : Sample(8),
       blockStatusCode : Sample(1),
-      quoteCount      : Sample(2),
+      validQuoteCount : Sample(2),
       quoteResponses  : SampleLists(OneQuoteResponses) ]
 
 EncodeQuoteBlockReplyMessage(message) ==
@@ -1985,8 +1985,8 @@ EncodeQuoteBlockReplyMessage(message) ==
         \o message.messageId
         \o message.sentTimestamp
         \o message.blockStatusCode
-        \o message.quoteCount
         \o EncodeUIntBE(Len(message.quoteResponses), 2)
+        \o message.validQuoteCount
         \o EncodeQuoteResponsesList(message.quoteResponses)
 
 DecodeQuoteBlockReplyMessage(bytes) ==
@@ -1994,14 +1994,14 @@ DecodeQuoteBlockReplyMessage(bytes) ==
     LET messageId == ReadBytes(badge.rest, 8) IN IF ~messageId.ok THEN Fail ELSE
     LET sentTimestamp == ReadBytes(messageId.rest, 8) IN IF ~sentTimestamp.ok THEN Fail ELSE
     LET blockStatusCode == ReadBytes(sentTimestamp.rest, 1) IN IF ~blockStatusCode.ok THEN Fail ELSE
-    LET quoteCount == ReadBytes(blockStatusCode.rest, 2) IN IF ~quoteCount.ok THEN Fail ELSE
-    LET validQuoteCount == ReadUIntBE(quoteCount.rest, 2) IN IF ~validQuoteCount.ok THEN Fail ELSE
-    LET quoteResponses == ReadQuoteResponsesList(validQuoteCount.rest, validQuoteCount.value) IN IF ~quoteResponses.ok THEN Fail ELSE
+    LET quoteCount == ReadUIntBE(blockStatusCode.rest, 2) IN IF ~quoteCount.ok THEN Fail ELSE
+    LET validQuoteCount == ReadBytes(quoteCount.rest, 2) IN IF ~validQuoteCount.ok THEN Fail ELSE
+    LET quoteResponses == ReadQuoteResponsesList(validQuoteCount.rest, quoteCount.value) IN IF ~quoteResponses.ok THEN Fail ELSE
     Ok([ badge           |-> badge.value,
          messageId       |-> messageId.value,
          sentTimestamp   |-> sentTimestamp.value,
          blockStatusCode |-> blockStatusCode.value,
-         quoteCount      |-> quoteCount.value,
+         validQuoteCount |-> validQuoteCount.value,
          quoteResponses  |-> quoteResponses.value ], quoteResponses.rest)
 
 ZeroQuoteBlockReplyMessage ==
@@ -2009,7 +2009,7 @@ ZeroQuoteBlockReplyMessage ==
       messageId       |-> [i \in 1 .. 8 |-> 0],
       sentTimestamp   |-> [i \in 1 .. 8 |-> 0],
       blockStatusCode |-> [i \in 1 .. 1 |-> 0],
-      quoteCount      |-> [i \in 1 .. 2 |-> 0],
+      validQuoteCount |-> [i \in 1 .. 2 |-> 0],
       quoteResponses  |-> << >> ]
 
 (* Quote Block Reply Message at zero, then each field in turn at the values it is checked at *)
@@ -2019,7 +2019,7 @@ CheckedQuoteBlockReplyMessage ==
         \cup { [ZeroQuoteBlockReplyMessage EXCEPT !.messageId = one] : one \in Sample(8) }
         \cup { [ZeroQuoteBlockReplyMessage EXCEPT !.sentTimestamp = one] : one \in Sample(8) }
         \cup { [ZeroQuoteBlockReplyMessage EXCEPT !.blockStatusCode = one] : one \in Sample(1) }
-        \cup { [ZeroQuoteBlockReplyMessage EXCEPT !.quoteCount = one] : one \in Sample(2) }
+        \cup { [ZeroQuoteBlockReplyMessage EXCEPT !.validQuoteCount = one] : one \in Sample(2) }
         \cup { [ZeroQuoteBlockReplyMessage EXCEPT !.quoteResponses = one] : one \in SampleLists(OneQuoteResponses) }
 
 (***************************************************************************)
@@ -2092,7 +2092,7 @@ DetailedQuoteBlockReplyMessage ==
       messageId              : Sample(8),
       sentTimestamp          : Sample(8),
       blockStatusCode        : Sample(1),
-      quoteCount             : Sample(2),
+      validQuoteCount        : Sample(2),
       detailedQuoteResponses : SampleLists(OneDetailedQuoteResponses) ]
 
 EncodeDetailedQuoteBlockReplyMessage(message) ==
@@ -2100,8 +2100,8 @@ EncodeDetailedQuoteBlockReplyMessage(message) ==
         \o message.messageId
         \o message.sentTimestamp
         \o message.blockStatusCode
-        \o message.quoteCount
         \o EncodeUIntBE(Len(message.detailedQuoteResponses), 2)
+        \o message.validQuoteCount
         \o EncodeDetailedQuoteResponsesList(message.detailedQuoteResponses)
 
 DecodeDetailedQuoteBlockReplyMessage(bytes) ==
@@ -2109,14 +2109,14 @@ DecodeDetailedQuoteBlockReplyMessage(bytes) ==
     LET messageId == ReadBytes(badge.rest, 8) IN IF ~messageId.ok THEN Fail ELSE
     LET sentTimestamp == ReadBytes(messageId.rest, 8) IN IF ~sentTimestamp.ok THEN Fail ELSE
     LET blockStatusCode == ReadBytes(sentTimestamp.rest, 1) IN IF ~blockStatusCode.ok THEN Fail ELSE
-    LET quoteCount == ReadBytes(blockStatusCode.rest, 2) IN IF ~quoteCount.ok THEN Fail ELSE
-    LET validQuoteCount == ReadUIntBE(quoteCount.rest, 2) IN IF ~validQuoteCount.ok THEN Fail ELSE
-    LET detailedQuoteResponses == ReadDetailedQuoteResponsesList(validQuoteCount.rest, validQuoteCount.value) IN IF ~detailedQuoteResponses.ok THEN Fail ELSE
+    LET quoteCount == ReadUIntBE(blockStatusCode.rest, 2) IN IF ~quoteCount.ok THEN Fail ELSE
+    LET validQuoteCount == ReadBytes(quoteCount.rest, 2) IN IF ~validQuoteCount.ok THEN Fail ELSE
+    LET detailedQuoteResponses == ReadDetailedQuoteResponsesList(validQuoteCount.rest, quoteCount.value) IN IF ~detailedQuoteResponses.ok THEN Fail ELSE
     Ok([ badge                  |-> badge.value,
          messageId              |-> messageId.value,
          sentTimestamp          |-> sentTimestamp.value,
          blockStatusCode        |-> blockStatusCode.value,
-         quoteCount             |-> quoteCount.value,
+         validQuoteCount        |-> validQuoteCount.value,
          detailedQuoteResponses |-> detailedQuoteResponses.value ], detailedQuoteResponses.rest)
 
 ZeroDetailedQuoteBlockReplyMessage ==
@@ -2124,7 +2124,7 @@ ZeroDetailedQuoteBlockReplyMessage ==
       messageId              |-> [i \in 1 .. 8 |-> 0],
       sentTimestamp          |-> [i \in 1 .. 8 |-> 0],
       blockStatusCode        |-> [i \in 1 .. 1 |-> 0],
-      quoteCount             |-> [i \in 1 .. 2 |-> 0],
+      validQuoteCount        |-> [i \in 1 .. 2 |-> 0],
       detailedQuoteResponses |-> << >> ]
 
 (* Detailed Quote Block Reply Message at zero, then each field in turn at the values it is checked at *)
@@ -2134,7 +2134,7 @@ CheckedDetailedQuoteBlockReplyMessage ==
         \cup { [ZeroDetailedQuoteBlockReplyMessage EXCEPT !.messageId = one] : one \in Sample(8) }
         \cup { [ZeroDetailedQuoteBlockReplyMessage EXCEPT !.sentTimestamp = one] : one \in Sample(8) }
         \cup { [ZeroDetailedQuoteBlockReplyMessage EXCEPT !.blockStatusCode = one] : one \in Sample(1) }
-        \cup { [ZeroDetailedQuoteBlockReplyMessage EXCEPT !.quoteCount = one] : one \in Sample(2) }
+        \cup { [ZeroDetailedQuoteBlockReplyMessage EXCEPT !.validQuoteCount = one] : one \in Sample(2) }
         \cup { [ZeroDetailedQuoteBlockReplyMessage EXCEPT !.detailedQuoteResponses = one] : one \in SampleLists(OneDetailedQuoteResponses) }
 
 (***************************************************************************)

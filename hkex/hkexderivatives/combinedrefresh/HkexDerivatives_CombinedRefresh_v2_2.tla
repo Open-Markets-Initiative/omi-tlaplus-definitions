@@ -1563,22 +1563,22 @@ MessageBufferPlainCode == 0  \* stands for every value no other case names
 
 MessageBufferBody ==
     [ tag : {MessageBufferZlibCode}, body : MessageBufferZlib ]
-        \cup [ tag : (0 .. 255) \ {MessageBufferZlibCode}, body : SampleLists(OneMessage) ]
+        \cup [ tag : (0 .. 255) \ {MessageBufferZlibCode}, body : { [entries |-> run] : run \in SampleLists(OneMessage) } ]
 
 EncodeMessageBufferBody(message) ==
     CASE message.tag = MessageBufferZlibCode -> EncodeMessageBufferZlib(message.body)
-      [] OTHER -> EncodeMessageList(message.body)
+      [] OTHER -> EncodeMessageList(message.body.entries)
 
 (* How many Message a Message Buffer holds, which is what Msg Count states. *)
 (* A case that is no run of them says nothing about the number, so it holds whatever was stated. *)
 CountMessageBufferBody(choice, stated) ==
     CASE choice.tag = MessageBufferZlibCode -> stated
-      [] OTHER -> Len(choice.body)
+      [] OTHER -> Len(choice.body.entries)
 
 DecodeMessageBufferBody(tag, count, bytes) ==
     LET read ==
             CASE tag = MessageBufferZlibCode -> DecodeMessageBufferZlib(bytes)
-              [] OTHER -> ReadMessageList(bytes, count)
+              [] OTHER -> (LET listed == ReadMessageList(bytes, count) IN IF ~listed.ok THEN Fail ELSE Ok([entries |-> listed.value], listed.rest))
     IN  IF ~read.ok THEN Fail ELSE Ok([tag |-> tag, body |-> read.value], read.rest)
 
 ZeroMessageBufferBody == [tag |-> MessageBufferZlibCode, body |-> ZeroMessageBufferZlib]
@@ -1586,7 +1586,7 @@ ZeroMessageBufferBody == [tag |-> MessageBufferZlibCode, body |-> ZeroMessageBuf
 (* Each Message Buffer in turn, at the values the message it names is checked at *)
 CheckedMessageBufferBody ==
     { [tag |-> MessageBufferZlibCode, body |-> one] : one \in CheckedMessageBufferZlib }
-        \cup [ tag : {0, 1, 255} \ {MessageBufferZlibCode}, body : SampleLists(OneMessage) ]
+        \cup [ tag : {0, 1, 255} \ {MessageBufferZlibCode}, body : { [entries |-> run] : run \in SampleLists(OneMessage) } ]
 
 (***************************************************************************)
 (* Packet                                                                  *)

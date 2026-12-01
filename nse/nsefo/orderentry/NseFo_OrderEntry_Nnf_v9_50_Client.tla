@@ -3524,10 +3524,33 @@ CheckedUserAddressUnlockRequestMessage ==
         \cup { [ZeroUserAddressUnlockRequestMessage EXCEPT !.reserved70 = one] : one \in Sample(70) }
 
 (***************************************************************************)
+(* Exchange Portfolio Request Message: 4 bytes                             *)
+(***************************************************************************)
+
+ExchangePortfolioRequestMessage ==
+    [ lastUpdateDtTime : Sample(4) ]
+
+EncodeExchangePortfolioRequestMessage(message) ==
+    message.lastUpdateDtTime
+
+DecodeExchangePortfolioRequestMessage(bytes) ==
+    LET lastUpdateDtTime == ReadBytes(bytes, 4) IN IF ~lastUpdateDtTime.ok THEN Fail ELSE
+    Ok([ lastUpdateDtTime |-> lastUpdateDtTime.value ], lastUpdateDtTime.rest)
+
+ZeroExchangePortfolioRequestMessage ==
+    [ lastUpdateDtTime |-> [i \in 1 .. 4 |-> 0] ]
+
+(* Exchange Portfolio Request Message at zero, then each field in turn at the values it is checked at *)
+CheckedExchangePortfolioRequestMessage ==
+    { ZeroExchangePortfolioRequestMessage }
+        \cup { [ZeroExchangePortfolioRequestMessage EXCEPT !.lastUpdateDtTime = one] : one \in Sample(4) }
+
+(***************************************************************************)
 (* Client Message Payload, selected by Transaction Code                    *)
 (***************************************************************************)
 
 SignOnRequestInMessageCode == 2300  \* 0x8fc
+SignOnRequestInMessageCode2 == 5584  \* 0x15d0
 SystemInformationInMessageCode == 1600  \* 0x640
 GatewayRouterRequestMessageCode == 2400  \* 0x960
 SignOffRequestInMessageCode == 2320  \* 0x910
@@ -3541,31 +3564,16 @@ PriceModificationMessageCode == 2013  \* 0x7dd
 PriceModificationMessageCode2 == 20406  \* 0x4fb6
 TradeInquiryMessageCode == 5445  \* 0x1545
 TradeInquiryMessageCode2 == 5440  \* 0x1540
-TradeInquiryMessageCode3 == 5441  \* 0x1541
-TradeInquiryMessageCode4 == 2223  \* 0x8af
 SpreadOrderEntryMessageCode == 2100  \* 0x834
 SpreadOrderEntryMessageCode2 == 2102  \* 0x836
 SpreadOrderEntryMessageCode3 == 2104  \* 0x838
 SpreadOrderEntryMessageCode4 == 2106  \* 0x83a
 SpreadOrderEntryMessageCode5 == 2118  \* 0x846
-SpreadOrderEntryMessageCode6 == 2124  \* 0x84c
-SpreadOrderEntryMessageCode7 == 2125  \* 0x84d
-SpreadOrderEntryMessageCode8 == 2126  \* 0x84e
-SpreadOrderEntryMessageCode9 == 2127  \* 0x84f
-SpreadOrderEntryMessageCode10 == 2130  \* 0x852
-SpreadOrderEntryMessageCode11 == 2131  \* 0x853
-SpreadOrderEntryMessageCode12 == 2132  \* 0x854
-SpreadOrderEntryMessageCode13 == 2133  \* 0x855
-SpreadOrderEntryMessageCode14 == 2136  \* 0x858
-SpreadOrderEntryMessageCode15 == 2154  \* 0x86a
-SpreadOrderEntryMessageCode16 == 2155  \* 0x86b
-SpreadOrderEntryMessageCode17 == 2156  \* 0x86c
-SpreadOrderEntryMessageCode18 == 9004  \* 0x232c
-SpreadOrderEntryMessageCode19 == 20408  \* 0x4fb8
-SpreadOrderEntryMessageCode20 == 20410  \* 0x4fba
-SpreadOrderEntryMessageCode21 == 20412  \* 0x4fbc
-SpreadOrderEntryMessageCode22 == 20414  \* 0x4fbe
-SpreadOrderEntryMessageCode23 == 20416  \* 0x4fc0
+SpreadOrderEntryMessageCode6 == 20408  \* 0x4fb8
+SpreadOrderEntryMessageCode7 == 20410  \* 0x4fba
+SpreadOrderEntryMessageCode8 == 20412  \* 0x4fbc
+SpreadOrderEntryMessageCode9 == 20414  \* 0x4fbe
+SpreadOrderEntryMessageCode10 == 20416  \* 0x4fc0
 SecureBoxRegistrationRequestInMessageCode == 23008  \* 0x59e0
 BoxSignOnRequestInMessageCode == 23000  \* 0x59d8
 HeartbeatMessageCode == 23506  \* 0x5bd2
@@ -3573,13 +3581,16 @@ BoxSignOffMessageCode == 20322  \* 0x4f62
 BranchOrderValueLimitUpdateMessageCode == 5716  \* 0x1654
 UserOrderValueLimitUpdateMessageCode == 5730  \* 0x1662
 NormalOrderLimitUpdateMessageCode == 5732  \* 0x1664
+NormalOrderLimitUpdateMessageCode2 == 5771  \* 0x168b
 ResetUserPasswordMessageCode == 5740  \* 0x166c
 CollateralUserStatusChangeRequestMessageCode == 5744  \* 0x1670
 UserTradeModifyCancelStatusChangeRequestMessageCode == 5738  \* 0x166a
 UserAddressUnlockRequestMessageCode == 5427  \* 0x1533
+ExchangePortfolioRequestMessageCode == 1775  \* 0x6ef
 
 ClientMessagePayload ==
     [ tag : {SignOnRequestInMessageCode}, body : SignOnRequestInMessage ]
+        \cup [ tag : {SignOnRequestInMessageCode2}, body : SignOnRequestInMessage ]
         \cup [ tag : {SystemInformationInMessageCode}, body : SystemInformationInMessage ]
         \cup [ tag : {GatewayRouterRequestMessageCode}, body : GatewayRouterRequestMessage ]
         \cup [ tag : {SignOffRequestInMessageCode}, body : {[empty |-> 0]} ]
@@ -3593,8 +3604,6 @@ ClientMessagePayload ==
         \cup [ tag : {PriceModificationMessageCode2}, body : PriceModificationMessage ]
         \cup [ tag : {TradeInquiryMessageCode}, body : TradeInquiryMessage ]
         \cup [ tag : {TradeInquiryMessageCode2}, body : TradeInquiryMessage ]
-        \cup [ tag : {TradeInquiryMessageCode3}, body : TradeInquiryMessage ]
-        \cup [ tag : {TradeInquiryMessageCode4}, body : TradeInquiryMessage ]
         \cup [ tag : {SpreadOrderEntryMessageCode}, body : SpreadOrderEntryMessage ]
         \cup [ tag : {SpreadOrderEntryMessageCode2}, body : SpreadOrderEntryMessage ]
         \cup [ tag : {SpreadOrderEntryMessageCode3}, body : SpreadOrderEntryMessage ]
@@ -3605,19 +3614,6 @@ ClientMessagePayload ==
         \cup [ tag : {SpreadOrderEntryMessageCode8}, body : SpreadOrderEntryMessage ]
         \cup [ tag : {SpreadOrderEntryMessageCode9}, body : SpreadOrderEntryMessage ]
         \cup [ tag : {SpreadOrderEntryMessageCode10}, body : SpreadOrderEntryMessage ]
-        \cup [ tag : {SpreadOrderEntryMessageCode11}, body : SpreadOrderEntryMessage ]
-        \cup [ tag : {SpreadOrderEntryMessageCode12}, body : SpreadOrderEntryMessage ]
-        \cup [ tag : {SpreadOrderEntryMessageCode13}, body : SpreadOrderEntryMessage ]
-        \cup [ tag : {SpreadOrderEntryMessageCode14}, body : SpreadOrderEntryMessage ]
-        \cup [ tag : {SpreadOrderEntryMessageCode15}, body : SpreadOrderEntryMessage ]
-        \cup [ tag : {SpreadOrderEntryMessageCode16}, body : SpreadOrderEntryMessage ]
-        \cup [ tag : {SpreadOrderEntryMessageCode17}, body : SpreadOrderEntryMessage ]
-        \cup [ tag : {SpreadOrderEntryMessageCode18}, body : SpreadOrderEntryMessage ]
-        \cup [ tag : {SpreadOrderEntryMessageCode19}, body : SpreadOrderEntryMessage ]
-        \cup [ tag : {SpreadOrderEntryMessageCode20}, body : SpreadOrderEntryMessage ]
-        \cup [ tag : {SpreadOrderEntryMessageCode21}, body : SpreadOrderEntryMessage ]
-        \cup [ tag : {SpreadOrderEntryMessageCode22}, body : SpreadOrderEntryMessage ]
-        \cup [ tag : {SpreadOrderEntryMessageCode23}, body : SpreadOrderEntryMessage ]
         \cup [ tag : {SecureBoxRegistrationRequestInMessageCode}, body : SecureBoxRegistrationRequestInMessage ]
         \cup [ tag : {BoxSignOnRequestInMessageCode}, body : BoxSignOnRequestInMessage ]
         \cup [ tag : {HeartbeatMessageCode}, body : {[empty |-> 0]} ]
@@ -3625,13 +3621,16 @@ ClientMessagePayload ==
         \cup [ tag : {BranchOrderValueLimitUpdateMessageCode}, body : BranchOrderValueLimitUpdateMessage ]
         \cup [ tag : {UserOrderValueLimitUpdateMessageCode}, body : UserOrderValueLimitUpdateMessage ]
         \cup [ tag : {NormalOrderLimitUpdateMessageCode}, body : NormalOrderLimitUpdateMessage ]
+        \cup [ tag : {NormalOrderLimitUpdateMessageCode2}, body : NormalOrderLimitUpdateMessage ]
         \cup [ tag : {ResetUserPasswordMessageCode}, body : ResetUserPasswordMessage ]
         \cup [ tag : {CollateralUserStatusChangeRequestMessageCode}, body : CollateralUserStatusChangeRequestMessage ]
         \cup [ tag : {UserTradeModifyCancelStatusChangeRequestMessageCode}, body : UserTradeModifyCancelStatusChangeRequestMessage ]
         \cup [ tag : {UserAddressUnlockRequestMessageCode}, body : UserAddressUnlockRequestMessage ]
+        \cup [ tag : {ExchangePortfolioRequestMessageCode}, body : ExchangePortfolioRequestMessage ]
 
 EncodeClientMessagePayload(message) ==
     CASE message.tag = SignOnRequestInMessageCode -> EncodeSignOnRequestInMessage(message.body)
+      [] message.tag = SignOnRequestInMessageCode2 -> EncodeSignOnRequestInMessage(message.body)
       [] message.tag = SystemInformationInMessageCode -> EncodeSystemInformationInMessage(message.body)
       [] message.tag = GatewayRouterRequestMessageCode -> EncodeGatewayRouterRequestMessage(message.body)
       [] message.tag = SignOffRequestInMessageCode -> << >>
@@ -3645,8 +3644,6 @@ EncodeClientMessagePayload(message) ==
       [] message.tag = PriceModificationMessageCode2 -> EncodePriceModificationMessage(message.body)
       [] message.tag = TradeInquiryMessageCode -> EncodeTradeInquiryMessage(message.body)
       [] message.tag = TradeInquiryMessageCode2 -> EncodeTradeInquiryMessage(message.body)
-      [] message.tag = TradeInquiryMessageCode3 -> EncodeTradeInquiryMessage(message.body)
-      [] message.tag = TradeInquiryMessageCode4 -> EncodeTradeInquiryMessage(message.body)
       [] message.tag = SpreadOrderEntryMessageCode -> EncodeSpreadOrderEntryMessage(message.body)
       [] message.tag = SpreadOrderEntryMessageCode2 -> EncodeSpreadOrderEntryMessage(message.body)
       [] message.tag = SpreadOrderEntryMessageCode3 -> EncodeSpreadOrderEntryMessage(message.body)
@@ -3657,19 +3654,6 @@ EncodeClientMessagePayload(message) ==
       [] message.tag = SpreadOrderEntryMessageCode8 -> EncodeSpreadOrderEntryMessage(message.body)
       [] message.tag = SpreadOrderEntryMessageCode9 -> EncodeSpreadOrderEntryMessage(message.body)
       [] message.tag = SpreadOrderEntryMessageCode10 -> EncodeSpreadOrderEntryMessage(message.body)
-      [] message.tag = SpreadOrderEntryMessageCode11 -> EncodeSpreadOrderEntryMessage(message.body)
-      [] message.tag = SpreadOrderEntryMessageCode12 -> EncodeSpreadOrderEntryMessage(message.body)
-      [] message.tag = SpreadOrderEntryMessageCode13 -> EncodeSpreadOrderEntryMessage(message.body)
-      [] message.tag = SpreadOrderEntryMessageCode14 -> EncodeSpreadOrderEntryMessage(message.body)
-      [] message.tag = SpreadOrderEntryMessageCode15 -> EncodeSpreadOrderEntryMessage(message.body)
-      [] message.tag = SpreadOrderEntryMessageCode16 -> EncodeSpreadOrderEntryMessage(message.body)
-      [] message.tag = SpreadOrderEntryMessageCode17 -> EncodeSpreadOrderEntryMessage(message.body)
-      [] message.tag = SpreadOrderEntryMessageCode18 -> EncodeSpreadOrderEntryMessage(message.body)
-      [] message.tag = SpreadOrderEntryMessageCode19 -> EncodeSpreadOrderEntryMessage(message.body)
-      [] message.tag = SpreadOrderEntryMessageCode20 -> EncodeSpreadOrderEntryMessage(message.body)
-      [] message.tag = SpreadOrderEntryMessageCode21 -> EncodeSpreadOrderEntryMessage(message.body)
-      [] message.tag = SpreadOrderEntryMessageCode22 -> EncodeSpreadOrderEntryMessage(message.body)
-      [] message.tag = SpreadOrderEntryMessageCode23 -> EncodeSpreadOrderEntryMessage(message.body)
       [] message.tag = SecureBoxRegistrationRequestInMessageCode -> EncodeSecureBoxRegistrationRequestInMessage(message.body)
       [] message.tag = BoxSignOnRequestInMessageCode -> EncodeBoxSignOnRequestInMessage(message.body)
       [] message.tag = HeartbeatMessageCode -> << >>
@@ -3677,14 +3661,17 @@ EncodeClientMessagePayload(message) ==
       [] message.tag = BranchOrderValueLimitUpdateMessageCode -> EncodeBranchOrderValueLimitUpdateMessage(message.body)
       [] message.tag = UserOrderValueLimitUpdateMessageCode -> EncodeUserOrderValueLimitUpdateMessage(message.body)
       [] message.tag = NormalOrderLimitUpdateMessageCode -> EncodeNormalOrderLimitUpdateMessage(message.body)
+      [] message.tag = NormalOrderLimitUpdateMessageCode2 -> EncodeNormalOrderLimitUpdateMessage(message.body)
       [] message.tag = ResetUserPasswordMessageCode -> EncodeResetUserPasswordMessage(message.body)
       [] message.tag = CollateralUserStatusChangeRequestMessageCode -> EncodeCollateralUserStatusChangeRequestMessage(message.body)
       [] message.tag = UserTradeModifyCancelStatusChangeRequestMessageCode -> EncodeUserTradeModifyCancelStatusChangeRequestMessage(message.body)
       [] message.tag = UserAddressUnlockRequestMessageCode -> EncodeUserAddressUnlockRequestMessage(message.body)
+      [] message.tag = ExchangePortfolioRequestMessageCode -> EncodeExchangePortfolioRequestMessage(message.body)
 
 DecodeClientMessagePayload(tag, bytes) ==
     LET read ==
             CASE tag = SignOnRequestInMessageCode -> DecodeSignOnRequestInMessage(bytes)
+              [] tag = SignOnRequestInMessageCode2 -> DecodeSignOnRequestInMessage(bytes)
               [] tag = SystemInformationInMessageCode -> DecodeSystemInformationInMessage(bytes)
               [] tag = GatewayRouterRequestMessageCode -> DecodeGatewayRouterRequestMessage(bytes)
               [] tag = SignOffRequestInMessageCode -> Ok([empty |-> 0], bytes)
@@ -3698,8 +3685,6 @@ DecodeClientMessagePayload(tag, bytes) ==
               [] tag = PriceModificationMessageCode2 -> DecodePriceModificationMessage(bytes)
               [] tag = TradeInquiryMessageCode -> DecodeTradeInquiryMessage(bytes)
               [] tag = TradeInquiryMessageCode2 -> DecodeTradeInquiryMessage(bytes)
-              [] tag = TradeInquiryMessageCode3 -> DecodeTradeInquiryMessage(bytes)
-              [] tag = TradeInquiryMessageCode4 -> DecodeTradeInquiryMessage(bytes)
               [] tag = SpreadOrderEntryMessageCode -> DecodeSpreadOrderEntryMessage(bytes)
               [] tag = SpreadOrderEntryMessageCode2 -> DecodeSpreadOrderEntryMessage(bytes)
               [] tag = SpreadOrderEntryMessageCode3 -> DecodeSpreadOrderEntryMessage(bytes)
@@ -3710,19 +3695,6 @@ DecodeClientMessagePayload(tag, bytes) ==
               [] tag = SpreadOrderEntryMessageCode8 -> DecodeSpreadOrderEntryMessage(bytes)
               [] tag = SpreadOrderEntryMessageCode9 -> DecodeSpreadOrderEntryMessage(bytes)
               [] tag = SpreadOrderEntryMessageCode10 -> DecodeSpreadOrderEntryMessage(bytes)
-              [] tag = SpreadOrderEntryMessageCode11 -> DecodeSpreadOrderEntryMessage(bytes)
-              [] tag = SpreadOrderEntryMessageCode12 -> DecodeSpreadOrderEntryMessage(bytes)
-              [] tag = SpreadOrderEntryMessageCode13 -> DecodeSpreadOrderEntryMessage(bytes)
-              [] tag = SpreadOrderEntryMessageCode14 -> DecodeSpreadOrderEntryMessage(bytes)
-              [] tag = SpreadOrderEntryMessageCode15 -> DecodeSpreadOrderEntryMessage(bytes)
-              [] tag = SpreadOrderEntryMessageCode16 -> DecodeSpreadOrderEntryMessage(bytes)
-              [] tag = SpreadOrderEntryMessageCode17 -> DecodeSpreadOrderEntryMessage(bytes)
-              [] tag = SpreadOrderEntryMessageCode18 -> DecodeSpreadOrderEntryMessage(bytes)
-              [] tag = SpreadOrderEntryMessageCode19 -> DecodeSpreadOrderEntryMessage(bytes)
-              [] tag = SpreadOrderEntryMessageCode20 -> DecodeSpreadOrderEntryMessage(bytes)
-              [] tag = SpreadOrderEntryMessageCode21 -> DecodeSpreadOrderEntryMessage(bytes)
-              [] tag = SpreadOrderEntryMessageCode22 -> DecodeSpreadOrderEntryMessage(bytes)
-              [] tag = SpreadOrderEntryMessageCode23 -> DecodeSpreadOrderEntryMessage(bytes)
               [] tag = SecureBoxRegistrationRequestInMessageCode -> DecodeSecureBoxRegistrationRequestInMessage(bytes)
               [] tag = BoxSignOnRequestInMessageCode -> DecodeBoxSignOnRequestInMessage(bytes)
               [] tag = HeartbeatMessageCode -> Ok([empty |-> 0], bytes)
@@ -3730,10 +3702,12 @@ DecodeClientMessagePayload(tag, bytes) ==
               [] tag = BranchOrderValueLimitUpdateMessageCode -> DecodeBranchOrderValueLimitUpdateMessage(bytes)
               [] tag = UserOrderValueLimitUpdateMessageCode -> DecodeUserOrderValueLimitUpdateMessage(bytes)
               [] tag = NormalOrderLimitUpdateMessageCode -> DecodeNormalOrderLimitUpdateMessage(bytes)
+              [] tag = NormalOrderLimitUpdateMessageCode2 -> DecodeNormalOrderLimitUpdateMessage(bytes)
               [] tag = ResetUserPasswordMessageCode -> DecodeResetUserPasswordMessage(bytes)
               [] tag = CollateralUserStatusChangeRequestMessageCode -> DecodeCollateralUserStatusChangeRequestMessage(bytes)
               [] tag = UserTradeModifyCancelStatusChangeRequestMessageCode -> DecodeUserTradeModifyCancelStatusChangeRequestMessage(bytes)
               [] tag = UserAddressUnlockRequestMessageCode -> DecodeUserAddressUnlockRequestMessage(bytes)
+              [] tag = ExchangePortfolioRequestMessageCode -> DecodeExchangePortfolioRequestMessage(bytes)
               [] OTHER -> Fail
     IN  IF ~read.ok THEN Fail ELSE Ok([tag |-> tag, body |-> read.value], read.rest)
 
@@ -3742,6 +3716,7 @@ ZeroClientMessagePayload == [tag |-> SignOnRequestInMessageCode, body |-> ZeroSi
 (* Each Client Message Payload in turn, at the values the message it names is checked at *)
 CheckedClientMessagePayload ==
     { [tag |-> SignOnRequestInMessageCode, body |-> one] : one \in CheckedSignOnRequestInMessage }
+        \cup { [tag |-> SignOnRequestInMessageCode2, body |-> one] : one \in CheckedSignOnRequestInMessage }
         \cup { [tag |-> SystemInformationInMessageCode, body |-> one] : one \in CheckedSystemInformationInMessage }
         \cup { [tag |-> GatewayRouterRequestMessageCode, body |-> one] : one \in CheckedGatewayRouterRequestMessage }
         \cup { [tag |-> SignOffRequestInMessageCode, body |-> [empty |-> 0]] }
@@ -3755,8 +3730,6 @@ CheckedClientMessagePayload ==
         \cup { [tag |-> PriceModificationMessageCode2, body |-> one] : one \in CheckedPriceModificationMessage }
         \cup { [tag |-> TradeInquiryMessageCode, body |-> one] : one \in CheckedTradeInquiryMessage }
         \cup { [tag |-> TradeInquiryMessageCode2, body |-> one] : one \in CheckedTradeInquiryMessage }
-        \cup { [tag |-> TradeInquiryMessageCode3, body |-> one] : one \in CheckedTradeInquiryMessage }
-        \cup { [tag |-> TradeInquiryMessageCode4, body |-> one] : one \in CheckedTradeInquiryMessage }
         \cup { [tag |-> SpreadOrderEntryMessageCode, body |-> one] : one \in CheckedSpreadOrderEntryMessage }
         \cup { [tag |-> SpreadOrderEntryMessageCode2, body |-> one] : one \in CheckedSpreadOrderEntryMessage }
         \cup { [tag |-> SpreadOrderEntryMessageCode3, body |-> one] : one \in CheckedSpreadOrderEntryMessage }
@@ -3767,19 +3740,6 @@ CheckedClientMessagePayload ==
         \cup { [tag |-> SpreadOrderEntryMessageCode8, body |-> one] : one \in CheckedSpreadOrderEntryMessage }
         \cup { [tag |-> SpreadOrderEntryMessageCode9, body |-> one] : one \in CheckedSpreadOrderEntryMessage }
         \cup { [tag |-> SpreadOrderEntryMessageCode10, body |-> one] : one \in CheckedSpreadOrderEntryMessage }
-        \cup { [tag |-> SpreadOrderEntryMessageCode11, body |-> one] : one \in CheckedSpreadOrderEntryMessage }
-        \cup { [tag |-> SpreadOrderEntryMessageCode12, body |-> one] : one \in CheckedSpreadOrderEntryMessage }
-        \cup { [tag |-> SpreadOrderEntryMessageCode13, body |-> one] : one \in CheckedSpreadOrderEntryMessage }
-        \cup { [tag |-> SpreadOrderEntryMessageCode14, body |-> one] : one \in CheckedSpreadOrderEntryMessage }
-        \cup { [tag |-> SpreadOrderEntryMessageCode15, body |-> one] : one \in CheckedSpreadOrderEntryMessage }
-        \cup { [tag |-> SpreadOrderEntryMessageCode16, body |-> one] : one \in CheckedSpreadOrderEntryMessage }
-        \cup { [tag |-> SpreadOrderEntryMessageCode17, body |-> one] : one \in CheckedSpreadOrderEntryMessage }
-        \cup { [tag |-> SpreadOrderEntryMessageCode18, body |-> one] : one \in CheckedSpreadOrderEntryMessage }
-        \cup { [tag |-> SpreadOrderEntryMessageCode19, body |-> one] : one \in CheckedSpreadOrderEntryMessage }
-        \cup { [tag |-> SpreadOrderEntryMessageCode20, body |-> one] : one \in CheckedSpreadOrderEntryMessage }
-        \cup { [tag |-> SpreadOrderEntryMessageCode21, body |-> one] : one \in CheckedSpreadOrderEntryMessage }
-        \cup { [tag |-> SpreadOrderEntryMessageCode22, body |-> one] : one \in CheckedSpreadOrderEntryMessage }
-        \cup { [tag |-> SpreadOrderEntryMessageCode23, body |-> one] : one \in CheckedSpreadOrderEntryMessage }
         \cup { [tag |-> SecureBoxRegistrationRequestInMessageCode, body |-> one] : one \in CheckedSecureBoxRegistrationRequestInMessage }
         \cup { [tag |-> BoxSignOnRequestInMessageCode, body |-> one] : one \in CheckedBoxSignOnRequestInMessage }
         \cup { [tag |-> HeartbeatMessageCode, body |-> [empty |-> 0]] }
@@ -3787,10 +3747,12 @@ CheckedClientMessagePayload ==
         \cup { [tag |-> BranchOrderValueLimitUpdateMessageCode, body |-> one] : one \in CheckedBranchOrderValueLimitUpdateMessage }
         \cup { [tag |-> UserOrderValueLimitUpdateMessageCode, body |-> one] : one \in CheckedUserOrderValueLimitUpdateMessage }
         \cup { [tag |-> NormalOrderLimitUpdateMessageCode, body |-> one] : one \in CheckedNormalOrderLimitUpdateMessage }
+        \cup { [tag |-> NormalOrderLimitUpdateMessageCode2, body |-> one] : one \in CheckedNormalOrderLimitUpdateMessage }
         \cup { [tag |-> ResetUserPasswordMessageCode, body |-> one] : one \in CheckedResetUserPasswordMessage }
         \cup { [tag |-> CollateralUserStatusChangeRequestMessageCode, body |-> one] : one \in CheckedCollateralUserStatusChangeRequestMessage }
         \cup { [tag |-> UserTradeModifyCancelStatusChangeRequestMessageCode, body |-> one] : one \in CheckedUserTradeModifyCancelStatusChangeRequestMessage }
         \cup { [tag |-> UserAddressUnlockRequestMessageCode, body |-> one] : one \in CheckedUserAddressUnlockRequestMessage }
+        \cup { [tag |-> ExchangePortfolioRequestMessageCode, body |-> one] : one \in CheckedExchangePortfolioRequestMessage }
 
 (***************************************************************************)
 (* Client Message, framed by Message Length                                *)
@@ -3884,6 +3846,7 @@ ReadClientMessageAll(bytes) ==
 (* One Client Message of each kind, for the lists that carry them *)
 OneClientMessage ==
     { [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> SignOnRequestInMessageCode, body |-> ZeroSignOnRequestInMessage]],
+      [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> SignOnRequestInMessageCode2, body |-> ZeroSignOnRequestInMessage]],
       [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> SystemInformationInMessageCode, body |-> ZeroSystemInformationInMessage]],
       [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> GatewayRouterRequestMessageCode, body |-> ZeroGatewayRouterRequestMessage]],
       [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> SignOffRequestInMessageCode, body |-> [empty |-> 0]]],
@@ -3897,8 +3860,6 @@ OneClientMessage ==
       [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> PriceModificationMessageCode2, body |-> ZeroPriceModificationMessage]],
       [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> TradeInquiryMessageCode, body |-> ZeroTradeInquiryMessage]],
       [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> TradeInquiryMessageCode2, body |-> ZeroTradeInquiryMessage]],
-      [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> TradeInquiryMessageCode3, body |-> ZeroTradeInquiryMessage]],
-      [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> TradeInquiryMessageCode4, body |-> ZeroTradeInquiryMessage]],
       [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> SpreadOrderEntryMessageCode, body |-> ZeroSpreadOrderEntryMessage]],
       [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> SpreadOrderEntryMessageCode2, body |-> ZeroSpreadOrderEntryMessage]],
       [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> SpreadOrderEntryMessageCode3, body |-> ZeroSpreadOrderEntryMessage]],
@@ -3909,19 +3870,6 @@ OneClientMessage ==
       [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> SpreadOrderEntryMessageCode8, body |-> ZeroSpreadOrderEntryMessage]],
       [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> SpreadOrderEntryMessageCode9, body |-> ZeroSpreadOrderEntryMessage]],
       [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> SpreadOrderEntryMessageCode10, body |-> ZeroSpreadOrderEntryMessage]],
-      [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> SpreadOrderEntryMessageCode11, body |-> ZeroSpreadOrderEntryMessage]],
-      [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> SpreadOrderEntryMessageCode12, body |-> ZeroSpreadOrderEntryMessage]],
-      [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> SpreadOrderEntryMessageCode13, body |-> ZeroSpreadOrderEntryMessage]],
-      [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> SpreadOrderEntryMessageCode14, body |-> ZeroSpreadOrderEntryMessage]],
-      [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> SpreadOrderEntryMessageCode15, body |-> ZeroSpreadOrderEntryMessage]],
-      [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> SpreadOrderEntryMessageCode16, body |-> ZeroSpreadOrderEntryMessage]],
-      [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> SpreadOrderEntryMessageCode17, body |-> ZeroSpreadOrderEntryMessage]],
-      [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> SpreadOrderEntryMessageCode18, body |-> ZeroSpreadOrderEntryMessage]],
-      [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> SpreadOrderEntryMessageCode19, body |-> ZeroSpreadOrderEntryMessage]],
-      [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> SpreadOrderEntryMessageCode20, body |-> ZeroSpreadOrderEntryMessage]],
-      [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> SpreadOrderEntryMessageCode21, body |-> ZeroSpreadOrderEntryMessage]],
-      [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> SpreadOrderEntryMessageCode22, body |-> ZeroSpreadOrderEntryMessage]],
-      [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> SpreadOrderEntryMessageCode23, body |-> ZeroSpreadOrderEntryMessage]],
       [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> SecureBoxRegistrationRequestInMessageCode, body |-> ZeroSecureBoxRegistrationRequestInMessage]],
       [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> BoxSignOnRequestInMessageCode, body |-> ZeroBoxSignOnRequestInMessage]],
       [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> HeartbeatMessageCode, body |-> [empty |-> 0]]],
@@ -3929,10 +3877,12 @@ OneClientMessage ==
       [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> BranchOrderValueLimitUpdateMessageCode, body |-> ZeroBranchOrderValueLimitUpdateMessage]],
       [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> UserOrderValueLimitUpdateMessageCode, body |-> ZeroUserOrderValueLimitUpdateMessage]],
       [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> NormalOrderLimitUpdateMessageCode, body |-> ZeroNormalOrderLimitUpdateMessage]],
+      [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> NormalOrderLimitUpdateMessageCode2, body |-> ZeroNormalOrderLimitUpdateMessage]],
       [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> ResetUserPasswordMessageCode, body |-> ZeroResetUserPasswordMessage]],
       [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> CollateralUserStatusChangeRequestMessageCode, body |-> ZeroCollateralUserStatusChangeRequestMessage]],
       [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> UserTradeModifyCancelStatusChangeRequestMessageCode, body |-> ZeroUserTradeModifyCancelStatusChangeRequestMessage]],
-      [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> UserAddressUnlockRequestMessageCode, body |-> ZeroUserAddressUnlockRequestMessage]] }
+      [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> UserAddressUnlockRequestMessageCode, body |-> ZeroUserAddressUnlockRequestMessage]],
+      [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> ExchangePortfolioRequestMessageCode, body |-> ZeroExchangePortfolioRequestMessage]] }
 
 (***************************************************************************)
 (* Client Packet                                                           *)
@@ -4288,6 +4238,14 @@ RoundTripUserTradeModifyCancelStatusChangeRequestMessage ==
 RoundTripUserAddressUnlockRequestMessage ==
     \A message \in CheckedUserAddressUnlockRequestMessage :
         LET read == DecodeUserAddressUnlockRequestMessage(EncodeUserAddressUnlockRequestMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Exchange Portfolio Request Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripExchangePortfolioRequestMessage ==
+    \A message \in CheckedExchangePortfolioRequestMessage :
+        LET read == DecodeExchangePortfolioRequestMessage(EncodeExchangePortfolioRequestMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
