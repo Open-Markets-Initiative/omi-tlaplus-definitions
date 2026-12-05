@@ -1601,10 +1601,10 @@ CheckedContractDesc3 ==
         \cup { [ZeroContractDesc3 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
-(* Order Mod Out Message: 276 bytes                                        *)
+(* Neg Order By Cpid Message: 276 bytes                                    *)
 (***************************************************************************)
 
-OrderModOutMessage ==
+NegOrderByCpidMessage ==
     [ participantType          : Sample(1),
       reserved1                : Sample(1),
       competitorPeriod         : Sample(2),
@@ -1656,7 +1656,7 @@ OrderModOutMessage ==
       lastActivityReference    : Sample(8),
       reserved52               : Sample(52) ]
 
-EncodeOrderModOutMessage(message) ==
+EncodeNegOrderByCpidMessage(message) ==
     message.participantType
         \o message.reserved1
         \o message.competitorPeriod
@@ -1708,7 +1708,7 @@ EncodeOrderModOutMessage(message) ==
         \o message.lastActivityReference
         \o message.reserved52
 
-DecodeOrderModOutMessage(bytes) ==
+DecodeNegOrderByCpidMessage(bytes) ==
     LET participantType == ReadBytes(bytes, 1) IN IF ~participantType.ok THEN Fail ELSE
     LET reserved1 == ReadBytes(participantType.rest, 1) IN IF ~reserved1.ok THEN Fail ELSE
     LET competitorPeriod == ReadBytes(reserved1.rest, 2) IN IF ~competitorPeriod.ok THEN Fail ELSE
@@ -1810,7 +1810,7 @@ DecodeOrderModOutMessage(bytes) ==
          lastActivityReference    |-> lastActivityReference.value,
          reserved52               |-> reserved52.value ], reserved52.rest)
 
-ZeroOrderModOutMessage ==
+ZeroNegOrderByCpidMessage ==
     [ participantType          |-> [i \in 1 .. 1 |-> 0],
       reserved1                |-> [i \in 1 .. 1 |-> 0],
       competitorPeriod         |-> [i \in 1 .. 2 |-> 0],
@@ -1862,59 +1862,59 @@ ZeroOrderModOutMessage ==
       lastActivityReference    |-> [i \in 1 .. 8 |-> 0],
       reserved52               |-> [i \in 1 .. 52 |-> 0] ]
 
-(* Order Mod Out Message at zero, then each field in turn at the values it is checked at *)
-CheckedOrderModOutMessage ==
-    { ZeroOrderModOutMessage }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.participantType = one] : one \in Sample(1) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.competitorPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.solicitorPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.modifiedCancelledBy = one] : one \in Sample(1) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.secondReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.reasonCode = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.reserved4 = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.tokenNo = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc3 }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.counterPartyBrokerId = one] : one \in Sample(5) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.thirdReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.reserved2 = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.closeoutFlag = one] : one \in Sample(1) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.fourthReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.orderType = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.orderNumber = one] : one \in Sample(8) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.accountNumber = one] : one \in Sample(10) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.bookType = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.buySellIndicator = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.disclosedVolume = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.disclosedVolumeRemaining = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.totalVolumeRemaining = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.volume = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.volumeFilledToday = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.price = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.triggerPrice = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.goodTillDate = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.entryDateTime = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.minimumFillAonVolume = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.lastModified = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.branchId = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.traderId = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.brokerId = one] : one \in Sample(5) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.cOrdFiller = one] : one \in Sample(24) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.openClose = one] : one \in Sample(1) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.settlor = one] : one \in Sample(12) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.proClientIndicator = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.settlementPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.giveupFlag = one] : one \in Sample(1) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.reference = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.nnfField = one] : one \in Sample(8) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.mktReplay = one] : one \in Sample(8) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.pan = one] : one \in Sample(10) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.algoId = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.secondReserved2 = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.lastActivityReference = one] : one \in Sample(8) }
-        \cup { [ZeroOrderModOutMessage EXCEPT !.reserved52 = one] : one \in Sample(52) }
+(* Neg Order By Cpid Message at zero, then each field in turn at the values it is checked at *)
+CheckedNegOrderByCpidMessage ==
+    { ZeroNegOrderByCpidMessage }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.participantType = one] : one \in Sample(1) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.competitorPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.solicitorPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.modifiedCancelledBy = one] : one \in Sample(1) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.secondReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.reasonCode = one] : one \in Sample(2) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.reserved4 = one] : one \in Sample(4) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.tokenNo = one] : one \in Sample(4) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc3 }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.counterPartyBrokerId = one] : one \in Sample(5) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.thirdReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.reserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.closeoutFlag = one] : one \in Sample(1) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.fourthReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.orderType = one] : one \in Sample(2) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.orderNumber = one] : one \in Sample(8) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.accountNumber = one] : one \in Sample(10) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.bookType = one] : one \in Sample(2) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.buySellIndicator = one] : one \in Sample(2) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.disclosedVolume = one] : one \in Sample(4) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.disclosedVolumeRemaining = one] : one \in Sample(4) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.totalVolumeRemaining = one] : one \in Sample(4) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.volume = one] : one \in Sample(4) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.volumeFilledToday = one] : one \in Sample(4) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.price = one] : one \in Sample(4) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.triggerPrice = one] : one \in Sample(4) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.goodTillDate = one] : one \in Sample(4) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.entryDateTime = one] : one \in Sample(4) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.minimumFillAonVolume = one] : one \in Sample(4) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.lastModified = one] : one \in Sample(4) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.branchId = one] : one \in Sample(2) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.traderId = one] : one \in Sample(4) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.brokerId = one] : one \in Sample(5) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.cOrdFiller = one] : one \in Sample(24) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.openClose = one] : one \in Sample(1) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.settlor = one] : one \in Sample(12) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.proClientIndicator = one] : one \in Sample(2) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.settlementPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.giveupFlag = one] : one \in Sample(1) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.reference = one] : one \in Sample(4) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.nnfField = one] : one \in Sample(8) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.mktReplay = one] : one \in Sample(8) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.pan = one] : one \in Sample(10) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.algoId = one] : one \in Sample(4) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.secondReserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.lastActivityReference = one] : one \in Sample(8) }
+        \cup { [ZeroNegOrderByCpidMessage EXCEPT !.reserved52 = one] : one \in Sample(52) }
 
 (***************************************************************************)
 (* Contract Desc: 28 bytes                                                 *)
@@ -1969,10 +1969,10 @@ CheckedContractDesc4 ==
         \cup { [ZeroContractDesc4 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
-(* Order Mod Reject Message: 276 bytes                                     *)
+(* Price Confirmation Message: 276 bytes                                   *)
 (***************************************************************************)
 
-OrderModRejectMessage ==
+PriceConfirmationMessage ==
     [ participantType          : Sample(1),
       reserved1                : Sample(1),
       competitorPeriod         : Sample(2),
@@ -2024,7 +2024,7 @@ OrderModRejectMessage ==
       lastActivityReference    : Sample(8),
       reserved52               : Sample(52) ]
 
-EncodeOrderModRejectMessage(message) ==
+EncodePriceConfirmationMessage(message) ==
     message.participantType
         \o message.reserved1
         \o message.competitorPeriod
@@ -2076,7 +2076,7 @@ EncodeOrderModRejectMessage(message) ==
         \o message.lastActivityReference
         \o message.reserved52
 
-DecodeOrderModRejectMessage(bytes) ==
+DecodePriceConfirmationMessage(bytes) ==
     LET participantType == ReadBytes(bytes, 1) IN IF ~participantType.ok THEN Fail ELSE
     LET reserved1 == ReadBytes(participantType.rest, 1) IN IF ~reserved1.ok THEN Fail ELSE
     LET competitorPeriod == ReadBytes(reserved1.rest, 2) IN IF ~competitorPeriod.ok THEN Fail ELSE
@@ -2178,7 +2178,7 @@ DecodeOrderModRejectMessage(bytes) ==
          lastActivityReference    |-> lastActivityReference.value,
          reserved52               |-> reserved52.value ], reserved52.rest)
 
-ZeroOrderModRejectMessage ==
+ZeroPriceConfirmationMessage ==
     [ participantType          |-> [i \in 1 .. 1 |-> 0],
       reserved1                |-> [i \in 1 .. 1 |-> 0],
       competitorPeriod         |-> [i \in 1 .. 2 |-> 0],
@@ -2230,59 +2230,59 @@ ZeroOrderModRejectMessage ==
       lastActivityReference    |-> [i \in 1 .. 8 |-> 0],
       reserved52               |-> [i \in 1 .. 52 |-> 0] ]
 
-(* Order Mod Reject Message at zero, then each field in turn at the values it is checked at *)
-CheckedOrderModRejectMessage ==
-    { ZeroOrderModRejectMessage }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.participantType = one] : one \in Sample(1) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.competitorPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.solicitorPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.modifiedCancelledBy = one] : one \in Sample(1) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.secondReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.reasonCode = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.reserved4 = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.tokenNo = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc4 }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.counterPartyBrokerId = one] : one \in Sample(5) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.thirdReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.reserved2 = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.closeoutFlag = one] : one \in Sample(1) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.fourthReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.orderType = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.orderNumber = one] : one \in Sample(8) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.accountNumber = one] : one \in Sample(10) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.bookType = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.buySellIndicator = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.disclosedVolume = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.disclosedVolumeRemaining = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.totalVolumeRemaining = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.volume = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.volumeFilledToday = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.price = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.triggerPrice = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.goodTillDate = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.entryDateTime = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.minimumFillAonVolume = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.lastModified = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.branchId = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.traderId = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.brokerId = one] : one \in Sample(5) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.cOrdFiller = one] : one \in Sample(24) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.openClose = one] : one \in Sample(1) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.settlor = one] : one \in Sample(12) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.proClientIndicator = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.settlementPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.giveupFlag = one] : one \in Sample(1) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.reference = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.nnfField = one] : one \in Sample(8) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.mktReplay = one] : one \in Sample(8) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.pan = one] : one \in Sample(10) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.algoId = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.secondReserved2 = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.lastActivityReference = one] : one \in Sample(8) }
-        \cup { [ZeroOrderModRejectMessage EXCEPT !.reserved52 = one] : one \in Sample(52) }
+(* Price Confirmation Message at zero, then each field in turn at the values it is checked at *)
+CheckedPriceConfirmationMessage ==
+    { ZeroPriceConfirmationMessage }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.participantType = one] : one \in Sample(1) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.competitorPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.solicitorPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.modifiedCancelledBy = one] : one \in Sample(1) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.secondReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.reasonCode = one] : one \in Sample(2) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.reserved4 = one] : one \in Sample(4) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.tokenNo = one] : one \in Sample(4) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc4 }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.counterPartyBrokerId = one] : one \in Sample(5) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.thirdReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.reserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.closeoutFlag = one] : one \in Sample(1) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.fourthReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.orderType = one] : one \in Sample(2) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.orderNumber = one] : one \in Sample(8) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.accountNumber = one] : one \in Sample(10) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.bookType = one] : one \in Sample(2) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.buySellIndicator = one] : one \in Sample(2) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.disclosedVolume = one] : one \in Sample(4) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.disclosedVolumeRemaining = one] : one \in Sample(4) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.totalVolumeRemaining = one] : one \in Sample(4) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.volume = one] : one \in Sample(4) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.volumeFilledToday = one] : one \in Sample(4) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.price = one] : one \in Sample(4) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.triggerPrice = one] : one \in Sample(4) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.goodTillDate = one] : one \in Sample(4) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.entryDateTime = one] : one \in Sample(4) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.minimumFillAonVolume = one] : one \in Sample(4) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.lastModified = one] : one \in Sample(4) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.branchId = one] : one \in Sample(2) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.traderId = one] : one \in Sample(4) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.brokerId = one] : one \in Sample(5) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.cOrdFiller = one] : one \in Sample(24) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.openClose = one] : one \in Sample(1) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.settlor = one] : one \in Sample(12) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.proClientIndicator = one] : one \in Sample(2) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.settlementPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.giveupFlag = one] : one \in Sample(1) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.reference = one] : one \in Sample(4) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.nnfField = one] : one \in Sample(8) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.mktReplay = one] : one \in Sample(8) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.pan = one] : one \in Sample(10) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.algoId = one] : one \in Sample(4) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.secondReserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.lastActivityReference = one] : one \in Sample(8) }
+        \cup { [ZeroPriceConfirmationMessage EXCEPT !.reserved52 = one] : one \in Sample(52) }
 
 (***************************************************************************)
 (* Contract Desc: 28 bytes                                                 *)
@@ -2337,10 +2337,10 @@ CheckedContractDesc5 ==
         \cup { [ZeroContractDesc5 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
-(* Order Cancel Out Message: 276 bytes                                     *)
+(* Order Mod Out Message: 276 bytes                                        *)
 (***************************************************************************)
 
-OrderCancelOutMessage ==
+OrderModOutMessage ==
     [ participantType          : Sample(1),
       reserved1                : Sample(1),
       competitorPeriod         : Sample(2),
@@ -2392,7 +2392,7 @@ OrderCancelOutMessage ==
       lastActivityReference    : Sample(8),
       reserved52               : Sample(52) ]
 
-EncodeOrderCancelOutMessage(message) ==
+EncodeOrderModOutMessage(message) ==
     message.participantType
         \o message.reserved1
         \o message.competitorPeriod
@@ -2444,7 +2444,7 @@ EncodeOrderCancelOutMessage(message) ==
         \o message.lastActivityReference
         \o message.reserved52
 
-DecodeOrderCancelOutMessage(bytes) ==
+DecodeOrderModOutMessage(bytes) ==
     LET participantType == ReadBytes(bytes, 1) IN IF ~participantType.ok THEN Fail ELSE
     LET reserved1 == ReadBytes(participantType.rest, 1) IN IF ~reserved1.ok THEN Fail ELSE
     LET competitorPeriod == ReadBytes(reserved1.rest, 2) IN IF ~competitorPeriod.ok THEN Fail ELSE
@@ -2546,7 +2546,7 @@ DecodeOrderCancelOutMessage(bytes) ==
          lastActivityReference    |-> lastActivityReference.value,
          reserved52               |-> reserved52.value ], reserved52.rest)
 
-ZeroOrderCancelOutMessage ==
+ZeroOrderModOutMessage ==
     [ participantType          |-> [i \in 1 .. 1 |-> 0],
       reserved1                |-> [i \in 1 .. 1 |-> 0],
       competitorPeriod         |-> [i \in 1 .. 2 |-> 0],
@@ -2598,59 +2598,59 @@ ZeroOrderCancelOutMessage ==
       lastActivityReference    |-> [i \in 1 .. 8 |-> 0],
       reserved52               |-> [i \in 1 .. 52 |-> 0] ]
 
-(* Order Cancel Out Message at zero, then each field in turn at the values it is checked at *)
-CheckedOrderCancelOutMessage ==
-    { ZeroOrderCancelOutMessage }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.participantType = one] : one \in Sample(1) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.competitorPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.solicitorPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.modifiedCancelledBy = one] : one \in Sample(1) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.secondReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.reasonCode = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.reserved4 = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.tokenNo = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc5 }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.counterPartyBrokerId = one] : one \in Sample(5) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.thirdReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.reserved2 = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.closeoutFlag = one] : one \in Sample(1) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.fourthReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.orderType = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.orderNumber = one] : one \in Sample(8) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.accountNumber = one] : one \in Sample(10) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.bookType = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.buySellIndicator = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.disclosedVolume = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.disclosedVolumeRemaining = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.totalVolumeRemaining = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.volume = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.volumeFilledToday = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.price = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.triggerPrice = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.goodTillDate = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.entryDateTime = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.minimumFillAonVolume = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.lastModified = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.branchId = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.traderId = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.brokerId = one] : one \in Sample(5) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.cOrdFiller = one] : one \in Sample(24) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.openClose = one] : one \in Sample(1) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.settlor = one] : one \in Sample(12) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.proClientIndicator = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.settlementPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.giveupFlag = one] : one \in Sample(1) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.reference = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.nnfField = one] : one \in Sample(8) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.mktReplay = one] : one \in Sample(8) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.pan = one] : one \in Sample(10) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.algoId = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.secondReserved2 = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.lastActivityReference = one] : one \in Sample(8) }
-        \cup { [ZeroOrderCancelOutMessage EXCEPT !.reserved52 = one] : one \in Sample(52) }
+(* Order Mod Out Message at zero, then each field in turn at the values it is checked at *)
+CheckedOrderModOutMessage ==
+    { ZeroOrderModOutMessage }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.participantType = one] : one \in Sample(1) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.competitorPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.solicitorPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.modifiedCancelledBy = one] : one \in Sample(1) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.secondReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.reasonCode = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.reserved4 = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.tokenNo = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc5 }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.counterPartyBrokerId = one] : one \in Sample(5) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.thirdReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.reserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.closeoutFlag = one] : one \in Sample(1) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.fourthReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.orderType = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.orderNumber = one] : one \in Sample(8) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.accountNumber = one] : one \in Sample(10) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.bookType = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.buySellIndicator = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.disclosedVolume = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.disclosedVolumeRemaining = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.totalVolumeRemaining = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.volume = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.volumeFilledToday = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.price = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.triggerPrice = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.goodTillDate = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.entryDateTime = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.minimumFillAonVolume = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.lastModified = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.branchId = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.traderId = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.brokerId = one] : one \in Sample(5) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.cOrdFiller = one] : one \in Sample(24) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.openClose = one] : one \in Sample(1) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.settlor = one] : one \in Sample(12) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.proClientIndicator = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.settlementPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.giveupFlag = one] : one \in Sample(1) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.reference = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.nnfField = one] : one \in Sample(8) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.mktReplay = one] : one \in Sample(8) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.pan = one] : one \in Sample(10) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.algoId = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.secondReserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.lastActivityReference = one] : one \in Sample(8) }
+        \cup { [ZeroOrderModOutMessage EXCEPT !.reserved52 = one] : one \in Sample(52) }
 
 (***************************************************************************)
 (* Contract Desc: 28 bytes                                                 *)
@@ -2705,10 +2705,10 @@ CheckedContractDesc6 ==
         \cup { [ZeroContractDesc6 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
-(* Order Cancel Reject Message: 276 bytes                                  *)
+(* Order Mod Reject Message: 276 bytes                                     *)
 (***************************************************************************)
 
-OrderCancelRejectMessage ==
+OrderModRejectMessage ==
     [ participantType          : Sample(1),
       reserved1                : Sample(1),
       competitorPeriod         : Sample(2),
@@ -2760,7 +2760,7 @@ OrderCancelRejectMessage ==
       lastActivityReference    : Sample(8),
       reserved52               : Sample(52) ]
 
-EncodeOrderCancelRejectMessage(message) ==
+EncodeOrderModRejectMessage(message) ==
     message.participantType
         \o message.reserved1
         \o message.competitorPeriod
@@ -2812,7 +2812,7 @@ EncodeOrderCancelRejectMessage(message) ==
         \o message.lastActivityReference
         \o message.reserved52
 
-DecodeOrderCancelRejectMessage(bytes) ==
+DecodeOrderModRejectMessage(bytes) ==
     LET participantType == ReadBytes(bytes, 1) IN IF ~participantType.ok THEN Fail ELSE
     LET reserved1 == ReadBytes(participantType.rest, 1) IN IF ~reserved1.ok THEN Fail ELSE
     LET competitorPeriod == ReadBytes(reserved1.rest, 2) IN IF ~competitorPeriod.ok THEN Fail ELSE
@@ -2914,7 +2914,7 @@ DecodeOrderCancelRejectMessage(bytes) ==
          lastActivityReference    |-> lastActivityReference.value,
          reserved52               |-> reserved52.value ], reserved52.rest)
 
-ZeroOrderCancelRejectMessage ==
+ZeroOrderModRejectMessage ==
     [ participantType          |-> [i \in 1 .. 1 |-> 0],
       reserved1                |-> [i \in 1 .. 1 |-> 0],
       competitorPeriod         |-> [i \in 1 .. 2 |-> 0],
@@ -2966,59 +2966,59 @@ ZeroOrderCancelRejectMessage ==
       lastActivityReference    |-> [i \in 1 .. 8 |-> 0],
       reserved52               |-> [i \in 1 .. 52 |-> 0] ]
 
-(* Order Cancel Reject Message at zero, then each field in turn at the values it is checked at *)
-CheckedOrderCancelRejectMessage ==
-    { ZeroOrderCancelRejectMessage }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.participantType = one] : one \in Sample(1) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.competitorPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.solicitorPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.modifiedCancelledBy = one] : one \in Sample(1) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.secondReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.reasonCode = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.reserved4 = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.tokenNo = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc6 }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.counterPartyBrokerId = one] : one \in Sample(5) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.thirdReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.reserved2 = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.closeoutFlag = one] : one \in Sample(1) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.fourthReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.orderType = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.orderNumber = one] : one \in Sample(8) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.accountNumber = one] : one \in Sample(10) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.bookType = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.buySellIndicator = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.disclosedVolume = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.disclosedVolumeRemaining = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.totalVolumeRemaining = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.volume = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.volumeFilledToday = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.price = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.triggerPrice = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.goodTillDate = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.entryDateTime = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.minimumFillAonVolume = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.lastModified = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.branchId = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.traderId = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.brokerId = one] : one \in Sample(5) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.cOrdFiller = one] : one \in Sample(24) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.openClose = one] : one \in Sample(1) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.settlor = one] : one \in Sample(12) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.proClientIndicator = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.settlementPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.giveupFlag = one] : one \in Sample(1) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.reference = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.nnfField = one] : one \in Sample(8) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.mktReplay = one] : one \in Sample(8) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.pan = one] : one \in Sample(10) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.algoId = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.secondReserved2 = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.lastActivityReference = one] : one \in Sample(8) }
-        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.reserved52 = one] : one \in Sample(52) }
+(* Order Mod Reject Message at zero, then each field in turn at the values it is checked at *)
+CheckedOrderModRejectMessage ==
+    { ZeroOrderModRejectMessage }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.participantType = one] : one \in Sample(1) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.competitorPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.solicitorPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.modifiedCancelledBy = one] : one \in Sample(1) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.secondReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.reasonCode = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.reserved4 = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.tokenNo = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc6 }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.counterPartyBrokerId = one] : one \in Sample(5) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.thirdReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.reserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.closeoutFlag = one] : one \in Sample(1) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.fourthReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.orderType = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.orderNumber = one] : one \in Sample(8) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.accountNumber = one] : one \in Sample(10) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.bookType = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.buySellIndicator = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.disclosedVolume = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.disclosedVolumeRemaining = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.totalVolumeRemaining = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.volume = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.volumeFilledToday = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.price = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.triggerPrice = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.goodTillDate = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.entryDateTime = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.minimumFillAonVolume = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.lastModified = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.branchId = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.traderId = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.brokerId = one] : one \in Sample(5) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.cOrdFiller = one] : one \in Sample(24) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.openClose = one] : one \in Sample(1) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.settlor = one] : one \in Sample(12) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.proClientIndicator = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.settlementPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.giveupFlag = one] : one \in Sample(1) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.reference = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.nnfField = one] : one \in Sample(8) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.mktReplay = one] : one \in Sample(8) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.pan = one] : one \in Sample(10) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.algoId = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.secondReserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.lastActivityReference = one] : one \in Sample(8) }
+        \cup { [ZeroOrderModRejectMessage EXCEPT !.reserved52 = one] : one \in Sample(52) }
 
 (***************************************************************************)
 (* Contract Desc: 28 bytes                                                 *)
@@ -3073,10 +3073,10 @@ CheckedContractDesc7 ==
         \cup { [ZeroContractDesc7 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
-(* Order Confirmation Message: 276 bytes                                   *)
+(* Order Cancel Out Message: 276 bytes                                     *)
 (***************************************************************************)
 
-OrderConfirmationMessage ==
+OrderCancelOutMessage ==
     [ participantType          : Sample(1),
       reserved1                : Sample(1),
       competitorPeriod         : Sample(2),
@@ -3128,7 +3128,7 @@ OrderConfirmationMessage ==
       lastActivityReference    : Sample(8),
       reserved52               : Sample(52) ]
 
-EncodeOrderConfirmationMessage(message) ==
+EncodeOrderCancelOutMessage(message) ==
     message.participantType
         \o message.reserved1
         \o message.competitorPeriod
@@ -3180,7 +3180,7 @@ EncodeOrderConfirmationMessage(message) ==
         \o message.lastActivityReference
         \o message.reserved52
 
-DecodeOrderConfirmationMessage(bytes) ==
+DecodeOrderCancelOutMessage(bytes) ==
     LET participantType == ReadBytes(bytes, 1) IN IF ~participantType.ok THEN Fail ELSE
     LET reserved1 == ReadBytes(participantType.rest, 1) IN IF ~reserved1.ok THEN Fail ELSE
     LET competitorPeriod == ReadBytes(reserved1.rest, 2) IN IF ~competitorPeriod.ok THEN Fail ELSE
@@ -3282,7 +3282,7 @@ DecodeOrderConfirmationMessage(bytes) ==
          lastActivityReference    |-> lastActivityReference.value,
          reserved52               |-> reserved52.value ], reserved52.rest)
 
-ZeroOrderConfirmationMessage ==
+ZeroOrderCancelOutMessage ==
     [ participantType          |-> [i \in 1 .. 1 |-> 0],
       reserved1                |-> [i \in 1 .. 1 |-> 0],
       competitorPeriod         |-> [i \in 1 .. 2 |-> 0],
@@ -3334,59 +3334,59 @@ ZeroOrderConfirmationMessage ==
       lastActivityReference    |-> [i \in 1 .. 8 |-> 0],
       reserved52               |-> [i \in 1 .. 52 |-> 0] ]
 
-(* Order Confirmation Message at zero, then each field in turn at the values it is checked at *)
-CheckedOrderConfirmationMessage ==
-    { ZeroOrderConfirmationMessage }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.participantType = one] : one \in Sample(1) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.competitorPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.solicitorPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.modifiedCancelledBy = one] : one \in Sample(1) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.secondReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.reasonCode = one] : one \in Sample(2) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.reserved4 = one] : one \in Sample(4) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.tokenNo = one] : one \in Sample(4) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc7 }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.counterPartyBrokerId = one] : one \in Sample(5) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.thirdReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.reserved2 = one] : one \in Sample(2) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.closeoutFlag = one] : one \in Sample(1) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.fourthReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.orderType = one] : one \in Sample(2) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.orderNumber = one] : one \in Sample(8) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.accountNumber = one] : one \in Sample(10) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.bookType = one] : one \in Sample(2) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.buySellIndicator = one] : one \in Sample(2) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.disclosedVolume = one] : one \in Sample(4) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.disclosedVolumeRemaining = one] : one \in Sample(4) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.totalVolumeRemaining = one] : one \in Sample(4) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.volume = one] : one \in Sample(4) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.volumeFilledToday = one] : one \in Sample(4) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.price = one] : one \in Sample(4) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.triggerPrice = one] : one \in Sample(4) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.goodTillDate = one] : one \in Sample(4) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.entryDateTime = one] : one \in Sample(4) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.minimumFillAonVolume = one] : one \in Sample(4) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.lastModified = one] : one \in Sample(4) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.branchId = one] : one \in Sample(2) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.traderId = one] : one \in Sample(4) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.brokerId = one] : one \in Sample(5) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.cOrdFiller = one] : one \in Sample(24) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.openClose = one] : one \in Sample(1) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.settlor = one] : one \in Sample(12) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.proClientIndicator = one] : one \in Sample(2) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.settlementPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.giveupFlag = one] : one \in Sample(1) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.reference = one] : one \in Sample(4) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.nnfField = one] : one \in Sample(8) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.mktReplay = one] : one \in Sample(8) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.pan = one] : one \in Sample(10) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.algoId = one] : one \in Sample(4) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.secondReserved2 = one] : one \in Sample(2) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.lastActivityReference = one] : one \in Sample(8) }
-        \cup { [ZeroOrderConfirmationMessage EXCEPT !.reserved52 = one] : one \in Sample(52) }
+(* Order Cancel Out Message at zero, then each field in turn at the values it is checked at *)
+CheckedOrderCancelOutMessage ==
+    { ZeroOrderCancelOutMessage }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.participantType = one] : one \in Sample(1) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.competitorPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.solicitorPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.modifiedCancelledBy = one] : one \in Sample(1) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.secondReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.reasonCode = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.reserved4 = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.tokenNo = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc7 }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.counterPartyBrokerId = one] : one \in Sample(5) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.thirdReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.reserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.closeoutFlag = one] : one \in Sample(1) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.fourthReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.orderType = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.orderNumber = one] : one \in Sample(8) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.accountNumber = one] : one \in Sample(10) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.bookType = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.buySellIndicator = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.disclosedVolume = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.disclosedVolumeRemaining = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.totalVolumeRemaining = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.volume = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.volumeFilledToday = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.price = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.triggerPrice = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.goodTillDate = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.entryDateTime = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.minimumFillAonVolume = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.lastModified = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.branchId = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.traderId = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.brokerId = one] : one \in Sample(5) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.cOrdFiller = one] : one \in Sample(24) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.openClose = one] : one \in Sample(1) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.settlor = one] : one \in Sample(12) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.proClientIndicator = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.settlementPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.giveupFlag = one] : one \in Sample(1) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.reference = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.nnfField = one] : one \in Sample(8) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.mktReplay = one] : one \in Sample(8) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.pan = one] : one \in Sample(10) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.algoId = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.secondReserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.lastActivityReference = one] : one \in Sample(8) }
+        \cup { [ZeroOrderCancelOutMessage EXCEPT !.reserved52 = one] : one \in Sample(52) }
 
 (***************************************************************************)
 (* Contract Desc: 28 bytes                                                 *)
@@ -3441,10 +3441,10 @@ CheckedContractDesc8 ==
         \cup { [ZeroContractDesc8 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
-(* Order Mod Confirmation Message: 276 bytes                               *)
+(* Order Cancel Reject Message: 276 bytes                                  *)
 (***************************************************************************)
 
-OrderModConfirmationMessage ==
+OrderCancelRejectMessage ==
     [ participantType          : Sample(1),
       reserved1                : Sample(1),
       competitorPeriod         : Sample(2),
@@ -3496,7 +3496,7 @@ OrderModConfirmationMessage ==
       lastActivityReference    : Sample(8),
       reserved52               : Sample(52) ]
 
-EncodeOrderModConfirmationMessage(message) ==
+EncodeOrderCancelRejectMessage(message) ==
     message.participantType
         \o message.reserved1
         \o message.competitorPeriod
@@ -3548,7 +3548,7 @@ EncodeOrderModConfirmationMessage(message) ==
         \o message.lastActivityReference
         \o message.reserved52
 
-DecodeOrderModConfirmationMessage(bytes) ==
+DecodeOrderCancelRejectMessage(bytes) ==
     LET participantType == ReadBytes(bytes, 1) IN IF ~participantType.ok THEN Fail ELSE
     LET reserved1 == ReadBytes(participantType.rest, 1) IN IF ~reserved1.ok THEN Fail ELSE
     LET competitorPeriod == ReadBytes(reserved1.rest, 2) IN IF ~competitorPeriod.ok THEN Fail ELSE
@@ -3650,7 +3650,7 @@ DecodeOrderModConfirmationMessage(bytes) ==
          lastActivityReference    |-> lastActivityReference.value,
          reserved52               |-> reserved52.value ], reserved52.rest)
 
-ZeroOrderModConfirmationMessage ==
+ZeroOrderCancelRejectMessage ==
     [ participantType          |-> [i \in 1 .. 1 |-> 0],
       reserved1                |-> [i \in 1 .. 1 |-> 0],
       competitorPeriod         |-> [i \in 1 .. 2 |-> 0],
@@ -3702,59 +3702,59 @@ ZeroOrderModConfirmationMessage ==
       lastActivityReference    |-> [i \in 1 .. 8 |-> 0],
       reserved52               |-> [i \in 1 .. 52 |-> 0] ]
 
-(* Order Mod Confirmation Message at zero, then each field in turn at the values it is checked at *)
-CheckedOrderModConfirmationMessage ==
-    { ZeroOrderModConfirmationMessage }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.participantType = one] : one \in Sample(1) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.competitorPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.solicitorPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.modifiedCancelledBy = one] : one \in Sample(1) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.secondReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.reasonCode = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.reserved4 = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.tokenNo = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc8 }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.counterPartyBrokerId = one] : one \in Sample(5) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.thirdReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.reserved2 = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.closeoutFlag = one] : one \in Sample(1) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.fourthReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.orderType = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.orderNumber = one] : one \in Sample(8) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.accountNumber = one] : one \in Sample(10) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.bookType = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.buySellIndicator = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.disclosedVolume = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.disclosedVolumeRemaining = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.totalVolumeRemaining = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.volume = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.volumeFilledToday = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.price = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.triggerPrice = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.goodTillDate = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.entryDateTime = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.minimumFillAonVolume = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.lastModified = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.branchId = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.traderId = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.brokerId = one] : one \in Sample(5) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.cOrdFiller = one] : one \in Sample(24) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.openClose = one] : one \in Sample(1) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.settlor = one] : one \in Sample(12) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.proClientIndicator = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.settlementPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.giveupFlag = one] : one \in Sample(1) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.reference = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.nnfField = one] : one \in Sample(8) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.mktReplay = one] : one \in Sample(8) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.pan = one] : one \in Sample(10) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.algoId = one] : one \in Sample(4) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.secondReserved2 = one] : one \in Sample(2) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.lastActivityReference = one] : one \in Sample(8) }
-        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.reserved52 = one] : one \in Sample(52) }
+(* Order Cancel Reject Message at zero, then each field in turn at the values it is checked at *)
+CheckedOrderCancelRejectMessage ==
+    { ZeroOrderCancelRejectMessage }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.participantType = one] : one \in Sample(1) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.competitorPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.solicitorPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.modifiedCancelledBy = one] : one \in Sample(1) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.secondReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.reasonCode = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.reserved4 = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.tokenNo = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc8 }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.counterPartyBrokerId = one] : one \in Sample(5) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.thirdReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.reserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.closeoutFlag = one] : one \in Sample(1) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.fourthReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.orderType = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.orderNumber = one] : one \in Sample(8) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.accountNumber = one] : one \in Sample(10) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.bookType = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.buySellIndicator = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.disclosedVolume = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.disclosedVolumeRemaining = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.totalVolumeRemaining = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.volume = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.volumeFilledToday = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.price = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.triggerPrice = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.goodTillDate = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.entryDateTime = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.minimumFillAonVolume = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.lastModified = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.branchId = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.traderId = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.brokerId = one] : one \in Sample(5) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.cOrdFiller = one] : one \in Sample(24) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.openClose = one] : one \in Sample(1) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.settlor = one] : one \in Sample(12) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.proClientIndicator = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.settlementPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.giveupFlag = one] : one \in Sample(1) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.reference = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.nnfField = one] : one \in Sample(8) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.mktReplay = one] : one \in Sample(8) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.pan = one] : one \in Sample(10) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.algoId = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.secondReserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.lastActivityReference = one] : one \in Sample(8) }
+        \cup { [ZeroOrderCancelRejectMessage EXCEPT !.reserved52 = one] : one \in Sample(52) }
 
 (***************************************************************************)
 (* Contract Desc: 28 bytes                                                 *)
@@ -3809,10 +3809,10 @@ CheckedContractDesc9 ==
         \cup { [ZeroContractDesc9 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
-(* Order Cancel Confirmation Message: 276 bytes                            *)
+(* Order Confirmation Message: 276 bytes                                   *)
 (***************************************************************************)
 
-OrderCancelConfirmationMessage ==
+OrderConfirmationMessage ==
     [ participantType          : Sample(1),
       reserved1                : Sample(1),
       competitorPeriod         : Sample(2),
@@ -3864,7 +3864,7 @@ OrderCancelConfirmationMessage ==
       lastActivityReference    : Sample(8),
       reserved52               : Sample(52) ]
 
-EncodeOrderCancelConfirmationMessage(message) ==
+EncodeOrderConfirmationMessage(message) ==
     message.participantType
         \o message.reserved1
         \o message.competitorPeriod
@@ -3916,7 +3916,7 @@ EncodeOrderCancelConfirmationMessage(message) ==
         \o message.lastActivityReference
         \o message.reserved52
 
-DecodeOrderCancelConfirmationMessage(bytes) ==
+DecodeOrderConfirmationMessage(bytes) ==
     LET participantType == ReadBytes(bytes, 1) IN IF ~participantType.ok THEN Fail ELSE
     LET reserved1 == ReadBytes(participantType.rest, 1) IN IF ~reserved1.ok THEN Fail ELSE
     LET competitorPeriod == ReadBytes(reserved1.rest, 2) IN IF ~competitorPeriod.ok THEN Fail ELSE
@@ -4018,7 +4018,7 @@ DecodeOrderCancelConfirmationMessage(bytes) ==
          lastActivityReference    |-> lastActivityReference.value,
          reserved52               |-> reserved52.value ], reserved52.rest)
 
-ZeroOrderCancelConfirmationMessage ==
+ZeroOrderConfirmationMessage ==
     [ participantType          |-> [i \in 1 .. 1 |-> 0],
       reserved1                |-> [i \in 1 .. 1 |-> 0],
       competitorPeriod         |-> [i \in 1 .. 2 |-> 0],
@@ -4070,59 +4070,59 @@ ZeroOrderCancelConfirmationMessage ==
       lastActivityReference    |-> [i \in 1 .. 8 |-> 0],
       reserved52               |-> [i \in 1 .. 52 |-> 0] ]
 
-(* Order Cancel Confirmation Message at zero, then each field in turn at the values it is checked at *)
-CheckedOrderCancelConfirmationMessage ==
-    { ZeroOrderCancelConfirmationMessage }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.participantType = one] : one \in Sample(1) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.competitorPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.solicitorPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.modifiedCancelledBy = one] : one \in Sample(1) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.secondReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.reasonCode = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.reserved4 = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.tokenNo = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc9 }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.counterPartyBrokerId = one] : one \in Sample(5) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.thirdReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.reserved2 = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.closeoutFlag = one] : one \in Sample(1) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.fourthReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.orderType = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.orderNumber = one] : one \in Sample(8) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.accountNumber = one] : one \in Sample(10) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.bookType = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.buySellIndicator = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.disclosedVolume = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.disclosedVolumeRemaining = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.totalVolumeRemaining = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.volume = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.volumeFilledToday = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.price = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.triggerPrice = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.goodTillDate = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.entryDateTime = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.minimumFillAonVolume = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.lastModified = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.branchId = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.traderId = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.brokerId = one] : one \in Sample(5) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.cOrdFiller = one] : one \in Sample(24) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.openClose = one] : one \in Sample(1) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.settlor = one] : one \in Sample(12) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.proClientIndicator = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.settlementPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.giveupFlag = one] : one \in Sample(1) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.reference = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.nnfField = one] : one \in Sample(8) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.mktReplay = one] : one \in Sample(8) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.pan = one] : one \in Sample(10) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.algoId = one] : one \in Sample(4) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.secondReserved2 = one] : one \in Sample(2) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.lastActivityReference = one] : one \in Sample(8) }
-        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.reserved52 = one] : one \in Sample(52) }
+(* Order Confirmation Message at zero, then each field in turn at the values it is checked at *)
+CheckedOrderConfirmationMessage ==
+    { ZeroOrderConfirmationMessage }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.participantType = one] : one \in Sample(1) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.competitorPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.solicitorPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.modifiedCancelledBy = one] : one \in Sample(1) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.secondReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.reasonCode = one] : one \in Sample(2) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.reserved4 = one] : one \in Sample(4) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.tokenNo = one] : one \in Sample(4) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc9 }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.counterPartyBrokerId = one] : one \in Sample(5) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.thirdReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.reserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.closeoutFlag = one] : one \in Sample(1) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.fourthReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.orderType = one] : one \in Sample(2) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.orderNumber = one] : one \in Sample(8) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.accountNumber = one] : one \in Sample(10) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.bookType = one] : one \in Sample(2) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.buySellIndicator = one] : one \in Sample(2) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.disclosedVolume = one] : one \in Sample(4) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.disclosedVolumeRemaining = one] : one \in Sample(4) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.totalVolumeRemaining = one] : one \in Sample(4) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.volume = one] : one \in Sample(4) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.volumeFilledToday = one] : one \in Sample(4) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.price = one] : one \in Sample(4) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.triggerPrice = one] : one \in Sample(4) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.goodTillDate = one] : one \in Sample(4) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.entryDateTime = one] : one \in Sample(4) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.minimumFillAonVolume = one] : one \in Sample(4) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.lastModified = one] : one \in Sample(4) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.branchId = one] : one \in Sample(2) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.traderId = one] : one \in Sample(4) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.brokerId = one] : one \in Sample(5) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.cOrdFiller = one] : one \in Sample(24) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.openClose = one] : one \in Sample(1) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.settlor = one] : one \in Sample(12) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.proClientIndicator = one] : one \in Sample(2) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.settlementPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.giveupFlag = one] : one \in Sample(1) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.reference = one] : one \in Sample(4) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.nnfField = one] : one \in Sample(8) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.mktReplay = one] : one \in Sample(8) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.pan = one] : one \in Sample(10) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.algoId = one] : one \in Sample(4) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.secondReserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.lastActivityReference = one] : one \in Sample(8) }
+        \cup { [ZeroOrderConfirmationMessage EXCEPT !.reserved52 = one] : one \in Sample(52) }
 
 (***************************************************************************)
 (* Contract Desc: 28 bytes                                                 *)
@@ -4177,10 +4177,10 @@ CheckedContractDesc10 ==
         \cup { [ZeroContractDesc10 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
-(* Cancel Neg Order Message: 276 bytes                                     *)
+(* Order Mod Confirmation Message: 276 bytes                               *)
 (***************************************************************************)
 
-CancelNegOrderMessage ==
+OrderModConfirmationMessage ==
     [ participantType          : Sample(1),
       reserved1                : Sample(1),
       competitorPeriod         : Sample(2),
@@ -4232,7 +4232,7 @@ CancelNegOrderMessage ==
       lastActivityReference    : Sample(8),
       reserved52               : Sample(52) ]
 
-EncodeCancelNegOrderMessage(message) ==
+EncodeOrderModConfirmationMessage(message) ==
     message.participantType
         \o message.reserved1
         \o message.competitorPeriod
@@ -4284,7 +4284,7 @@ EncodeCancelNegOrderMessage(message) ==
         \o message.lastActivityReference
         \o message.reserved52
 
-DecodeCancelNegOrderMessage(bytes) ==
+DecodeOrderModConfirmationMessage(bytes) ==
     LET participantType == ReadBytes(bytes, 1) IN IF ~participantType.ok THEN Fail ELSE
     LET reserved1 == ReadBytes(participantType.rest, 1) IN IF ~reserved1.ok THEN Fail ELSE
     LET competitorPeriod == ReadBytes(reserved1.rest, 2) IN IF ~competitorPeriod.ok THEN Fail ELSE
@@ -4386,7 +4386,7 @@ DecodeCancelNegOrderMessage(bytes) ==
          lastActivityReference    |-> lastActivityReference.value,
          reserved52               |-> reserved52.value ], reserved52.rest)
 
-ZeroCancelNegOrderMessage ==
+ZeroOrderModConfirmationMessage ==
     [ participantType          |-> [i \in 1 .. 1 |-> 0],
       reserved1                |-> [i \in 1 .. 1 |-> 0],
       competitorPeriod         |-> [i \in 1 .. 2 |-> 0],
@@ -4438,59 +4438,59 @@ ZeroCancelNegOrderMessage ==
       lastActivityReference    |-> [i \in 1 .. 8 |-> 0],
       reserved52               |-> [i \in 1 .. 52 |-> 0] ]
 
-(* Cancel Neg Order Message at zero, then each field in turn at the values it is checked at *)
-CheckedCancelNegOrderMessage ==
-    { ZeroCancelNegOrderMessage }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.participantType = one] : one \in Sample(1) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.competitorPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.solicitorPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.modifiedCancelledBy = one] : one \in Sample(1) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.secondReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.reasonCode = one] : one \in Sample(2) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.reserved4 = one] : one \in Sample(4) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.tokenNo = one] : one \in Sample(4) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc10 }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.counterPartyBrokerId = one] : one \in Sample(5) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.thirdReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.reserved2 = one] : one \in Sample(2) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.closeoutFlag = one] : one \in Sample(1) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.fourthReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.orderType = one] : one \in Sample(2) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.orderNumber = one] : one \in Sample(8) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.accountNumber = one] : one \in Sample(10) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.bookType = one] : one \in Sample(2) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.buySellIndicator = one] : one \in Sample(2) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.disclosedVolume = one] : one \in Sample(4) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.disclosedVolumeRemaining = one] : one \in Sample(4) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.totalVolumeRemaining = one] : one \in Sample(4) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.volume = one] : one \in Sample(4) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.volumeFilledToday = one] : one \in Sample(4) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.price = one] : one \in Sample(4) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.triggerPrice = one] : one \in Sample(4) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.goodTillDate = one] : one \in Sample(4) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.entryDateTime = one] : one \in Sample(4) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.minimumFillAonVolume = one] : one \in Sample(4) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.lastModified = one] : one \in Sample(4) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.branchId = one] : one \in Sample(2) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.traderId = one] : one \in Sample(4) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.brokerId = one] : one \in Sample(5) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.cOrdFiller = one] : one \in Sample(24) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.openClose = one] : one \in Sample(1) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.settlor = one] : one \in Sample(12) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.proClientIndicator = one] : one \in Sample(2) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.settlementPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.giveupFlag = one] : one \in Sample(1) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.reference = one] : one \in Sample(4) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.nnfField = one] : one \in Sample(8) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.mktReplay = one] : one \in Sample(8) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.pan = one] : one \in Sample(10) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.algoId = one] : one \in Sample(4) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.secondReserved2 = one] : one \in Sample(2) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.lastActivityReference = one] : one \in Sample(8) }
-        \cup { [ZeroCancelNegOrderMessage EXCEPT !.reserved52 = one] : one \in Sample(52) }
+(* Order Mod Confirmation Message at zero, then each field in turn at the values it is checked at *)
+CheckedOrderModConfirmationMessage ==
+    { ZeroOrderModConfirmationMessage }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.participantType = one] : one \in Sample(1) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.competitorPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.solicitorPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.modifiedCancelledBy = one] : one \in Sample(1) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.secondReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.reasonCode = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.reserved4 = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.tokenNo = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc10 }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.counterPartyBrokerId = one] : one \in Sample(5) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.thirdReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.reserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.closeoutFlag = one] : one \in Sample(1) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.fourthReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.orderType = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.orderNumber = one] : one \in Sample(8) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.accountNumber = one] : one \in Sample(10) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.bookType = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.buySellIndicator = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.disclosedVolume = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.disclosedVolumeRemaining = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.totalVolumeRemaining = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.volume = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.volumeFilledToday = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.price = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.triggerPrice = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.goodTillDate = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.entryDateTime = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.minimumFillAonVolume = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.lastModified = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.branchId = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.traderId = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.brokerId = one] : one \in Sample(5) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.cOrdFiller = one] : one \in Sample(24) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.openClose = one] : one \in Sample(1) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.settlor = one] : one \in Sample(12) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.proClientIndicator = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.settlementPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.giveupFlag = one] : one \in Sample(1) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.reference = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.nnfField = one] : one \in Sample(8) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.mktReplay = one] : one \in Sample(8) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.pan = one] : one \in Sample(10) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.algoId = one] : one \in Sample(4) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.secondReserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.lastActivityReference = one] : one \in Sample(8) }
+        \cup { [ZeroOrderModConfirmationMessage EXCEPT !.reserved52 = one] : one \in Sample(52) }
 
 (***************************************************************************)
 (* Contract Desc: 28 bytes                                                 *)
@@ -4545,10 +4545,10 @@ CheckedContractDesc11 ==
         \cup { [ZeroContractDesc11 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
-(* Freeze To Control Message: 276 bytes                                    *)
+(* Order Cancel Confirmation Message: 276 bytes                            *)
 (***************************************************************************)
 
-FreezeToControlMessage ==
+OrderCancelConfirmationMessage ==
     [ participantType          : Sample(1),
       reserved1                : Sample(1),
       competitorPeriod         : Sample(2),
@@ -4600,7 +4600,7 @@ FreezeToControlMessage ==
       lastActivityReference    : Sample(8),
       reserved52               : Sample(52) ]
 
-EncodeFreezeToControlMessage(message) ==
+EncodeOrderCancelConfirmationMessage(message) ==
     message.participantType
         \o message.reserved1
         \o message.competitorPeriod
@@ -4652,7 +4652,7 @@ EncodeFreezeToControlMessage(message) ==
         \o message.lastActivityReference
         \o message.reserved52
 
-DecodeFreezeToControlMessage(bytes) ==
+DecodeOrderCancelConfirmationMessage(bytes) ==
     LET participantType == ReadBytes(bytes, 1) IN IF ~participantType.ok THEN Fail ELSE
     LET reserved1 == ReadBytes(participantType.rest, 1) IN IF ~reserved1.ok THEN Fail ELSE
     LET competitorPeriod == ReadBytes(reserved1.rest, 2) IN IF ~competitorPeriod.ok THEN Fail ELSE
@@ -4754,7 +4754,7 @@ DecodeFreezeToControlMessage(bytes) ==
          lastActivityReference    |-> lastActivityReference.value,
          reserved52               |-> reserved52.value ], reserved52.rest)
 
-ZeroFreezeToControlMessage ==
+ZeroOrderCancelConfirmationMessage ==
     [ participantType          |-> [i \in 1 .. 1 |-> 0],
       reserved1                |-> [i \in 1 .. 1 |-> 0],
       competitorPeriod         |-> [i \in 1 .. 2 |-> 0],
@@ -4806,59 +4806,59 @@ ZeroFreezeToControlMessage ==
       lastActivityReference    |-> [i \in 1 .. 8 |-> 0],
       reserved52               |-> [i \in 1 .. 52 |-> 0] ]
 
-(* Freeze To Control Message at zero, then each field in turn at the values it is checked at *)
-CheckedFreezeToControlMessage ==
-    { ZeroFreezeToControlMessage }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.participantType = one] : one \in Sample(1) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.competitorPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.solicitorPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.modifiedCancelledBy = one] : one \in Sample(1) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.secondReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.reasonCode = one] : one \in Sample(2) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.reserved4 = one] : one \in Sample(4) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.tokenNo = one] : one \in Sample(4) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc11 }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.counterPartyBrokerId = one] : one \in Sample(5) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.thirdReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.reserved2 = one] : one \in Sample(2) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.closeoutFlag = one] : one \in Sample(1) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.fourthReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.orderType = one] : one \in Sample(2) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.orderNumber = one] : one \in Sample(8) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.accountNumber = one] : one \in Sample(10) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.bookType = one] : one \in Sample(2) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.buySellIndicator = one] : one \in Sample(2) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.disclosedVolume = one] : one \in Sample(4) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.disclosedVolumeRemaining = one] : one \in Sample(4) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.totalVolumeRemaining = one] : one \in Sample(4) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.volume = one] : one \in Sample(4) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.volumeFilledToday = one] : one \in Sample(4) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.price = one] : one \in Sample(4) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.triggerPrice = one] : one \in Sample(4) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.goodTillDate = one] : one \in Sample(4) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.entryDateTime = one] : one \in Sample(4) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.minimumFillAonVolume = one] : one \in Sample(4) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.lastModified = one] : one \in Sample(4) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.branchId = one] : one \in Sample(2) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.traderId = one] : one \in Sample(4) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.brokerId = one] : one \in Sample(5) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.cOrdFiller = one] : one \in Sample(24) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.openClose = one] : one \in Sample(1) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.settlor = one] : one \in Sample(12) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.proClientIndicator = one] : one \in Sample(2) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.settlementPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.giveupFlag = one] : one \in Sample(1) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.reference = one] : one \in Sample(4) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.nnfField = one] : one \in Sample(8) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.mktReplay = one] : one \in Sample(8) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.pan = one] : one \in Sample(10) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.algoId = one] : one \in Sample(4) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.secondReserved2 = one] : one \in Sample(2) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.lastActivityReference = one] : one \in Sample(8) }
-        \cup { [ZeroFreezeToControlMessage EXCEPT !.reserved52 = one] : one \in Sample(52) }
+(* Order Cancel Confirmation Message at zero, then each field in turn at the values it is checked at *)
+CheckedOrderCancelConfirmationMessage ==
+    { ZeroOrderCancelConfirmationMessage }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.participantType = one] : one \in Sample(1) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.competitorPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.solicitorPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.modifiedCancelledBy = one] : one \in Sample(1) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.secondReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.reasonCode = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.reserved4 = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.tokenNo = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc11 }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.counterPartyBrokerId = one] : one \in Sample(5) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.thirdReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.reserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.closeoutFlag = one] : one \in Sample(1) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.fourthReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.orderType = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.orderNumber = one] : one \in Sample(8) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.accountNumber = one] : one \in Sample(10) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.bookType = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.buySellIndicator = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.disclosedVolume = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.disclosedVolumeRemaining = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.totalVolumeRemaining = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.volume = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.volumeFilledToday = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.price = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.triggerPrice = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.goodTillDate = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.entryDateTime = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.minimumFillAonVolume = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.lastModified = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.branchId = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.traderId = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.brokerId = one] : one \in Sample(5) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.cOrdFiller = one] : one \in Sample(24) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.openClose = one] : one \in Sample(1) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.settlor = one] : one \in Sample(12) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.proClientIndicator = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.settlementPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.giveupFlag = one] : one \in Sample(1) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.reference = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.nnfField = one] : one \in Sample(8) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.mktReplay = one] : one \in Sample(8) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.pan = one] : one \in Sample(10) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.algoId = one] : one \in Sample(4) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.secondReserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.lastActivityReference = one] : one \in Sample(8) }
+        \cup { [ZeroOrderCancelConfirmationMessage EXCEPT !.reserved52 = one] : one \in Sample(52) }
 
 (***************************************************************************)
 (* Contract Desc: 28 bytes                                                 *)
@@ -4913,10 +4913,10 @@ CheckedContractDesc12 ==
         \cup { [ZeroContractDesc12 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
-(* Order Error Message: 276 bytes                                          *)
+(* Cancel Neg Order Message: 276 bytes                                     *)
 (***************************************************************************)
 
-OrderErrorMessage ==
+CancelNegOrderMessage ==
     [ participantType          : Sample(1),
       reserved1                : Sample(1),
       competitorPeriod         : Sample(2),
@@ -4968,7 +4968,7 @@ OrderErrorMessage ==
       lastActivityReference    : Sample(8),
       reserved52               : Sample(52) ]
 
-EncodeOrderErrorMessage(message) ==
+EncodeCancelNegOrderMessage(message) ==
     message.participantType
         \o message.reserved1
         \o message.competitorPeriod
@@ -5020,7 +5020,7 @@ EncodeOrderErrorMessage(message) ==
         \o message.lastActivityReference
         \o message.reserved52
 
-DecodeOrderErrorMessage(bytes) ==
+DecodeCancelNegOrderMessage(bytes) ==
     LET participantType == ReadBytes(bytes, 1) IN IF ~participantType.ok THEN Fail ELSE
     LET reserved1 == ReadBytes(participantType.rest, 1) IN IF ~reserved1.ok THEN Fail ELSE
     LET competitorPeriod == ReadBytes(reserved1.rest, 2) IN IF ~competitorPeriod.ok THEN Fail ELSE
@@ -5122,7 +5122,7 @@ DecodeOrderErrorMessage(bytes) ==
          lastActivityReference    |-> lastActivityReference.value,
          reserved52               |-> reserved52.value ], reserved52.rest)
 
-ZeroOrderErrorMessage ==
+ZeroCancelNegOrderMessage ==
     [ participantType          |-> [i \in 1 .. 1 |-> 0],
       reserved1                |-> [i \in 1 .. 1 |-> 0],
       competitorPeriod         |-> [i \in 1 .. 2 |-> 0],
@@ -5174,59 +5174,59 @@ ZeroOrderErrorMessage ==
       lastActivityReference    |-> [i \in 1 .. 8 |-> 0],
       reserved52               |-> [i \in 1 .. 52 |-> 0] ]
 
-(* Order Error Message at zero, then each field in turn at the values it is checked at *)
-CheckedOrderErrorMessage ==
-    { ZeroOrderErrorMessage }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.participantType = one] : one \in Sample(1) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.competitorPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.solicitorPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.modifiedCancelledBy = one] : one \in Sample(1) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.secondReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.reasonCode = one] : one \in Sample(2) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.reserved4 = one] : one \in Sample(4) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.tokenNo = one] : one \in Sample(4) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc12 }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.counterPartyBrokerId = one] : one \in Sample(5) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.thirdReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.reserved2 = one] : one \in Sample(2) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.closeoutFlag = one] : one \in Sample(1) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.fourthReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.orderType = one] : one \in Sample(2) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.orderNumber = one] : one \in Sample(8) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.accountNumber = one] : one \in Sample(10) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.bookType = one] : one \in Sample(2) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.buySellIndicator = one] : one \in Sample(2) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.disclosedVolume = one] : one \in Sample(4) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.disclosedVolumeRemaining = one] : one \in Sample(4) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.totalVolumeRemaining = one] : one \in Sample(4) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.volume = one] : one \in Sample(4) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.volumeFilledToday = one] : one \in Sample(4) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.price = one] : one \in Sample(4) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.triggerPrice = one] : one \in Sample(4) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.goodTillDate = one] : one \in Sample(4) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.entryDateTime = one] : one \in Sample(4) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.minimumFillAonVolume = one] : one \in Sample(4) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.lastModified = one] : one \in Sample(4) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.branchId = one] : one \in Sample(2) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.traderId = one] : one \in Sample(4) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.brokerId = one] : one \in Sample(5) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.cOrdFiller = one] : one \in Sample(24) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.openClose = one] : one \in Sample(1) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.settlor = one] : one \in Sample(12) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.proClientIndicator = one] : one \in Sample(2) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.settlementPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.giveupFlag = one] : one \in Sample(1) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.reference = one] : one \in Sample(4) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.nnfField = one] : one \in Sample(8) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.mktReplay = one] : one \in Sample(8) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.pan = one] : one \in Sample(10) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.algoId = one] : one \in Sample(4) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.secondReserved2 = one] : one \in Sample(2) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.lastActivityReference = one] : one \in Sample(8) }
-        \cup { [ZeroOrderErrorMessage EXCEPT !.reserved52 = one] : one \in Sample(52) }
+(* Cancel Neg Order Message at zero, then each field in turn at the values it is checked at *)
+CheckedCancelNegOrderMessage ==
+    { ZeroCancelNegOrderMessage }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.participantType = one] : one \in Sample(1) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.competitorPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.solicitorPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.modifiedCancelledBy = one] : one \in Sample(1) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.secondReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.reasonCode = one] : one \in Sample(2) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.reserved4 = one] : one \in Sample(4) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.tokenNo = one] : one \in Sample(4) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc12 }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.counterPartyBrokerId = one] : one \in Sample(5) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.thirdReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.reserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.closeoutFlag = one] : one \in Sample(1) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.fourthReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.orderType = one] : one \in Sample(2) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.orderNumber = one] : one \in Sample(8) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.accountNumber = one] : one \in Sample(10) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.bookType = one] : one \in Sample(2) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.buySellIndicator = one] : one \in Sample(2) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.disclosedVolume = one] : one \in Sample(4) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.disclosedVolumeRemaining = one] : one \in Sample(4) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.totalVolumeRemaining = one] : one \in Sample(4) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.volume = one] : one \in Sample(4) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.volumeFilledToday = one] : one \in Sample(4) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.price = one] : one \in Sample(4) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.triggerPrice = one] : one \in Sample(4) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.goodTillDate = one] : one \in Sample(4) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.entryDateTime = one] : one \in Sample(4) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.minimumFillAonVolume = one] : one \in Sample(4) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.lastModified = one] : one \in Sample(4) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.branchId = one] : one \in Sample(2) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.traderId = one] : one \in Sample(4) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.brokerId = one] : one \in Sample(5) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.cOrdFiller = one] : one \in Sample(24) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.openClose = one] : one \in Sample(1) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.settlor = one] : one \in Sample(12) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.proClientIndicator = one] : one \in Sample(2) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.settlementPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.giveupFlag = one] : one \in Sample(1) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.reference = one] : one \in Sample(4) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.nnfField = one] : one \in Sample(8) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.mktReplay = one] : one \in Sample(8) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.pan = one] : one \in Sample(10) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.algoId = one] : one \in Sample(4) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.secondReserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.lastActivityReference = one] : one \in Sample(8) }
+        \cup { [ZeroCancelNegOrderMessage EXCEPT !.reserved52 = one] : one \in Sample(52) }
 
 (***************************************************************************)
 (* Contract Desc: 28 bytes                                                 *)
@@ -5281,10 +5281,10 @@ CheckedContractDesc13 ==
         \cup { [ZeroContractDesc13 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
-(* Batch Order Cancel Message: 276 bytes                                   *)
+(* Freeze To Control Message: 276 bytes                                    *)
 (***************************************************************************)
 
-BatchOrderCancelMessage ==
+FreezeToControlMessage ==
     [ participantType          : Sample(1),
       reserved1                : Sample(1),
       competitorPeriod         : Sample(2),
@@ -5336,7 +5336,7 @@ BatchOrderCancelMessage ==
       lastActivityReference    : Sample(8),
       reserved52               : Sample(52) ]
 
-EncodeBatchOrderCancelMessage(message) ==
+EncodeFreezeToControlMessage(message) ==
     message.participantType
         \o message.reserved1
         \o message.competitorPeriod
@@ -5388,7 +5388,7 @@ EncodeBatchOrderCancelMessage(message) ==
         \o message.lastActivityReference
         \o message.reserved52
 
-DecodeBatchOrderCancelMessage(bytes) ==
+DecodeFreezeToControlMessage(bytes) ==
     LET participantType == ReadBytes(bytes, 1) IN IF ~participantType.ok THEN Fail ELSE
     LET reserved1 == ReadBytes(participantType.rest, 1) IN IF ~reserved1.ok THEN Fail ELSE
     LET competitorPeriod == ReadBytes(reserved1.rest, 2) IN IF ~competitorPeriod.ok THEN Fail ELSE
@@ -5490,7 +5490,7 @@ DecodeBatchOrderCancelMessage(bytes) ==
          lastActivityReference    |-> lastActivityReference.value,
          reserved52               |-> reserved52.value ], reserved52.rest)
 
-ZeroBatchOrderCancelMessage ==
+ZeroFreezeToControlMessage ==
     [ participantType          |-> [i \in 1 .. 1 |-> 0],
       reserved1                |-> [i \in 1 .. 1 |-> 0],
       competitorPeriod         |-> [i \in 1 .. 2 |-> 0],
@@ -5542,59 +5542,59 @@ ZeroBatchOrderCancelMessage ==
       lastActivityReference    |-> [i \in 1 .. 8 |-> 0],
       reserved52               |-> [i \in 1 .. 52 |-> 0] ]
 
-(* Batch Order Cancel Message at zero, then each field in turn at the values it is checked at *)
-CheckedBatchOrderCancelMessage ==
-    { ZeroBatchOrderCancelMessage }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.participantType = one] : one \in Sample(1) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.competitorPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.solicitorPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.modifiedCancelledBy = one] : one \in Sample(1) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.secondReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.reasonCode = one] : one \in Sample(2) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.reserved4 = one] : one \in Sample(4) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.tokenNo = one] : one \in Sample(4) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc13 }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.counterPartyBrokerId = one] : one \in Sample(5) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.thirdReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.reserved2 = one] : one \in Sample(2) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.closeoutFlag = one] : one \in Sample(1) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.fourthReserved1 = one] : one \in Sample(1) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.orderType = one] : one \in Sample(2) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.orderNumber = one] : one \in Sample(8) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.accountNumber = one] : one \in Sample(10) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.bookType = one] : one \in Sample(2) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.buySellIndicator = one] : one \in Sample(2) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.disclosedVolume = one] : one \in Sample(4) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.disclosedVolumeRemaining = one] : one \in Sample(4) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.totalVolumeRemaining = one] : one \in Sample(4) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.volume = one] : one \in Sample(4) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.volumeFilledToday = one] : one \in Sample(4) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.price = one] : one \in Sample(4) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.triggerPrice = one] : one \in Sample(4) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.goodTillDate = one] : one \in Sample(4) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.entryDateTime = one] : one \in Sample(4) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.minimumFillAonVolume = one] : one \in Sample(4) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.lastModified = one] : one \in Sample(4) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.branchId = one] : one \in Sample(2) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.traderId = one] : one \in Sample(4) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.brokerId = one] : one \in Sample(5) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.cOrdFiller = one] : one \in Sample(24) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.openClose = one] : one \in Sample(1) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.settlor = one] : one \in Sample(12) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.proClientIndicator = one] : one \in Sample(2) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.settlementPeriod = one] : one \in Sample(2) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.giveupFlag = one] : one \in Sample(1) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.reference = one] : one \in Sample(4) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.nnfField = one] : one \in Sample(8) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.mktReplay = one] : one \in Sample(8) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.pan = one] : one \in Sample(10) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.algoId = one] : one \in Sample(4) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.secondReserved2 = one] : one \in Sample(2) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.lastActivityReference = one] : one \in Sample(8) }
-        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.reserved52 = one] : one \in Sample(52) }
+(* Freeze To Control Message at zero, then each field in turn at the values it is checked at *)
+CheckedFreezeToControlMessage ==
+    { ZeroFreezeToControlMessage }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.participantType = one] : one \in Sample(1) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.competitorPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.solicitorPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.modifiedCancelledBy = one] : one \in Sample(1) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.secondReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.reasonCode = one] : one \in Sample(2) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.reserved4 = one] : one \in Sample(4) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.tokenNo = one] : one \in Sample(4) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc13 }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.counterPartyBrokerId = one] : one \in Sample(5) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.thirdReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.reserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.closeoutFlag = one] : one \in Sample(1) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.fourthReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.orderType = one] : one \in Sample(2) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.orderNumber = one] : one \in Sample(8) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.accountNumber = one] : one \in Sample(10) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.bookType = one] : one \in Sample(2) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.buySellIndicator = one] : one \in Sample(2) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.disclosedVolume = one] : one \in Sample(4) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.disclosedVolumeRemaining = one] : one \in Sample(4) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.totalVolumeRemaining = one] : one \in Sample(4) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.volume = one] : one \in Sample(4) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.volumeFilledToday = one] : one \in Sample(4) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.price = one] : one \in Sample(4) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.triggerPrice = one] : one \in Sample(4) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.goodTillDate = one] : one \in Sample(4) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.entryDateTime = one] : one \in Sample(4) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.minimumFillAonVolume = one] : one \in Sample(4) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.lastModified = one] : one \in Sample(4) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.branchId = one] : one \in Sample(2) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.traderId = one] : one \in Sample(4) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.brokerId = one] : one \in Sample(5) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.cOrdFiller = one] : one \in Sample(24) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.openClose = one] : one \in Sample(1) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.settlor = one] : one \in Sample(12) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.proClientIndicator = one] : one \in Sample(2) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.settlementPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.giveupFlag = one] : one \in Sample(1) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.reference = one] : one \in Sample(4) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.nnfField = one] : one \in Sample(8) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.mktReplay = one] : one \in Sample(8) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.pan = one] : one \in Sample(10) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.algoId = one] : one \in Sample(4) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.secondReserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.lastActivityReference = one] : one \in Sample(8) }
+        \cup { [ZeroFreezeToControlMessage EXCEPT !.reserved52 = one] : one \in Sample(52) }
 
 (***************************************************************************)
 (* Contract Desc: 28 bytes                                                 *)
@@ -5649,6 +5649,322 @@ CheckedContractDesc14 ==
         \cup { [ZeroContractDesc14 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
+(* Order Error Message: 276 bytes                                          *)
+(***************************************************************************)
+
+OrderErrorMessage ==
+    [ participantType          : Sample(1),
+      reserved1                : Sample(1),
+      competitorPeriod         : Sample(2),
+      solicitorPeriod          : Sample(2),
+      modifiedCancelledBy      : Sample(1),
+      secondReserved1          : Sample(1),
+      reasonCode               : Sample(2),
+      reserved4                : Sample(4),
+      tokenNo                  : Sample(4),
+      contractDesc             : ContractDesc14,
+      counterPartyBrokerId     : Sample(5),
+      thirdReserved1           : Sample(1),
+      reserved2                : Sample(2),
+      closeoutFlag             : Sample(1),
+      fourthReserved1          : Sample(1),
+      orderType                : Sample(2),
+      orderNumber              : Sample(8),
+      accountNumber            : Sample(10),
+      bookType                 : Sample(2),
+      buySellIndicator         : Sample(2),
+      disclosedVolume          : Sample(4),
+      disclosedVolumeRemaining : Sample(4),
+      totalVolumeRemaining     : Sample(4),
+      volume                   : Sample(4),
+      volumeFilledToday        : Sample(4),
+      price                    : Sample(4),
+      triggerPrice             : Sample(4),
+      goodTillDate             : Sample(4),
+      entryDateTime            : Sample(4),
+      minimumFillAonVolume     : Sample(4),
+      lastModified             : Sample(4),
+      stOrderFlags             : Sample(2),
+      branchId                 : Sample(2),
+      traderId                 : Sample(4),
+      brokerId                 : Sample(5),
+      cOrdFiller               : Sample(24),
+      openClose                : Sample(1),
+      settlor                  : Sample(12),
+      proClientIndicator       : Sample(2),
+      settlementPeriod         : Sample(2),
+      additionalOrderFlags     : Sample(1),
+      giveupFlag               : Sample(1),
+      reference                : Sample(4),
+      nnfField                 : Sample(8),
+      mktReplay                : Sample(8),
+      pan                      : Sample(10),
+      algoId                   : Sample(4),
+      secondReserved2          : Sample(2),
+      lastActivityReference    : Sample(8),
+      reserved52               : Sample(52) ]
+
+EncodeOrderErrorMessage(message) ==
+    message.participantType
+        \o message.reserved1
+        \o message.competitorPeriod
+        \o message.solicitorPeriod
+        \o message.modifiedCancelledBy
+        \o message.secondReserved1
+        \o message.reasonCode
+        \o message.reserved4
+        \o message.tokenNo
+        \o EncodeContractDesc14(message.contractDesc)
+        \o message.counterPartyBrokerId
+        \o message.thirdReserved1
+        \o message.reserved2
+        \o message.closeoutFlag
+        \o message.fourthReserved1
+        \o message.orderType
+        \o message.orderNumber
+        \o message.accountNumber
+        \o message.bookType
+        \o message.buySellIndicator
+        \o message.disclosedVolume
+        \o message.disclosedVolumeRemaining
+        \o message.totalVolumeRemaining
+        \o message.volume
+        \o message.volumeFilledToday
+        \o message.price
+        \o message.triggerPrice
+        \o message.goodTillDate
+        \o message.entryDateTime
+        \o message.minimumFillAonVolume
+        \o message.lastModified
+        \o message.stOrderFlags
+        \o message.branchId
+        \o message.traderId
+        \o message.brokerId
+        \o message.cOrdFiller
+        \o message.openClose
+        \o message.settlor
+        \o message.proClientIndicator
+        \o message.settlementPeriod
+        \o message.additionalOrderFlags
+        \o message.giveupFlag
+        \o message.reference
+        \o message.nnfField
+        \o message.mktReplay
+        \o message.pan
+        \o message.algoId
+        \o message.secondReserved2
+        \o message.lastActivityReference
+        \o message.reserved52
+
+DecodeOrderErrorMessage(bytes) ==
+    LET participantType == ReadBytes(bytes, 1) IN IF ~participantType.ok THEN Fail ELSE
+    LET reserved1 == ReadBytes(participantType.rest, 1) IN IF ~reserved1.ok THEN Fail ELSE
+    LET competitorPeriod == ReadBytes(reserved1.rest, 2) IN IF ~competitorPeriod.ok THEN Fail ELSE
+    LET solicitorPeriod == ReadBytes(competitorPeriod.rest, 2) IN IF ~solicitorPeriod.ok THEN Fail ELSE
+    LET modifiedCancelledBy == ReadBytes(solicitorPeriod.rest, 1) IN IF ~modifiedCancelledBy.ok THEN Fail ELSE
+    LET secondReserved1 == ReadBytes(modifiedCancelledBy.rest, 1) IN IF ~secondReserved1.ok THEN Fail ELSE
+    LET reasonCode == ReadBytes(secondReserved1.rest, 2) IN IF ~reasonCode.ok THEN Fail ELSE
+    LET reserved4 == ReadBytes(reasonCode.rest, 4) IN IF ~reserved4.ok THEN Fail ELSE
+    LET tokenNo == ReadBytes(reserved4.rest, 4) IN IF ~tokenNo.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc14(tokenNo.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET counterPartyBrokerId == ReadBytes(contractDesc.rest, 5) IN IF ~counterPartyBrokerId.ok THEN Fail ELSE
+    LET thirdReserved1 == ReadBytes(counterPartyBrokerId.rest, 1) IN IF ~thirdReserved1.ok THEN Fail ELSE
+    LET reserved2 == ReadBytes(thirdReserved1.rest, 2) IN IF ~reserved2.ok THEN Fail ELSE
+    LET closeoutFlag == ReadBytes(reserved2.rest, 1) IN IF ~closeoutFlag.ok THEN Fail ELSE
+    LET fourthReserved1 == ReadBytes(closeoutFlag.rest, 1) IN IF ~fourthReserved1.ok THEN Fail ELSE
+    LET orderType == ReadBytes(fourthReserved1.rest, 2) IN IF ~orderType.ok THEN Fail ELSE
+    LET orderNumber == ReadBytes(orderType.rest, 8) IN IF ~orderNumber.ok THEN Fail ELSE
+    LET accountNumber == ReadBytes(orderNumber.rest, 10) IN IF ~accountNumber.ok THEN Fail ELSE
+    LET bookType == ReadBytes(accountNumber.rest, 2) IN IF ~bookType.ok THEN Fail ELSE
+    LET buySellIndicator == ReadBytes(bookType.rest, 2) IN IF ~buySellIndicator.ok THEN Fail ELSE
+    LET disclosedVolume == ReadBytes(buySellIndicator.rest, 4) IN IF ~disclosedVolume.ok THEN Fail ELSE
+    LET disclosedVolumeRemaining == ReadBytes(disclosedVolume.rest, 4) IN IF ~disclosedVolumeRemaining.ok THEN Fail ELSE
+    LET totalVolumeRemaining == ReadBytes(disclosedVolumeRemaining.rest, 4) IN IF ~totalVolumeRemaining.ok THEN Fail ELSE
+    LET volume == ReadBytes(totalVolumeRemaining.rest, 4) IN IF ~volume.ok THEN Fail ELSE
+    LET volumeFilledToday == ReadBytes(volume.rest, 4) IN IF ~volumeFilledToday.ok THEN Fail ELSE
+    LET price == ReadBytes(volumeFilledToday.rest, 4) IN IF ~price.ok THEN Fail ELSE
+    LET triggerPrice == ReadBytes(price.rest, 4) IN IF ~triggerPrice.ok THEN Fail ELSE
+    LET goodTillDate == ReadBytes(triggerPrice.rest, 4) IN IF ~goodTillDate.ok THEN Fail ELSE
+    LET entryDateTime == ReadBytes(goodTillDate.rest, 4) IN IF ~entryDateTime.ok THEN Fail ELSE
+    LET minimumFillAonVolume == ReadBytes(entryDateTime.rest, 4) IN IF ~minimumFillAonVolume.ok THEN Fail ELSE
+    LET lastModified == ReadBytes(minimumFillAonVolume.rest, 4) IN IF ~lastModified.ok THEN Fail ELSE
+    LET stOrderFlags == ReadBytes(lastModified.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
+    LET branchId == ReadBytes(stOrderFlags.rest, 2) IN IF ~branchId.ok THEN Fail ELSE
+    LET traderId == ReadBytes(branchId.rest, 4) IN IF ~traderId.ok THEN Fail ELSE
+    LET brokerId == ReadBytes(traderId.rest, 5) IN IF ~brokerId.ok THEN Fail ELSE
+    LET cOrdFiller == ReadBytes(brokerId.rest, 24) IN IF ~cOrdFiller.ok THEN Fail ELSE
+    LET openClose == ReadBytes(cOrdFiller.rest, 1) IN IF ~openClose.ok THEN Fail ELSE
+    LET settlor == ReadBytes(openClose.rest, 12) IN IF ~settlor.ok THEN Fail ELSE
+    LET proClientIndicator == ReadBytes(settlor.rest, 2) IN IF ~proClientIndicator.ok THEN Fail ELSE
+    LET settlementPeriod == ReadBytes(proClientIndicator.rest, 2) IN IF ~settlementPeriod.ok THEN Fail ELSE
+    LET additionalOrderFlags == ReadBytes(settlementPeriod.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
+    LET giveupFlag == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag.ok THEN Fail ELSE
+    LET reference == ReadBytes(giveupFlag.rest, 4) IN IF ~reference.ok THEN Fail ELSE
+    LET nnfField == ReadBytes(reference.rest, 8) IN IF ~nnfField.ok THEN Fail ELSE
+    LET mktReplay == ReadBytes(nnfField.rest, 8) IN IF ~mktReplay.ok THEN Fail ELSE
+    LET pan == ReadBytes(mktReplay.rest, 10) IN IF ~pan.ok THEN Fail ELSE
+    LET algoId == ReadBytes(pan.rest, 4) IN IF ~algoId.ok THEN Fail ELSE
+    LET secondReserved2 == ReadBytes(algoId.rest, 2) IN IF ~secondReserved2.ok THEN Fail ELSE
+    LET lastActivityReference == ReadBytes(secondReserved2.rest, 8) IN IF ~lastActivityReference.ok THEN Fail ELSE
+    LET reserved52 == ReadBytes(lastActivityReference.rest, 52) IN IF ~reserved52.ok THEN Fail ELSE
+    Ok([ participantType          |-> participantType.value,
+         reserved1                |-> reserved1.value,
+         competitorPeriod         |-> competitorPeriod.value,
+         solicitorPeriod          |-> solicitorPeriod.value,
+         modifiedCancelledBy      |-> modifiedCancelledBy.value,
+         secondReserved1          |-> secondReserved1.value,
+         reasonCode               |-> reasonCode.value,
+         reserved4                |-> reserved4.value,
+         tokenNo                  |-> tokenNo.value,
+         contractDesc             |-> contractDesc.value,
+         counterPartyBrokerId     |-> counterPartyBrokerId.value,
+         thirdReserved1           |-> thirdReserved1.value,
+         reserved2                |-> reserved2.value,
+         closeoutFlag             |-> closeoutFlag.value,
+         fourthReserved1          |-> fourthReserved1.value,
+         orderType                |-> orderType.value,
+         orderNumber              |-> orderNumber.value,
+         accountNumber            |-> accountNumber.value,
+         bookType                 |-> bookType.value,
+         buySellIndicator         |-> buySellIndicator.value,
+         disclosedVolume          |-> disclosedVolume.value,
+         disclosedVolumeRemaining |-> disclosedVolumeRemaining.value,
+         totalVolumeRemaining     |-> totalVolumeRemaining.value,
+         volume                   |-> volume.value,
+         volumeFilledToday        |-> volumeFilledToday.value,
+         price                    |-> price.value,
+         triggerPrice             |-> triggerPrice.value,
+         goodTillDate             |-> goodTillDate.value,
+         entryDateTime            |-> entryDateTime.value,
+         minimumFillAonVolume     |-> minimumFillAonVolume.value,
+         lastModified             |-> lastModified.value,
+         stOrderFlags             |-> stOrderFlags.value,
+         branchId                 |-> branchId.value,
+         traderId                 |-> traderId.value,
+         brokerId                 |-> brokerId.value,
+         cOrdFiller               |-> cOrdFiller.value,
+         openClose                |-> openClose.value,
+         settlor                  |-> settlor.value,
+         proClientIndicator       |-> proClientIndicator.value,
+         settlementPeriod         |-> settlementPeriod.value,
+         additionalOrderFlags     |-> additionalOrderFlags.value,
+         giveupFlag               |-> giveupFlag.value,
+         reference                |-> reference.value,
+         nnfField                 |-> nnfField.value,
+         mktReplay                |-> mktReplay.value,
+         pan                      |-> pan.value,
+         algoId                   |-> algoId.value,
+         secondReserved2          |-> secondReserved2.value,
+         lastActivityReference    |-> lastActivityReference.value,
+         reserved52               |-> reserved52.value ], reserved52.rest)
+
+ZeroOrderErrorMessage ==
+    [ participantType          |-> [i \in 1 .. 1 |-> 0],
+      reserved1                |-> [i \in 1 .. 1 |-> 0],
+      competitorPeriod         |-> [i \in 1 .. 2 |-> 0],
+      solicitorPeriod          |-> [i \in 1 .. 2 |-> 0],
+      modifiedCancelledBy      |-> [i \in 1 .. 1 |-> 0],
+      secondReserved1          |-> [i \in 1 .. 1 |-> 0],
+      reasonCode               |-> [i \in 1 .. 2 |-> 0],
+      reserved4                |-> [i \in 1 .. 4 |-> 0],
+      tokenNo                  |-> [i \in 1 .. 4 |-> 0],
+      contractDesc             |-> ZeroContractDesc14,
+      counterPartyBrokerId     |-> [i \in 1 .. 5 |-> 0],
+      thirdReserved1           |-> [i \in 1 .. 1 |-> 0],
+      reserved2                |-> [i \in 1 .. 2 |-> 0],
+      closeoutFlag             |-> [i \in 1 .. 1 |-> 0],
+      fourthReserved1          |-> [i \in 1 .. 1 |-> 0],
+      orderType                |-> [i \in 1 .. 2 |-> 0],
+      orderNumber              |-> [i \in 1 .. 8 |-> 0],
+      accountNumber            |-> [i \in 1 .. 10 |-> 0],
+      bookType                 |-> [i \in 1 .. 2 |-> 0],
+      buySellIndicator         |-> [i \in 1 .. 2 |-> 0],
+      disclosedVolume          |-> [i \in 1 .. 4 |-> 0],
+      disclosedVolumeRemaining |-> [i \in 1 .. 4 |-> 0],
+      totalVolumeRemaining     |-> [i \in 1 .. 4 |-> 0],
+      volume                   |-> [i \in 1 .. 4 |-> 0],
+      volumeFilledToday        |-> [i \in 1 .. 4 |-> 0],
+      price                    |-> [i \in 1 .. 4 |-> 0],
+      triggerPrice             |-> [i \in 1 .. 4 |-> 0],
+      goodTillDate             |-> [i \in 1 .. 4 |-> 0],
+      entryDateTime            |-> [i \in 1 .. 4 |-> 0],
+      minimumFillAonVolume     |-> [i \in 1 .. 4 |-> 0],
+      lastModified             |-> [i \in 1 .. 4 |-> 0],
+      stOrderFlags             |-> [i \in 1 .. 2 |-> 0],
+      branchId                 |-> [i \in 1 .. 2 |-> 0],
+      traderId                 |-> [i \in 1 .. 4 |-> 0],
+      brokerId                 |-> [i \in 1 .. 5 |-> 0],
+      cOrdFiller               |-> [i \in 1 .. 24 |-> 0],
+      openClose                |-> [i \in 1 .. 1 |-> 0],
+      settlor                  |-> [i \in 1 .. 12 |-> 0],
+      proClientIndicator       |-> [i \in 1 .. 2 |-> 0],
+      settlementPeriod         |-> [i \in 1 .. 2 |-> 0],
+      additionalOrderFlags     |-> [i \in 1 .. 1 |-> 0],
+      giveupFlag               |-> [i \in 1 .. 1 |-> 0],
+      reference                |-> [i \in 1 .. 4 |-> 0],
+      nnfField                 |-> [i \in 1 .. 8 |-> 0],
+      mktReplay                |-> [i \in 1 .. 8 |-> 0],
+      pan                      |-> [i \in 1 .. 10 |-> 0],
+      algoId                   |-> [i \in 1 .. 4 |-> 0],
+      secondReserved2          |-> [i \in 1 .. 2 |-> 0],
+      lastActivityReference    |-> [i \in 1 .. 8 |-> 0],
+      reserved52               |-> [i \in 1 .. 52 |-> 0] ]
+
+(* Order Error Message at zero, then each field in turn at the values it is checked at *)
+CheckedOrderErrorMessage ==
+    { ZeroOrderErrorMessage }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.participantType = one] : one \in Sample(1) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.competitorPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.solicitorPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.modifiedCancelledBy = one] : one \in Sample(1) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.secondReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.reasonCode = one] : one \in Sample(2) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.reserved4 = one] : one \in Sample(4) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.tokenNo = one] : one \in Sample(4) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc14 }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.counterPartyBrokerId = one] : one \in Sample(5) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.thirdReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.reserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.closeoutFlag = one] : one \in Sample(1) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.fourthReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.orderType = one] : one \in Sample(2) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.orderNumber = one] : one \in Sample(8) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.accountNumber = one] : one \in Sample(10) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.bookType = one] : one \in Sample(2) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.buySellIndicator = one] : one \in Sample(2) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.disclosedVolume = one] : one \in Sample(4) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.disclosedVolumeRemaining = one] : one \in Sample(4) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.totalVolumeRemaining = one] : one \in Sample(4) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.volume = one] : one \in Sample(4) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.volumeFilledToday = one] : one \in Sample(4) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.price = one] : one \in Sample(4) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.triggerPrice = one] : one \in Sample(4) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.goodTillDate = one] : one \in Sample(4) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.entryDateTime = one] : one \in Sample(4) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.minimumFillAonVolume = one] : one \in Sample(4) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.lastModified = one] : one \in Sample(4) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.branchId = one] : one \in Sample(2) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.traderId = one] : one \in Sample(4) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.brokerId = one] : one \in Sample(5) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.cOrdFiller = one] : one \in Sample(24) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.openClose = one] : one \in Sample(1) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.settlor = one] : one \in Sample(12) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.proClientIndicator = one] : one \in Sample(2) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.settlementPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.giveupFlag = one] : one \in Sample(1) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.reference = one] : one \in Sample(4) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.nnfField = one] : one \in Sample(8) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.mktReplay = one] : one \in Sample(8) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.pan = one] : one \in Sample(10) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.algoId = one] : one \in Sample(4) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.secondReserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.lastActivityReference = one] : one \in Sample(8) }
+        \cup { [ZeroOrderErrorMessage EXCEPT !.reserved52 = one] : one \in Sample(52) }
+
+(***************************************************************************)
 (* Contract Desc: 28 bytes                                                 *)
 (***************************************************************************)
 
@@ -5701,134 +6017,320 @@ CheckedContractDesc15 ==
         \cup { [ZeroContractDesc15 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
-(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
+(* Batch Order Cancel Message: 276 bytes                                   *)
 (***************************************************************************)
 
-MsSpdLegInfoLeg2 ==
-    [ token2                 : Sample(4),
-      contractDesc           : ContractDesc15,
-      opBrokerId2            : Sample(5),
-      fillerx2               : Sample(1),
-      orderType2             : Sample(2),
-      buySell2               : Sample(2),
-      disclosedVol2          : Sample(4),
-      disclosedVolRemaining2 : Sample(4),
-      totalVolRemaining2     : Sample(4),
-      volume2                : Sample(4),
-      volumeFilledToday2     : Sample(4),
-      price2                 : Sample(4),
-      triggerPrice2          : Sample(4),
-      minFillAon2            : Sample(4),
-      stOrderFlags           : Sample(2),
-      openClose2             : Sample(1),
-      additionalOrderFlags   : Sample(1),
-      giveupFlag2            : Sample(1),
-      fillerY                : Sample(1) ]
+BatchOrderCancelMessage ==
+    [ participantType          : Sample(1),
+      reserved1                : Sample(1),
+      competitorPeriod         : Sample(2),
+      solicitorPeriod          : Sample(2),
+      modifiedCancelledBy      : Sample(1),
+      secondReserved1          : Sample(1),
+      reasonCode               : Sample(2),
+      reserved4                : Sample(4),
+      tokenNo                  : Sample(4),
+      contractDesc             : ContractDesc15,
+      counterPartyBrokerId     : Sample(5),
+      thirdReserved1           : Sample(1),
+      reserved2                : Sample(2),
+      closeoutFlag             : Sample(1),
+      fourthReserved1          : Sample(1),
+      orderType                : Sample(2),
+      orderNumber              : Sample(8),
+      accountNumber            : Sample(10),
+      bookType                 : Sample(2),
+      buySellIndicator         : Sample(2),
+      disclosedVolume          : Sample(4),
+      disclosedVolumeRemaining : Sample(4),
+      totalVolumeRemaining     : Sample(4),
+      volume                   : Sample(4),
+      volumeFilledToday        : Sample(4),
+      price                    : Sample(4),
+      triggerPrice             : Sample(4),
+      goodTillDate             : Sample(4),
+      entryDateTime            : Sample(4),
+      minimumFillAonVolume     : Sample(4),
+      lastModified             : Sample(4),
+      stOrderFlags             : Sample(2),
+      branchId                 : Sample(2),
+      traderId                 : Sample(4),
+      brokerId                 : Sample(5),
+      cOrdFiller               : Sample(24),
+      openClose                : Sample(1),
+      settlor                  : Sample(12),
+      proClientIndicator       : Sample(2),
+      settlementPeriod         : Sample(2),
+      additionalOrderFlags     : Sample(1),
+      giveupFlag               : Sample(1),
+      reference                : Sample(4),
+      nnfField                 : Sample(8),
+      mktReplay                : Sample(8),
+      pan                      : Sample(10),
+      algoId                   : Sample(4),
+      secondReserved2          : Sample(2),
+      lastActivityReference    : Sample(8),
+      reserved52               : Sample(52) ]
 
-EncodeMsSpdLegInfoLeg2(message) ==
-    message.token2
+EncodeBatchOrderCancelMessage(message) ==
+    message.participantType
+        \o message.reserved1
+        \o message.competitorPeriod
+        \o message.solicitorPeriod
+        \o message.modifiedCancelledBy
+        \o message.secondReserved1
+        \o message.reasonCode
+        \o message.reserved4
+        \o message.tokenNo
         \o EncodeContractDesc15(message.contractDesc)
-        \o message.opBrokerId2
-        \o message.fillerx2
-        \o message.orderType2
-        \o message.buySell2
-        \o message.disclosedVol2
-        \o message.disclosedVolRemaining2
-        \o message.totalVolRemaining2
-        \o message.volume2
-        \o message.volumeFilledToday2
-        \o message.price2
-        \o message.triggerPrice2
-        \o message.minFillAon2
+        \o message.counterPartyBrokerId
+        \o message.thirdReserved1
+        \o message.reserved2
+        \o message.closeoutFlag
+        \o message.fourthReserved1
+        \o message.orderType
+        \o message.orderNumber
+        \o message.accountNumber
+        \o message.bookType
+        \o message.buySellIndicator
+        \o message.disclosedVolume
+        \o message.disclosedVolumeRemaining
+        \o message.totalVolumeRemaining
+        \o message.volume
+        \o message.volumeFilledToday
+        \o message.price
+        \o message.triggerPrice
+        \o message.goodTillDate
+        \o message.entryDateTime
+        \o message.minimumFillAonVolume
+        \o message.lastModified
         \o message.stOrderFlags
-        \o message.openClose2
+        \o message.branchId
+        \o message.traderId
+        \o message.brokerId
+        \o message.cOrdFiller
+        \o message.openClose
+        \o message.settlor
+        \o message.proClientIndicator
+        \o message.settlementPeriod
         \o message.additionalOrderFlags
-        \o message.giveupFlag2
-        \o message.fillerY
+        \o message.giveupFlag
+        \o message.reference
+        \o message.nnfField
+        \o message.mktReplay
+        \o message.pan
+        \o message.algoId
+        \o message.secondReserved2
+        \o message.lastActivityReference
+        \o message.reserved52
 
-DecodeMsSpdLegInfoLeg2(bytes) ==
-    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc15(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
-    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
-    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
-    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
-    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
-    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
-    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
-    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
-    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
-    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
-    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
-    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
-    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
-    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
-    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
-    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
-    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
-    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
-    Ok([ token2                 |-> token2.value,
-         contractDesc           |-> contractDesc.value,
-         opBrokerId2            |-> opBrokerId2.value,
-         fillerx2               |-> fillerx2.value,
-         orderType2             |-> orderType2.value,
-         buySell2               |-> buySell2.value,
-         disclosedVol2          |-> disclosedVol2.value,
-         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
-         totalVolRemaining2     |-> totalVolRemaining2.value,
-         volume2                |-> volume2.value,
-         volumeFilledToday2     |-> volumeFilledToday2.value,
-         price2                 |-> price2.value,
-         triggerPrice2          |-> triggerPrice2.value,
-         minFillAon2            |-> minFillAon2.value,
-         stOrderFlags           |-> stOrderFlags.value,
-         openClose2             |-> openClose2.value,
-         additionalOrderFlags   |-> additionalOrderFlags.value,
-         giveupFlag2            |-> giveupFlag2.value,
-         fillerY                |-> fillerY.value ], fillerY.rest)
+DecodeBatchOrderCancelMessage(bytes) ==
+    LET participantType == ReadBytes(bytes, 1) IN IF ~participantType.ok THEN Fail ELSE
+    LET reserved1 == ReadBytes(participantType.rest, 1) IN IF ~reserved1.ok THEN Fail ELSE
+    LET competitorPeriod == ReadBytes(reserved1.rest, 2) IN IF ~competitorPeriod.ok THEN Fail ELSE
+    LET solicitorPeriod == ReadBytes(competitorPeriod.rest, 2) IN IF ~solicitorPeriod.ok THEN Fail ELSE
+    LET modifiedCancelledBy == ReadBytes(solicitorPeriod.rest, 1) IN IF ~modifiedCancelledBy.ok THEN Fail ELSE
+    LET secondReserved1 == ReadBytes(modifiedCancelledBy.rest, 1) IN IF ~secondReserved1.ok THEN Fail ELSE
+    LET reasonCode == ReadBytes(secondReserved1.rest, 2) IN IF ~reasonCode.ok THEN Fail ELSE
+    LET reserved4 == ReadBytes(reasonCode.rest, 4) IN IF ~reserved4.ok THEN Fail ELSE
+    LET tokenNo == ReadBytes(reserved4.rest, 4) IN IF ~tokenNo.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc15(tokenNo.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET counterPartyBrokerId == ReadBytes(contractDesc.rest, 5) IN IF ~counterPartyBrokerId.ok THEN Fail ELSE
+    LET thirdReserved1 == ReadBytes(counterPartyBrokerId.rest, 1) IN IF ~thirdReserved1.ok THEN Fail ELSE
+    LET reserved2 == ReadBytes(thirdReserved1.rest, 2) IN IF ~reserved2.ok THEN Fail ELSE
+    LET closeoutFlag == ReadBytes(reserved2.rest, 1) IN IF ~closeoutFlag.ok THEN Fail ELSE
+    LET fourthReserved1 == ReadBytes(closeoutFlag.rest, 1) IN IF ~fourthReserved1.ok THEN Fail ELSE
+    LET orderType == ReadBytes(fourthReserved1.rest, 2) IN IF ~orderType.ok THEN Fail ELSE
+    LET orderNumber == ReadBytes(orderType.rest, 8) IN IF ~orderNumber.ok THEN Fail ELSE
+    LET accountNumber == ReadBytes(orderNumber.rest, 10) IN IF ~accountNumber.ok THEN Fail ELSE
+    LET bookType == ReadBytes(accountNumber.rest, 2) IN IF ~bookType.ok THEN Fail ELSE
+    LET buySellIndicator == ReadBytes(bookType.rest, 2) IN IF ~buySellIndicator.ok THEN Fail ELSE
+    LET disclosedVolume == ReadBytes(buySellIndicator.rest, 4) IN IF ~disclosedVolume.ok THEN Fail ELSE
+    LET disclosedVolumeRemaining == ReadBytes(disclosedVolume.rest, 4) IN IF ~disclosedVolumeRemaining.ok THEN Fail ELSE
+    LET totalVolumeRemaining == ReadBytes(disclosedVolumeRemaining.rest, 4) IN IF ~totalVolumeRemaining.ok THEN Fail ELSE
+    LET volume == ReadBytes(totalVolumeRemaining.rest, 4) IN IF ~volume.ok THEN Fail ELSE
+    LET volumeFilledToday == ReadBytes(volume.rest, 4) IN IF ~volumeFilledToday.ok THEN Fail ELSE
+    LET price == ReadBytes(volumeFilledToday.rest, 4) IN IF ~price.ok THEN Fail ELSE
+    LET triggerPrice == ReadBytes(price.rest, 4) IN IF ~triggerPrice.ok THEN Fail ELSE
+    LET goodTillDate == ReadBytes(triggerPrice.rest, 4) IN IF ~goodTillDate.ok THEN Fail ELSE
+    LET entryDateTime == ReadBytes(goodTillDate.rest, 4) IN IF ~entryDateTime.ok THEN Fail ELSE
+    LET minimumFillAonVolume == ReadBytes(entryDateTime.rest, 4) IN IF ~minimumFillAonVolume.ok THEN Fail ELSE
+    LET lastModified == ReadBytes(minimumFillAonVolume.rest, 4) IN IF ~lastModified.ok THEN Fail ELSE
+    LET stOrderFlags == ReadBytes(lastModified.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
+    LET branchId == ReadBytes(stOrderFlags.rest, 2) IN IF ~branchId.ok THEN Fail ELSE
+    LET traderId == ReadBytes(branchId.rest, 4) IN IF ~traderId.ok THEN Fail ELSE
+    LET brokerId == ReadBytes(traderId.rest, 5) IN IF ~brokerId.ok THEN Fail ELSE
+    LET cOrdFiller == ReadBytes(brokerId.rest, 24) IN IF ~cOrdFiller.ok THEN Fail ELSE
+    LET openClose == ReadBytes(cOrdFiller.rest, 1) IN IF ~openClose.ok THEN Fail ELSE
+    LET settlor == ReadBytes(openClose.rest, 12) IN IF ~settlor.ok THEN Fail ELSE
+    LET proClientIndicator == ReadBytes(settlor.rest, 2) IN IF ~proClientIndicator.ok THEN Fail ELSE
+    LET settlementPeriod == ReadBytes(proClientIndicator.rest, 2) IN IF ~settlementPeriod.ok THEN Fail ELSE
+    LET additionalOrderFlags == ReadBytes(settlementPeriod.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
+    LET giveupFlag == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag.ok THEN Fail ELSE
+    LET reference == ReadBytes(giveupFlag.rest, 4) IN IF ~reference.ok THEN Fail ELSE
+    LET nnfField == ReadBytes(reference.rest, 8) IN IF ~nnfField.ok THEN Fail ELSE
+    LET mktReplay == ReadBytes(nnfField.rest, 8) IN IF ~mktReplay.ok THEN Fail ELSE
+    LET pan == ReadBytes(mktReplay.rest, 10) IN IF ~pan.ok THEN Fail ELSE
+    LET algoId == ReadBytes(pan.rest, 4) IN IF ~algoId.ok THEN Fail ELSE
+    LET secondReserved2 == ReadBytes(algoId.rest, 2) IN IF ~secondReserved2.ok THEN Fail ELSE
+    LET lastActivityReference == ReadBytes(secondReserved2.rest, 8) IN IF ~lastActivityReference.ok THEN Fail ELSE
+    LET reserved52 == ReadBytes(lastActivityReference.rest, 52) IN IF ~reserved52.ok THEN Fail ELSE
+    Ok([ participantType          |-> participantType.value,
+         reserved1                |-> reserved1.value,
+         competitorPeriod         |-> competitorPeriod.value,
+         solicitorPeriod          |-> solicitorPeriod.value,
+         modifiedCancelledBy      |-> modifiedCancelledBy.value,
+         secondReserved1          |-> secondReserved1.value,
+         reasonCode               |-> reasonCode.value,
+         reserved4                |-> reserved4.value,
+         tokenNo                  |-> tokenNo.value,
+         contractDesc             |-> contractDesc.value,
+         counterPartyBrokerId     |-> counterPartyBrokerId.value,
+         thirdReserved1           |-> thirdReserved1.value,
+         reserved2                |-> reserved2.value,
+         closeoutFlag             |-> closeoutFlag.value,
+         fourthReserved1          |-> fourthReserved1.value,
+         orderType                |-> orderType.value,
+         orderNumber              |-> orderNumber.value,
+         accountNumber            |-> accountNumber.value,
+         bookType                 |-> bookType.value,
+         buySellIndicator         |-> buySellIndicator.value,
+         disclosedVolume          |-> disclosedVolume.value,
+         disclosedVolumeRemaining |-> disclosedVolumeRemaining.value,
+         totalVolumeRemaining     |-> totalVolumeRemaining.value,
+         volume                   |-> volume.value,
+         volumeFilledToday        |-> volumeFilledToday.value,
+         price                    |-> price.value,
+         triggerPrice             |-> triggerPrice.value,
+         goodTillDate             |-> goodTillDate.value,
+         entryDateTime            |-> entryDateTime.value,
+         minimumFillAonVolume     |-> minimumFillAonVolume.value,
+         lastModified             |-> lastModified.value,
+         stOrderFlags             |-> stOrderFlags.value,
+         branchId                 |-> branchId.value,
+         traderId                 |-> traderId.value,
+         brokerId                 |-> brokerId.value,
+         cOrdFiller               |-> cOrdFiller.value,
+         openClose                |-> openClose.value,
+         settlor                  |-> settlor.value,
+         proClientIndicator       |-> proClientIndicator.value,
+         settlementPeriod         |-> settlementPeriod.value,
+         additionalOrderFlags     |-> additionalOrderFlags.value,
+         giveupFlag               |-> giveupFlag.value,
+         reference                |-> reference.value,
+         nnfField                 |-> nnfField.value,
+         mktReplay                |-> mktReplay.value,
+         pan                      |-> pan.value,
+         algoId                   |-> algoId.value,
+         secondReserved2          |-> secondReserved2.value,
+         lastActivityReference    |-> lastActivityReference.value,
+         reserved52               |-> reserved52.value ], reserved52.rest)
 
-ZeroMsSpdLegInfoLeg2 ==
-    [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc15,
-      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
-      fillerx2               |-> [i \in 1 .. 1 |-> 0],
-      orderType2             |-> [i \in 1 .. 2 |-> 0],
-      buySell2               |-> [i \in 1 .. 2 |-> 0],
-      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
-      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
-      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
-      volume2                |-> [i \in 1 .. 4 |-> 0],
-      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
-      price2                 |-> [i \in 1 .. 4 |-> 0],
-      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
-      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
-      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
-      openClose2             |-> [i \in 1 .. 1 |-> 0],
-      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
-      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
-      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
+ZeroBatchOrderCancelMessage ==
+    [ participantType          |-> [i \in 1 .. 1 |-> 0],
+      reserved1                |-> [i \in 1 .. 1 |-> 0],
+      competitorPeriod         |-> [i \in 1 .. 2 |-> 0],
+      solicitorPeriod          |-> [i \in 1 .. 2 |-> 0],
+      modifiedCancelledBy      |-> [i \in 1 .. 1 |-> 0],
+      secondReserved1          |-> [i \in 1 .. 1 |-> 0],
+      reasonCode               |-> [i \in 1 .. 2 |-> 0],
+      reserved4                |-> [i \in 1 .. 4 |-> 0],
+      tokenNo                  |-> [i \in 1 .. 4 |-> 0],
+      contractDesc             |-> ZeroContractDesc15,
+      counterPartyBrokerId     |-> [i \in 1 .. 5 |-> 0],
+      thirdReserved1           |-> [i \in 1 .. 1 |-> 0],
+      reserved2                |-> [i \in 1 .. 2 |-> 0],
+      closeoutFlag             |-> [i \in 1 .. 1 |-> 0],
+      fourthReserved1          |-> [i \in 1 .. 1 |-> 0],
+      orderType                |-> [i \in 1 .. 2 |-> 0],
+      orderNumber              |-> [i \in 1 .. 8 |-> 0],
+      accountNumber            |-> [i \in 1 .. 10 |-> 0],
+      bookType                 |-> [i \in 1 .. 2 |-> 0],
+      buySellIndicator         |-> [i \in 1 .. 2 |-> 0],
+      disclosedVolume          |-> [i \in 1 .. 4 |-> 0],
+      disclosedVolumeRemaining |-> [i \in 1 .. 4 |-> 0],
+      totalVolumeRemaining     |-> [i \in 1 .. 4 |-> 0],
+      volume                   |-> [i \in 1 .. 4 |-> 0],
+      volumeFilledToday        |-> [i \in 1 .. 4 |-> 0],
+      price                    |-> [i \in 1 .. 4 |-> 0],
+      triggerPrice             |-> [i \in 1 .. 4 |-> 0],
+      goodTillDate             |-> [i \in 1 .. 4 |-> 0],
+      entryDateTime            |-> [i \in 1 .. 4 |-> 0],
+      minimumFillAonVolume     |-> [i \in 1 .. 4 |-> 0],
+      lastModified             |-> [i \in 1 .. 4 |-> 0],
+      stOrderFlags             |-> [i \in 1 .. 2 |-> 0],
+      branchId                 |-> [i \in 1 .. 2 |-> 0],
+      traderId                 |-> [i \in 1 .. 4 |-> 0],
+      brokerId                 |-> [i \in 1 .. 5 |-> 0],
+      cOrdFiller               |-> [i \in 1 .. 24 |-> 0],
+      openClose                |-> [i \in 1 .. 1 |-> 0],
+      settlor                  |-> [i \in 1 .. 12 |-> 0],
+      proClientIndicator       |-> [i \in 1 .. 2 |-> 0],
+      settlementPeriod         |-> [i \in 1 .. 2 |-> 0],
+      additionalOrderFlags     |-> [i \in 1 .. 1 |-> 0],
+      giveupFlag               |-> [i \in 1 .. 1 |-> 0],
+      reference                |-> [i \in 1 .. 4 |-> 0],
+      nnfField                 |-> [i \in 1 .. 8 |-> 0],
+      mktReplay                |-> [i \in 1 .. 8 |-> 0],
+      pan                      |-> [i \in 1 .. 10 |-> 0],
+      algoId                   |-> [i \in 1 .. 4 |-> 0],
+      secondReserved2          |-> [i \in 1 .. 2 |-> 0],
+      lastActivityReference    |-> [i \in 1 .. 8 |-> 0],
+      reserved52               |-> [i \in 1 .. 52 |-> 0] ]
 
-(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
-CheckedMsSpdLegInfoLeg2 ==
-    { ZeroMsSpdLegInfoLeg2 }
-        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc15 }
-        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
-        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.orderType2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.buySell2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.volume2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.price2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.openClose2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.fillerY = one] : one \in Sample(1) }
+(* Batch Order Cancel Message at zero, then each field in turn at the values it is checked at *)
+CheckedBatchOrderCancelMessage ==
+    { ZeroBatchOrderCancelMessage }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.participantType = one] : one \in Sample(1) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.competitorPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.solicitorPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.modifiedCancelledBy = one] : one \in Sample(1) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.secondReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.reasonCode = one] : one \in Sample(2) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.reserved4 = one] : one \in Sample(4) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.tokenNo = one] : one \in Sample(4) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc15 }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.counterPartyBrokerId = one] : one \in Sample(5) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.thirdReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.reserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.closeoutFlag = one] : one \in Sample(1) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.fourthReserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.orderType = one] : one \in Sample(2) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.orderNumber = one] : one \in Sample(8) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.accountNumber = one] : one \in Sample(10) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.bookType = one] : one \in Sample(2) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.buySellIndicator = one] : one \in Sample(2) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.disclosedVolume = one] : one \in Sample(4) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.disclosedVolumeRemaining = one] : one \in Sample(4) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.totalVolumeRemaining = one] : one \in Sample(4) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.volume = one] : one \in Sample(4) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.volumeFilledToday = one] : one \in Sample(4) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.price = one] : one \in Sample(4) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.triggerPrice = one] : one \in Sample(4) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.goodTillDate = one] : one \in Sample(4) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.entryDateTime = one] : one \in Sample(4) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.minimumFillAonVolume = one] : one \in Sample(4) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.lastModified = one] : one \in Sample(4) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.branchId = one] : one \in Sample(2) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.traderId = one] : one \in Sample(4) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.brokerId = one] : one \in Sample(5) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.cOrdFiller = one] : one \in Sample(24) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.openClose = one] : one \in Sample(1) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.settlor = one] : one \in Sample(12) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.proClientIndicator = one] : one \in Sample(2) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.settlementPeriod = one] : one \in Sample(2) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.giveupFlag = one] : one \in Sample(1) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.reference = one] : one \in Sample(4) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.nnfField = one] : one \in Sample(8) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.mktReplay = one] : one \in Sample(8) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.pan = one] : one \in Sample(10) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.algoId = one] : one \in Sample(4) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.secondReserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.lastActivityReference = one] : one \in Sample(8) }
+        \cup { [ZeroBatchOrderCancelMessage EXCEPT !.reserved52 = one] : one \in Sample(52) }
 
 (***************************************************************************)
 (* Contract Desc: 28 bytes                                                 *)
@@ -5883,12 +6385,246 @@ CheckedContractDesc16 ==
         \cup { [ZeroContractDesc16 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc17 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc17(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc17(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc17 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc17 ==
+    { ZeroContractDesc17 }
+        \cup { [ZeroContractDesc17 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc17 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc17 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc17 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc17 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc17 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
+(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
+(***************************************************************************)
+
+MsSpdLegInfoLeg2 ==
+    [ token2                 : Sample(4),
+      contractDesc           : ContractDesc17,
+      opBrokerId2            : Sample(5),
+      fillerx2               : Sample(1),
+      orderType2             : Sample(2),
+      buySell2               : Sample(2),
+      disclosedVol2          : Sample(4),
+      disclosedVolRemaining2 : Sample(4),
+      totalVolRemaining2     : Sample(4),
+      volume2                : Sample(4),
+      volumeFilledToday2     : Sample(4),
+      price2                 : Sample(4),
+      triggerPrice2          : Sample(4),
+      minFillAon2            : Sample(4),
+      stOrderFlags           : Sample(2),
+      openClose2             : Sample(1),
+      additionalOrderFlags   : Sample(1),
+      giveupFlag2            : Sample(1),
+      fillerY                : Sample(1) ]
+
+EncodeMsSpdLegInfoLeg2(message) ==
+    message.token2
+        \o EncodeContractDesc17(message.contractDesc)
+        \o message.opBrokerId2
+        \o message.fillerx2
+        \o message.orderType2
+        \o message.buySell2
+        \o message.disclosedVol2
+        \o message.disclosedVolRemaining2
+        \o message.totalVolRemaining2
+        \o message.volume2
+        \o message.volumeFilledToday2
+        \o message.price2
+        \o message.triggerPrice2
+        \o message.minFillAon2
+        \o message.stOrderFlags
+        \o message.openClose2
+        \o message.additionalOrderFlags
+        \o message.giveupFlag2
+        \o message.fillerY
+
+DecodeMsSpdLegInfoLeg2(bytes) ==
+    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc17(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
+    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
+    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
+    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
+    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
+    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
+    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
+    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
+    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
+    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
+    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
+    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
+    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
+    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
+    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
+    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
+    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
+    Ok([ token2                 |-> token2.value,
+         contractDesc           |-> contractDesc.value,
+         opBrokerId2            |-> opBrokerId2.value,
+         fillerx2               |-> fillerx2.value,
+         orderType2             |-> orderType2.value,
+         buySell2               |-> buySell2.value,
+         disclosedVol2          |-> disclosedVol2.value,
+         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
+         totalVolRemaining2     |-> totalVolRemaining2.value,
+         volume2                |-> volume2.value,
+         volumeFilledToday2     |-> volumeFilledToday2.value,
+         price2                 |-> price2.value,
+         triggerPrice2          |-> triggerPrice2.value,
+         minFillAon2            |-> minFillAon2.value,
+         stOrderFlags           |-> stOrderFlags.value,
+         openClose2             |-> openClose2.value,
+         additionalOrderFlags   |-> additionalOrderFlags.value,
+         giveupFlag2            |-> giveupFlag2.value,
+         fillerY                |-> fillerY.value ], fillerY.rest)
+
+ZeroMsSpdLegInfoLeg2 ==
+    [ token2                 |-> [i \in 1 .. 4 |-> 0],
+      contractDesc           |-> ZeroContractDesc17,
+      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
+      fillerx2               |-> [i \in 1 .. 1 |-> 0],
+      orderType2             |-> [i \in 1 .. 2 |-> 0],
+      buySell2               |-> [i \in 1 .. 2 |-> 0],
+      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
+      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
+      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
+      volume2                |-> [i \in 1 .. 4 |-> 0],
+      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
+      price2                 |-> [i \in 1 .. 4 |-> 0],
+      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
+      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
+      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
+      openClose2             |-> [i \in 1 .. 1 |-> 0],
+      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
+      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
+      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
+CheckedMsSpdLegInfoLeg2 ==
+    { ZeroMsSpdLegInfoLeg2 }
+        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.token2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc17 }
+        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
+        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.orderType2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.buySell2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.volume2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.price2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.openClose2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg2 EXCEPT !.fillerY = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc18 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc18(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc18(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc18 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc18 ==
+    { ZeroContractDesc18 }
+        \cup { [ZeroContractDesc18 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc18 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc18 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc18 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc18 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc18 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
 (* Ms Spd Leg Info Leg 3: 80 bytes                                         *)
 (***************************************************************************)
 
 MsSpdLegInfoLeg3 ==
     [ token2                 : Sample(4),
-      contractDesc           : ContractDesc16,
+      contractDesc           : ContractDesc18,
       opBrokerId2            : Sample(5),
       fillerx2               : Sample(1),
       orderType2             : Sample(2),
@@ -5909,7 +6645,7 @@ MsSpdLegInfoLeg3 ==
 
 EncodeMsSpdLegInfoLeg3(message) ==
     message.token2
-        \o EncodeContractDesc16(message.contractDesc)
+        \o EncodeContractDesc18(message.contractDesc)
         \o message.opBrokerId2
         \o message.fillerx2
         \o message.orderType2
@@ -5930,7 +6666,7 @@ EncodeMsSpdLegInfoLeg3(message) ==
 
 DecodeMsSpdLegInfoLeg3(bytes) ==
     LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc16(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc18(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
     LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
     LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
@@ -5970,7 +6706,7 @@ DecodeMsSpdLegInfoLeg3(bytes) ==
 
 ZeroMsSpdLegInfoLeg3 ==
     [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc16,
+      contractDesc           |-> ZeroContractDesc18,
       opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
       fillerx2               |-> [i \in 1 .. 1 |-> 0],
       orderType2             |-> [i \in 1 .. 2 |-> 0],
@@ -5993,7 +6729,7 @@ ZeroMsSpdLegInfoLeg3 ==
 CheckedMsSpdLegInfoLeg3 ==
     { ZeroMsSpdLegInfoLeg3 }
         \cup { [ZeroMsSpdLegInfoLeg3 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg3 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc16 }
+        \cup { [ZeroMsSpdLegInfoLeg3 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc18 }
         \cup { [ZeroMsSpdLegInfoLeg3 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
         \cup { [ZeroMsSpdLegInfoLeg3 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
         \cup { [ZeroMsSpdLegInfoLeg3 EXCEPT !.orderType2 = one] : one \in Sample(2) }
@@ -6027,7 +6763,7 @@ SpBoardLotOutMessage ==
       startAlpha1            : Sample(2),
       endAlpha1              : Sample(2),
       token1                 : Sample(4),
-      contractDesc           : ContractDesc14,
+      contractDesc           : ContractDesc16,
       opBrokerId1            : Sample(5),
       fillerx1               : Sample(1),
       fillerOptions1         : Sample(3),
@@ -6084,7 +6820,7 @@ EncodeSpBoardLotOutMessage(message) ==
         \o message.startAlpha1
         \o message.endAlpha1
         \o message.token1
-        \o EncodeContractDesc14(message.contractDesc)
+        \o EncodeContractDesc16(message.contractDesc)
         \o message.opBrokerId1
         \o message.fillerx1
         \o message.fillerOptions1
@@ -6141,7 +6877,7 @@ DecodeSpBoardLotOutMessage(bytes) ==
     LET startAlpha1 == ReadBytes(reasonCode1.rest, 2) IN IF ~startAlpha1.ok THEN Fail ELSE
     LET endAlpha1 == ReadBytes(startAlpha1.rest, 2) IN IF ~endAlpha1.ok THEN Fail ELSE
     LET token1 == ReadBytes(endAlpha1.rest, 4) IN IF ~token1.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc14(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc16(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId1 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId1.ok THEN Fail ELSE
     LET fillerx1 == ReadBytes(opBrokerId1.rest, 1) IN IF ~fillerx1.ok THEN Fail ELSE
     LET fillerOptions1 == ReadBytes(fillerx1.rest, 3) IN IF ~fillerOptions1.ok THEN Fail ELSE
@@ -6253,7 +6989,7 @@ ZeroSpBoardLotOutMessage ==
       startAlpha1            |-> [i \in 1 .. 2 |-> 0],
       endAlpha1              |-> [i \in 1 .. 2 |-> 0],
       token1                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc14,
+      contractDesc           |-> ZeroContractDesc16,
       opBrokerId1            |-> [i \in 1 .. 5 |-> 0],
       fillerx1               |-> [i \in 1 .. 1 |-> 0],
       fillerOptions1         |-> [i \in 1 .. 3 |-> 0],
@@ -6312,7 +7048,7 @@ CheckedSpBoardLotOutMessage ==
         \cup { [ZeroSpBoardLotOutMessage EXCEPT !.startAlpha1 = one] : one \in Sample(2) }
         \cup { [ZeroSpBoardLotOutMessage EXCEPT !.endAlpha1 = one] : one \in Sample(2) }
         \cup { [ZeroSpBoardLotOutMessage EXCEPT !.token1 = one] : one \in Sample(4) }
-        \cup { [ZeroSpBoardLotOutMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc14 }
+        \cup { [ZeroSpBoardLotOutMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc16 }
         \cup { [ZeroSpBoardLotOutMessage EXCEPT !.opBrokerId1 = one] : one \in Sample(5) }
         \cup { [ZeroSpBoardLotOutMessage EXCEPT !.fillerx1 = one] : one \in Sample(1) }
         \cup { [ZeroSpBoardLotOutMessage EXCEPT !.fillerOptions1 = one] : one \in Sample(3) }
@@ -6357,240 +7093,6 @@ CheckedSpBoardLotOutMessage ==
         \cup { [ZeroSpBoardLotOutMessage EXCEPT !.priceDiff = one] : one \in Sample(4) }
         \cup { [ZeroSpBoardLotOutMessage EXCEPT !.msSpdLegInfoLeg2 = one] : one \in CheckedMsSpdLegInfoLeg2 }
         \cup { [ZeroSpBoardLotOutMessage EXCEPT !.msSpdLegInfoLeg3 = one] : one \in CheckedMsSpdLegInfoLeg3 }
-
-(***************************************************************************)
-(* Contract Desc: 28 bytes                                                 *)
-(***************************************************************************)
-
-ContractDesc17 ==
-    [ instrumentName : Sample(6),
-      symbol         : Sample(10),
-      expiryDate     : Sample(4),
-      strikePrice    : Sample(4),
-      optionType     : Sample(2),
-      caLevel        : Sample(2) ]
-
-EncodeContractDesc17(message) ==
-    message.instrumentName
-        \o message.symbol
-        \o message.expiryDate
-        \o message.strikePrice
-        \o message.optionType
-        \o message.caLevel
-
-DecodeContractDesc17(bytes) ==
-    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
-    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
-    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
-    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
-    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
-    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
-    Ok([ instrumentName |-> instrumentName.value,
-         symbol         |-> symbol.value,
-         expiryDate     |-> expiryDate.value,
-         strikePrice    |-> strikePrice.value,
-         optionType     |-> optionType.value,
-         caLevel        |-> caLevel.value ], caLevel.rest)
-
-ZeroContractDesc17 ==
-    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
-      symbol         |-> [i \in 1 .. 10 |-> 0],
-      expiryDate     |-> [i \in 1 .. 4 |-> 0],
-      strikePrice    |-> [i \in 1 .. 4 |-> 0],
-      optionType     |-> [i \in 1 .. 2 |-> 0],
-      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
-
-(* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc17 ==
-    { ZeroContractDesc17 }
-        \cup { [ZeroContractDesc17 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc17 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc17 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc17 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc17 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc17 EXCEPT !.caLevel = one] : one \in Sample(2) }
-
-(***************************************************************************)
-(* Contract Desc: 28 bytes                                                 *)
-(***************************************************************************)
-
-ContractDesc18 ==
-    [ instrumentName : Sample(6),
-      symbol         : Sample(10),
-      expiryDate     : Sample(4),
-      strikePrice    : Sample(4),
-      optionType     : Sample(2),
-      caLevel        : Sample(2) ]
-
-EncodeContractDesc18(message) ==
-    message.instrumentName
-        \o message.symbol
-        \o message.expiryDate
-        \o message.strikePrice
-        \o message.optionType
-        \o message.caLevel
-
-DecodeContractDesc18(bytes) ==
-    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
-    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
-    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
-    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
-    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
-    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
-    Ok([ instrumentName |-> instrumentName.value,
-         symbol         |-> symbol.value,
-         expiryDate     |-> expiryDate.value,
-         strikePrice    |-> strikePrice.value,
-         optionType     |-> optionType.value,
-         caLevel        |-> caLevel.value ], caLevel.rest)
-
-ZeroContractDesc18 ==
-    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
-      symbol         |-> [i \in 1 .. 10 |-> 0],
-      expiryDate     |-> [i \in 1 .. 4 |-> 0],
-      strikePrice    |-> [i \in 1 .. 4 |-> 0],
-      optionType     |-> [i \in 1 .. 2 |-> 0],
-      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
-
-(* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc18 ==
-    { ZeroContractDesc18 }
-        \cup { [ZeroContractDesc18 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc18 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc18 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc18 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc18 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc18 EXCEPT !.caLevel = one] : one \in Sample(2) }
-
-(***************************************************************************)
-(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
-(***************************************************************************)
-
-MsSpdLegInfoLeg22 ==
-    [ token2                 : Sample(4),
-      contractDesc           : ContractDesc18,
-      opBrokerId2            : Sample(5),
-      fillerx2               : Sample(1),
-      orderType2             : Sample(2),
-      buySell2               : Sample(2),
-      disclosedVol2          : Sample(4),
-      disclosedVolRemaining2 : Sample(4),
-      totalVolRemaining2     : Sample(4),
-      volume2                : Sample(4),
-      volumeFilledToday2     : Sample(4),
-      price2                 : Sample(4),
-      triggerPrice2          : Sample(4),
-      minFillAon2            : Sample(4),
-      stOrderFlags           : Sample(2),
-      openClose2             : Sample(1),
-      additionalOrderFlags   : Sample(1),
-      giveupFlag2            : Sample(1),
-      fillerY                : Sample(1) ]
-
-EncodeMsSpdLegInfoLeg22(message) ==
-    message.token2
-        \o EncodeContractDesc18(message.contractDesc)
-        \o message.opBrokerId2
-        \o message.fillerx2
-        \o message.orderType2
-        \o message.buySell2
-        \o message.disclosedVol2
-        \o message.disclosedVolRemaining2
-        \o message.totalVolRemaining2
-        \o message.volume2
-        \o message.volumeFilledToday2
-        \o message.price2
-        \o message.triggerPrice2
-        \o message.minFillAon2
-        \o message.stOrderFlags
-        \o message.openClose2
-        \o message.additionalOrderFlags
-        \o message.giveupFlag2
-        \o message.fillerY
-
-DecodeMsSpdLegInfoLeg22(bytes) ==
-    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc18(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
-    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
-    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
-    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
-    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
-    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
-    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
-    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
-    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
-    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
-    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
-    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
-    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
-    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
-    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
-    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
-    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
-    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
-    Ok([ token2                 |-> token2.value,
-         contractDesc           |-> contractDesc.value,
-         opBrokerId2            |-> opBrokerId2.value,
-         fillerx2               |-> fillerx2.value,
-         orderType2             |-> orderType2.value,
-         buySell2               |-> buySell2.value,
-         disclosedVol2          |-> disclosedVol2.value,
-         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
-         totalVolRemaining2     |-> totalVolRemaining2.value,
-         volume2                |-> volume2.value,
-         volumeFilledToday2     |-> volumeFilledToday2.value,
-         price2                 |-> price2.value,
-         triggerPrice2          |-> triggerPrice2.value,
-         minFillAon2            |-> minFillAon2.value,
-         stOrderFlags           |-> stOrderFlags.value,
-         openClose2             |-> openClose2.value,
-         additionalOrderFlags   |-> additionalOrderFlags.value,
-         giveupFlag2            |-> giveupFlag2.value,
-         fillerY                |-> fillerY.value ], fillerY.rest)
-
-ZeroMsSpdLegInfoLeg22 ==
-    [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc18,
-      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
-      fillerx2               |-> [i \in 1 .. 1 |-> 0],
-      orderType2             |-> [i \in 1 .. 2 |-> 0],
-      buySell2               |-> [i \in 1 .. 2 |-> 0],
-      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
-      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
-      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
-      volume2                |-> [i \in 1 .. 4 |-> 0],
-      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
-      price2                 |-> [i \in 1 .. 4 |-> 0],
-      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
-      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
-      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
-      openClose2             |-> [i \in 1 .. 1 |-> 0],
-      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
-      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
-      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
-
-(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
-CheckedMsSpdLegInfoLeg22 ==
-    { ZeroMsSpdLegInfoLeg22 }
-        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc18 }
-        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
-        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.orderType2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.buySell2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.volume2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.price2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.openClose2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.fillerY = one] : one \in Sample(1) }
 
 (***************************************************************************)
 (* Contract Desc: 28 bytes                                                 *)
@@ -6645,12 +7147,246 @@ CheckedContractDesc19 ==
         \cup { [ZeroContractDesc19 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc20 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc20(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc20(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc20 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc20 ==
+    { ZeroContractDesc20 }
+        \cup { [ZeroContractDesc20 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc20 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc20 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc20 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc20 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc20 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
+(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
+(***************************************************************************)
+
+MsSpdLegInfoLeg22 ==
+    [ token2                 : Sample(4),
+      contractDesc           : ContractDesc20,
+      opBrokerId2            : Sample(5),
+      fillerx2               : Sample(1),
+      orderType2             : Sample(2),
+      buySell2               : Sample(2),
+      disclosedVol2          : Sample(4),
+      disclosedVolRemaining2 : Sample(4),
+      totalVolRemaining2     : Sample(4),
+      volume2                : Sample(4),
+      volumeFilledToday2     : Sample(4),
+      price2                 : Sample(4),
+      triggerPrice2          : Sample(4),
+      minFillAon2            : Sample(4),
+      stOrderFlags           : Sample(2),
+      openClose2             : Sample(1),
+      additionalOrderFlags   : Sample(1),
+      giveupFlag2            : Sample(1),
+      fillerY                : Sample(1) ]
+
+EncodeMsSpdLegInfoLeg22(message) ==
+    message.token2
+        \o EncodeContractDesc20(message.contractDesc)
+        \o message.opBrokerId2
+        \o message.fillerx2
+        \o message.orderType2
+        \o message.buySell2
+        \o message.disclosedVol2
+        \o message.disclosedVolRemaining2
+        \o message.totalVolRemaining2
+        \o message.volume2
+        \o message.volumeFilledToday2
+        \o message.price2
+        \o message.triggerPrice2
+        \o message.minFillAon2
+        \o message.stOrderFlags
+        \o message.openClose2
+        \o message.additionalOrderFlags
+        \o message.giveupFlag2
+        \o message.fillerY
+
+DecodeMsSpdLegInfoLeg22(bytes) ==
+    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc20(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
+    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
+    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
+    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
+    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
+    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
+    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
+    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
+    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
+    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
+    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
+    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
+    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
+    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
+    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
+    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
+    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
+    Ok([ token2                 |-> token2.value,
+         contractDesc           |-> contractDesc.value,
+         opBrokerId2            |-> opBrokerId2.value,
+         fillerx2               |-> fillerx2.value,
+         orderType2             |-> orderType2.value,
+         buySell2               |-> buySell2.value,
+         disclosedVol2          |-> disclosedVol2.value,
+         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
+         totalVolRemaining2     |-> totalVolRemaining2.value,
+         volume2                |-> volume2.value,
+         volumeFilledToday2     |-> volumeFilledToday2.value,
+         price2                 |-> price2.value,
+         triggerPrice2          |-> triggerPrice2.value,
+         minFillAon2            |-> minFillAon2.value,
+         stOrderFlags           |-> stOrderFlags.value,
+         openClose2             |-> openClose2.value,
+         additionalOrderFlags   |-> additionalOrderFlags.value,
+         giveupFlag2            |-> giveupFlag2.value,
+         fillerY                |-> fillerY.value ], fillerY.rest)
+
+ZeroMsSpdLegInfoLeg22 ==
+    [ token2                 |-> [i \in 1 .. 4 |-> 0],
+      contractDesc           |-> ZeroContractDesc20,
+      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
+      fillerx2               |-> [i \in 1 .. 1 |-> 0],
+      orderType2             |-> [i \in 1 .. 2 |-> 0],
+      buySell2               |-> [i \in 1 .. 2 |-> 0],
+      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
+      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
+      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
+      volume2                |-> [i \in 1 .. 4 |-> 0],
+      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
+      price2                 |-> [i \in 1 .. 4 |-> 0],
+      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
+      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
+      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
+      openClose2             |-> [i \in 1 .. 1 |-> 0],
+      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
+      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
+      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
+CheckedMsSpdLegInfoLeg22 ==
+    { ZeroMsSpdLegInfoLeg22 }
+        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.token2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc20 }
+        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
+        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.orderType2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.buySell2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.volume2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.price2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.openClose2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg22 EXCEPT !.fillerY = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc21 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc21(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc21(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc21 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc21 ==
+    { ZeroContractDesc21 }
+        \cup { [ZeroContractDesc21 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc21 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc21 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc21 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc21 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc21 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
 (* Ms Spd Leg Info Leg 3: 80 bytes                                         *)
 (***************************************************************************)
 
 MsSpdLegInfoLeg32 ==
     [ token2                 : Sample(4),
-      contractDesc           : ContractDesc19,
+      contractDesc           : ContractDesc21,
       opBrokerId2            : Sample(5),
       fillerx2               : Sample(1),
       orderType2             : Sample(2),
@@ -6671,7 +7407,7 @@ MsSpdLegInfoLeg32 ==
 
 EncodeMsSpdLegInfoLeg32(message) ==
     message.token2
-        \o EncodeContractDesc19(message.contractDesc)
+        \o EncodeContractDesc21(message.contractDesc)
         \o message.opBrokerId2
         \o message.fillerx2
         \o message.orderType2
@@ -6692,7 +7428,7 @@ EncodeMsSpdLegInfoLeg32(message) ==
 
 DecodeMsSpdLegInfoLeg32(bytes) ==
     LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc19(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc21(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
     LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
     LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
@@ -6732,7 +7468,7 @@ DecodeMsSpdLegInfoLeg32(bytes) ==
 
 ZeroMsSpdLegInfoLeg32 ==
     [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc19,
+      contractDesc           |-> ZeroContractDesc21,
       opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
       fillerx2               |-> [i \in 1 .. 1 |-> 0],
       orderType2             |-> [i \in 1 .. 2 |-> 0],
@@ -6755,7 +7491,7 @@ ZeroMsSpdLegInfoLeg32 ==
 CheckedMsSpdLegInfoLeg32 ==
     { ZeroMsSpdLegInfoLeg32 }
         \cup { [ZeroMsSpdLegInfoLeg32 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg32 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc19 }
+        \cup { [ZeroMsSpdLegInfoLeg32 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc21 }
         \cup { [ZeroMsSpdLegInfoLeg32 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
         \cup { [ZeroMsSpdLegInfoLeg32 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
         \cup { [ZeroMsSpdLegInfoLeg32 EXCEPT !.orderType2 = one] : one \in Sample(2) }
@@ -6789,7 +7525,7 @@ TwolBoardLotOutMessage ==
       startAlpha1            : Sample(2),
       endAlpha1              : Sample(2),
       token1                 : Sample(4),
-      contractDesc           : ContractDesc17,
+      contractDesc           : ContractDesc19,
       opBrokerId1            : Sample(5),
       fillerx1               : Sample(1),
       fillerOptions1         : Sample(3),
@@ -6846,7 +7582,7 @@ EncodeTwolBoardLotOutMessage(message) ==
         \o message.startAlpha1
         \o message.endAlpha1
         \o message.token1
-        \o EncodeContractDesc17(message.contractDesc)
+        \o EncodeContractDesc19(message.contractDesc)
         \o message.opBrokerId1
         \o message.fillerx1
         \o message.fillerOptions1
@@ -6903,7 +7639,7 @@ DecodeTwolBoardLotOutMessage(bytes) ==
     LET startAlpha1 == ReadBytes(reasonCode1.rest, 2) IN IF ~startAlpha1.ok THEN Fail ELSE
     LET endAlpha1 == ReadBytes(startAlpha1.rest, 2) IN IF ~endAlpha1.ok THEN Fail ELSE
     LET token1 == ReadBytes(endAlpha1.rest, 4) IN IF ~token1.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc17(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc19(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId1 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId1.ok THEN Fail ELSE
     LET fillerx1 == ReadBytes(opBrokerId1.rest, 1) IN IF ~fillerx1.ok THEN Fail ELSE
     LET fillerOptions1 == ReadBytes(fillerx1.rest, 3) IN IF ~fillerOptions1.ok THEN Fail ELSE
@@ -7015,7 +7751,7 @@ ZeroTwolBoardLotOutMessage ==
       startAlpha1            |-> [i \in 1 .. 2 |-> 0],
       endAlpha1              |-> [i \in 1 .. 2 |-> 0],
       token1                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc17,
+      contractDesc           |-> ZeroContractDesc19,
       opBrokerId1            |-> [i \in 1 .. 5 |-> 0],
       fillerx1               |-> [i \in 1 .. 1 |-> 0],
       fillerOptions1         |-> [i \in 1 .. 3 |-> 0],
@@ -7074,7 +7810,7 @@ CheckedTwolBoardLotOutMessage ==
         \cup { [ZeroTwolBoardLotOutMessage EXCEPT !.startAlpha1 = one] : one \in Sample(2) }
         \cup { [ZeroTwolBoardLotOutMessage EXCEPT !.endAlpha1 = one] : one \in Sample(2) }
         \cup { [ZeroTwolBoardLotOutMessage EXCEPT !.token1 = one] : one \in Sample(4) }
-        \cup { [ZeroTwolBoardLotOutMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc17 }
+        \cup { [ZeroTwolBoardLotOutMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc19 }
         \cup { [ZeroTwolBoardLotOutMessage EXCEPT !.opBrokerId1 = one] : one \in Sample(5) }
         \cup { [ZeroTwolBoardLotOutMessage EXCEPT !.fillerx1 = one] : one \in Sample(1) }
         \cup { [ZeroTwolBoardLotOutMessage EXCEPT !.fillerOptions1 = one] : one \in Sample(3) }
@@ -7119,240 +7855,6 @@ CheckedTwolBoardLotOutMessage ==
         \cup { [ZeroTwolBoardLotOutMessage EXCEPT !.priceDiff = one] : one \in Sample(4) }
         \cup { [ZeroTwolBoardLotOutMessage EXCEPT !.msSpdLegInfoLeg2 = one] : one \in CheckedMsSpdLegInfoLeg22 }
         \cup { [ZeroTwolBoardLotOutMessage EXCEPT !.msSpdLegInfoLeg3 = one] : one \in CheckedMsSpdLegInfoLeg32 }
-
-(***************************************************************************)
-(* Contract Desc: 28 bytes                                                 *)
-(***************************************************************************)
-
-ContractDesc20 ==
-    [ instrumentName : Sample(6),
-      symbol         : Sample(10),
-      expiryDate     : Sample(4),
-      strikePrice    : Sample(4),
-      optionType     : Sample(2),
-      caLevel        : Sample(2) ]
-
-EncodeContractDesc20(message) ==
-    message.instrumentName
-        \o message.symbol
-        \o message.expiryDate
-        \o message.strikePrice
-        \o message.optionType
-        \o message.caLevel
-
-DecodeContractDesc20(bytes) ==
-    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
-    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
-    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
-    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
-    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
-    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
-    Ok([ instrumentName |-> instrumentName.value,
-         symbol         |-> symbol.value,
-         expiryDate     |-> expiryDate.value,
-         strikePrice    |-> strikePrice.value,
-         optionType     |-> optionType.value,
-         caLevel        |-> caLevel.value ], caLevel.rest)
-
-ZeroContractDesc20 ==
-    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
-      symbol         |-> [i \in 1 .. 10 |-> 0],
-      expiryDate     |-> [i \in 1 .. 4 |-> 0],
-      strikePrice    |-> [i \in 1 .. 4 |-> 0],
-      optionType     |-> [i \in 1 .. 2 |-> 0],
-      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
-
-(* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc20 ==
-    { ZeroContractDesc20 }
-        \cup { [ZeroContractDesc20 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc20 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc20 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc20 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc20 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc20 EXCEPT !.caLevel = one] : one \in Sample(2) }
-
-(***************************************************************************)
-(* Contract Desc: 28 bytes                                                 *)
-(***************************************************************************)
-
-ContractDesc21 ==
-    [ instrumentName : Sample(6),
-      symbol         : Sample(10),
-      expiryDate     : Sample(4),
-      strikePrice    : Sample(4),
-      optionType     : Sample(2),
-      caLevel        : Sample(2) ]
-
-EncodeContractDesc21(message) ==
-    message.instrumentName
-        \o message.symbol
-        \o message.expiryDate
-        \o message.strikePrice
-        \o message.optionType
-        \o message.caLevel
-
-DecodeContractDesc21(bytes) ==
-    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
-    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
-    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
-    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
-    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
-    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
-    Ok([ instrumentName |-> instrumentName.value,
-         symbol         |-> symbol.value,
-         expiryDate     |-> expiryDate.value,
-         strikePrice    |-> strikePrice.value,
-         optionType     |-> optionType.value,
-         caLevel        |-> caLevel.value ], caLevel.rest)
-
-ZeroContractDesc21 ==
-    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
-      symbol         |-> [i \in 1 .. 10 |-> 0],
-      expiryDate     |-> [i \in 1 .. 4 |-> 0],
-      strikePrice    |-> [i \in 1 .. 4 |-> 0],
-      optionType     |-> [i \in 1 .. 2 |-> 0],
-      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
-
-(* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc21 ==
-    { ZeroContractDesc21 }
-        \cup { [ZeroContractDesc21 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc21 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc21 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc21 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc21 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc21 EXCEPT !.caLevel = one] : one \in Sample(2) }
-
-(***************************************************************************)
-(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
-(***************************************************************************)
-
-MsSpdLegInfoLeg23 ==
-    [ token2                 : Sample(4),
-      contractDesc           : ContractDesc21,
-      opBrokerId2            : Sample(5),
-      fillerx2               : Sample(1),
-      orderType2             : Sample(2),
-      buySell2               : Sample(2),
-      disclosedVol2          : Sample(4),
-      disclosedVolRemaining2 : Sample(4),
-      totalVolRemaining2     : Sample(4),
-      volume2                : Sample(4),
-      volumeFilledToday2     : Sample(4),
-      price2                 : Sample(4),
-      triggerPrice2          : Sample(4),
-      minFillAon2            : Sample(4),
-      stOrderFlags           : Sample(2),
-      openClose2             : Sample(1),
-      additionalOrderFlags   : Sample(1),
-      giveupFlag2            : Sample(1),
-      fillerY                : Sample(1) ]
-
-EncodeMsSpdLegInfoLeg23(message) ==
-    message.token2
-        \o EncodeContractDesc21(message.contractDesc)
-        \o message.opBrokerId2
-        \o message.fillerx2
-        \o message.orderType2
-        \o message.buySell2
-        \o message.disclosedVol2
-        \o message.disclosedVolRemaining2
-        \o message.totalVolRemaining2
-        \o message.volume2
-        \o message.volumeFilledToday2
-        \o message.price2
-        \o message.triggerPrice2
-        \o message.minFillAon2
-        \o message.stOrderFlags
-        \o message.openClose2
-        \o message.additionalOrderFlags
-        \o message.giveupFlag2
-        \o message.fillerY
-
-DecodeMsSpdLegInfoLeg23(bytes) ==
-    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc21(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
-    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
-    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
-    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
-    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
-    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
-    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
-    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
-    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
-    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
-    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
-    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
-    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
-    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
-    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
-    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
-    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
-    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
-    Ok([ token2                 |-> token2.value,
-         contractDesc           |-> contractDesc.value,
-         opBrokerId2            |-> opBrokerId2.value,
-         fillerx2               |-> fillerx2.value,
-         orderType2             |-> orderType2.value,
-         buySell2               |-> buySell2.value,
-         disclosedVol2          |-> disclosedVol2.value,
-         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
-         totalVolRemaining2     |-> totalVolRemaining2.value,
-         volume2                |-> volume2.value,
-         volumeFilledToday2     |-> volumeFilledToday2.value,
-         price2                 |-> price2.value,
-         triggerPrice2          |-> triggerPrice2.value,
-         minFillAon2            |-> minFillAon2.value,
-         stOrderFlags           |-> stOrderFlags.value,
-         openClose2             |-> openClose2.value,
-         additionalOrderFlags   |-> additionalOrderFlags.value,
-         giveupFlag2            |-> giveupFlag2.value,
-         fillerY                |-> fillerY.value ], fillerY.rest)
-
-ZeroMsSpdLegInfoLeg23 ==
-    [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc21,
-      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
-      fillerx2               |-> [i \in 1 .. 1 |-> 0],
-      orderType2             |-> [i \in 1 .. 2 |-> 0],
-      buySell2               |-> [i \in 1 .. 2 |-> 0],
-      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
-      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
-      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
-      volume2                |-> [i \in 1 .. 4 |-> 0],
-      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
-      price2                 |-> [i \in 1 .. 4 |-> 0],
-      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
-      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
-      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
-      openClose2             |-> [i \in 1 .. 1 |-> 0],
-      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
-      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
-      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
-
-(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
-CheckedMsSpdLegInfoLeg23 ==
-    { ZeroMsSpdLegInfoLeg23 }
-        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc21 }
-        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
-        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.orderType2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.buySell2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.volume2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.price2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.openClose2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.fillerY = one] : one \in Sample(1) }
 
 (***************************************************************************)
 (* Contract Desc: 28 bytes                                                 *)
@@ -7407,12 +7909,246 @@ CheckedContractDesc22 ==
         \cup { [ZeroContractDesc22 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc23 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc23(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc23(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc23 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc23 ==
+    { ZeroContractDesc23 }
+        \cup { [ZeroContractDesc23 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc23 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc23 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc23 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc23 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc23 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
+(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
+(***************************************************************************)
+
+MsSpdLegInfoLeg23 ==
+    [ token2                 : Sample(4),
+      contractDesc           : ContractDesc23,
+      opBrokerId2            : Sample(5),
+      fillerx2               : Sample(1),
+      orderType2             : Sample(2),
+      buySell2               : Sample(2),
+      disclosedVol2          : Sample(4),
+      disclosedVolRemaining2 : Sample(4),
+      totalVolRemaining2     : Sample(4),
+      volume2                : Sample(4),
+      volumeFilledToday2     : Sample(4),
+      price2                 : Sample(4),
+      triggerPrice2          : Sample(4),
+      minFillAon2            : Sample(4),
+      stOrderFlags           : Sample(2),
+      openClose2             : Sample(1),
+      additionalOrderFlags   : Sample(1),
+      giveupFlag2            : Sample(1),
+      fillerY                : Sample(1) ]
+
+EncodeMsSpdLegInfoLeg23(message) ==
+    message.token2
+        \o EncodeContractDesc23(message.contractDesc)
+        \o message.opBrokerId2
+        \o message.fillerx2
+        \o message.orderType2
+        \o message.buySell2
+        \o message.disclosedVol2
+        \o message.disclosedVolRemaining2
+        \o message.totalVolRemaining2
+        \o message.volume2
+        \o message.volumeFilledToday2
+        \o message.price2
+        \o message.triggerPrice2
+        \o message.minFillAon2
+        \o message.stOrderFlags
+        \o message.openClose2
+        \o message.additionalOrderFlags
+        \o message.giveupFlag2
+        \o message.fillerY
+
+DecodeMsSpdLegInfoLeg23(bytes) ==
+    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc23(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
+    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
+    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
+    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
+    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
+    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
+    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
+    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
+    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
+    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
+    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
+    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
+    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
+    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
+    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
+    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
+    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
+    Ok([ token2                 |-> token2.value,
+         contractDesc           |-> contractDesc.value,
+         opBrokerId2            |-> opBrokerId2.value,
+         fillerx2               |-> fillerx2.value,
+         orderType2             |-> orderType2.value,
+         buySell2               |-> buySell2.value,
+         disclosedVol2          |-> disclosedVol2.value,
+         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
+         totalVolRemaining2     |-> totalVolRemaining2.value,
+         volume2                |-> volume2.value,
+         volumeFilledToday2     |-> volumeFilledToday2.value,
+         price2                 |-> price2.value,
+         triggerPrice2          |-> triggerPrice2.value,
+         minFillAon2            |-> minFillAon2.value,
+         stOrderFlags           |-> stOrderFlags.value,
+         openClose2             |-> openClose2.value,
+         additionalOrderFlags   |-> additionalOrderFlags.value,
+         giveupFlag2            |-> giveupFlag2.value,
+         fillerY                |-> fillerY.value ], fillerY.rest)
+
+ZeroMsSpdLegInfoLeg23 ==
+    [ token2                 |-> [i \in 1 .. 4 |-> 0],
+      contractDesc           |-> ZeroContractDesc23,
+      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
+      fillerx2               |-> [i \in 1 .. 1 |-> 0],
+      orderType2             |-> [i \in 1 .. 2 |-> 0],
+      buySell2               |-> [i \in 1 .. 2 |-> 0],
+      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
+      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
+      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
+      volume2                |-> [i \in 1 .. 4 |-> 0],
+      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
+      price2                 |-> [i \in 1 .. 4 |-> 0],
+      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
+      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
+      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
+      openClose2             |-> [i \in 1 .. 1 |-> 0],
+      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
+      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
+      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
+CheckedMsSpdLegInfoLeg23 ==
+    { ZeroMsSpdLegInfoLeg23 }
+        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.token2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc23 }
+        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
+        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.orderType2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.buySell2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.volume2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.price2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.openClose2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg23 EXCEPT !.fillerY = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc24 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc24(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc24(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc24 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc24 ==
+    { ZeroContractDesc24 }
+        \cup { [ZeroContractDesc24 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc24 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc24 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc24 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc24 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc24 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
 (* Ms Spd Leg Info Leg 3: 80 bytes                                         *)
 (***************************************************************************)
 
 MsSpdLegInfoLeg33 ==
     [ token2                 : Sample(4),
-      contractDesc           : ContractDesc22,
+      contractDesc           : ContractDesc24,
       opBrokerId2            : Sample(5),
       fillerx2               : Sample(1),
       orderType2             : Sample(2),
@@ -7433,7 +8169,7 @@ MsSpdLegInfoLeg33 ==
 
 EncodeMsSpdLegInfoLeg33(message) ==
     message.token2
-        \o EncodeContractDesc22(message.contractDesc)
+        \o EncodeContractDesc24(message.contractDesc)
         \o message.opBrokerId2
         \o message.fillerx2
         \o message.orderType2
@@ -7454,7 +8190,7 @@ EncodeMsSpdLegInfoLeg33(message) ==
 
 DecodeMsSpdLegInfoLeg33(bytes) ==
     LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc22(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc24(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
     LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
     LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
@@ -7494,7 +8230,7 @@ DecodeMsSpdLegInfoLeg33(bytes) ==
 
 ZeroMsSpdLegInfoLeg33 ==
     [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc22,
+      contractDesc           |-> ZeroContractDesc24,
       opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
       fillerx2               |-> [i \in 1 .. 1 |-> 0],
       orderType2             |-> [i \in 1 .. 2 |-> 0],
@@ -7517,7 +8253,7 @@ ZeroMsSpdLegInfoLeg33 ==
 CheckedMsSpdLegInfoLeg33 ==
     { ZeroMsSpdLegInfoLeg33 }
         \cup { [ZeroMsSpdLegInfoLeg33 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg33 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc22 }
+        \cup { [ZeroMsSpdLegInfoLeg33 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc24 }
         \cup { [ZeroMsSpdLegInfoLeg33 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
         \cup { [ZeroMsSpdLegInfoLeg33 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
         \cup { [ZeroMsSpdLegInfoLeg33 EXCEPT !.orderType2 = one] : one \in Sample(2) }
@@ -7551,7 +8287,7 @@ ThrlBoardLotOutMessage ==
       startAlpha1            : Sample(2),
       endAlpha1              : Sample(2),
       token1                 : Sample(4),
-      contractDesc           : ContractDesc20,
+      contractDesc           : ContractDesc22,
       opBrokerId1            : Sample(5),
       fillerx1               : Sample(1),
       fillerOptions1         : Sample(3),
@@ -7608,7 +8344,7 @@ EncodeThrlBoardLotOutMessage(message) ==
         \o message.startAlpha1
         \o message.endAlpha1
         \o message.token1
-        \o EncodeContractDesc20(message.contractDesc)
+        \o EncodeContractDesc22(message.contractDesc)
         \o message.opBrokerId1
         \o message.fillerx1
         \o message.fillerOptions1
@@ -7665,7 +8401,7 @@ DecodeThrlBoardLotOutMessage(bytes) ==
     LET startAlpha1 == ReadBytes(reasonCode1.rest, 2) IN IF ~startAlpha1.ok THEN Fail ELSE
     LET endAlpha1 == ReadBytes(startAlpha1.rest, 2) IN IF ~endAlpha1.ok THEN Fail ELSE
     LET token1 == ReadBytes(endAlpha1.rest, 4) IN IF ~token1.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc20(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc22(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId1 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId1.ok THEN Fail ELSE
     LET fillerx1 == ReadBytes(opBrokerId1.rest, 1) IN IF ~fillerx1.ok THEN Fail ELSE
     LET fillerOptions1 == ReadBytes(fillerx1.rest, 3) IN IF ~fillerOptions1.ok THEN Fail ELSE
@@ -7777,7 +8513,7 @@ ZeroThrlBoardLotOutMessage ==
       startAlpha1            |-> [i \in 1 .. 2 |-> 0],
       endAlpha1              |-> [i \in 1 .. 2 |-> 0],
       token1                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc20,
+      contractDesc           |-> ZeroContractDesc22,
       opBrokerId1            |-> [i \in 1 .. 5 |-> 0],
       fillerx1               |-> [i \in 1 .. 1 |-> 0],
       fillerOptions1         |-> [i \in 1 .. 3 |-> 0],
@@ -7836,7 +8572,7 @@ CheckedThrlBoardLotOutMessage ==
         \cup { [ZeroThrlBoardLotOutMessage EXCEPT !.startAlpha1 = one] : one \in Sample(2) }
         \cup { [ZeroThrlBoardLotOutMessage EXCEPT !.endAlpha1 = one] : one \in Sample(2) }
         \cup { [ZeroThrlBoardLotOutMessage EXCEPT !.token1 = one] : one \in Sample(4) }
-        \cup { [ZeroThrlBoardLotOutMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc20 }
+        \cup { [ZeroThrlBoardLotOutMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc22 }
         \cup { [ZeroThrlBoardLotOutMessage EXCEPT !.opBrokerId1 = one] : one \in Sample(5) }
         \cup { [ZeroThrlBoardLotOutMessage EXCEPT !.fillerx1 = one] : one \in Sample(1) }
         \cup { [ZeroThrlBoardLotOutMessage EXCEPT !.fillerOptions1 = one] : one \in Sample(3) }
@@ -7881,240 +8617,6 @@ CheckedThrlBoardLotOutMessage ==
         \cup { [ZeroThrlBoardLotOutMessage EXCEPT !.priceDiff = one] : one \in Sample(4) }
         \cup { [ZeroThrlBoardLotOutMessage EXCEPT !.msSpdLegInfoLeg2 = one] : one \in CheckedMsSpdLegInfoLeg23 }
         \cup { [ZeroThrlBoardLotOutMessage EXCEPT !.msSpdLegInfoLeg3 = one] : one \in CheckedMsSpdLegInfoLeg33 }
-
-(***************************************************************************)
-(* Contract Desc: 28 bytes                                                 *)
-(***************************************************************************)
-
-ContractDesc23 ==
-    [ instrumentName : Sample(6),
-      symbol         : Sample(10),
-      expiryDate     : Sample(4),
-      strikePrice    : Sample(4),
-      optionType     : Sample(2),
-      caLevel        : Sample(2) ]
-
-EncodeContractDesc23(message) ==
-    message.instrumentName
-        \o message.symbol
-        \o message.expiryDate
-        \o message.strikePrice
-        \o message.optionType
-        \o message.caLevel
-
-DecodeContractDesc23(bytes) ==
-    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
-    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
-    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
-    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
-    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
-    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
-    Ok([ instrumentName |-> instrumentName.value,
-         symbol         |-> symbol.value,
-         expiryDate     |-> expiryDate.value,
-         strikePrice    |-> strikePrice.value,
-         optionType     |-> optionType.value,
-         caLevel        |-> caLevel.value ], caLevel.rest)
-
-ZeroContractDesc23 ==
-    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
-      symbol         |-> [i \in 1 .. 10 |-> 0],
-      expiryDate     |-> [i \in 1 .. 4 |-> 0],
-      strikePrice    |-> [i \in 1 .. 4 |-> 0],
-      optionType     |-> [i \in 1 .. 2 |-> 0],
-      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
-
-(* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc23 ==
-    { ZeroContractDesc23 }
-        \cup { [ZeroContractDesc23 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc23 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc23 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc23 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc23 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc23 EXCEPT !.caLevel = one] : one \in Sample(2) }
-
-(***************************************************************************)
-(* Contract Desc: 28 bytes                                                 *)
-(***************************************************************************)
-
-ContractDesc24 ==
-    [ instrumentName : Sample(6),
-      symbol         : Sample(10),
-      expiryDate     : Sample(4),
-      strikePrice    : Sample(4),
-      optionType     : Sample(2),
-      caLevel        : Sample(2) ]
-
-EncodeContractDesc24(message) ==
-    message.instrumentName
-        \o message.symbol
-        \o message.expiryDate
-        \o message.strikePrice
-        \o message.optionType
-        \o message.caLevel
-
-DecodeContractDesc24(bytes) ==
-    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
-    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
-    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
-    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
-    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
-    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
-    Ok([ instrumentName |-> instrumentName.value,
-         symbol         |-> symbol.value,
-         expiryDate     |-> expiryDate.value,
-         strikePrice    |-> strikePrice.value,
-         optionType     |-> optionType.value,
-         caLevel        |-> caLevel.value ], caLevel.rest)
-
-ZeroContractDesc24 ==
-    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
-      symbol         |-> [i \in 1 .. 10 |-> 0],
-      expiryDate     |-> [i \in 1 .. 4 |-> 0],
-      strikePrice    |-> [i \in 1 .. 4 |-> 0],
-      optionType     |-> [i \in 1 .. 2 |-> 0],
-      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
-
-(* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc24 ==
-    { ZeroContractDesc24 }
-        \cup { [ZeroContractDesc24 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc24 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc24 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc24 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc24 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc24 EXCEPT !.caLevel = one] : one \in Sample(2) }
-
-(***************************************************************************)
-(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
-(***************************************************************************)
-
-MsSpdLegInfoLeg24 ==
-    [ token2                 : Sample(4),
-      contractDesc           : ContractDesc24,
-      opBrokerId2            : Sample(5),
-      fillerx2               : Sample(1),
-      orderType2             : Sample(2),
-      buySell2               : Sample(2),
-      disclosedVol2          : Sample(4),
-      disclosedVolRemaining2 : Sample(4),
-      totalVolRemaining2     : Sample(4),
-      volume2                : Sample(4),
-      volumeFilledToday2     : Sample(4),
-      price2                 : Sample(4),
-      triggerPrice2          : Sample(4),
-      minFillAon2            : Sample(4),
-      stOrderFlags           : Sample(2),
-      openClose2             : Sample(1),
-      additionalOrderFlags   : Sample(1),
-      giveupFlag2            : Sample(1),
-      fillerY                : Sample(1) ]
-
-EncodeMsSpdLegInfoLeg24(message) ==
-    message.token2
-        \o EncodeContractDesc24(message.contractDesc)
-        \o message.opBrokerId2
-        \o message.fillerx2
-        \o message.orderType2
-        \o message.buySell2
-        \o message.disclosedVol2
-        \o message.disclosedVolRemaining2
-        \o message.totalVolRemaining2
-        \o message.volume2
-        \o message.volumeFilledToday2
-        \o message.price2
-        \o message.triggerPrice2
-        \o message.minFillAon2
-        \o message.stOrderFlags
-        \o message.openClose2
-        \o message.additionalOrderFlags
-        \o message.giveupFlag2
-        \o message.fillerY
-
-DecodeMsSpdLegInfoLeg24(bytes) ==
-    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc24(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
-    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
-    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
-    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
-    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
-    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
-    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
-    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
-    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
-    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
-    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
-    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
-    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
-    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
-    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
-    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
-    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
-    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
-    Ok([ token2                 |-> token2.value,
-         contractDesc           |-> contractDesc.value,
-         opBrokerId2            |-> opBrokerId2.value,
-         fillerx2               |-> fillerx2.value,
-         orderType2             |-> orderType2.value,
-         buySell2               |-> buySell2.value,
-         disclosedVol2          |-> disclosedVol2.value,
-         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
-         totalVolRemaining2     |-> totalVolRemaining2.value,
-         volume2                |-> volume2.value,
-         volumeFilledToday2     |-> volumeFilledToday2.value,
-         price2                 |-> price2.value,
-         triggerPrice2          |-> triggerPrice2.value,
-         minFillAon2            |-> minFillAon2.value,
-         stOrderFlags           |-> stOrderFlags.value,
-         openClose2             |-> openClose2.value,
-         additionalOrderFlags   |-> additionalOrderFlags.value,
-         giveupFlag2            |-> giveupFlag2.value,
-         fillerY                |-> fillerY.value ], fillerY.rest)
-
-ZeroMsSpdLegInfoLeg24 ==
-    [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc24,
-      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
-      fillerx2               |-> [i \in 1 .. 1 |-> 0],
-      orderType2             |-> [i \in 1 .. 2 |-> 0],
-      buySell2               |-> [i \in 1 .. 2 |-> 0],
-      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
-      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
-      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
-      volume2                |-> [i \in 1 .. 4 |-> 0],
-      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
-      price2                 |-> [i \in 1 .. 4 |-> 0],
-      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
-      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
-      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
-      openClose2             |-> [i \in 1 .. 1 |-> 0],
-      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
-      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
-      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
-
-(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
-CheckedMsSpdLegInfoLeg24 ==
-    { ZeroMsSpdLegInfoLeg24 }
-        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc24 }
-        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
-        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.orderType2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.buySell2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.volume2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.price2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.openClose2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.fillerY = one] : one \in Sample(1) }
 
 (***************************************************************************)
 (* Contract Desc: 28 bytes                                                 *)
@@ -8169,12 +8671,246 @@ CheckedContractDesc25 ==
         \cup { [ZeroContractDesc25 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc26 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc26(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc26(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc26 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc26 ==
+    { ZeroContractDesc26 }
+        \cup { [ZeroContractDesc26 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc26 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc26 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc26 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc26 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc26 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
+(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
+(***************************************************************************)
+
+MsSpdLegInfoLeg24 ==
+    [ token2                 : Sample(4),
+      contractDesc           : ContractDesc26,
+      opBrokerId2            : Sample(5),
+      fillerx2               : Sample(1),
+      orderType2             : Sample(2),
+      buySell2               : Sample(2),
+      disclosedVol2          : Sample(4),
+      disclosedVolRemaining2 : Sample(4),
+      totalVolRemaining2     : Sample(4),
+      volume2                : Sample(4),
+      volumeFilledToday2     : Sample(4),
+      price2                 : Sample(4),
+      triggerPrice2          : Sample(4),
+      minFillAon2            : Sample(4),
+      stOrderFlags           : Sample(2),
+      openClose2             : Sample(1),
+      additionalOrderFlags   : Sample(1),
+      giveupFlag2            : Sample(1),
+      fillerY                : Sample(1) ]
+
+EncodeMsSpdLegInfoLeg24(message) ==
+    message.token2
+        \o EncodeContractDesc26(message.contractDesc)
+        \o message.opBrokerId2
+        \o message.fillerx2
+        \o message.orderType2
+        \o message.buySell2
+        \o message.disclosedVol2
+        \o message.disclosedVolRemaining2
+        \o message.totalVolRemaining2
+        \o message.volume2
+        \o message.volumeFilledToday2
+        \o message.price2
+        \o message.triggerPrice2
+        \o message.minFillAon2
+        \o message.stOrderFlags
+        \o message.openClose2
+        \o message.additionalOrderFlags
+        \o message.giveupFlag2
+        \o message.fillerY
+
+DecodeMsSpdLegInfoLeg24(bytes) ==
+    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc26(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
+    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
+    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
+    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
+    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
+    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
+    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
+    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
+    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
+    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
+    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
+    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
+    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
+    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
+    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
+    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
+    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
+    Ok([ token2                 |-> token2.value,
+         contractDesc           |-> contractDesc.value,
+         opBrokerId2            |-> opBrokerId2.value,
+         fillerx2               |-> fillerx2.value,
+         orderType2             |-> orderType2.value,
+         buySell2               |-> buySell2.value,
+         disclosedVol2          |-> disclosedVol2.value,
+         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
+         totalVolRemaining2     |-> totalVolRemaining2.value,
+         volume2                |-> volume2.value,
+         volumeFilledToday2     |-> volumeFilledToday2.value,
+         price2                 |-> price2.value,
+         triggerPrice2          |-> triggerPrice2.value,
+         minFillAon2            |-> minFillAon2.value,
+         stOrderFlags           |-> stOrderFlags.value,
+         openClose2             |-> openClose2.value,
+         additionalOrderFlags   |-> additionalOrderFlags.value,
+         giveupFlag2            |-> giveupFlag2.value,
+         fillerY                |-> fillerY.value ], fillerY.rest)
+
+ZeroMsSpdLegInfoLeg24 ==
+    [ token2                 |-> [i \in 1 .. 4 |-> 0],
+      contractDesc           |-> ZeroContractDesc26,
+      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
+      fillerx2               |-> [i \in 1 .. 1 |-> 0],
+      orderType2             |-> [i \in 1 .. 2 |-> 0],
+      buySell2               |-> [i \in 1 .. 2 |-> 0],
+      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
+      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
+      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
+      volume2                |-> [i \in 1 .. 4 |-> 0],
+      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
+      price2                 |-> [i \in 1 .. 4 |-> 0],
+      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
+      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
+      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
+      openClose2             |-> [i \in 1 .. 1 |-> 0],
+      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
+      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
+      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
+CheckedMsSpdLegInfoLeg24 ==
+    { ZeroMsSpdLegInfoLeg24 }
+        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.token2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc26 }
+        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
+        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.orderType2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.buySell2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.volume2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.price2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.openClose2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg24 EXCEPT !.fillerY = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc27 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc27(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc27(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc27 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc27 ==
+    { ZeroContractDesc27 }
+        \cup { [ZeroContractDesc27 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc27 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc27 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc27 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc27 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc27 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
 (* Ms Spd Leg Info Leg 3: 80 bytes                                         *)
 (***************************************************************************)
 
 MsSpdLegInfoLeg34 ==
     [ token2                 : Sample(4),
-      contractDesc           : ContractDesc25,
+      contractDesc           : ContractDesc27,
       opBrokerId2            : Sample(5),
       fillerx2               : Sample(1),
       orderType2             : Sample(2),
@@ -8195,7 +8931,7 @@ MsSpdLegInfoLeg34 ==
 
 EncodeMsSpdLegInfoLeg34(message) ==
     message.token2
-        \o EncodeContractDesc25(message.contractDesc)
+        \o EncodeContractDesc27(message.contractDesc)
         \o message.opBrokerId2
         \o message.fillerx2
         \o message.orderType2
@@ -8216,7 +8952,7 @@ EncodeMsSpdLegInfoLeg34(message) ==
 
 DecodeMsSpdLegInfoLeg34(bytes) ==
     LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc25(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc27(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
     LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
     LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
@@ -8256,7 +8992,7 @@ DecodeMsSpdLegInfoLeg34(bytes) ==
 
 ZeroMsSpdLegInfoLeg34 ==
     [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc25,
+      contractDesc           |-> ZeroContractDesc27,
       opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
       fillerx2               |-> [i \in 1 .. 1 |-> 0],
       orderType2             |-> [i \in 1 .. 2 |-> 0],
@@ -8279,7 +9015,7 @@ ZeroMsSpdLegInfoLeg34 ==
 CheckedMsSpdLegInfoLeg34 ==
     { ZeroMsSpdLegInfoLeg34 }
         \cup { [ZeroMsSpdLegInfoLeg34 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg34 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc25 }
+        \cup { [ZeroMsSpdLegInfoLeg34 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc27 }
         \cup { [ZeroMsSpdLegInfoLeg34 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
         \cup { [ZeroMsSpdLegInfoLeg34 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
         \cup { [ZeroMsSpdLegInfoLeg34 EXCEPT !.orderType2 = one] : one \in Sample(2) }
@@ -8313,7 +9049,7 @@ SpOrderCancelOutMessage ==
       startAlpha1            : Sample(2),
       endAlpha1              : Sample(2),
       token1                 : Sample(4),
-      contractDesc           : ContractDesc23,
+      contractDesc           : ContractDesc25,
       opBrokerId1            : Sample(5),
       fillerx1               : Sample(1),
       fillerOptions1         : Sample(3),
@@ -8370,7 +9106,7 @@ EncodeSpOrderCancelOutMessage(message) ==
         \o message.startAlpha1
         \o message.endAlpha1
         \o message.token1
-        \o EncodeContractDesc23(message.contractDesc)
+        \o EncodeContractDesc25(message.contractDesc)
         \o message.opBrokerId1
         \o message.fillerx1
         \o message.fillerOptions1
@@ -8427,7 +9163,7 @@ DecodeSpOrderCancelOutMessage(bytes) ==
     LET startAlpha1 == ReadBytes(reasonCode1.rest, 2) IN IF ~startAlpha1.ok THEN Fail ELSE
     LET endAlpha1 == ReadBytes(startAlpha1.rest, 2) IN IF ~endAlpha1.ok THEN Fail ELSE
     LET token1 == ReadBytes(endAlpha1.rest, 4) IN IF ~token1.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc23(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc25(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId1 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId1.ok THEN Fail ELSE
     LET fillerx1 == ReadBytes(opBrokerId1.rest, 1) IN IF ~fillerx1.ok THEN Fail ELSE
     LET fillerOptions1 == ReadBytes(fillerx1.rest, 3) IN IF ~fillerOptions1.ok THEN Fail ELSE
@@ -8539,7 +9275,7 @@ ZeroSpOrderCancelOutMessage ==
       startAlpha1            |-> [i \in 1 .. 2 |-> 0],
       endAlpha1              |-> [i \in 1 .. 2 |-> 0],
       token1                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc23,
+      contractDesc           |-> ZeroContractDesc25,
       opBrokerId1            |-> [i \in 1 .. 5 |-> 0],
       fillerx1               |-> [i \in 1 .. 1 |-> 0],
       fillerOptions1         |-> [i \in 1 .. 3 |-> 0],
@@ -8598,7 +9334,7 @@ CheckedSpOrderCancelOutMessage ==
         \cup { [ZeroSpOrderCancelOutMessage EXCEPT !.startAlpha1 = one] : one \in Sample(2) }
         \cup { [ZeroSpOrderCancelOutMessage EXCEPT !.endAlpha1 = one] : one \in Sample(2) }
         \cup { [ZeroSpOrderCancelOutMessage EXCEPT !.token1 = one] : one \in Sample(4) }
-        \cup { [ZeroSpOrderCancelOutMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc23 }
+        \cup { [ZeroSpOrderCancelOutMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc25 }
         \cup { [ZeroSpOrderCancelOutMessage EXCEPT !.opBrokerId1 = one] : one \in Sample(5) }
         \cup { [ZeroSpOrderCancelOutMessage EXCEPT !.fillerx1 = one] : one \in Sample(1) }
         \cup { [ZeroSpOrderCancelOutMessage EXCEPT !.fillerOptions1 = one] : one \in Sample(3) }
@@ -8643,240 +9379,6 @@ CheckedSpOrderCancelOutMessage ==
         \cup { [ZeroSpOrderCancelOutMessage EXCEPT !.priceDiff = one] : one \in Sample(4) }
         \cup { [ZeroSpOrderCancelOutMessage EXCEPT !.msSpdLegInfoLeg2 = one] : one \in CheckedMsSpdLegInfoLeg24 }
         \cup { [ZeroSpOrderCancelOutMessage EXCEPT !.msSpdLegInfoLeg3 = one] : one \in CheckedMsSpdLegInfoLeg34 }
-
-(***************************************************************************)
-(* Contract Desc: 28 bytes                                                 *)
-(***************************************************************************)
-
-ContractDesc26 ==
-    [ instrumentName : Sample(6),
-      symbol         : Sample(10),
-      expiryDate     : Sample(4),
-      strikePrice    : Sample(4),
-      optionType     : Sample(2),
-      caLevel        : Sample(2) ]
-
-EncodeContractDesc26(message) ==
-    message.instrumentName
-        \o message.symbol
-        \o message.expiryDate
-        \o message.strikePrice
-        \o message.optionType
-        \o message.caLevel
-
-DecodeContractDesc26(bytes) ==
-    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
-    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
-    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
-    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
-    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
-    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
-    Ok([ instrumentName |-> instrumentName.value,
-         symbol         |-> symbol.value,
-         expiryDate     |-> expiryDate.value,
-         strikePrice    |-> strikePrice.value,
-         optionType     |-> optionType.value,
-         caLevel        |-> caLevel.value ], caLevel.rest)
-
-ZeroContractDesc26 ==
-    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
-      symbol         |-> [i \in 1 .. 10 |-> 0],
-      expiryDate     |-> [i \in 1 .. 4 |-> 0],
-      strikePrice    |-> [i \in 1 .. 4 |-> 0],
-      optionType     |-> [i \in 1 .. 2 |-> 0],
-      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
-
-(* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc26 ==
-    { ZeroContractDesc26 }
-        \cup { [ZeroContractDesc26 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc26 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc26 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc26 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc26 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc26 EXCEPT !.caLevel = one] : one \in Sample(2) }
-
-(***************************************************************************)
-(* Contract Desc: 28 bytes                                                 *)
-(***************************************************************************)
-
-ContractDesc27 ==
-    [ instrumentName : Sample(6),
-      symbol         : Sample(10),
-      expiryDate     : Sample(4),
-      strikePrice    : Sample(4),
-      optionType     : Sample(2),
-      caLevel        : Sample(2) ]
-
-EncodeContractDesc27(message) ==
-    message.instrumentName
-        \o message.symbol
-        \o message.expiryDate
-        \o message.strikePrice
-        \o message.optionType
-        \o message.caLevel
-
-DecodeContractDesc27(bytes) ==
-    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
-    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
-    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
-    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
-    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
-    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
-    Ok([ instrumentName |-> instrumentName.value,
-         symbol         |-> symbol.value,
-         expiryDate     |-> expiryDate.value,
-         strikePrice    |-> strikePrice.value,
-         optionType     |-> optionType.value,
-         caLevel        |-> caLevel.value ], caLevel.rest)
-
-ZeroContractDesc27 ==
-    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
-      symbol         |-> [i \in 1 .. 10 |-> 0],
-      expiryDate     |-> [i \in 1 .. 4 |-> 0],
-      strikePrice    |-> [i \in 1 .. 4 |-> 0],
-      optionType     |-> [i \in 1 .. 2 |-> 0],
-      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
-
-(* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc27 ==
-    { ZeroContractDesc27 }
-        \cup { [ZeroContractDesc27 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc27 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc27 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc27 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc27 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc27 EXCEPT !.caLevel = one] : one \in Sample(2) }
-
-(***************************************************************************)
-(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
-(***************************************************************************)
-
-MsSpdLegInfoLeg25 ==
-    [ token2                 : Sample(4),
-      contractDesc           : ContractDesc27,
-      opBrokerId2            : Sample(5),
-      fillerx2               : Sample(1),
-      orderType2             : Sample(2),
-      buySell2               : Sample(2),
-      disclosedVol2          : Sample(4),
-      disclosedVolRemaining2 : Sample(4),
-      totalVolRemaining2     : Sample(4),
-      volume2                : Sample(4),
-      volumeFilledToday2     : Sample(4),
-      price2                 : Sample(4),
-      triggerPrice2          : Sample(4),
-      minFillAon2            : Sample(4),
-      stOrderFlags           : Sample(2),
-      openClose2             : Sample(1),
-      additionalOrderFlags   : Sample(1),
-      giveupFlag2            : Sample(1),
-      fillerY                : Sample(1) ]
-
-EncodeMsSpdLegInfoLeg25(message) ==
-    message.token2
-        \o EncodeContractDesc27(message.contractDesc)
-        \o message.opBrokerId2
-        \o message.fillerx2
-        \o message.orderType2
-        \o message.buySell2
-        \o message.disclosedVol2
-        \o message.disclosedVolRemaining2
-        \o message.totalVolRemaining2
-        \o message.volume2
-        \o message.volumeFilledToday2
-        \o message.price2
-        \o message.triggerPrice2
-        \o message.minFillAon2
-        \o message.stOrderFlags
-        \o message.openClose2
-        \o message.additionalOrderFlags
-        \o message.giveupFlag2
-        \o message.fillerY
-
-DecodeMsSpdLegInfoLeg25(bytes) ==
-    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc27(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
-    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
-    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
-    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
-    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
-    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
-    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
-    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
-    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
-    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
-    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
-    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
-    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
-    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
-    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
-    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
-    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
-    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
-    Ok([ token2                 |-> token2.value,
-         contractDesc           |-> contractDesc.value,
-         opBrokerId2            |-> opBrokerId2.value,
-         fillerx2               |-> fillerx2.value,
-         orderType2             |-> orderType2.value,
-         buySell2               |-> buySell2.value,
-         disclosedVol2          |-> disclosedVol2.value,
-         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
-         totalVolRemaining2     |-> totalVolRemaining2.value,
-         volume2                |-> volume2.value,
-         volumeFilledToday2     |-> volumeFilledToday2.value,
-         price2                 |-> price2.value,
-         triggerPrice2          |-> triggerPrice2.value,
-         minFillAon2            |-> minFillAon2.value,
-         stOrderFlags           |-> stOrderFlags.value,
-         openClose2             |-> openClose2.value,
-         additionalOrderFlags   |-> additionalOrderFlags.value,
-         giveupFlag2            |-> giveupFlag2.value,
-         fillerY                |-> fillerY.value ], fillerY.rest)
-
-ZeroMsSpdLegInfoLeg25 ==
-    [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc27,
-      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
-      fillerx2               |-> [i \in 1 .. 1 |-> 0],
-      orderType2             |-> [i \in 1 .. 2 |-> 0],
-      buySell2               |-> [i \in 1 .. 2 |-> 0],
-      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
-      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
-      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
-      volume2                |-> [i \in 1 .. 4 |-> 0],
-      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
-      price2                 |-> [i \in 1 .. 4 |-> 0],
-      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
-      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
-      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
-      openClose2             |-> [i \in 1 .. 1 |-> 0],
-      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
-      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
-      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
-
-(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
-CheckedMsSpdLegInfoLeg25 ==
-    { ZeroMsSpdLegInfoLeg25 }
-        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc27 }
-        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
-        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.orderType2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.buySell2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.volume2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.price2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.openClose2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.fillerY = one] : one \in Sample(1) }
 
 (***************************************************************************)
 (* Contract Desc: 28 bytes                                                 *)
@@ -8931,12 +9433,246 @@ CheckedContractDesc28 ==
         \cup { [ZeroContractDesc28 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc29 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc29(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc29(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc29 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc29 ==
+    { ZeroContractDesc29 }
+        \cup { [ZeroContractDesc29 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc29 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc29 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc29 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc29 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc29 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
+(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
+(***************************************************************************)
+
+MsSpdLegInfoLeg25 ==
+    [ token2                 : Sample(4),
+      contractDesc           : ContractDesc29,
+      opBrokerId2            : Sample(5),
+      fillerx2               : Sample(1),
+      orderType2             : Sample(2),
+      buySell2               : Sample(2),
+      disclosedVol2          : Sample(4),
+      disclosedVolRemaining2 : Sample(4),
+      totalVolRemaining2     : Sample(4),
+      volume2                : Sample(4),
+      volumeFilledToday2     : Sample(4),
+      price2                 : Sample(4),
+      triggerPrice2          : Sample(4),
+      minFillAon2            : Sample(4),
+      stOrderFlags           : Sample(2),
+      openClose2             : Sample(1),
+      additionalOrderFlags   : Sample(1),
+      giveupFlag2            : Sample(1),
+      fillerY                : Sample(1) ]
+
+EncodeMsSpdLegInfoLeg25(message) ==
+    message.token2
+        \o EncodeContractDesc29(message.contractDesc)
+        \o message.opBrokerId2
+        \o message.fillerx2
+        \o message.orderType2
+        \o message.buySell2
+        \o message.disclosedVol2
+        \o message.disclosedVolRemaining2
+        \o message.totalVolRemaining2
+        \o message.volume2
+        \o message.volumeFilledToday2
+        \o message.price2
+        \o message.triggerPrice2
+        \o message.minFillAon2
+        \o message.stOrderFlags
+        \o message.openClose2
+        \o message.additionalOrderFlags
+        \o message.giveupFlag2
+        \o message.fillerY
+
+DecodeMsSpdLegInfoLeg25(bytes) ==
+    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc29(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
+    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
+    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
+    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
+    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
+    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
+    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
+    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
+    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
+    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
+    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
+    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
+    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
+    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
+    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
+    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
+    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
+    Ok([ token2                 |-> token2.value,
+         contractDesc           |-> contractDesc.value,
+         opBrokerId2            |-> opBrokerId2.value,
+         fillerx2               |-> fillerx2.value,
+         orderType2             |-> orderType2.value,
+         buySell2               |-> buySell2.value,
+         disclosedVol2          |-> disclosedVol2.value,
+         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
+         totalVolRemaining2     |-> totalVolRemaining2.value,
+         volume2                |-> volume2.value,
+         volumeFilledToday2     |-> volumeFilledToday2.value,
+         price2                 |-> price2.value,
+         triggerPrice2          |-> triggerPrice2.value,
+         minFillAon2            |-> minFillAon2.value,
+         stOrderFlags           |-> stOrderFlags.value,
+         openClose2             |-> openClose2.value,
+         additionalOrderFlags   |-> additionalOrderFlags.value,
+         giveupFlag2            |-> giveupFlag2.value,
+         fillerY                |-> fillerY.value ], fillerY.rest)
+
+ZeroMsSpdLegInfoLeg25 ==
+    [ token2                 |-> [i \in 1 .. 4 |-> 0],
+      contractDesc           |-> ZeroContractDesc29,
+      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
+      fillerx2               |-> [i \in 1 .. 1 |-> 0],
+      orderType2             |-> [i \in 1 .. 2 |-> 0],
+      buySell2               |-> [i \in 1 .. 2 |-> 0],
+      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
+      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
+      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
+      volume2                |-> [i \in 1 .. 4 |-> 0],
+      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
+      price2                 |-> [i \in 1 .. 4 |-> 0],
+      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
+      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
+      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
+      openClose2             |-> [i \in 1 .. 1 |-> 0],
+      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
+      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
+      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
+CheckedMsSpdLegInfoLeg25 ==
+    { ZeroMsSpdLegInfoLeg25 }
+        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.token2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc29 }
+        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
+        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.orderType2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.buySell2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.volume2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.price2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.openClose2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg25 EXCEPT !.fillerY = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc30 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc30(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc30(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc30 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc30 ==
+    { ZeroContractDesc30 }
+        \cup { [ZeroContractDesc30 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc30 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc30 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc30 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc30 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc30 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
 (* Ms Spd Leg Info Leg 3: 80 bytes                                         *)
 (***************************************************************************)
 
 MsSpdLegInfoLeg35 ==
     [ token2                 : Sample(4),
-      contractDesc           : ContractDesc28,
+      contractDesc           : ContractDesc30,
       opBrokerId2            : Sample(5),
       fillerx2               : Sample(1),
       orderType2             : Sample(2),
@@ -8957,7 +9693,7 @@ MsSpdLegInfoLeg35 ==
 
 EncodeMsSpdLegInfoLeg35(message) ==
     message.token2
-        \o EncodeContractDesc28(message.contractDesc)
+        \o EncodeContractDesc30(message.contractDesc)
         \o message.opBrokerId2
         \o message.fillerx2
         \o message.orderType2
@@ -8978,7 +9714,7 @@ EncodeMsSpdLegInfoLeg35(message) ==
 
 DecodeMsSpdLegInfoLeg35(bytes) ==
     LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc28(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc30(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
     LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
     LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
@@ -9018,7 +9754,7 @@ DecodeMsSpdLegInfoLeg35(bytes) ==
 
 ZeroMsSpdLegInfoLeg35 ==
     [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc28,
+      contractDesc           |-> ZeroContractDesc30,
       opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
       fillerx2               |-> [i \in 1 .. 1 |-> 0],
       orderType2             |-> [i \in 1 .. 2 |-> 0],
@@ -9041,7 +9777,7 @@ ZeroMsSpdLegInfoLeg35 ==
 CheckedMsSpdLegInfoLeg35 ==
     { ZeroMsSpdLegInfoLeg35 }
         \cup { [ZeroMsSpdLegInfoLeg35 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg35 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc28 }
+        \cup { [ZeroMsSpdLegInfoLeg35 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc30 }
         \cup { [ZeroMsSpdLegInfoLeg35 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
         \cup { [ZeroMsSpdLegInfoLeg35 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
         \cup { [ZeroMsSpdLegInfoLeg35 EXCEPT !.orderType2 = one] : one \in Sample(2) }
@@ -9075,7 +9811,7 @@ SpOrderModOutMessage ==
       startAlpha1            : Sample(2),
       endAlpha1              : Sample(2),
       token1                 : Sample(4),
-      contractDesc           : ContractDesc26,
+      contractDesc           : ContractDesc28,
       opBrokerId1            : Sample(5),
       fillerx1               : Sample(1),
       fillerOptions1         : Sample(3),
@@ -9132,7 +9868,7 @@ EncodeSpOrderModOutMessage(message) ==
         \o message.startAlpha1
         \o message.endAlpha1
         \o message.token1
-        \o EncodeContractDesc26(message.contractDesc)
+        \o EncodeContractDesc28(message.contractDesc)
         \o message.opBrokerId1
         \o message.fillerx1
         \o message.fillerOptions1
@@ -9189,7 +9925,7 @@ DecodeSpOrderModOutMessage(bytes) ==
     LET startAlpha1 == ReadBytes(reasonCode1.rest, 2) IN IF ~startAlpha1.ok THEN Fail ELSE
     LET endAlpha1 == ReadBytes(startAlpha1.rest, 2) IN IF ~endAlpha1.ok THEN Fail ELSE
     LET token1 == ReadBytes(endAlpha1.rest, 4) IN IF ~token1.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc26(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc28(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId1 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId1.ok THEN Fail ELSE
     LET fillerx1 == ReadBytes(opBrokerId1.rest, 1) IN IF ~fillerx1.ok THEN Fail ELSE
     LET fillerOptions1 == ReadBytes(fillerx1.rest, 3) IN IF ~fillerOptions1.ok THEN Fail ELSE
@@ -9301,7 +10037,7 @@ ZeroSpOrderModOutMessage ==
       startAlpha1            |-> [i \in 1 .. 2 |-> 0],
       endAlpha1              |-> [i \in 1 .. 2 |-> 0],
       token1                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc26,
+      contractDesc           |-> ZeroContractDesc28,
       opBrokerId1            |-> [i \in 1 .. 5 |-> 0],
       fillerx1               |-> [i \in 1 .. 1 |-> 0],
       fillerOptions1         |-> [i \in 1 .. 3 |-> 0],
@@ -9360,7 +10096,7 @@ CheckedSpOrderModOutMessage ==
         \cup { [ZeroSpOrderModOutMessage EXCEPT !.startAlpha1 = one] : one \in Sample(2) }
         \cup { [ZeroSpOrderModOutMessage EXCEPT !.endAlpha1 = one] : one \in Sample(2) }
         \cup { [ZeroSpOrderModOutMessage EXCEPT !.token1 = one] : one \in Sample(4) }
-        \cup { [ZeroSpOrderModOutMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc26 }
+        \cup { [ZeroSpOrderModOutMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc28 }
         \cup { [ZeroSpOrderModOutMessage EXCEPT !.opBrokerId1 = one] : one \in Sample(5) }
         \cup { [ZeroSpOrderModOutMessage EXCEPT !.fillerx1 = one] : one \in Sample(1) }
         \cup { [ZeroSpOrderModOutMessage EXCEPT !.fillerOptions1 = one] : one \in Sample(3) }
@@ -9405,240 +10141,6 @@ CheckedSpOrderModOutMessage ==
         \cup { [ZeroSpOrderModOutMessage EXCEPT !.priceDiff = one] : one \in Sample(4) }
         \cup { [ZeroSpOrderModOutMessage EXCEPT !.msSpdLegInfoLeg2 = one] : one \in CheckedMsSpdLegInfoLeg25 }
         \cup { [ZeroSpOrderModOutMessage EXCEPT !.msSpdLegInfoLeg3 = one] : one \in CheckedMsSpdLegInfoLeg35 }
-
-(***************************************************************************)
-(* Contract Desc: 28 bytes                                                 *)
-(***************************************************************************)
-
-ContractDesc29 ==
-    [ instrumentName : Sample(6),
-      symbol         : Sample(10),
-      expiryDate     : Sample(4),
-      strikePrice    : Sample(4),
-      optionType     : Sample(2),
-      caLevel        : Sample(2) ]
-
-EncodeContractDesc29(message) ==
-    message.instrumentName
-        \o message.symbol
-        \o message.expiryDate
-        \o message.strikePrice
-        \o message.optionType
-        \o message.caLevel
-
-DecodeContractDesc29(bytes) ==
-    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
-    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
-    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
-    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
-    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
-    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
-    Ok([ instrumentName |-> instrumentName.value,
-         symbol         |-> symbol.value,
-         expiryDate     |-> expiryDate.value,
-         strikePrice    |-> strikePrice.value,
-         optionType     |-> optionType.value,
-         caLevel        |-> caLevel.value ], caLevel.rest)
-
-ZeroContractDesc29 ==
-    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
-      symbol         |-> [i \in 1 .. 10 |-> 0],
-      expiryDate     |-> [i \in 1 .. 4 |-> 0],
-      strikePrice    |-> [i \in 1 .. 4 |-> 0],
-      optionType     |-> [i \in 1 .. 2 |-> 0],
-      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
-
-(* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc29 ==
-    { ZeroContractDesc29 }
-        \cup { [ZeroContractDesc29 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc29 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc29 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc29 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc29 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc29 EXCEPT !.caLevel = one] : one \in Sample(2) }
-
-(***************************************************************************)
-(* Contract Desc: 28 bytes                                                 *)
-(***************************************************************************)
-
-ContractDesc30 ==
-    [ instrumentName : Sample(6),
-      symbol         : Sample(10),
-      expiryDate     : Sample(4),
-      strikePrice    : Sample(4),
-      optionType     : Sample(2),
-      caLevel        : Sample(2) ]
-
-EncodeContractDesc30(message) ==
-    message.instrumentName
-        \o message.symbol
-        \o message.expiryDate
-        \o message.strikePrice
-        \o message.optionType
-        \o message.caLevel
-
-DecodeContractDesc30(bytes) ==
-    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
-    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
-    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
-    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
-    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
-    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
-    Ok([ instrumentName |-> instrumentName.value,
-         symbol         |-> symbol.value,
-         expiryDate     |-> expiryDate.value,
-         strikePrice    |-> strikePrice.value,
-         optionType     |-> optionType.value,
-         caLevel        |-> caLevel.value ], caLevel.rest)
-
-ZeroContractDesc30 ==
-    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
-      symbol         |-> [i \in 1 .. 10 |-> 0],
-      expiryDate     |-> [i \in 1 .. 4 |-> 0],
-      strikePrice    |-> [i \in 1 .. 4 |-> 0],
-      optionType     |-> [i \in 1 .. 2 |-> 0],
-      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
-
-(* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc30 ==
-    { ZeroContractDesc30 }
-        \cup { [ZeroContractDesc30 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc30 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc30 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc30 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc30 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc30 EXCEPT !.caLevel = one] : one \in Sample(2) }
-
-(***************************************************************************)
-(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
-(***************************************************************************)
-
-MsSpdLegInfoLeg26 ==
-    [ token2                 : Sample(4),
-      contractDesc           : ContractDesc30,
-      opBrokerId2            : Sample(5),
-      fillerx2               : Sample(1),
-      orderType2             : Sample(2),
-      buySell2               : Sample(2),
-      disclosedVol2          : Sample(4),
-      disclosedVolRemaining2 : Sample(4),
-      totalVolRemaining2     : Sample(4),
-      volume2                : Sample(4),
-      volumeFilledToday2     : Sample(4),
-      price2                 : Sample(4),
-      triggerPrice2          : Sample(4),
-      minFillAon2            : Sample(4),
-      stOrderFlags           : Sample(2),
-      openClose2             : Sample(1),
-      additionalOrderFlags   : Sample(1),
-      giveupFlag2            : Sample(1),
-      fillerY                : Sample(1) ]
-
-EncodeMsSpdLegInfoLeg26(message) ==
-    message.token2
-        \o EncodeContractDesc30(message.contractDesc)
-        \o message.opBrokerId2
-        \o message.fillerx2
-        \o message.orderType2
-        \o message.buySell2
-        \o message.disclosedVol2
-        \o message.disclosedVolRemaining2
-        \o message.totalVolRemaining2
-        \o message.volume2
-        \o message.volumeFilledToday2
-        \o message.price2
-        \o message.triggerPrice2
-        \o message.minFillAon2
-        \o message.stOrderFlags
-        \o message.openClose2
-        \o message.additionalOrderFlags
-        \o message.giveupFlag2
-        \o message.fillerY
-
-DecodeMsSpdLegInfoLeg26(bytes) ==
-    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc30(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
-    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
-    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
-    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
-    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
-    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
-    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
-    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
-    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
-    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
-    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
-    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
-    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
-    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
-    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
-    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
-    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
-    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
-    Ok([ token2                 |-> token2.value,
-         contractDesc           |-> contractDesc.value,
-         opBrokerId2            |-> opBrokerId2.value,
-         fillerx2               |-> fillerx2.value,
-         orderType2             |-> orderType2.value,
-         buySell2               |-> buySell2.value,
-         disclosedVol2          |-> disclosedVol2.value,
-         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
-         totalVolRemaining2     |-> totalVolRemaining2.value,
-         volume2                |-> volume2.value,
-         volumeFilledToday2     |-> volumeFilledToday2.value,
-         price2                 |-> price2.value,
-         triggerPrice2          |-> triggerPrice2.value,
-         minFillAon2            |-> minFillAon2.value,
-         stOrderFlags           |-> stOrderFlags.value,
-         openClose2             |-> openClose2.value,
-         additionalOrderFlags   |-> additionalOrderFlags.value,
-         giveupFlag2            |-> giveupFlag2.value,
-         fillerY                |-> fillerY.value ], fillerY.rest)
-
-ZeroMsSpdLegInfoLeg26 ==
-    [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc30,
-      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
-      fillerx2               |-> [i \in 1 .. 1 |-> 0],
-      orderType2             |-> [i \in 1 .. 2 |-> 0],
-      buySell2               |-> [i \in 1 .. 2 |-> 0],
-      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
-      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
-      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
-      volume2                |-> [i \in 1 .. 4 |-> 0],
-      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
-      price2                 |-> [i \in 1 .. 4 |-> 0],
-      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
-      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
-      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
-      openClose2             |-> [i \in 1 .. 1 |-> 0],
-      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
-      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
-      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
-
-(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
-CheckedMsSpdLegInfoLeg26 ==
-    { ZeroMsSpdLegInfoLeg26 }
-        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc30 }
-        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
-        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.orderType2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.buySell2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.volume2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.price2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.openClose2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.fillerY = one] : one \in Sample(1) }
 
 (***************************************************************************)
 (* Contract Desc: 28 bytes                                                 *)
@@ -9693,12 +10195,246 @@ CheckedContractDesc31 ==
         \cup { [ZeroContractDesc31 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc32 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc32(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc32(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc32 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc32 ==
+    { ZeroContractDesc32 }
+        \cup { [ZeroContractDesc32 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc32 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc32 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc32 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc32 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc32 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
+(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
+(***************************************************************************)
+
+MsSpdLegInfoLeg26 ==
+    [ token2                 : Sample(4),
+      contractDesc           : ContractDesc32,
+      opBrokerId2            : Sample(5),
+      fillerx2               : Sample(1),
+      orderType2             : Sample(2),
+      buySell2               : Sample(2),
+      disclosedVol2          : Sample(4),
+      disclosedVolRemaining2 : Sample(4),
+      totalVolRemaining2     : Sample(4),
+      volume2                : Sample(4),
+      volumeFilledToday2     : Sample(4),
+      price2                 : Sample(4),
+      triggerPrice2          : Sample(4),
+      minFillAon2            : Sample(4),
+      stOrderFlags           : Sample(2),
+      openClose2             : Sample(1),
+      additionalOrderFlags   : Sample(1),
+      giveupFlag2            : Sample(1),
+      fillerY                : Sample(1) ]
+
+EncodeMsSpdLegInfoLeg26(message) ==
+    message.token2
+        \o EncodeContractDesc32(message.contractDesc)
+        \o message.opBrokerId2
+        \o message.fillerx2
+        \o message.orderType2
+        \o message.buySell2
+        \o message.disclosedVol2
+        \o message.disclosedVolRemaining2
+        \o message.totalVolRemaining2
+        \o message.volume2
+        \o message.volumeFilledToday2
+        \o message.price2
+        \o message.triggerPrice2
+        \o message.minFillAon2
+        \o message.stOrderFlags
+        \o message.openClose2
+        \o message.additionalOrderFlags
+        \o message.giveupFlag2
+        \o message.fillerY
+
+DecodeMsSpdLegInfoLeg26(bytes) ==
+    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc32(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
+    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
+    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
+    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
+    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
+    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
+    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
+    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
+    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
+    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
+    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
+    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
+    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
+    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
+    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
+    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
+    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
+    Ok([ token2                 |-> token2.value,
+         contractDesc           |-> contractDesc.value,
+         opBrokerId2            |-> opBrokerId2.value,
+         fillerx2               |-> fillerx2.value,
+         orderType2             |-> orderType2.value,
+         buySell2               |-> buySell2.value,
+         disclosedVol2          |-> disclosedVol2.value,
+         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
+         totalVolRemaining2     |-> totalVolRemaining2.value,
+         volume2                |-> volume2.value,
+         volumeFilledToday2     |-> volumeFilledToday2.value,
+         price2                 |-> price2.value,
+         triggerPrice2          |-> triggerPrice2.value,
+         minFillAon2            |-> minFillAon2.value,
+         stOrderFlags           |-> stOrderFlags.value,
+         openClose2             |-> openClose2.value,
+         additionalOrderFlags   |-> additionalOrderFlags.value,
+         giveupFlag2            |-> giveupFlag2.value,
+         fillerY                |-> fillerY.value ], fillerY.rest)
+
+ZeroMsSpdLegInfoLeg26 ==
+    [ token2                 |-> [i \in 1 .. 4 |-> 0],
+      contractDesc           |-> ZeroContractDesc32,
+      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
+      fillerx2               |-> [i \in 1 .. 1 |-> 0],
+      orderType2             |-> [i \in 1 .. 2 |-> 0],
+      buySell2               |-> [i \in 1 .. 2 |-> 0],
+      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
+      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
+      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
+      volume2                |-> [i \in 1 .. 4 |-> 0],
+      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
+      price2                 |-> [i \in 1 .. 4 |-> 0],
+      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
+      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
+      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
+      openClose2             |-> [i \in 1 .. 1 |-> 0],
+      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
+      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
+      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
+CheckedMsSpdLegInfoLeg26 ==
+    { ZeroMsSpdLegInfoLeg26 }
+        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.token2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc32 }
+        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
+        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.orderType2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.buySell2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.volume2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.price2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.openClose2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg26 EXCEPT !.fillerY = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc33 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc33(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc33(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc33 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc33 ==
+    { ZeroContractDesc33 }
+        \cup { [ZeroContractDesc33 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc33 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc33 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc33 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc33 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc33 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
 (* Ms Spd Leg Info Leg 3: 80 bytes                                         *)
 (***************************************************************************)
 
 MsSpdLegInfoLeg36 ==
     [ token2                 : Sample(4),
-      contractDesc           : ContractDesc31,
+      contractDesc           : ContractDesc33,
       opBrokerId2            : Sample(5),
       fillerx2               : Sample(1),
       orderType2             : Sample(2),
@@ -9719,7 +10455,7 @@ MsSpdLegInfoLeg36 ==
 
 EncodeMsSpdLegInfoLeg36(message) ==
     message.token2
-        \o EncodeContractDesc31(message.contractDesc)
+        \o EncodeContractDesc33(message.contractDesc)
         \o message.opBrokerId2
         \o message.fillerx2
         \o message.orderType2
@@ -9740,7 +10476,7 @@ EncodeMsSpdLegInfoLeg36(message) ==
 
 DecodeMsSpdLegInfoLeg36(bytes) ==
     LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc31(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc33(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
     LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
     LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
@@ -9780,7 +10516,7 @@ DecodeMsSpdLegInfoLeg36(bytes) ==
 
 ZeroMsSpdLegInfoLeg36 ==
     [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc31,
+      contractDesc           |-> ZeroContractDesc33,
       opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
       fillerx2               |-> [i \in 1 .. 1 |-> 0],
       orderType2             |-> [i \in 1 .. 2 |-> 0],
@@ -9803,7 +10539,7 @@ ZeroMsSpdLegInfoLeg36 ==
 CheckedMsSpdLegInfoLeg36 ==
     { ZeroMsSpdLegInfoLeg36 }
         \cup { [ZeroMsSpdLegInfoLeg36 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg36 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc31 }
+        \cup { [ZeroMsSpdLegInfoLeg36 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc33 }
         \cup { [ZeroMsSpdLegInfoLeg36 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
         \cup { [ZeroMsSpdLegInfoLeg36 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
         \cup { [ZeroMsSpdLegInfoLeg36 EXCEPT !.orderType2 = one] : one \in Sample(2) }
@@ -9837,7 +10573,7 @@ SpOrderConfirmationMessage ==
       startAlpha1            : Sample(2),
       endAlpha1              : Sample(2),
       token1                 : Sample(4),
-      contractDesc           : ContractDesc29,
+      contractDesc           : ContractDesc31,
       opBrokerId1            : Sample(5),
       fillerx1               : Sample(1),
       fillerOptions1         : Sample(3),
@@ -9894,7 +10630,7 @@ EncodeSpOrderConfirmationMessage(message) ==
         \o message.startAlpha1
         \o message.endAlpha1
         \o message.token1
-        \o EncodeContractDesc29(message.contractDesc)
+        \o EncodeContractDesc31(message.contractDesc)
         \o message.opBrokerId1
         \o message.fillerx1
         \o message.fillerOptions1
@@ -9951,7 +10687,7 @@ DecodeSpOrderConfirmationMessage(bytes) ==
     LET startAlpha1 == ReadBytes(reasonCode1.rest, 2) IN IF ~startAlpha1.ok THEN Fail ELSE
     LET endAlpha1 == ReadBytes(startAlpha1.rest, 2) IN IF ~endAlpha1.ok THEN Fail ELSE
     LET token1 == ReadBytes(endAlpha1.rest, 4) IN IF ~token1.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc29(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc31(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId1 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId1.ok THEN Fail ELSE
     LET fillerx1 == ReadBytes(opBrokerId1.rest, 1) IN IF ~fillerx1.ok THEN Fail ELSE
     LET fillerOptions1 == ReadBytes(fillerx1.rest, 3) IN IF ~fillerOptions1.ok THEN Fail ELSE
@@ -10063,7 +10799,7 @@ ZeroSpOrderConfirmationMessage ==
       startAlpha1            |-> [i \in 1 .. 2 |-> 0],
       endAlpha1              |-> [i \in 1 .. 2 |-> 0],
       token1                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc29,
+      contractDesc           |-> ZeroContractDesc31,
       opBrokerId1            |-> [i \in 1 .. 5 |-> 0],
       fillerx1               |-> [i \in 1 .. 1 |-> 0],
       fillerOptions1         |-> [i \in 1 .. 3 |-> 0],
@@ -10122,7 +10858,7 @@ CheckedSpOrderConfirmationMessage ==
         \cup { [ZeroSpOrderConfirmationMessage EXCEPT !.startAlpha1 = one] : one \in Sample(2) }
         \cup { [ZeroSpOrderConfirmationMessage EXCEPT !.endAlpha1 = one] : one \in Sample(2) }
         \cup { [ZeroSpOrderConfirmationMessage EXCEPT !.token1 = one] : one \in Sample(4) }
-        \cup { [ZeroSpOrderConfirmationMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc29 }
+        \cup { [ZeroSpOrderConfirmationMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc31 }
         \cup { [ZeroSpOrderConfirmationMessage EXCEPT !.opBrokerId1 = one] : one \in Sample(5) }
         \cup { [ZeroSpOrderConfirmationMessage EXCEPT !.fillerx1 = one] : one \in Sample(1) }
         \cup { [ZeroSpOrderConfirmationMessage EXCEPT !.fillerOptions1 = one] : one \in Sample(3) }
@@ -10167,240 +10903,6 @@ CheckedSpOrderConfirmationMessage ==
         \cup { [ZeroSpOrderConfirmationMessage EXCEPT !.priceDiff = one] : one \in Sample(4) }
         \cup { [ZeroSpOrderConfirmationMessage EXCEPT !.msSpdLegInfoLeg2 = one] : one \in CheckedMsSpdLegInfoLeg26 }
         \cup { [ZeroSpOrderConfirmationMessage EXCEPT !.msSpdLegInfoLeg3 = one] : one \in CheckedMsSpdLegInfoLeg36 }
-
-(***************************************************************************)
-(* Contract Desc: 28 bytes                                                 *)
-(***************************************************************************)
-
-ContractDesc32 ==
-    [ instrumentName : Sample(6),
-      symbol         : Sample(10),
-      expiryDate     : Sample(4),
-      strikePrice    : Sample(4),
-      optionType     : Sample(2),
-      caLevel        : Sample(2) ]
-
-EncodeContractDesc32(message) ==
-    message.instrumentName
-        \o message.symbol
-        \o message.expiryDate
-        \o message.strikePrice
-        \o message.optionType
-        \o message.caLevel
-
-DecodeContractDesc32(bytes) ==
-    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
-    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
-    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
-    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
-    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
-    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
-    Ok([ instrumentName |-> instrumentName.value,
-         symbol         |-> symbol.value,
-         expiryDate     |-> expiryDate.value,
-         strikePrice    |-> strikePrice.value,
-         optionType     |-> optionType.value,
-         caLevel        |-> caLevel.value ], caLevel.rest)
-
-ZeroContractDesc32 ==
-    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
-      symbol         |-> [i \in 1 .. 10 |-> 0],
-      expiryDate     |-> [i \in 1 .. 4 |-> 0],
-      strikePrice    |-> [i \in 1 .. 4 |-> 0],
-      optionType     |-> [i \in 1 .. 2 |-> 0],
-      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
-
-(* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc32 ==
-    { ZeroContractDesc32 }
-        \cup { [ZeroContractDesc32 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc32 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc32 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc32 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc32 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc32 EXCEPT !.caLevel = one] : one \in Sample(2) }
-
-(***************************************************************************)
-(* Contract Desc: 28 bytes                                                 *)
-(***************************************************************************)
-
-ContractDesc33 ==
-    [ instrumentName : Sample(6),
-      symbol         : Sample(10),
-      expiryDate     : Sample(4),
-      strikePrice    : Sample(4),
-      optionType     : Sample(2),
-      caLevel        : Sample(2) ]
-
-EncodeContractDesc33(message) ==
-    message.instrumentName
-        \o message.symbol
-        \o message.expiryDate
-        \o message.strikePrice
-        \o message.optionType
-        \o message.caLevel
-
-DecodeContractDesc33(bytes) ==
-    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
-    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
-    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
-    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
-    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
-    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
-    Ok([ instrumentName |-> instrumentName.value,
-         symbol         |-> symbol.value,
-         expiryDate     |-> expiryDate.value,
-         strikePrice    |-> strikePrice.value,
-         optionType     |-> optionType.value,
-         caLevel        |-> caLevel.value ], caLevel.rest)
-
-ZeroContractDesc33 ==
-    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
-      symbol         |-> [i \in 1 .. 10 |-> 0],
-      expiryDate     |-> [i \in 1 .. 4 |-> 0],
-      strikePrice    |-> [i \in 1 .. 4 |-> 0],
-      optionType     |-> [i \in 1 .. 2 |-> 0],
-      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
-
-(* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc33 ==
-    { ZeroContractDesc33 }
-        \cup { [ZeroContractDesc33 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc33 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc33 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc33 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc33 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc33 EXCEPT !.caLevel = one] : one \in Sample(2) }
-
-(***************************************************************************)
-(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
-(***************************************************************************)
-
-MsSpdLegInfoLeg27 ==
-    [ token2                 : Sample(4),
-      contractDesc           : ContractDesc33,
-      opBrokerId2            : Sample(5),
-      fillerx2               : Sample(1),
-      orderType2             : Sample(2),
-      buySell2               : Sample(2),
-      disclosedVol2          : Sample(4),
-      disclosedVolRemaining2 : Sample(4),
-      totalVolRemaining2     : Sample(4),
-      volume2                : Sample(4),
-      volumeFilledToday2     : Sample(4),
-      price2                 : Sample(4),
-      triggerPrice2          : Sample(4),
-      minFillAon2            : Sample(4),
-      stOrderFlags           : Sample(2),
-      openClose2             : Sample(1),
-      additionalOrderFlags   : Sample(1),
-      giveupFlag2            : Sample(1),
-      fillerY                : Sample(1) ]
-
-EncodeMsSpdLegInfoLeg27(message) ==
-    message.token2
-        \o EncodeContractDesc33(message.contractDesc)
-        \o message.opBrokerId2
-        \o message.fillerx2
-        \o message.orderType2
-        \o message.buySell2
-        \o message.disclosedVol2
-        \o message.disclosedVolRemaining2
-        \o message.totalVolRemaining2
-        \o message.volume2
-        \o message.volumeFilledToday2
-        \o message.price2
-        \o message.triggerPrice2
-        \o message.minFillAon2
-        \o message.stOrderFlags
-        \o message.openClose2
-        \o message.additionalOrderFlags
-        \o message.giveupFlag2
-        \o message.fillerY
-
-DecodeMsSpdLegInfoLeg27(bytes) ==
-    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc33(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
-    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
-    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
-    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
-    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
-    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
-    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
-    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
-    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
-    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
-    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
-    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
-    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
-    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
-    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
-    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
-    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
-    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
-    Ok([ token2                 |-> token2.value,
-         contractDesc           |-> contractDesc.value,
-         opBrokerId2            |-> opBrokerId2.value,
-         fillerx2               |-> fillerx2.value,
-         orderType2             |-> orderType2.value,
-         buySell2               |-> buySell2.value,
-         disclosedVol2          |-> disclosedVol2.value,
-         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
-         totalVolRemaining2     |-> totalVolRemaining2.value,
-         volume2                |-> volume2.value,
-         volumeFilledToday2     |-> volumeFilledToday2.value,
-         price2                 |-> price2.value,
-         triggerPrice2          |-> triggerPrice2.value,
-         minFillAon2            |-> minFillAon2.value,
-         stOrderFlags           |-> stOrderFlags.value,
-         openClose2             |-> openClose2.value,
-         additionalOrderFlags   |-> additionalOrderFlags.value,
-         giveupFlag2            |-> giveupFlag2.value,
-         fillerY                |-> fillerY.value ], fillerY.rest)
-
-ZeroMsSpdLegInfoLeg27 ==
-    [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc33,
-      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
-      fillerx2               |-> [i \in 1 .. 1 |-> 0],
-      orderType2             |-> [i \in 1 .. 2 |-> 0],
-      buySell2               |-> [i \in 1 .. 2 |-> 0],
-      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
-      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
-      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
-      volume2                |-> [i \in 1 .. 4 |-> 0],
-      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
-      price2                 |-> [i \in 1 .. 4 |-> 0],
-      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
-      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
-      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
-      openClose2             |-> [i \in 1 .. 1 |-> 0],
-      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
-      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
-      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
-
-(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
-CheckedMsSpdLegInfoLeg27 ==
-    { ZeroMsSpdLegInfoLeg27 }
-        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc33 }
-        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
-        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.orderType2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.buySell2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.volume2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.price2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.openClose2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.fillerY = one] : one \in Sample(1) }
 
 (***************************************************************************)
 (* Contract Desc: 28 bytes                                                 *)
@@ -10455,12 +10957,246 @@ CheckedContractDesc34 ==
         \cup { [ZeroContractDesc34 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc35 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc35(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc35(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc35 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc35 ==
+    { ZeroContractDesc35 }
+        \cup { [ZeroContractDesc35 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc35 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc35 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc35 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc35 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc35 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
+(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
+(***************************************************************************)
+
+MsSpdLegInfoLeg27 ==
+    [ token2                 : Sample(4),
+      contractDesc           : ContractDesc35,
+      opBrokerId2            : Sample(5),
+      fillerx2               : Sample(1),
+      orderType2             : Sample(2),
+      buySell2               : Sample(2),
+      disclosedVol2          : Sample(4),
+      disclosedVolRemaining2 : Sample(4),
+      totalVolRemaining2     : Sample(4),
+      volume2                : Sample(4),
+      volumeFilledToday2     : Sample(4),
+      price2                 : Sample(4),
+      triggerPrice2          : Sample(4),
+      minFillAon2            : Sample(4),
+      stOrderFlags           : Sample(2),
+      openClose2             : Sample(1),
+      additionalOrderFlags   : Sample(1),
+      giveupFlag2            : Sample(1),
+      fillerY                : Sample(1) ]
+
+EncodeMsSpdLegInfoLeg27(message) ==
+    message.token2
+        \o EncodeContractDesc35(message.contractDesc)
+        \o message.opBrokerId2
+        \o message.fillerx2
+        \o message.orderType2
+        \o message.buySell2
+        \o message.disclosedVol2
+        \o message.disclosedVolRemaining2
+        \o message.totalVolRemaining2
+        \o message.volume2
+        \o message.volumeFilledToday2
+        \o message.price2
+        \o message.triggerPrice2
+        \o message.minFillAon2
+        \o message.stOrderFlags
+        \o message.openClose2
+        \o message.additionalOrderFlags
+        \o message.giveupFlag2
+        \o message.fillerY
+
+DecodeMsSpdLegInfoLeg27(bytes) ==
+    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc35(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
+    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
+    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
+    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
+    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
+    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
+    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
+    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
+    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
+    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
+    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
+    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
+    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
+    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
+    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
+    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
+    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
+    Ok([ token2                 |-> token2.value,
+         contractDesc           |-> contractDesc.value,
+         opBrokerId2            |-> opBrokerId2.value,
+         fillerx2               |-> fillerx2.value,
+         orderType2             |-> orderType2.value,
+         buySell2               |-> buySell2.value,
+         disclosedVol2          |-> disclosedVol2.value,
+         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
+         totalVolRemaining2     |-> totalVolRemaining2.value,
+         volume2                |-> volume2.value,
+         volumeFilledToday2     |-> volumeFilledToday2.value,
+         price2                 |-> price2.value,
+         triggerPrice2          |-> triggerPrice2.value,
+         minFillAon2            |-> minFillAon2.value,
+         stOrderFlags           |-> stOrderFlags.value,
+         openClose2             |-> openClose2.value,
+         additionalOrderFlags   |-> additionalOrderFlags.value,
+         giveupFlag2            |-> giveupFlag2.value,
+         fillerY                |-> fillerY.value ], fillerY.rest)
+
+ZeroMsSpdLegInfoLeg27 ==
+    [ token2                 |-> [i \in 1 .. 4 |-> 0],
+      contractDesc           |-> ZeroContractDesc35,
+      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
+      fillerx2               |-> [i \in 1 .. 1 |-> 0],
+      orderType2             |-> [i \in 1 .. 2 |-> 0],
+      buySell2               |-> [i \in 1 .. 2 |-> 0],
+      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
+      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
+      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
+      volume2                |-> [i \in 1 .. 4 |-> 0],
+      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
+      price2                 |-> [i \in 1 .. 4 |-> 0],
+      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
+      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
+      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
+      openClose2             |-> [i \in 1 .. 1 |-> 0],
+      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
+      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
+      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
+CheckedMsSpdLegInfoLeg27 ==
+    { ZeroMsSpdLegInfoLeg27 }
+        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.token2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc35 }
+        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
+        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.orderType2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.buySell2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.volume2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.price2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.openClose2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg27 EXCEPT !.fillerY = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc36 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc36(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc36(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc36 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc36 ==
+    { ZeroContractDesc36 }
+        \cup { [ZeroContractDesc36 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc36 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc36 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc36 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc36 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc36 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
 (* Ms Spd Leg Info Leg 3: 80 bytes                                         *)
 (***************************************************************************)
 
 MsSpdLegInfoLeg37 ==
     [ token2                 : Sample(4),
-      contractDesc           : ContractDesc34,
+      contractDesc           : ContractDesc36,
       opBrokerId2            : Sample(5),
       fillerx2               : Sample(1),
       orderType2             : Sample(2),
@@ -10481,7 +11217,7 @@ MsSpdLegInfoLeg37 ==
 
 EncodeMsSpdLegInfoLeg37(message) ==
     message.token2
-        \o EncodeContractDesc34(message.contractDesc)
+        \o EncodeContractDesc36(message.contractDesc)
         \o message.opBrokerId2
         \o message.fillerx2
         \o message.orderType2
@@ -10502,7 +11238,7 @@ EncodeMsSpdLegInfoLeg37(message) ==
 
 DecodeMsSpdLegInfoLeg37(bytes) ==
     LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc34(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc36(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
     LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
     LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
@@ -10542,7 +11278,7 @@ DecodeMsSpdLegInfoLeg37(bytes) ==
 
 ZeroMsSpdLegInfoLeg37 ==
     [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc34,
+      contractDesc           |-> ZeroContractDesc36,
       opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
       fillerx2               |-> [i \in 1 .. 1 |-> 0],
       orderType2             |-> [i \in 1 .. 2 |-> 0],
@@ -10565,7 +11301,7 @@ ZeroMsSpdLegInfoLeg37 ==
 CheckedMsSpdLegInfoLeg37 ==
     { ZeroMsSpdLegInfoLeg37 }
         \cup { [ZeroMsSpdLegInfoLeg37 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg37 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc34 }
+        \cup { [ZeroMsSpdLegInfoLeg37 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc36 }
         \cup { [ZeroMsSpdLegInfoLeg37 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
         \cup { [ZeroMsSpdLegInfoLeg37 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
         \cup { [ZeroMsSpdLegInfoLeg37 EXCEPT !.orderType2 = one] : one \in Sample(2) }
@@ -10599,7 +11335,7 @@ TwolOrderConfirmationMessage ==
       startAlpha1            : Sample(2),
       endAlpha1              : Sample(2),
       token1                 : Sample(4),
-      contractDesc           : ContractDesc32,
+      contractDesc           : ContractDesc34,
       opBrokerId1            : Sample(5),
       fillerx1               : Sample(1),
       fillerOptions1         : Sample(3),
@@ -10656,7 +11392,7 @@ EncodeTwolOrderConfirmationMessage(message) ==
         \o message.startAlpha1
         \o message.endAlpha1
         \o message.token1
-        \o EncodeContractDesc32(message.contractDesc)
+        \o EncodeContractDesc34(message.contractDesc)
         \o message.opBrokerId1
         \o message.fillerx1
         \o message.fillerOptions1
@@ -10713,7 +11449,7 @@ DecodeTwolOrderConfirmationMessage(bytes) ==
     LET startAlpha1 == ReadBytes(reasonCode1.rest, 2) IN IF ~startAlpha1.ok THEN Fail ELSE
     LET endAlpha1 == ReadBytes(startAlpha1.rest, 2) IN IF ~endAlpha1.ok THEN Fail ELSE
     LET token1 == ReadBytes(endAlpha1.rest, 4) IN IF ~token1.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc32(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc34(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId1 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId1.ok THEN Fail ELSE
     LET fillerx1 == ReadBytes(opBrokerId1.rest, 1) IN IF ~fillerx1.ok THEN Fail ELSE
     LET fillerOptions1 == ReadBytes(fillerx1.rest, 3) IN IF ~fillerOptions1.ok THEN Fail ELSE
@@ -10825,7 +11561,7 @@ ZeroTwolOrderConfirmationMessage ==
       startAlpha1            |-> [i \in 1 .. 2 |-> 0],
       endAlpha1              |-> [i \in 1 .. 2 |-> 0],
       token1                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc32,
+      contractDesc           |-> ZeroContractDesc34,
       opBrokerId1            |-> [i \in 1 .. 5 |-> 0],
       fillerx1               |-> [i \in 1 .. 1 |-> 0],
       fillerOptions1         |-> [i \in 1 .. 3 |-> 0],
@@ -10884,7 +11620,7 @@ CheckedTwolOrderConfirmationMessage ==
         \cup { [ZeroTwolOrderConfirmationMessage EXCEPT !.startAlpha1 = one] : one \in Sample(2) }
         \cup { [ZeroTwolOrderConfirmationMessage EXCEPT !.endAlpha1 = one] : one \in Sample(2) }
         \cup { [ZeroTwolOrderConfirmationMessage EXCEPT !.token1 = one] : one \in Sample(4) }
-        \cup { [ZeroTwolOrderConfirmationMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc32 }
+        \cup { [ZeroTwolOrderConfirmationMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc34 }
         \cup { [ZeroTwolOrderConfirmationMessage EXCEPT !.opBrokerId1 = one] : one \in Sample(5) }
         \cup { [ZeroTwolOrderConfirmationMessage EXCEPT !.fillerx1 = one] : one \in Sample(1) }
         \cup { [ZeroTwolOrderConfirmationMessage EXCEPT !.fillerOptions1 = one] : one \in Sample(3) }
@@ -10929,240 +11665,6 @@ CheckedTwolOrderConfirmationMessage ==
         \cup { [ZeroTwolOrderConfirmationMessage EXCEPT !.priceDiff = one] : one \in Sample(4) }
         \cup { [ZeroTwolOrderConfirmationMessage EXCEPT !.msSpdLegInfoLeg2 = one] : one \in CheckedMsSpdLegInfoLeg27 }
         \cup { [ZeroTwolOrderConfirmationMessage EXCEPT !.msSpdLegInfoLeg3 = one] : one \in CheckedMsSpdLegInfoLeg37 }
-
-(***************************************************************************)
-(* Contract Desc: 28 bytes                                                 *)
-(***************************************************************************)
-
-ContractDesc35 ==
-    [ instrumentName : Sample(6),
-      symbol         : Sample(10),
-      expiryDate     : Sample(4),
-      strikePrice    : Sample(4),
-      optionType     : Sample(2),
-      caLevel        : Sample(2) ]
-
-EncodeContractDesc35(message) ==
-    message.instrumentName
-        \o message.symbol
-        \o message.expiryDate
-        \o message.strikePrice
-        \o message.optionType
-        \o message.caLevel
-
-DecodeContractDesc35(bytes) ==
-    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
-    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
-    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
-    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
-    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
-    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
-    Ok([ instrumentName |-> instrumentName.value,
-         symbol         |-> symbol.value,
-         expiryDate     |-> expiryDate.value,
-         strikePrice    |-> strikePrice.value,
-         optionType     |-> optionType.value,
-         caLevel        |-> caLevel.value ], caLevel.rest)
-
-ZeroContractDesc35 ==
-    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
-      symbol         |-> [i \in 1 .. 10 |-> 0],
-      expiryDate     |-> [i \in 1 .. 4 |-> 0],
-      strikePrice    |-> [i \in 1 .. 4 |-> 0],
-      optionType     |-> [i \in 1 .. 2 |-> 0],
-      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
-
-(* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc35 ==
-    { ZeroContractDesc35 }
-        \cup { [ZeroContractDesc35 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc35 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc35 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc35 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc35 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc35 EXCEPT !.caLevel = one] : one \in Sample(2) }
-
-(***************************************************************************)
-(* Contract Desc: 28 bytes                                                 *)
-(***************************************************************************)
-
-ContractDesc36 ==
-    [ instrumentName : Sample(6),
-      symbol         : Sample(10),
-      expiryDate     : Sample(4),
-      strikePrice    : Sample(4),
-      optionType     : Sample(2),
-      caLevel        : Sample(2) ]
-
-EncodeContractDesc36(message) ==
-    message.instrumentName
-        \o message.symbol
-        \o message.expiryDate
-        \o message.strikePrice
-        \o message.optionType
-        \o message.caLevel
-
-DecodeContractDesc36(bytes) ==
-    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
-    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
-    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
-    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
-    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
-    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
-    Ok([ instrumentName |-> instrumentName.value,
-         symbol         |-> symbol.value,
-         expiryDate     |-> expiryDate.value,
-         strikePrice    |-> strikePrice.value,
-         optionType     |-> optionType.value,
-         caLevel        |-> caLevel.value ], caLevel.rest)
-
-ZeroContractDesc36 ==
-    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
-      symbol         |-> [i \in 1 .. 10 |-> 0],
-      expiryDate     |-> [i \in 1 .. 4 |-> 0],
-      strikePrice    |-> [i \in 1 .. 4 |-> 0],
-      optionType     |-> [i \in 1 .. 2 |-> 0],
-      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
-
-(* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc36 ==
-    { ZeroContractDesc36 }
-        \cup { [ZeroContractDesc36 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc36 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc36 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc36 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc36 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc36 EXCEPT !.caLevel = one] : one \in Sample(2) }
-
-(***************************************************************************)
-(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
-(***************************************************************************)
-
-MsSpdLegInfoLeg28 ==
-    [ token2                 : Sample(4),
-      contractDesc           : ContractDesc36,
-      opBrokerId2            : Sample(5),
-      fillerx2               : Sample(1),
-      orderType2             : Sample(2),
-      buySell2               : Sample(2),
-      disclosedVol2          : Sample(4),
-      disclosedVolRemaining2 : Sample(4),
-      totalVolRemaining2     : Sample(4),
-      volume2                : Sample(4),
-      volumeFilledToday2     : Sample(4),
-      price2                 : Sample(4),
-      triggerPrice2          : Sample(4),
-      minFillAon2            : Sample(4),
-      stOrderFlags           : Sample(2),
-      openClose2             : Sample(1),
-      additionalOrderFlags   : Sample(1),
-      giveupFlag2            : Sample(1),
-      fillerY                : Sample(1) ]
-
-EncodeMsSpdLegInfoLeg28(message) ==
-    message.token2
-        \o EncodeContractDesc36(message.contractDesc)
-        \o message.opBrokerId2
-        \o message.fillerx2
-        \o message.orderType2
-        \o message.buySell2
-        \o message.disclosedVol2
-        \o message.disclosedVolRemaining2
-        \o message.totalVolRemaining2
-        \o message.volume2
-        \o message.volumeFilledToday2
-        \o message.price2
-        \o message.triggerPrice2
-        \o message.minFillAon2
-        \o message.stOrderFlags
-        \o message.openClose2
-        \o message.additionalOrderFlags
-        \o message.giveupFlag2
-        \o message.fillerY
-
-DecodeMsSpdLegInfoLeg28(bytes) ==
-    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc36(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
-    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
-    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
-    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
-    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
-    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
-    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
-    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
-    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
-    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
-    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
-    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
-    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
-    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
-    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
-    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
-    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
-    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
-    Ok([ token2                 |-> token2.value,
-         contractDesc           |-> contractDesc.value,
-         opBrokerId2            |-> opBrokerId2.value,
-         fillerx2               |-> fillerx2.value,
-         orderType2             |-> orderType2.value,
-         buySell2               |-> buySell2.value,
-         disclosedVol2          |-> disclosedVol2.value,
-         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
-         totalVolRemaining2     |-> totalVolRemaining2.value,
-         volume2                |-> volume2.value,
-         volumeFilledToday2     |-> volumeFilledToday2.value,
-         price2                 |-> price2.value,
-         triggerPrice2          |-> triggerPrice2.value,
-         minFillAon2            |-> minFillAon2.value,
-         stOrderFlags           |-> stOrderFlags.value,
-         openClose2             |-> openClose2.value,
-         additionalOrderFlags   |-> additionalOrderFlags.value,
-         giveupFlag2            |-> giveupFlag2.value,
-         fillerY                |-> fillerY.value ], fillerY.rest)
-
-ZeroMsSpdLegInfoLeg28 ==
-    [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc36,
-      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
-      fillerx2               |-> [i \in 1 .. 1 |-> 0],
-      orderType2             |-> [i \in 1 .. 2 |-> 0],
-      buySell2               |-> [i \in 1 .. 2 |-> 0],
-      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
-      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
-      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
-      volume2                |-> [i \in 1 .. 4 |-> 0],
-      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
-      price2                 |-> [i \in 1 .. 4 |-> 0],
-      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
-      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
-      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
-      openClose2             |-> [i \in 1 .. 1 |-> 0],
-      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
-      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
-      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
-
-(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
-CheckedMsSpdLegInfoLeg28 ==
-    { ZeroMsSpdLegInfoLeg28 }
-        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc36 }
-        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
-        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.orderType2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.buySell2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.volume2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.price2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.openClose2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.fillerY = one] : one \in Sample(1) }
 
 (***************************************************************************)
 (* Contract Desc: 28 bytes                                                 *)
@@ -11217,12 +11719,246 @@ CheckedContractDesc37 ==
         \cup { [ZeroContractDesc37 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc38 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc38(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc38(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc38 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc38 ==
+    { ZeroContractDesc38 }
+        \cup { [ZeroContractDesc38 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc38 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc38 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc38 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc38 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc38 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
+(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
+(***************************************************************************)
+
+MsSpdLegInfoLeg28 ==
+    [ token2                 : Sample(4),
+      contractDesc           : ContractDesc38,
+      opBrokerId2            : Sample(5),
+      fillerx2               : Sample(1),
+      orderType2             : Sample(2),
+      buySell2               : Sample(2),
+      disclosedVol2          : Sample(4),
+      disclosedVolRemaining2 : Sample(4),
+      totalVolRemaining2     : Sample(4),
+      volume2                : Sample(4),
+      volumeFilledToday2     : Sample(4),
+      price2                 : Sample(4),
+      triggerPrice2          : Sample(4),
+      minFillAon2            : Sample(4),
+      stOrderFlags           : Sample(2),
+      openClose2             : Sample(1),
+      additionalOrderFlags   : Sample(1),
+      giveupFlag2            : Sample(1),
+      fillerY                : Sample(1) ]
+
+EncodeMsSpdLegInfoLeg28(message) ==
+    message.token2
+        \o EncodeContractDesc38(message.contractDesc)
+        \o message.opBrokerId2
+        \o message.fillerx2
+        \o message.orderType2
+        \o message.buySell2
+        \o message.disclosedVol2
+        \o message.disclosedVolRemaining2
+        \o message.totalVolRemaining2
+        \o message.volume2
+        \o message.volumeFilledToday2
+        \o message.price2
+        \o message.triggerPrice2
+        \o message.minFillAon2
+        \o message.stOrderFlags
+        \o message.openClose2
+        \o message.additionalOrderFlags
+        \o message.giveupFlag2
+        \o message.fillerY
+
+DecodeMsSpdLegInfoLeg28(bytes) ==
+    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc38(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
+    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
+    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
+    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
+    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
+    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
+    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
+    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
+    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
+    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
+    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
+    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
+    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
+    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
+    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
+    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
+    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
+    Ok([ token2                 |-> token2.value,
+         contractDesc           |-> contractDesc.value,
+         opBrokerId2            |-> opBrokerId2.value,
+         fillerx2               |-> fillerx2.value,
+         orderType2             |-> orderType2.value,
+         buySell2               |-> buySell2.value,
+         disclosedVol2          |-> disclosedVol2.value,
+         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
+         totalVolRemaining2     |-> totalVolRemaining2.value,
+         volume2                |-> volume2.value,
+         volumeFilledToday2     |-> volumeFilledToday2.value,
+         price2                 |-> price2.value,
+         triggerPrice2          |-> triggerPrice2.value,
+         minFillAon2            |-> minFillAon2.value,
+         stOrderFlags           |-> stOrderFlags.value,
+         openClose2             |-> openClose2.value,
+         additionalOrderFlags   |-> additionalOrderFlags.value,
+         giveupFlag2            |-> giveupFlag2.value,
+         fillerY                |-> fillerY.value ], fillerY.rest)
+
+ZeroMsSpdLegInfoLeg28 ==
+    [ token2                 |-> [i \in 1 .. 4 |-> 0],
+      contractDesc           |-> ZeroContractDesc38,
+      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
+      fillerx2               |-> [i \in 1 .. 1 |-> 0],
+      orderType2             |-> [i \in 1 .. 2 |-> 0],
+      buySell2               |-> [i \in 1 .. 2 |-> 0],
+      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
+      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
+      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
+      volume2                |-> [i \in 1 .. 4 |-> 0],
+      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
+      price2                 |-> [i \in 1 .. 4 |-> 0],
+      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
+      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
+      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
+      openClose2             |-> [i \in 1 .. 1 |-> 0],
+      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
+      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
+      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
+CheckedMsSpdLegInfoLeg28 ==
+    { ZeroMsSpdLegInfoLeg28 }
+        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.token2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc38 }
+        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
+        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.orderType2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.buySell2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.volume2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.price2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.openClose2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg28 EXCEPT !.fillerY = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc39 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc39(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc39(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc39 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc39 ==
+    { ZeroContractDesc39 }
+        \cup { [ZeroContractDesc39 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc39 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc39 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc39 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc39 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc39 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
 (* Ms Spd Leg Info Leg 3: 80 bytes                                         *)
 (***************************************************************************)
 
 MsSpdLegInfoLeg38 ==
     [ token2                 : Sample(4),
-      contractDesc           : ContractDesc37,
+      contractDesc           : ContractDesc39,
       opBrokerId2            : Sample(5),
       fillerx2               : Sample(1),
       orderType2             : Sample(2),
@@ -11243,7 +11979,7 @@ MsSpdLegInfoLeg38 ==
 
 EncodeMsSpdLegInfoLeg38(message) ==
     message.token2
-        \o EncodeContractDesc37(message.contractDesc)
+        \o EncodeContractDesc39(message.contractDesc)
         \o message.opBrokerId2
         \o message.fillerx2
         \o message.orderType2
@@ -11264,7 +12000,7 @@ EncodeMsSpdLegInfoLeg38(message) ==
 
 DecodeMsSpdLegInfoLeg38(bytes) ==
     LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc37(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc39(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
     LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
     LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
@@ -11304,7 +12040,7 @@ DecodeMsSpdLegInfoLeg38(bytes) ==
 
 ZeroMsSpdLegInfoLeg38 ==
     [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc37,
+      contractDesc           |-> ZeroContractDesc39,
       opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
       fillerx2               |-> [i \in 1 .. 1 |-> 0],
       orderType2             |-> [i \in 1 .. 2 |-> 0],
@@ -11327,7 +12063,7 @@ ZeroMsSpdLegInfoLeg38 ==
 CheckedMsSpdLegInfoLeg38 ==
     { ZeroMsSpdLegInfoLeg38 }
         \cup { [ZeroMsSpdLegInfoLeg38 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg38 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc37 }
+        \cup { [ZeroMsSpdLegInfoLeg38 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc39 }
         \cup { [ZeroMsSpdLegInfoLeg38 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
         \cup { [ZeroMsSpdLegInfoLeg38 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
         \cup { [ZeroMsSpdLegInfoLeg38 EXCEPT !.orderType2 = one] : one \in Sample(2) }
@@ -11361,7 +12097,7 @@ ThrlOrderConfirmationMessage ==
       startAlpha1            : Sample(2),
       endAlpha1              : Sample(2),
       token1                 : Sample(4),
-      contractDesc           : ContractDesc35,
+      contractDesc           : ContractDesc37,
       opBrokerId1            : Sample(5),
       fillerx1               : Sample(1),
       fillerOptions1         : Sample(3),
@@ -11418,7 +12154,7 @@ EncodeThrlOrderConfirmationMessage(message) ==
         \o message.startAlpha1
         \o message.endAlpha1
         \o message.token1
-        \o EncodeContractDesc35(message.contractDesc)
+        \o EncodeContractDesc37(message.contractDesc)
         \o message.opBrokerId1
         \o message.fillerx1
         \o message.fillerOptions1
@@ -11475,7 +12211,7 @@ DecodeThrlOrderConfirmationMessage(bytes) ==
     LET startAlpha1 == ReadBytes(reasonCode1.rest, 2) IN IF ~startAlpha1.ok THEN Fail ELSE
     LET endAlpha1 == ReadBytes(startAlpha1.rest, 2) IN IF ~endAlpha1.ok THEN Fail ELSE
     LET token1 == ReadBytes(endAlpha1.rest, 4) IN IF ~token1.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc35(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc37(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId1 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId1.ok THEN Fail ELSE
     LET fillerx1 == ReadBytes(opBrokerId1.rest, 1) IN IF ~fillerx1.ok THEN Fail ELSE
     LET fillerOptions1 == ReadBytes(fillerx1.rest, 3) IN IF ~fillerOptions1.ok THEN Fail ELSE
@@ -11587,7 +12323,7 @@ ZeroThrlOrderConfirmationMessage ==
       startAlpha1            |-> [i \in 1 .. 2 |-> 0],
       endAlpha1              |-> [i \in 1 .. 2 |-> 0],
       token1                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc35,
+      contractDesc           |-> ZeroContractDesc37,
       opBrokerId1            |-> [i \in 1 .. 5 |-> 0],
       fillerx1               |-> [i \in 1 .. 1 |-> 0],
       fillerOptions1         |-> [i \in 1 .. 3 |-> 0],
@@ -11646,7 +12382,7 @@ CheckedThrlOrderConfirmationMessage ==
         \cup { [ZeroThrlOrderConfirmationMessage EXCEPT !.startAlpha1 = one] : one \in Sample(2) }
         \cup { [ZeroThrlOrderConfirmationMessage EXCEPT !.endAlpha1 = one] : one \in Sample(2) }
         \cup { [ZeroThrlOrderConfirmationMessage EXCEPT !.token1 = one] : one \in Sample(4) }
-        \cup { [ZeroThrlOrderConfirmationMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc35 }
+        \cup { [ZeroThrlOrderConfirmationMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc37 }
         \cup { [ZeroThrlOrderConfirmationMessage EXCEPT !.opBrokerId1 = one] : one \in Sample(5) }
         \cup { [ZeroThrlOrderConfirmationMessage EXCEPT !.fillerx1 = one] : one \in Sample(1) }
         \cup { [ZeroThrlOrderConfirmationMessage EXCEPT !.fillerOptions1 = one] : one \in Sample(3) }
@@ -11691,240 +12427,6 @@ CheckedThrlOrderConfirmationMessage ==
         \cup { [ZeroThrlOrderConfirmationMessage EXCEPT !.priceDiff = one] : one \in Sample(4) }
         \cup { [ZeroThrlOrderConfirmationMessage EXCEPT !.msSpdLegInfoLeg2 = one] : one \in CheckedMsSpdLegInfoLeg28 }
         \cup { [ZeroThrlOrderConfirmationMessage EXCEPT !.msSpdLegInfoLeg3 = one] : one \in CheckedMsSpdLegInfoLeg38 }
-
-(***************************************************************************)
-(* Contract Desc: 28 bytes                                                 *)
-(***************************************************************************)
-
-ContractDesc38 ==
-    [ instrumentName : Sample(6),
-      symbol         : Sample(10),
-      expiryDate     : Sample(4),
-      strikePrice    : Sample(4),
-      optionType     : Sample(2),
-      caLevel        : Sample(2) ]
-
-EncodeContractDesc38(message) ==
-    message.instrumentName
-        \o message.symbol
-        \o message.expiryDate
-        \o message.strikePrice
-        \o message.optionType
-        \o message.caLevel
-
-DecodeContractDesc38(bytes) ==
-    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
-    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
-    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
-    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
-    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
-    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
-    Ok([ instrumentName |-> instrumentName.value,
-         symbol         |-> symbol.value,
-         expiryDate     |-> expiryDate.value,
-         strikePrice    |-> strikePrice.value,
-         optionType     |-> optionType.value,
-         caLevel        |-> caLevel.value ], caLevel.rest)
-
-ZeroContractDesc38 ==
-    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
-      symbol         |-> [i \in 1 .. 10 |-> 0],
-      expiryDate     |-> [i \in 1 .. 4 |-> 0],
-      strikePrice    |-> [i \in 1 .. 4 |-> 0],
-      optionType     |-> [i \in 1 .. 2 |-> 0],
-      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
-
-(* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc38 ==
-    { ZeroContractDesc38 }
-        \cup { [ZeroContractDesc38 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc38 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc38 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc38 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc38 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc38 EXCEPT !.caLevel = one] : one \in Sample(2) }
-
-(***************************************************************************)
-(* Contract Desc: 28 bytes                                                 *)
-(***************************************************************************)
-
-ContractDesc39 ==
-    [ instrumentName : Sample(6),
-      symbol         : Sample(10),
-      expiryDate     : Sample(4),
-      strikePrice    : Sample(4),
-      optionType     : Sample(2),
-      caLevel        : Sample(2) ]
-
-EncodeContractDesc39(message) ==
-    message.instrumentName
-        \o message.symbol
-        \o message.expiryDate
-        \o message.strikePrice
-        \o message.optionType
-        \o message.caLevel
-
-DecodeContractDesc39(bytes) ==
-    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
-    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
-    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
-    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
-    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
-    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
-    Ok([ instrumentName |-> instrumentName.value,
-         symbol         |-> symbol.value,
-         expiryDate     |-> expiryDate.value,
-         strikePrice    |-> strikePrice.value,
-         optionType     |-> optionType.value,
-         caLevel        |-> caLevel.value ], caLevel.rest)
-
-ZeroContractDesc39 ==
-    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
-      symbol         |-> [i \in 1 .. 10 |-> 0],
-      expiryDate     |-> [i \in 1 .. 4 |-> 0],
-      strikePrice    |-> [i \in 1 .. 4 |-> 0],
-      optionType     |-> [i \in 1 .. 2 |-> 0],
-      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
-
-(* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc39 ==
-    { ZeroContractDesc39 }
-        \cup { [ZeroContractDesc39 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc39 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc39 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc39 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc39 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc39 EXCEPT !.caLevel = one] : one \in Sample(2) }
-
-(***************************************************************************)
-(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
-(***************************************************************************)
-
-MsSpdLegInfoLeg29 ==
-    [ token2                 : Sample(4),
-      contractDesc           : ContractDesc39,
-      opBrokerId2            : Sample(5),
-      fillerx2               : Sample(1),
-      orderType2             : Sample(2),
-      buySell2               : Sample(2),
-      disclosedVol2          : Sample(4),
-      disclosedVolRemaining2 : Sample(4),
-      totalVolRemaining2     : Sample(4),
-      volume2                : Sample(4),
-      volumeFilledToday2     : Sample(4),
-      price2                 : Sample(4),
-      triggerPrice2          : Sample(4),
-      minFillAon2            : Sample(4),
-      stOrderFlags           : Sample(2),
-      openClose2             : Sample(1),
-      additionalOrderFlags   : Sample(1),
-      giveupFlag2            : Sample(1),
-      fillerY                : Sample(1) ]
-
-EncodeMsSpdLegInfoLeg29(message) ==
-    message.token2
-        \o EncodeContractDesc39(message.contractDesc)
-        \o message.opBrokerId2
-        \o message.fillerx2
-        \o message.orderType2
-        \o message.buySell2
-        \o message.disclosedVol2
-        \o message.disclosedVolRemaining2
-        \o message.totalVolRemaining2
-        \o message.volume2
-        \o message.volumeFilledToday2
-        \o message.price2
-        \o message.triggerPrice2
-        \o message.minFillAon2
-        \o message.stOrderFlags
-        \o message.openClose2
-        \o message.additionalOrderFlags
-        \o message.giveupFlag2
-        \o message.fillerY
-
-DecodeMsSpdLegInfoLeg29(bytes) ==
-    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc39(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
-    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
-    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
-    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
-    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
-    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
-    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
-    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
-    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
-    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
-    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
-    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
-    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
-    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
-    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
-    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
-    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
-    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
-    Ok([ token2                 |-> token2.value,
-         contractDesc           |-> contractDesc.value,
-         opBrokerId2            |-> opBrokerId2.value,
-         fillerx2               |-> fillerx2.value,
-         orderType2             |-> orderType2.value,
-         buySell2               |-> buySell2.value,
-         disclosedVol2          |-> disclosedVol2.value,
-         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
-         totalVolRemaining2     |-> totalVolRemaining2.value,
-         volume2                |-> volume2.value,
-         volumeFilledToday2     |-> volumeFilledToday2.value,
-         price2                 |-> price2.value,
-         triggerPrice2          |-> triggerPrice2.value,
-         minFillAon2            |-> minFillAon2.value,
-         stOrderFlags           |-> stOrderFlags.value,
-         openClose2             |-> openClose2.value,
-         additionalOrderFlags   |-> additionalOrderFlags.value,
-         giveupFlag2            |-> giveupFlag2.value,
-         fillerY                |-> fillerY.value ], fillerY.rest)
-
-ZeroMsSpdLegInfoLeg29 ==
-    [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc39,
-      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
-      fillerx2               |-> [i \in 1 .. 1 |-> 0],
-      orderType2             |-> [i \in 1 .. 2 |-> 0],
-      buySell2               |-> [i \in 1 .. 2 |-> 0],
-      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
-      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
-      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
-      volume2                |-> [i \in 1 .. 4 |-> 0],
-      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
-      price2                 |-> [i \in 1 .. 4 |-> 0],
-      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
-      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
-      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
-      openClose2             |-> [i \in 1 .. 1 |-> 0],
-      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
-      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
-      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
-
-(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
-CheckedMsSpdLegInfoLeg29 ==
-    { ZeroMsSpdLegInfoLeg29 }
-        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc39 }
-        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
-        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.orderType2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.buySell2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.volume2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.price2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.openClose2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.fillerY = one] : one \in Sample(1) }
 
 (***************************************************************************)
 (* Contract Desc: 28 bytes                                                 *)
@@ -11979,12 +12481,246 @@ CheckedContractDesc40 ==
         \cup { [ZeroContractDesc40 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc41 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc41(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc41(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc41 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc41 ==
+    { ZeroContractDesc41 }
+        \cup { [ZeroContractDesc41 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc41 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc41 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc41 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc41 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc41 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
+(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
+(***************************************************************************)
+
+MsSpdLegInfoLeg29 ==
+    [ token2                 : Sample(4),
+      contractDesc           : ContractDesc41,
+      opBrokerId2            : Sample(5),
+      fillerx2               : Sample(1),
+      orderType2             : Sample(2),
+      buySell2               : Sample(2),
+      disclosedVol2          : Sample(4),
+      disclosedVolRemaining2 : Sample(4),
+      totalVolRemaining2     : Sample(4),
+      volume2                : Sample(4),
+      volumeFilledToday2     : Sample(4),
+      price2                 : Sample(4),
+      triggerPrice2          : Sample(4),
+      minFillAon2            : Sample(4),
+      stOrderFlags           : Sample(2),
+      openClose2             : Sample(1),
+      additionalOrderFlags   : Sample(1),
+      giveupFlag2            : Sample(1),
+      fillerY                : Sample(1) ]
+
+EncodeMsSpdLegInfoLeg29(message) ==
+    message.token2
+        \o EncodeContractDesc41(message.contractDesc)
+        \o message.opBrokerId2
+        \o message.fillerx2
+        \o message.orderType2
+        \o message.buySell2
+        \o message.disclosedVol2
+        \o message.disclosedVolRemaining2
+        \o message.totalVolRemaining2
+        \o message.volume2
+        \o message.volumeFilledToday2
+        \o message.price2
+        \o message.triggerPrice2
+        \o message.minFillAon2
+        \o message.stOrderFlags
+        \o message.openClose2
+        \o message.additionalOrderFlags
+        \o message.giveupFlag2
+        \o message.fillerY
+
+DecodeMsSpdLegInfoLeg29(bytes) ==
+    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc41(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
+    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
+    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
+    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
+    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
+    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
+    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
+    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
+    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
+    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
+    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
+    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
+    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
+    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
+    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
+    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
+    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
+    Ok([ token2                 |-> token2.value,
+         contractDesc           |-> contractDesc.value,
+         opBrokerId2            |-> opBrokerId2.value,
+         fillerx2               |-> fillerx2.value,
+         orderType2             |-> orderType2.value,
+         buySell2               |-> buySell2.value,
+         disclosedVol2          |-> disclosedVol2.value,
+         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
+         totalVolRemaining2     |-> totalVolRemaining2.value,
+         volume2                |-> volume2.value,
+         volumeFilledToday2     |-> volumeFilledToday2.value,
+         price2                 |-> price2.value,
+         triggerPrice2          |-> triggerPrice2.value,
+         minFillAon2            |-> minFillAon2.value,
+         stOrderFlags           |-> stOrderFlags.value,
+         openClose2             |-> openClose2.value,
+         additionalOrderFlags   |-> additionalOrderFlags.value,
+         giveupFlag2            |-> giveupFlag2.value,
+         fillerY                |-> fillerY.value ], fillerY.rest)
+
+ZeroMsSpdLegInfoLeg29 ==
+    [ token2                 |-> [i \in 1 .. 4 |-> 0],
+      contractDesc           |-> ZeroContractDesc41,
+      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
+      fillerx2               |-> [i \in 1 .. 1 |-> 0],
+      orderType2             |-> [i \in 1 .. 2 |-> 0],
+      buySell2               |-> [i \in 1 .. 2 |-> 0],
+      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
+      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
+      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
+      volume2                |-> [i \in 1 .. 4 |-> 0],
+      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
+      price2                 |-> [i \in 1 .. 4 |-> 0],
+      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
+      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
+      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
+      openClose2             |-> [i \in 1 .. 1 |-> 0],
+      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
+      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
+      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
+CheckedMsSpdLegInfoLeg29 ==
+    { ZeroMsSpdLegInfoLeg29 }
+        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.token2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc41 }
+        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
+        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.orderType2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.buySell2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.volume2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.price2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.openClose2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg29 EXCEPT !.fillerY = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc42 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc42(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc42(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc42 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc42 ==
+    { ZeroContractDesc42 }
+        \cup { [ZeroContractDesc42 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc42 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc42 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc42 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc42 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc42 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
 (* Ms Spd Leg Info Leg 3: 80 bytes                                         *)
 (***************************************************************************)
 
 MsSpdLegInfoLeg39 ==
     [ token2                 : Sample(4),
-      contractDesc           : ContractDesc40,
+      contractDesc           : ContractDesc42,
       opBrokerId2            : Sample(5),
       fillerx2               : Sample(1),
       orderType2             : Sample(2),
@@ -12005,7 +12741,7 @@ MsSpdLegInfoLeg39 ==
 
 EncodeMsSpdLegInfoLeg39(message) ==
     message.token2
-        \o EncodeContractDesc40(message.contractDesc)
+        \o EncodeContractDesc42(message.contractDesc)
         \o message.opBrokerId2
         \o message.fillerx2
         \o message.orderType2
@@ -12026,7 +12762,7 @@ EncodeMsSpdLegInfoLeg39(message) ==
 
 DecodeMsSpdLegInfoLeg39(bytes) ==
     LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc40(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc42(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
     LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
     LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
@@ -12066,7 +12802,7 @@ DecodeMsSpdLegInfoLeg39(bytes) ==
 
 ZeroMsSpdLegInfoLeg39 ==
     [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc40,
+      contractDesc           |-> ZeroContractDesc42,
       opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
       fillerx2               |-> [i \in 1 .. 1 |-> 0],
       orderType2             |-> [i \in 1 .. 2 |-> 0],
@@ -12089,7 +12825,7 @@ ZeroMsSpdLegInfoLeg39 ==
 CheckedMsSpdLegInfoLeg39 ==
     { ZeroMsSpdLegInfoLeg39 }
         \cup { [ZeroMsSpdLegInfoLeg39 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg39 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc40 }
+        \cup { [ZeroMsSpdLegInfoLeg39 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc42 }
         \cup { [ZeroMsSpdLegInfoLeg39 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
         \cup { [ZeroMsSpdLegInfoLeg39 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
         \cup { [ZeroMsSpdLegInfoLeg39 EXCEPT !.orderType2 = one] : one \in Sample(2) }
@@ -12123,7 +12859,7 @@ SpOrderCxlRejOutMessage ==
       startAlpha1            : Sample(2),
       endAlpha1              : Sample(2),
       token1                 : Sample(4),
-      contractDesc           : ContractDesc38,
+      contractDesc           : ContractDesc40,
       opBrokerId1            : Sample(5),
       fillerx1               : Sample(1),
       fillerOptions1         : Sample(3),
@@ -12180,7 +12916,7 @@ EncodeSpOrderCxlRejOutMessage(message) ==
         \o message.startAlpha1
         \o message.endAlpha1
         \o message.token1
-        \o EncodeContractDesc38(message.contractDesc)
+        \o EncodeContractDesc40(message.contractDesc)
         \o message.opBrokerId1
         \o message.fillerx1
         \o message.fillerOptions1
@@ -12237,7 +12973,7 @@ DecodeSpOrderCxlRejOutMessage(bytes) ==
     LET startAlpha1 == ReadBytes(reasonCode1.rest, 2) IN IF ~startAlpha1.ok THEN Fail ELSE
     LET endAlpha1 == ReadBytes(startAlpha1.rest, 2) IN IF ~endAlpha1.ok THEN Fail ELSE
     LET token1 == ReadBytes(endAlpha1.rest, 4) IN IF ~token1.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc38(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc40(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId1 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId1.ok THEN Fail ELSE
     LET fillerx1 == ReadBytes(opBrokerId1.rest, 1) IN IF ~fillerx1.ok THEN Fail ELSE
     LET fillerOptions1 == ReadBytes(fillerx1.rest, 3) IN IF ~fillerOptions1.ok THEN Fail ELSE
@@ -12349,7 +13085,7 @@ ZeroSpOrderCxlRejOutMessage ==
       startAlpha1            |-> [i \in 1 .. 2 |-> 0],
       endAlpha1              |-> [i \in 1 .. 2 |-> 0],
       token1                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc38,
+      contractDesc           |-> ZeroContractDesc40,
       opBrokerId1            |-> [i \in 1 .. 5 |-> 0],
       fillerx1               |-> [i \in 1 .. 1 |-> 0],
       fillerOptions1         |-> [i \in 1 .. 3 |-> 0],
@@ -12408,7 +13144,7 @@ CheckedSpOrderCxlRejOutMessage ==
         \cup { [ZeroSpOrderCxlRejOutMessage EXCEPT !.startAlpha1 = one] : one \in Sample(2) }
         \cup { [ZeroSpOrderCxlRejOutMessage EXCEPT !.endAlpha1 = one] : one \in Sample(2) }
         \cup { [ZeroSpOrderCxlRejOutMessage EXCEPT !.token1 = one] : one \in Sample(4) }
-        \cup { [ZeroSpOrderCxlRejOutMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc38 }
+        \cup { [ZeroSpOrderCxlRejOutMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc40 }
         \cup { [ZeroSpOrderCxlRejOutMessage EXCEPT !.opBrokerId1 = one] : one \in Sample(5) }
         \cup { [ZeroSpOrderCxlRejOutMessage EXCEPT !.fillerx1 = one] : one \in Sample(1) }
         \cup { [ZeroSpOrderCxlRejOutMessage EXCEPT !.fillerOptions1 = one] : one \in Sample(3) }
@@ -12453,240 +13189,6 @@ CheckedSpOrderCxlRejOutMessage ==
         \cup { [ZeroSpOrderCxlRejOutMessage EXCEPT !.priceDiff = one] : one \in Sample(4) }
         \cup { [ZeroSpOrderCxlRejOutMessage EXCEPT !.msSpdLegInfoLeg2 = one] : one \in CheckedMsSpdLegInfoLeg29 }
         \cup { [ZeroSpOrderCxlRejOutMessage EXCEPT !.msSpdLegInfoLeg3 = one] : one \in CheckedMsSpdLegInfoLeg39 }
-
-(***************************************************************************)
-(* Contract Desc: 28 bytes                                                 *)
-(***************************************************************************)
-
-ContractDesc41 ==
-    [ instrumentName : Sample(6),
-      symbol         : Sample(10),
-      expiryDate     : Sample(4),
-      strikePrice    : Sample(4),
-      optionType     : Sample(2),
-      caLevel        : Sample(2) ]
-
-EncodeContractDesc41(message) ==
-    message.instrumentName
-        \o message.symbol
-        \o message.expiryDate
-        \o message.strikePrice
-        \o message.optionType
-        \o message.caLevel
-
-DecodeContractDesc41(bytes) ==
-    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
-    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
-    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
-    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
-    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
-    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
-    Ok([ instrumentName |-> instrumentName.value,
-         symbol         |-> symbol.value,
-         expiryDate     |-> expiryDate.value,
-         strikePrice    |-> strikePrice.value,
-         optionType     |-> optionType.value,
-         caLevel        |-> caLevel.value ], caLevel.rest)
-
-ZeroContractDesc41 ==
-    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
-      symbol         |-> [i \in 1 .. 10 |-> 0],
-      expiryDate     |-> [i \in 1 .. 4 |-> 0],
-      strikePrice    |-> [i \in 1 .. 4 |-> 0],
-      optionType     |-> [i \in 1 .. 2 |-> 0],
-      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
-
-(* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc41 ==
-    { ZeroContractDesc41 }
-        \cup { [ZeroContractDesc41 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc41 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc41 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc41 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc41 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc41 EXCEPT !.caLevel = one] : one \in Sample(2) }
-
-(***************************************************************************)
-(* Contract Desc: 28 bytes                                                 *)
-(***************************************************************************)
-
-ContractDesc42 ==
-    [ instrumentName : Sample(6),
-      symbol         : Sample(10),
-      expiryDate     : Sample(4),
-      strikePrice    : Sample(4),
-      optionType     : Sample(2),
-      caLevel        : Sample(2) ]
-
-EncodeContractDesc42(message) ==
-    message.instrumentName
-        \o message.symbol
-        \o message.expiryDate
-        \o message.strikePrice
-        \o message.optionType
-        \o message.caLevel
-
-DecodeContractDesc42(bytes) ==
-    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
-    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
-    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
-    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
-    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
-    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
-    Ok([ instrumentName |-> instrumentName.value,
-         symbol         |-> symbol.value,
-         expiryDate     |-> expiryDate.value,
-         strikePrice    |-> strikePrice.value,
-         optionType     |-> optionType.value,
-         caLevel        |-> caLevel.value ], caLevel.rest)
-
-ZeroContractDesc42 ==
-    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
-      symbol         |-> [i \in 1 .. 10 |-> 0],
-      expiryDate     |-> [i \in 1 .. 4 |-> 0],
-      strikePrice    |-> [i \in 1 .. 4 |-> 0],
-      optionType     |-> [i \in 1 .. 2 |-> 0],
-      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
-
-(* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc42 ==
-    { ZeroContractDesc42 }
-        \cup { [ZeroContractDesc42 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc42 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc42 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc42 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc42 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc42 EXCEPT !.caLevel = one] : one \in Sample(2) }
-
-(***************************************************************************)
-(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
-(***************************************************************************)
-
-MsSpdLegInfoLeg210 ==
-    [ token2                 : Sample(4),
-      contractDesc           : ContractDesc42,
-      opBrokerId2            : Sample(5),
-      fillerx2               : Sample(1),
-      orderType2             : Sample(2),
-      buySell2               : Sample(2),
-      disclosedVol2          : Sample(4),
-      disclosedVolRemaining2 : Sample(4),
-      totalVolRemaining2     : Sample(4),
-      volume2                : Sample(4),
-      volumeFilledToday2     : Sample(4),
-      price2                 : Sample(4),
-      triggerPrice2          : Sample(4),
-      minFillAon2            : Sample(4),
-      stOrderFlags           : Sample(2),
-      openClose2             : Sample(1),
-      additionalOrderFlags   : Sample(1),
-      giveupFlag2            : Sample(1),
-      fillerY                : Sample(1) ]
-
-EncodeMsSpdLegInfoLeg210(message) ==
-    message.token2
-        \o EncodeContractDesc42(message.contractDesc)
-        \o message.opBrokerId2
-        \o message.fillerx2
-        \o message.orderType2
-        \o message.buySell2
-        \o message.disclosedVol2
-        \o message.disclosedVolRemaining2
-        \o message.totalVolRemaining2
-        \o message.volume2
-        \o message.volumeFilledToday2
-        \o message.price2
-        \o message.triggerPrice2
-        \o message.minFillAon2
-        \o message.stOrderFlags
-        \o message.openClose2
-        \o message.additionalOrderFlags
-        \o message.giveupFlag2
-        \o message.fillerY
-
-DecodeMsSpdLegInfoLeg210(bytes) ==
-    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc42(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
-    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
-    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
-    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
-    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
-    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
-    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
-    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
-    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
-    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
-    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
-    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
-    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
-    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
-    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
-    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
-    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
-    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
-    Ok([ token2                 |-> token2.value,
-         contractDesc           |-> contractDesc.value,
-         opBrokerId2            |-> opBrokerId2.value,
-         fillerx2               |-> fillerx2.value,
-         orderType2             |-> orderType2.value,
-         buySell2               |-> buySell2.value,
-         disclosedVol2          |-> disclosedVol2.value,
-         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
-         totalVolRemaining2     |-> totalVolRemaining2.value,
-         volume2                |-> volume2.value,
-         volumeFilledToday2     |-> volumeFilledToday2.value,
-         price2                 |-> price2.value,
-         triggerPrice2          |-> triggerPrice2.value,
-         minFillAon2            |-> minFillAon2.value,
-         stOrderFlags           |-> stOrderFlags.value,
-         openClose2             |-> openClose2.value,
-         additionalOrderFlags   |-> additionalOrderFlags.value,
-         giveupFlag2            |-> giveupFlag2.value,
-         fillerY                |-> fillerY.value ], fillerY.rest)
-
-ZeroMsSpdLegInfoLeg210 ==
-    [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc42,
-      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
-      fillerx2               |-> [i \in 1 .. 1 |-> 0],
-      orderType2             |-> [i \in 1 .. 2 |-> 0],
-      buySell2               |-> [i \in 1 .. 2 |-> 0],
-      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
-      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
-      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
-      volume2                |-> [i \in 1 .. 4 |-> 0],
-      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
-      price2                 |-> [i \in 1 .. 4 |-> 0],
-      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
-      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
-      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
-      openClose2             |-> [i \in 1 .. 1 |-> 0],
-      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
-      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
-      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
-
-(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
-CheckedMsSpdLegInfoLeg210 ==
-    { ZeroMsSpdLegInfoLeg210 }
-        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc42 }
-        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
-        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.orderType2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.buySell2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.volume2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.price2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.openClose2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.fillerY = one] : one \in Sample(1) }
 
 (***************************************************************************)
 (* Contract Desc: 28 bytes                                                 *)
@@ -12741,12 +13243,246 @@ CheckedContractDesc43 ==
         \cup { [ZeroContractDesc43 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc44 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc44(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc44(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc44 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc44 ==
+    { ZeroContractDesc44 }
+        \cup { [ZeroContractDesc44 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc44 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc44 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc44 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc44 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc44 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
+(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
+(***************************************************************************)
+
+MsSpdLegInfoLeg210 ==
+    [ token2                 : Sample(4),
+      contractDesc           : ContractDesc44,
+      opBrokerId2            : Sample(5),
+      fillerx2               : Sample(1),
+      orderType2             : Sample(2),
+      buySell2               : Sample(2),
+      disclosedVol2          : Sample(4),
+      disclosedVolRemaining2 : Sample(4),
+      totalVolRemaining2     : Sample(4),
+      volume2                : Sample(4),
+      volumeFilledToday2     : Sample(4),
+      price2                 : Sample(4),
+      triggerPrice2          : Sample(4),
+      minFillAon2            : Sample(4),
+      stOrderFlags           : Sample(2),
+      openClose2             : Sample(1),
+      additionalOrderFlags   : Sample(1),
+      giveupFlag2            : Sample(1),
+      fillerY                : Sample(1) ]
+
+EncodeMsSpdLegInfoLeg210(message) ==
+    message.token2
+        \o EncodeContractDesc44(message.contractDesc)
+        \o message.opBrokerId2
+        \o message.fillerx2
+        \o message.orderType2
+        \o message.buySell2
+        \o message.disclosedVol2
+        \o message.disclosedVolRemaining2
+        \o message.totalVolRemaining2
+        \o message.volume2
+        \o message.volumeFilledToday2
+        \o message.price2
+        \o message.triggerPrice2
+        \o message.minFillAon2
+        \o message.stOrderFlags
+        \o message.openClose2
+        \o message.additionalOrderFlags
+        \o message.giveupFlag2
+        \o message.fillerY
+
+DecodeMsSpdLegInfoLeg210(bytes) ==
+    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc44(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
+    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
+    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
+    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
+    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
+    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
+    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
+    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
+    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
+    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
+    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
+    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
+    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
+    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
+    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
+    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
+    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
+    Ok([ token2                 |-> token2.value,
+         contractDesc           |-> contractDesc.value,
+         opBrokerId2            |-> opBrokerId2.value,
+         fillerx2               |-> fillerx2.value,
+         orderType2             |-> orderType2.value,
+         buySell2               |-> buySell2.value,
+         disclosedVol2          |-> disclosedVol2.value,
+         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
+         totalVolRemaining2     |-> totalVolRemaining2.value,
+         volume2                |-> volume2.value,
+         volumeFilledToday2     |-> volumeFilledToday2.value,
+         price2                 |-> price2.value,
+         triggerPrice2          |-> triggerPrice2.value,
+         minFillAon2            |-> minFillAon2.value,
+         stOrderFlags           |-> stOrderFlags.value,
+         openClose2             |-> openClose2.value,
+         additionalOrderFlags   |-> additionalOrderFlags.value,
+         giveupFlag2            |-> giveupFlag2.value,
+         fillerY                |-> fillerY.value ], fillerY.rest)
+
+ZeroMsSpdLegInfoLeg210 ==
+    [ token2                 |-> [i \in 1 .. 4 |-> 0],
+      contractDesc           |-> ZeroContractDesc44,
+      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
+      fillerx2               |-> [i \in 1 .. 1 |-> 0],
+      orderType2             |-> [i \in 1 .. 2 |-> 0],
+      buySell2               |-> [i \in 1 .. 2 |-> 0],
+      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
+      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
+      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
+      volume2                |-> [i \in 1 .. 4 |-> 0],
+      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
+      price2                 |-> [i \in 1 .. 4 |-> 0],
+      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
+      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
+      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
+      openClose2             |-> [i \in 1 .. 1 |-> 0],
+      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
+      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
+      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
+CheckedMsSpdLegInfoLeg210 ==
+    { ZeroMsSpdLegInfoLeg210 }
+        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.token2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc44 }
+        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
+        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.orderType2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.buySell2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.volume2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.price2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.openClose2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg210 EXCEPT !.fillerY = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc45 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc45(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc45(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc45 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc45 ==
+    { ZeroContractDesc45 }
+        \cup { [ZeroContractDesc45 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc45 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc45 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc45 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc45 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc45 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
 (* Ms Spd Leg Info Leg 3: 80 bytes                                         *)
 (***************************************************************************)
 
 MsSpdLegInfoLeg310 ==
     [ token2                 : Sample(4),
-      contractDesc           : ContractDesc43,
+      contractDesc           : ContractDesc45,
       opBrokerId2            : Sample(5),
       fillerx2               : Sample(1),
       orderType2             : Sample(2),
@@ -12767,7 +13503,7 @@ MsSpdLegInfoLeg310 ==
 
 EncodeMsSpdLegInfoLeg310(message) ==
     message.token2
-        \o EncodeContractDesc43(message.contractDesc)
+        \o EncodeContractDesc45(message.contractDesc)
         \o message.opBrokerId2
         \o message.fillerx2
         \o message.orderType2
@@ -12788,7 +13524,7 @@ EncodeMsSpdLegInfoLeg310(message) ==
 
 DecodeMsSpdLegInfoLeg310(bytes) ==
     LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc43(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc45(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
     LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
     LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
@@ -12828,7 +13564,7 @@ DecodeMsSpdLegInfoLeg310(bytes) ==
 
 ZeroMsSpdLegInfoLeg310 ==
     [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc43,
+      contractDesc           |-> ZeroContractDesc45,
       opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
       fillerx2               |-> [i \in 1 .. 1 |-> 0],
       orderType2             |-> [i \in 1 .. 2 |-> 0],
@@ -12851,7 +13587,7 @@ ZeroMsSpdLegInfoLeg310 ==
 CheckedMsSpdLegInfoLeg310 ==
     { ZeroMsSpdLegInfoLeg310 }
         \cup { [ZeroMsSpdLegInfoLeg310 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg310 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc43 }
+        \cup { [ZeroMsSpdLegInfoLeg310 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc45 }
         \cup { [ZeroMsSpdLegInfoLeg310 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
         \cup { [ZeroMsSpdLegInfoLeg310 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
         \cup { [ZeroMsSpdLegInfoLeg310 EXCEPT !.orderType2 = one] : one \in Sample(2) }
@@ -12885,7 +13621,7 @@ SpOrderCxlConfirmationMessage ==
       startAlpha1            : Sample(2),
       endAlpha1              : Sample(2),
       token1                 : Sample(4),
-      contractDesc           : ContractDesc41,
+      contractDesc           : ContractDesc43,
       opBrokerId1            : Sample(5),
       fillerx1               : Sample(1),
       fillerOptions1         : Sample(3),
@@ -12942,7 +13678,7 @@ EncodeSpOrderCxlConfirmationMessage(message) ==
         \o message.startAlpha1
         \o message.endAlpha1
         \o message.token1
-        \o EncodeContractDesc41(message.contractDesc)
+        \o EncodeContractDesc43(message.contractDesc)
         \o message.opBrokerId1
         \o message.fillerx1
         \o message.fillerOptions1
@@ -12999,7 +13735,7 @@ DecodeSpOrderCxlConfirmationMessage(bytes) ==
     LET startAlpha1 == ReadBytes(reasonCode1.rest, 2) IN IF ~startAlpha1.ok THEN Fail ELSE
     LET endAlpha1 == ReadBytes(startAlpha1.rest, 2) IN IF ~endAlpha1.ok THEN Fail ELSE
     LET token1 == ReadBytes(endAlpha1.rest, 4) IN IF ~token1.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc41(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc43(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId1 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId1.ok THEN Fail ELSE
     LET fillerx1 == ReadBytes(opBrokerId1.rest, 1) IN IF ~fillerx1.ok THEN Fail ELSE
     LET fillerOptions1 == ReadBytes(fillerx1.rest, 3) IN IF ~fillerOptions1.ok THEN Fail ELSE
@@ -13111,7 +13847,7 @@ ZeroSpOrderCxlConfirmationMessage ==
       startAlpha1            |-> [i \in 1 .. 2 |-> 0],
       endAlpha1              |-> [i \in 1 .. 2 |-> 0],
       token1                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc41,
+      contractDesc           |-> ZeroContractDesc43,
       opBrokerId1            |-> [i \in 1 .. 5 |-> 0],
       fillerx1               |-> [i \in 1 .. 1 |-> 0],
       fillerOptions1         |-> [i \in 1 .. 3 |-> 0],
@@ -13170,7 +13906,7 @@ CheckedSpOrderCxlConfirmationMessage ==
         \cup { [ZeroSpOrderCxlConfirmationMessage EXCEPT !.startAlpha1 = one] : one \in Sample(2) }
         \cup { [ZeroSpOrderCxlConfirmationMessage EXCEPT !.endAlpha1 = one] : one \in Sample(2) }
         \cup { [ZeroSpOrderCxlConfirmationMessage EXCEPT !.token1 = one] : one \in Sample(4) }
-        \cup { [ZeroSpOrderCxlConfirmationMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc41 }
+        \cup { [ZeroSpOrderCxlConfirmationMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc43 }
         \cup { [ZeroSpOrderCxlConfirmationMessage EXCEPT !.opBrokerId1 = one] : one \in Sample(5) }
         \cup { [ZeroSpOrderCxlConfirmationMessage EXCEPT !.fillerx1 = one] : one \in Sample(1) }
         \cup { [ZeroSpOrderCxlConfirmationMessage EXCEPT !.fillerOptions1 = one] : one \in Sample(3) }
@@ -13215,240 +13951,6 @@ CheckedSpOrderCxlConfirmationMessage ==
         \cup { [ZeroSpOrderCxlConfirmationMessage EXCEPT !.priceDiff = one] : one \in Sample(4) }
         \cup { [ZeroSpOrderCxlConfirmationMessage EXCEPT !.msSpdLegInfoLeg2 = one] : one \in CheckedMsSpdLegInfoLeg210 }
         \cup { [ZeroSpOrderCxlConfirmationMessage EXCEPT !.msSpdLegInfoLeg3 = one] : one \in CheckedMsSpdLegInfoLeg310 }
-
-(***************************************************************************)
-(* Contract Desc: 28 bytes                                                 *)
-(***************************************************************************)
-
-ContractDesc44 ==
-    [ instrumentName : Sample(6),
-      symbol         : Sample(10),
-      expiryDate     : Sample(4),
-      strikePrice    : Sample(4),
-      optionType     : Sample(2),
-      caLevel        : Sample(2) ]
-
-EncodeContractDesc44(message) ==
-    message.instrumentName
-        \o message.symbol
-        \o message.expiryDate
-        \o message.strikePrice
-        \o message.optionType
-        \o message.caLevel
-
-DecodeContractDesc44(bytes) ==
-    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
-    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
-    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
-    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
-    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
-    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
-    Ok([ instrumentName |-> instrumentName.value,
-         symbol         |-> symbol.value,
-         expiryDate     |-> expiryDate.value,
-         strikePrice    |-> strikePrice.value,
-         optionType     |-> optionType.value,
-         caLevel        |-> caLevel.value ], caLevel.rest)
-
-ZeroContractDesc44 ==
-    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
-      symbol         |-> [i \in 1 .. 10 |-> 0],
-      expiryDate     |-> [i \in 1 .. 4 |-> 0],
-      strikePrice    |-> [i \in 1 .. 4 |-> 0],
-      optionType     |-> [i \in 1 .. 2 |-> 0],
-      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
-
-(* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc44 ==
-    { ZeroContractDesc44 }
-        \cup { [ZeroContractDesc44 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc44 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc44 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc44 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc44 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc44 EXCEPT !.caLevel = one] : one \in Sample(2) }
-
-(***************************************************************************)
-(* Contract Desc: 28 bytes                                                 *)
-(***************************************************************************)
-
-ContractDesc45 ==
-    [ instrumentName : Sample(6),
-      symbol         : Sample(10),
-      expiryDate     : Sample(4),
-      strikePrice    : Sample(4),
-      optionType     : Sample(2),
-      caLevel        : Sample(2) ]
-
-EncodeContractDesc45(message) ==
-    message.instrumentName
-        \o message.symbol
-        \o message.expiryDate
-        \o message.strikePrice
-        \o message.optionType
-        \o message.caLevel
-
-DecodeContractDesc45(bytes) ==
-    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
-    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
-    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
-    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
-    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
-    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
-    Ok([ instrumentName |-> instrumentName.value,
-         symbol         |-> symbol.value,
-         expiryDate     |-> expiryDate.value,
-         strikePrice    |-> strikePrice.value,
-         optionType     |-> optionType.value,
-         caLevel        |-> caLevel.value ], caLevel.rest)
-
-ZeroContractDesc45 ==
-    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
-      symbol         |-> [i \in 1 .. 10 |-> 0],
-      expiryDate     |-> [i \in 1 .. 4 |-> 0],
-      strikePrice    |-> [i \in 1 .. 4 |-> 0],
-      optionType     |-> [i \in 1 .. 2 |-> 0],
-      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
-
-(* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc45 ==
-    { ZeroContractDesc45 }
-        \cup { [ZeroContractDesc45 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc45 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc45 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc45 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc45 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc45 EXCEPT !.caLevel = one] : one \in Sample(2) }
-
-(***************************************************************************)
-(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
-(***************************************************************************)
-
-MsSpdLegInfoLeg211 ==
-    [ token2                 : Sample(4),
-      contractDesc           : ContractDesc45,
-      opBrokerId2            : Sample(5),
-      fillerx2               : Sample(1),
-      orderType2             : Sample(2),
-      buySell2               : Sample(2),
-      disclosedVol2          : Sample(4),
-      disclosedVolRemaining2 : Sample(4),
-      totalVolRemaining2     : Sample(4),
-      volume2                : Sample(4),
-      volumeFilledToday2     : Sample(4),
-      price2                 : Sample(4),
-      triggerPrice2          : Sample(4),
-      minFillAon2            : Sample(4),
-      stOrderFlags           : Sample(2),
-      openClose2             : Sample(1),
-      additionalOrderFlags   : Sample(1),
-      giveupFlag2            : Sample(1),
-      fillerY                : Sample(1) ]
-
-EncodeMsSpdLegInfoLeg211(message) ==
-    message.token2
-        \o EncodeContractDesc45(message.contractDesc)
-        \o message.opBrokerId2
-        \o message.fillerx2
-        \o message.orderType2
-        \o message.buySell2
-        \o message.disclosedVol2
-        \o message.disclosedVolRemaining2
-        \o message.totalVolRemaining2
-        \o message.volume2
-        \o message.volumeFilledToday2
-        \o message.price2
-        \o message.triggerPrice2
-        \o message.minFillAon2
-        \o message.stOrderFlags
-        \o message.openClose2
-        \o message.additionalOrderFlags
-        \o message.giveupFlag2
-        \o message.fillerY
-
-DecodeMsSpdLegInfoLeg211(bytes) ==
-    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc45(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
-    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
-    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
-    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
-    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
-    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
-    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
-    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
-    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
-    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
-    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
-    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
-    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
-    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
-    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
-    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
-    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
-    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
-    Ok([ token2                 |-> token2.value,
-         contractDesc           |-> contractDesc.value,
-         opBrokerId2            |-> opBrokerId2.value,
-         fillerx2               |-> fillerx2.value,
-         orderType2             |-> orderType2.value,
-         buySell2               |-> buySell2.value,
-         disclosedVol2          |-> disclosedVol2.value,
-         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
-         totalVolRemaining2     |-> totalVolRemaining2.value,
-         volume2                |-> volume2.value,
-         volumeFilledToday2     |-> volumeFilledToday2.value,
-         price2                 |-> price2.value,
-         triggerPrice2          |-> triggerPrice2.value,
-         minFillAon2            |-> minFillAon2.value,
-         stOrderFlags           |-> stOrderFlags.value,
-         openClose2             |-> openClose2.value,
-         additionalOrderFlags   |-> additionalOrderFlags.value,
-         giveupFlag2            |-> giveupFlag2.value,
-         fillerY                |-> fillerY.value ], fillerY.rest)
-
-ZeroMsSpdLegInfoLeg211 ==
-    [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc45,
-      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
-      fillerx2               |-> [i \in 1 .. 1 |-> 0],
-      orderType2             |-> [i \in 1 .. 2 |-> 0],
-      buySell2               |-> [i \in 1 .. 2 |-> 0],
-      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
-      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
-      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
-      volume2                |-> [i \in 1 .. 4 |-> 0],
-      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
-      price2                 |-> [i \in 1 .. 4 |-> 0],
-      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
-      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
-      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
-      openClose2             |-> [i \in 1 .. 1 |-> 0],
-      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
-      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
-      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
-
-(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
-CheckedMsSpdLegInfoLeg211 ==
-    { ZeroMsSpdLegInfoLeg211 }
-        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc45 }
-        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
-        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.orderType2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.buySell2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.volume2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.price2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.openClose2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.fillerY = one] : one \in Sample(1) }
 
 (***************************************************************************)
 (* Contract Desc: 28 bytes                                                 *)
@@ -13503,12 +14005,246 @@ CheckedContractDesc46 ==
         \cup { [ZeroContractDesc46 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc47 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc47(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc47(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc47 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc47 ==
+    { ZeroContractDesc47 }
+        \cup { [ZeroContractDesc47 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc47 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc47 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc47 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc47 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc47 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
+(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
+(***************************************************************************)
+
+MsSpdLegInfoLeg211 ==
+    [ token2                 : Sample(4),
+      contractDesc           : ContractDesc47,
+      opBrokerId2            : Sample(5),
+      fillerx2               : Sample(1),
+      orderType2             : Sample(2),
+      buySell2               : Sample(2),
+      disclosedVol2          : Sample(4),
+      disclosedVolRemaining2 : Sample(4),
+      totalVolRemaining2     : Sample(4),
+      volume2                : Sample(4),
+      volumeFilledToday2     : Sample(4),
+      price2                 : Sample(4),
+      triggerPrice2          : Sample(4),
+      minFillAon2            : Sample(4),
+      stOrderFlags           : Sample(2),
+      openClose2             : Sample(1),
+      additionalOrderFlags   : Sample(1),
+      giveupFlag2            : Sample(1),
+      fillerY                : Sample(1) ]
+
+EncodeMsSpdLegInfoLeg211(message) ==
+    message.token2
+        \o EncodeContractDesc47(message.contractDesc)
+        \o message.opBrokerId2
+        \o message.fillerx2
+        \o message.orderType2
+        \o message.buySell2
+        \o message.disclosedVol2
+        \o message.disclosedVolRemaining2
+        \o message.totalVolRemaining2
+        \o message.volume2
+        \o message.volumeFilledToday2
+        \o message.price2
+        \o message.triggerPrice2
+        \o message.minFillAon2
+        \o message.stOrderFlags
+        \o message.openClose2
+        \o message.additionalOrderFlags
+        \o message.giveupFlag2
+        \o message.fillerY
+
+DecodeMsSpdLegInfoLeg211(bytes) ==
+    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc47(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
+    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
+    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
+    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
+    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
+    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
+    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
+    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
+    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
+    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
+    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
+    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
+    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
+    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
+    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
+    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
+    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
+    Ok([ token2                 |-> token2.value,
+         contractDesc           |-> contractDesc.value,
+         opBrokerId2            |-> opBrokerId2.value,
+         fillerx2               |-> fillerx2.value,
+         orderType2             |-> orderType2.value,
+         buySell2               |-> buySell2.value,
+         disclosedVol2          |-> disclosedVol2.value,
+         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
+         totalVolRemaining2     |-> totalVolRemaining2.value,
+         volume2                |-> volume2.value,
+         volumeFilledToday2     |-> volumeFilledToday2.value,
+         price2                 |-> price2.value,
+         triggerPrice2          |-> triggerPrice2.value,
+         minFillAon2            |-> minFillAon2.value,
+         stOrderFlags           |-> stOrderFlags.value,
+         openClose2             |-> openClose2.value,
+         additionalOrderFlags   |-> additionalOrderFlags.value,
+         giveupFlag2            |-> giveupFlag2.value,
+         fillerY                |-> fillerY.value ], fillerY.rest)
+
+ZeroMsSpdLegInfoLeg211 ==
+    [ token2                 |-> [i \in 1 .. 4 |-> 0],
+      contractDesc           |-> ZeroContractDesc47,
+      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
+      fillerx2               |-> [i \in 1 .. 1 |-> 0],
+      orderType2             |-> [i \in 1 .. 2 |-> 0],
+      buySell2               |-> [i \in 1 .. 2 |-> 0],
+      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
+      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
+      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
+      volume2                |-> [i \in 1 .. 4 |-> 0],
+      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
+      price2                 |-> [i \in 1 .. 4 |-> 0],
+      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
+      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
+      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
+      openClose2             |-> [i \in 1 .. 1 |-> 0],
+      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
+      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
+      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
+CheckedMsSpdLegInfoLeg211 ==
+    { ZeroMsSpdLegInfoLeg211 }
+        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.token2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc47 }
+        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
+        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.orderType2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.buySell2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.volume2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.price2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.openClose2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg211 EXCEPT !.fillerY = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc48 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc48(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc48(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc48 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc48 ==
+    { ZeroContractDesc48 }
+        \cup { [ZeroContractDesc48 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc48 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc48 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc48 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc48 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc48 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
 (* Ms Spd Leg Info Leg 3: 80 bytes                                         *)
 (***************************************************************************)
 
 MsSpdLegInfoLeg311 ==
     [ token2                 : Sample(4),
-      contractDesc           : ContractDesc46,
+      contractDesc           : ContractDesc48,
       opBrokerId2            : Sample(5),
       fillerx2               : Sample(1),
       orderType2             : Sample(2),
@@ -13529,7 +14265,7 @@ MsSpdLegInfoLeg311 ==
 
 EncodeMsSpdLegInfoLeg311(message) ==
     message.token2
-        \o EncodeContractDesc46(message.contractDesc)
+        \o EncodeContractDesc48(message.contractDesc)
         \o message.opBrokerId2
         \o message.fillerx2
         \o message.orderType2
@@ -13550,7 +14286,7 @@ EncodeMsSpdLegInfoLeg311(message) ==
 
 DecodeMsSpdLegInfoLeg311(bytes) ==
     LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc46(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc48(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
     LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
     LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
@@ -13590,7 +14326,7 @@ DecodeMsSpdLegInfoLeg311(bytes) ==
 
 ZeroMsSpdLegInfoLeg311 ==
     [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc46,
+      contractDesc           |-> ZeroContractDesc48,
       opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
       fillerx2               |-> [i \in 1 .. 1 |-> 0],
       orderType2             |-> [i \in 1 .. 2 |-> 0],
@@ -13613,7 +14349,7 @@ ZeroMsSpdLegInfoLeg311 ==
 CheckedMsSpdLegInfoLeg311 ==
     { ZeroMsSpdLegInfoLeg311 }
         \cup { [ZeroMsSpdLegInfoLeg311 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg311 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc46 }
+        \cup { [ZeroMsSpdLegInfoLeg311 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc48 }
         \cup { [ZeroMsSpdLegInfoLeg311 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
         \cup { [ZeroMsSpdLegInfoLeg311 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
         \cup { [ZeroMsSpdLegInfoLeg311 EXCEPT !.orderType2 = one] : one \in Sample(2) }
@@ -13647,7 +14383,7 @@ TwolOrderCxlConfirmationMessage ==
       startAlpha1            : Sample(2),
       endAlpha1              : Sample(2),
       token1                 : Sample(4),
-      contractDesc           : ContractDesc44,
+      contractDesc           : ContractDesc46,
       opBrokerId1            : Sample(5),
       fillerx1               : Sample(1),
       fillerOptions1         : Sample(3),
@@ -13704,7 +14440,7 @@ EncodeTwolOrderCxlConfirmationMessage(message) ==
         \o message.startAlpha1
         \o message.endAlpha1
         \o message.token1
-        \o EncodeContractDesc44(message.contractDesc)
+        \o EncodeContractDesc46(message.contractDesc)
         \o message.opBrokerId1
         \o message.fillerx1
         \o message.fillerOptions1
@@ -13761,7 +14497,7 @@ DecodeTwolOrderCxlConfirmationMessage(bytes) ==
     LET startAlpha1 == ReadBytes(reasonCode1.rest, 2) IN IF ~startAlpha1.ok THEN Fail ELSE
     LET endAlpha1 == ReadBytes(startAlpha1.rest, 2) IN IF ~endAlpha1.ok THEN Fail ELSE
     LET token1 == ReadBytes(endAlpha1.rest, 4) IN IF ~token1.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc44(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc46(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId1 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId1.ok THEN Fail ELSE
     LET fillerx1 == ReadBytes(opBrokerId1.rest, 1) IN IF ~fillerx1.ok THEN Fail ELSE
     LET fillerOptions1 == ReadBytes(fillerx1.rest, 3) IN IF ~fillerOptions1.ok THEN Fail ELSE
@@ -13873,7 +14609,7 @@ ZeroTwolOrderCxlConfirmationMessage ==
       startAlpha1            |-> [i \in 1 .. 2 |-> 0],
       endAlpha1              |-> [i \in 1 .. 2 |-> 0],
       token1                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc44,
+      contractDesc           |-> ZeroContractDesc46,
       opBrokerId1            |-> [i \in 1 .. 5 |-> 0],
       fillerx1               |-> [i \in 1 .. 1 |-> 0],
       fillerOptions1         |-> [i \in 1 .. 3 |-> 0],
@@ -13932,7 +14668,7 @@ CheckedTwolOrderCxlConfirmationMessage ==
         \cup { [ZeroTwolOrderCxlConfirmationMessage EXCEPT !.startAlpha1 = one] : one \in Sample(2) }
         \cup { [ZeroTwolOrderCxlConfirmationMessage EXCEPT !.endAlpha1 = one] : one \in Sample(2) }
         \cup { [ZeroTwolOrderCxlConfirmationMessage EXCEPT !.token1 = one] : one \in Sample(4) }
-        \cup { [ZeroTwolOrderCxlConfirmationMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc44 }
+        \cup { [ZeroTwolOrderCxlConfirmationMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc46 }
         \cup { [ZeroTwolOrderCxlConfirmationMessage EXCEPT !.opBrokerId1 = one] : one \in Sample(5) }
         \cup { [ZeroTwolOrderCxlConfirmationMessage EXCEPT !.fillerx1 = one] : one \in Sample(1) }
         \cup { [ZeroTwolOrderCxlConfirmationMessage EXCEPT !.fillerOptions1 = one] : one \in Sample(3) }
@@ -13977,240 +14713,6 @@ CheckedTwolOrderCxlConfirmationMessage ==
         \cup { [ZeroTwolOrderCxlConfirmationMessage EXCEPT !.priceDiff = one] : one \in Sample(4) }
         \cup { [ZeroTwolOrderCxlConfirmationMessage EXCEPT !.msSpdLegInfoLeg2 = one] : one \in CheckedMsSpdLegInfoLeg211 }
         \cup { [ZeroTwolOrderCxlConfirmationMessage EXCEPT !.msSpdLegInfoLeg3 = one] : one \in CheckedMsSpdLegInfoLeg311 }
-
-(***************************************************************************)
-(* Contract Desc: 28 bytes                                                 *)
-(***************************************************************************)
-
-ContractDesc47 ==
-    [ instrumentName : Sample(6),
-      symbol         : Sample(10),
-      expiryDate     : Sample(4),
-      strikePrice    : Sample(4),
-      optionType     : Sample(2),
-      caLevel        : Sample(2) ]
-
-EncodeContractDesc47(message) ==
-    message.instrumentName
-        \o message.symbol
-        \o message.expiryDate
-        \o message.strikePrice
-        \o message.optionType
-        \o message.caLevel
-
-DecodeContractDesc47(bytes) ==
-    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
-    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
-    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
-    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
-    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
-    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
-    Ok([ instrumentName |-> instrumentName.value,
-         symbol         |-> symbol.value,
-         expiryDate     |-> expiryDate.value,
-         strikePrice    |-> strikePrice.value,
-         optionType     |-> optionType.value,
-         caLevel        |-> caLevel.value ], caLevel.rest)
-
-ZeroContractDesc47 ==
-    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
-      symbol         |-> [i \in 1 .. 10 |-> 0],
-      expiryDate     |-> [i \in 1 .. 4 |-> 0],
-      strikePrice    |-> [i \in 1 .. 4 |-> 0],
-      optionType     |-> [i \in 1 .. 2 |-> 0],
-      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
-
-(* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc47 ==
-    { ZeroContractDesc47 }
-        \cup { [ZeroContractDesc47 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc47 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc47 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc47 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc47 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc47 EXCEPT !.caLevel = one] : one \in Sample(2) }
-
-(***************************************************************************)
-(* Contract Desc: 28 bytes                                                 *)
-(***************************************************************************)
-
-ContractDesc48 ==
-    [ instrumentName : Sample(6),
-      symbol         : Sample(10),
-      expiryDate     : Sample(4),
-      strikePrice    : Sample(4),
-      optionType     : Sample(2),
-      caLevel        : Sample(2) ]
-
-EncodeContractDesc48(message) ==
-    message.instrumentName
-        \o message.symbol
-        \o message.expiryDate
-        \o message.strikePrice
-        \o message.optionType
-        \o message.caLevel
-
-DecodeContractDesc48(bytes) ==
-    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
-    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
-    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
-    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
-    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
-    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
-    Ok([ instrumentName |-> instrumentName.value,
-         symbol         |-> symbol.value,
-         expiryDate     |-> expiryDate.value,
-         strikePrice    |-> strikePrice.value,
-         optionType     |-> optionType.value,
-         caLevel        |-> caLevel.value ], caLevel.rest)
-
-ZeroContractDesc48 ==
-    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
-      symbol         |-> [i \in 1 .. 10 |-> 0],
-      expiryDate     |-> [i \in 1 .. 4 |-> 0],
-      strikePrice    |-> [i \in 1 .. 4 |-> 0],
-      optionType     |-> [i \in 1 .. 2 |-> 0],
-      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
-
-(* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc48 ==
-    { ZeroContractDesc48 }
-        \cup { [ZeroContractDesc48 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc48 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc48 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc48 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc48 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc48 EXCEPT !.caLevel = one] : one \in Sample(2) }
-
-(***************************************************************************)
-(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
-(***************************************************************************)
-
-MsSpdLegInfoLeg212 ==
-    [ token2                 : Sample(4),
-      contractDesc           : ContractDesc48,
-      opBrokerId2            : Sample(5),
-      fillerx2               : Sample(1),
-      orderType2             : Sample(2),
-      buySell2               : Sample(2),
-      disclosedVol2          : Sample(4),
-      disclosedVolRemaining2 : Sample(4),
-      totalVolRemaining2     : Sample(4),
-      volume2                : Sample(4),
-      volumeFilledToday2     : Sample(4),
-      price2                 : Sample(4),
-      triggerPrice2          : Sample(4),
-      minFillAon2            : Sample(4),
-      stOrderFlags           : Sample(2),
-      openClose2             : Sample(1),
-      additionalOrderFlags   : Sample(1),
-      giveupFlag2            : Sample(1),
-      fillerY                : Sample(1) ]
-
-EncodeMsSpdLegInfoLeg212(message) ==
-    message.token2
-        \o EncodeContractDesc48(message.contractDesc)
-        \o message.opBrokerId2
-        \o message.fillerx2
-        \o message.orderType2
-        \o message.buySell2
-        \o message.disclosedVol2
-        \o message.disclosedVolRemaining2
-        \o message.totalVolRemaining2
-        \o message.volume2
-        \o message.volumeFilledToday2
-        \o message.price2
-        \o message.triggerPrice2
-        \o message.minFillAon2
-        \o message.stOrderFlags
-        \o message.openClose2
-        \o message.additionalOrderFlags
-        \o message.giveupFlag2
-        \o message.fillerY
-
-DecodeMsSpdLegInfoLeg212(bytes) ==
-    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc48(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
-    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
-    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
-    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
-    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
-    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
-    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
-    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
-    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
-    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
-    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
-    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
-    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
-    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
-    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
-    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
-    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
-    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
-    Ok([ token2                 |-> token2.value,
-         contractDesc           |-> contractDesc.value,
-         opBrokerId2            |-> opBrokerId2.value,
-         fillerx2               |-> fillerx2.value,
-         orderType2             |-> orderType2.value,
-         buySell2               |-> buySell2.value,
-         disclosedVol2          |-> disclosedVol2.value,
-         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
-         totalVolRemaining2     |-> totalVolRemaining2.value,
-         volume2                |-> volume2.value,
-         volumeFilledToday2     |-> volumeFilledToday2.value,
-         price2                 |-> price2.value,
-         triggerPrice2          |-> triggerPrice2.value,
-         minFillAon2            |-> minFillAon2.value,
-         stOrderFlags           |-> stOrderFlags.value,
-         openClose2             |-> openClose2.value,
-         additionalOrderFlags   |-> additionalOrderFlags.value,
-         giveupFlag2            |-> giveupFlag2.value,
-         fillerY                |-> fillerY.value ], fillerY.rest)
-
-ZeroMsSpdLegInfoLeg212 ==
-    [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc48,
-      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
-      fillerx2               |-> [i \in 1 .. 1 |-> 0],
-      orderType2             |-> [i \in 1 .. 2 |-> 0],
-      buySell2               |-> [i \in 1 .. 2 |-> 0],
-      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
-      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
-      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
-      volume2                |-> [i \in 1 .. 4 |-> 0],
-      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
-      price2                 |-> [i \in 1 .. 4 |-> 0],
-      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
-      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
-      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
-      openClose2             |-> [i \in 1 .. 1 |-> 0],
-      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
-      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
-      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
-
-(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
-CheckedMsSpdLegInfoLeg212 ==
-    { ZeroMsSpdLegInfoLeg212 }
-        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc48 }
-        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
-        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.orderType2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.buySell2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.volume2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.price2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.openClose2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.fillerY = one] : one \in Sample(1) }
 
 (***************************************************************************)
 (* Contract Desc: 28 bytes                                                 *)
@@ -14265,12 +14767,246 @@ CheckedContractDesc49 ==
         \cup { [ZeroContractDesc49 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc50 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc50(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc50(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc50 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc50 ==
+    { ZeroContractDesc50 }
+        \cup { [ZeroContractDesc50 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc50 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc50 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc50 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc50 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc50 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
+(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
+(***************************************************************************)
+
+MsSpdLegInfoLeg212 ==
+    [ token2                 : Sample(4),
+      contractDesc           : ContractDesc50,
+      opBrokerId2            : Sample(5),
+      fillerx2               : Sample(1),
+      orderType2             : Sample(2),
+      buySell2               : Sample(2),
+      disclosedVol2          : Sample(4),
+      disclosedVolRemaining2 : Sample(4),
+      totalVolRemaining2     : Sample(4),
+      volume2                : Sample(4),
+      volumeFilledToday2     : Sample(4),
+      price2                 : Sample(4),
+      triggerPrice2          : Sample(4),
+      minFillAon2            : Sample(4),
+      stOrderFlags           : Sample(2),
+      openClose2             : Sample(1),
+      additionalOrderFlags   : Sample(1),
+      giveupFlag2            : Sample(1),
+      fillerY                : Sample(1) ]
+
+EncodeMsSpdLegInfoLeg212(message) ==
+    message.token2
+        \o EncodeContractDesc50(message.contractDesc)
+        \o message.opBrokerId2
+        \o message.fillerx2
+        \o message.orderType2
+        \o message.buySell2
+        \o message.disclosedVol2
+        \o message.disclosedVolRemaining2
+        \o message.totalVolRemaining2
+        \o message.volume2
+        \o message.volumeFilledToday2
+        \o message.price2
+        \o message.triggerPrice2
+        \o message.minFillAon2
+        \o message.stOrderFlags
+        \o message.openClose2
+        \o message.additionalOrderFlags
+        \o message.giveupFlag2
+        \o message.fillerY
+
+DecodeMsSpdLegInfoLeg212(bytes) ==
+    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc50(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
+    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
+    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
+    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
+    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
+    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
+    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
+    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
+    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
+    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
+    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
+    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
+    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
+    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
+    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
+    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
+    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
+    Ok([ token2                 |-> token2.value,
+         contractDesc           |-> contractDesc.value,
+         opBrokerId2            |-> opBrokerId2.value,
+         fillerx2               |-> fillerx2.value,
+         orderType2             |-> orderType2.value,
+         buySell2               |-> buySell2.value,
+         disclosedVol2          |-> disclosedVol2.value,
+         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
+         totalVolRemaining2     |-> totalVolRemaining2.value,
+         volume2                |-> volume2.value,
+         volumeFilledToday2     |-> volumeFilledToday2.value,
+         price2                 |-> price2.value,
+         triggerPrice2          |-> triggerPrice2.value,
+         minFillAon2            |-> minFillAon2.value,
+         stOrderFlags           |-> stOrderFlags.value,
+         openClose2             |-> openClose2.value,
+         additionalOrderFlags   |-> additionalOrderFlags.value,
+         giveupFlag2            |-> giveupFlag2.value,
+         fillerY                |-> fillerY.value ], fillerY.rest)
+
+ZeroMsSpdLegInfoLeg212 ==
+    [ token2                 |-> [i \in 1 .. 4 |-> 0],
+      contractDesc           |-> ZeroContractDesc50,
+      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
+      fillerx2               |-> [i \in 1 .. 1 |-> 0],
+      orderType2             |-> [i \in 1 .. 2 |-> 0],
+      buySell2               |-> [i \in 1 .. 2 |-> 0],
+      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
+      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
+      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
+      volume2                |-> [i \in 1 .. 4 |-> 0],
+      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
+      price2                 |-> [i \in 1 .. 4 |-> 0],
+      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
+      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
+      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
+      openClose2             |-> [i \in 1 .. 1 |-> 0],
+      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
+      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
+      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
+CheckedMsSpdLegInfoLeg212 ==
+    { ZeroMsSpdLegInfoLeg212 }
+        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.token2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc50 }
+        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
+        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.orderType2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.buySell2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.volume2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.price2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.openClose2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg212 EXCEPT !.fillerY = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc51 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc51(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc51(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc51 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc51 ==
+    { ZeroContractDesc51 }
+        \cup { [ZeroContractDesc51 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc51 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc51 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc51 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc51 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc51 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
 (* Ms Spd Leg Info Leg 3: 80 bytes                                         *)
 (***************************************************************************)
 
 MsSpdLegInfoLeg312 ==
     [ token2                 : Sample(4),
-      contractDesc           : ContractDesc49,
+      contractDesc           : ContractDesc51,
       opBrokerId2            : Sample(5),
       fillerx2               : Sample(1),
       orderType2             : Sample(2),
@@ -14291,7 +15027,7 @@ MsSpdLegInfoLeg312 ==
 
 EncodeMsSpdLegInfoLeg312(message) ==
     message.token2
-        \o EncodeContractDesc49(message.contractDesc)
+        \o EncodeContractDesc51(message.contractDesc)
         \o message.opBrokerId2
         \o message.fillerx2
         \o message.orderType2
@@ -14312,7 +15048,7 @@ EncodeMsSpdLegInfoLeg312(message) ==
 
 DecodeMsSpdLegInfoLeg312(bytes) ==
     LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc49(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc51(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
     LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
     LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
@@ -14352,7 +15088,7 @@ DecodeMsSpdLegInfoLeg312(bytes) ==
 
 ZeroMsSpdLegInfoLeg312 ==
     [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc49,
+      contractDesc           |-> ZeroContractDesc51,
       opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
       fillerx2               |-> [i \in 1 .. 1 |-> 0],
       orderType2             |-> [i \in 1 .. 2 |-> 0],
@@ -14375,7 +15111,7 @@ ZeroMsSpdLegInfoLeg312 ==
 CheckedMsSpdLegInfoLeg312 ==
     { ZeroMsSpdLegInfoLeg312 }
         \cup { [ZeroMsSpdLegInfoLeg312 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg312 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc49 }
+        \cup { [ZeroMsSpdLegInfoLeg312 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc51 }
         \cup { [ZeroMsSpdLegInfoLeg312 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
         \cup { [ZeroMsSpdLegInfoLeg312 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
         \cup { [ZeroMsSpdLegInfoLeg312 EXCEPT !.orderType2 = one] : one \in Sample(2) }
@@ -14409,7 +15145,7 @@ ThrlOrderCxlConfirmationMessage ==
       startAlpha1            : Sample(2),
       endAlpha1              : Sample(2),
       token1                 : Sample(4),
-      contractDesc           : ContractDesc47,
+      contractDesc           : ContractDesc49,
       opBrokerId1            : Sample(5),
       fillerx1               : Sample(1),
       fillerOptions1         : Sample(3),
@@ -14466,7 +15202,7 @@ EncodeThrlOrderCxlConfirmationMessage(message) ==
         \o message.startAlpha1
         \o message.endAlpha1
         \o message.token1
-        \o EncodeContractDesc47(message.contractDesc)
+        \o EncodeContractDesc49(message.contractDesc)
         \o message.opBrokerId1
         \o message.fillerx1
         \o message.fillerOptions1
@@ -14523,7 +15259,7 @@ DecodeThrlOrderCxlConfirmationMessage(bytes) ==
     LET startAlpha1 == ReadBytes(reasonCode1.rest, 2) IN IF ~startAlpha1.ok THEN Fail ELSE
     LET endAlpha1 == ReadBytes(startAlpha1.rest, 2) IN IF ~endAlpha1.ok THEN Fail ELSE
     LET token1 == ReadBytes(endAlpha1.rest, 4) IN IF ~token1.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc47(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc49(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId1 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId1.ok THEN Fail ELSE
     LET fillerx1 == ReadBytes(opBrokerId1.rest, 1) IN IF ~fillerx1.ok THEN Fail ELSE
     LET fillerOptions1 == ReadBytes(fillerx1.rest, 3) IN IF ~fillerOptions1.ok THEN Fail ELSE
@@ -14635,7 +15371,7 @@ ZeroThrlOrderCxlConfirmationMessage ==
       startAlpha1            |-> [i \in 1 .. 2 |-> 0],
       endAlpha1              |-> [i \in 1 .. 2 |-> 0],
       token1                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc47,
+      contractDesc           |-> ZeroContractDesc49,
       opBrokerId1            |-> [i \in 1 .. 5 |-> 0],
       fillerx1               |-> [i \in 1 .. 1 |-> 0],
       fillerOptions1         |-> [i \in 1 .. 3 |-> 0],
@@ -14694,7 +15430,7 @@ CheckedThrlOrderCxlConfirmationMessage ==
         \cup { [ZeroThrlOrderCxlConfirmationMessage EXCEPT !.startAlpha1 = one] : one \in Sample(2) }
         \cup { [ZeroThrlOrderCxlConfirmationMessage EXCEPT !.endAlpha1 = one] : one \in Sample(2) }
         \cup { [ZeroThrlOrderCxlConfirmationMessage EXCEPT !.token1 = one] : one \in Sample(4) }
-        \cup { [ZeroThrlOrderCxlConfirmationMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc47 }
+        \cup { [ZeroThrlOrderCxlConfirmationMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc49 }
         \cup { [ZeroThrlOrderCxlConfirmationMessage EXCEPT !.opBrokerId1 = one] : one \in Sample(5) }
         \cup { [ZeroThrlOrderCxlConfirmationMessage EXCEPT !.fillerx1 = one] : one \in Sample(1) }
         \cup { [ZeroThrlOrderCxlConfirmationMessage EXCEPT !.fillerOptions1 = one] : one \in Sample(3) }
@@ -14739,240 +15475,6 @@ CheckedThrlOrderCxlConfirmationMessage ==
         \cup { [ZeroThrlOrderCxlConfirmationMessage EXCEPT !.priceDiff = one] : one \in Sample(4) }
         \cup { [ZeroThrlOrderCxlConfirmationMessage EXCEPT !.msSpdLegInfoLeg2 = one] : one \in CheckedMsSpdLegInfoLeg212 }
         \cup { [ZeroThrlOrderCxlConfirmationMessage EXCEPT !.msSpdLegInfoLeg3 = one] : one \in CheckedMsSpdLegInfoLeg312 }
-
-(***************************************************************************)
-(* Contract Desc: 28 bytes                                                 *)
-(***************************************************************************)
-
-ContractDesc50 ==
-    [ instrumentName : Sample(6),
-      symbol         : Sample(10),
-      expiryDate     : Sample(4),
-      strikePrice    : Sample(4),
-      optionType     : Sample(2),
-      caLevel        : Sample(2) ]
-
-EncodeContractDesc50(message) ==
-    message.instrumentName
-        \o message.symbol
-        \o message.expiryDate
-        \o message.strikePrice
-        \o message.optionType
-        \o message.caLevel
-
-DecodeContractDesc50(bytes) ==
-    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
-    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
-    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
-    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
-    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
-    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
-    Ok([ instrumentName |-> instrumentName.value,
-         symbol         |-> symbol.value,
-         expiryDate     |-> expiryDate.value,
-         strikePrice    |-> strikePrice.value,
-         optionType     |-> optionType.value,
-         caLevel        |-> caLevel.value ], caLevel.rest)
-
-ZeroContractDesc50 ==
-    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
-      symbol         |-> [i \in 1 .. 10 |-> 0],
-      expiryDate     |-> [i \in 1 .. 4 |-> 0],
-      strikePrice    |-> [i \in 1 .. 4 |-> 0],
-      optionType     |-> [i \in 1 .. 2 |-> 0],
-      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
-
-(* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc50 ==
-    { ZeroContractDesc50 }
-        \cup { [ZeroContractDesc50 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc50 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc50 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc50 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc50 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc50 EXCEPT !.caLevel = one] : one \in Sample(2) }
-
-(***************************************************************************)
-(* Contract Desc: 28 bytes                                                 *)
-(***************************************************************************)
-
-ContractDesc51 ==
-    [ instrumentName : Sample(6),
-      symbol         : Sample(10),
-      expiryDate     : Sample(4),
-      strikePrice    : Sample(4),
-      optionType     : Sample(2),
-      caLevel        : Sample(2) ]
-
-EncodeContractDesc51(message) ==
-    message.instrumentName
-        \o message.symbol
-        \o message.expiryDate
-        \o message.strikePrice
-        \o message.optionType
-        \o message.caLevel
-
-DecodeContractDesc51(bytes) ==
-    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
-    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
-    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
-    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
-    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
-    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
-    Ok([ instrumentName |-> instrumentName.value,
-         symbol         |-> symbol.value,
-         expiryDate     |-> expiryDate.value,
-         strikePrice    |-> strikePrice.value,
-         optionType     |-> optionType.value,
-         caLevel        |-> caLevel.value ], caLevel.rest)
-
-ZeroContractDesc51 ==
-    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
-      symbol         |-> [i \in 1 .. 10 |-> 0],
-      expiryDate     |-> [i \in 1 .. 4 |-> 0],
-      strikePrice    |-> [i \in 1 .. 4 |-> 0],
-      optionType     |-> [i \in 1 .. 2 |-> 0],
-      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
-
-(* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc51 ==
-    { ZeroContractDesc51 }
-        \cup { [ZeroContractDesc51 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc51 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc51 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc51 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc51 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc51 EXCEPT !.caLevel = one] : one \in Sample(2) }
-
-(***************************************************************************)
-(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
-(***************************************************************************)
-
-MsSpdLegInfoLeg213 ==
-    [ token2                 : Sample(4),
-      contractDesc           : ContractDesc51,
-      opBrokerId2            : Sample(5),
-      fillerx2               : Sample(1),
-      orderType2             : Sample(2),
-      buySell2               : Sample(2),
-      disclosedVol2          : Sample(4),
-      disclosedVolRemaining2 : Sample(4),
-      totalVolRemaining2     : Sample(4),
-      volume2                : Sample(4),
-      volumeFilledToday2     : Sample(4),
-      price2                 : Sample(4),
-      triggerPrice2          : Sample(4),
-      minFillAon2            : Sample(4),
-      stOrderFlags           : Sample(2),
-      openClose2             : Sample(1),
-      additionalOrderFlags   : Sample(1),
-      giveupFlag2            : Sample(1),
-      fillerY                : Sample(1) ]
-
-EncodeMsSpdLegInfoLeg213(message) ==
-    message.token2
-        \o EncodeContractDesc51(message.contractDesc)
-        \o message.opBrokerId2
-        \o message.fillerx2
-        \o message.orderType2
-        \o message.buySell2
-        \o message.disclosedVol2
-        \o message.disclosedVolRemaining2
-        \o message.totalVolRemaining2
-        \o message.volume2
-        \o message.volumeFilledToday2
-        \o message.price2
-        \o message.triggerPrice2
-        \o message.minFillAon2
-        \o message.stOrderFlags
-        \o message.openClose2
-        \o message.additionalOrderFlags
-        \o message.giveupFlag2
-        \o message.fillerY
-
-DecodeMsSpdLegInfoLeg213(bytes) ==
-    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc51(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
-    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
-    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
-    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
-    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
-    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
-    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
-    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
-    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
-    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
-    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
-    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
-    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
-    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
-    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
-    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
-    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
-    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
-    Ok([ token2                 |-> token2.value,
-         contractDesc           |-> contractDesc.value,
-         opBrokerId2            |-> opBrokerId2.value,
-         fillerx2               |-> fillerx2.value,
-         orderType2             |-> orderType2.value,
-         buySell2               |-> buySell2.value,
-         disclosedVol2          |-> disclosedVol2.value,
-         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
-         totalVolRemaining2     |-> totalVolRemaining2.value,
-         volume2                |-> volume2.value,
-         volumeFilledToday2     |-> volumeFilledToday2.value,
-         price2                 |-> price2.value,
-         triggerPrice2          |-> triggerPrice2.value,
-         minFillAon2            |-> minFillAon2.value,
-         stOrderFlags           |-> stOrderFlags.value,
-         openClose2             |-> openClose2.value,
-         additionalOrderFlags   |-> additionalOrderFlags.value,
-         giveupFlag2            |-> giveupFlag2.value,
-         fillerY                |-> fillerY.value ], fillerY.rest)
-
-ZeroMsSpdLegInfoLeg213 ==
-    [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc51,
-      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
-      fillerx2               |-> [i \in 1 .. 1 |-> 0],
-      orderType2             |-> [i \in 1 .. 2 |-> 0],
-      buySell2               |-> [i \in 1 .. 2 |-> 0],
-      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
-      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
-      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
-      volume2                |-> [i \in 1 .. 4 |-> 0],
-      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
-      price2                 |-> [i \in 1 .. 4 |-> 0],
-      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
-      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
-      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
-      openClose2             |-> [i \in 1 .. 1 |-> 0],
-      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
-      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
-      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
-
-(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
-CheckedMsSpdLegInfoLeg213 ==
-    { ZeroMsSpdLegInfoLeg213 }
-        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc51 }
-        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
-        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.orderType2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.buySell2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.volume2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.price2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.openClose2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.fillerY = one] : one \in Sample(1) }
 
 (***************************************************************************)
 (* Contract Desc: 28 bytes                                                 *)
@@ -15027,12 +15529,246 @@ CheckedContractDesc52 ==
         \cup { [ZeroContractDesc52 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc53 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc53(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc53(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc53 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc53 ==
+    { ZeroContractDesc53 }
+        \cup { [ZeroContractDesc53 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc53 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc53 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc53 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc53 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc53 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
+(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
+(***************************************************************************)
+
+MsSpdLegInfoLeg213 ==
+    [ token2                 : Sample(4),
+      contractDesc           : ContractDesc53,
+      opBrokerId2            : Sample(5),
+      fillerx2               : Sample(1),
+      orderType2             : Sample(2),
+      buySell2               : Sample(2),
+      disclosedVol2          : Sample(4),
+      disclosedVolRemaining2 : Sample(4),
+      totalVolRemaining2     : Sample(4),
+      volume2                : Sample(4),
+      volumeFilledToday2     : Sample(4),
+      price2                 : Sample(4),
+      triggerPrice2          : Sample(4),
+      minFillAon2            : Sample(4),
+      stOrderFlags           : Sample(2),
+      openClose2             : Sample(1),
+      additionalOrderFlags   : Sample(1),
+      giveupFlag2            : Sample(1),
+      fillerY                : Sample(1) ]
+
+EncodeMsSpdLegInfoLeg213(message) ==
+    message.token2
+        \o EncodeContractDesc53(message.contractDesc)
+        \o message.opBrokerId2
+        \o message.fillerx2
+        \o message.orderType2
+        \o message.buySell2
+        \o message.disclosedVol2
+        \o message.disclosedVolRemaining2
+        \o message.totalVolRemaining2
+        \o message.volume2
+        \o message.volumeFilledToday2
+        \o message.price2
+        \o message.triggerPrice2
+        \o message.minFillAon2
+        \o message.stOrderFlags
+        \o message.openClose2
+        \o message.additionalOrderFlags
+        \o message.giveupFlag2
+        \o message.fillerY
+
+DecodeMsSpdLegInfoLeg213(bytes) ==
+    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc53(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
+    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
+    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
+    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
+    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
+    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
+    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
+    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
+    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
+    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
+    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
+    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
+    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
+    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
+    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
+    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
+    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
+    Ok([ token2                 |-> token2.value,
+         contractDesc           |-> contractDesc.value,
+         opBrokerId2            |-> opBrokerId2.value,
+         fillerx2               |-> fillerx2.value,
+         orderType2             |-> orderType2.value,
+         buySell2               |-> buySell2.value,
+         disclosedVol2          |-> disclosedVol2.value,
+         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
+         totalVolRemaining2     |-> totalVolRemaining2.value,
+         volume2                |-> volume2.value,
+         volumeFilledToday2     |-> volumeFilledToday2.value,
+         price2                 |-> price2.value,
+         triggerPrice2          |-> triggerPrice2.value,
+         minFillAon2            |-> minFillAon2.value,
+         stOrderFlags           |-> stOrderFlags.value,
+         openClose2             |-> openClose2.value,
+         additionalOrderFlags   |-> additionalOrderFlags.value,
+         giveupFlag2            |-> giveupFlag2.value,
+         fillerY                |-> fillerY.value ], fillerY.rest)
+
+ZeroMsSpdLegInfoLeg213 ==
+    [ token2                 |-> [i \in 1 .. 4 |-> 0],
+      contractDesc           |-> ZeroContractDesc53,
+      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
+      fillerx2               |-> [i \in 1 .. 1 |-> 0],
+      orderType2             |-> [i \in 1 .. 2 |-> 0],
+      buySell2               |-> [i \in 1 .. 2 |-> 0],
+      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
+      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
+      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
+      volume2                |-> [i \in 1 .. 4 |-> 0],
+      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
+      price2                 |-> [i \in 1 .. 4 |-> 0],
+      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
+      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
+      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
+      openClose2             |-> [i \in 1 .. 1 |-> 0],
+      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
+      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
+      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
+CheckedMsSpdLegInfoLeg213 ==
+    { ZeroMsSpdLegInfoLeg213 }
+        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.token2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc53 }
+        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
+        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.orderType2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.buySell2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.volume2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.price2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.openClose2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg213 EXCEPT !.fillerY = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc54 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc54(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc54(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc54 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc54 ==
+    { ZeroContractDesc54 }
+        \cup { [ZeroContractDesc54 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc54 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc54 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc54 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc54 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc54 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
 (* Ms Spd Leg Info Leg 3: 80 bytes                                         *)
 (***************************************************************************)
 
 MsSpdLegInfoLeg313 ==
     [ token2                 : Sample(4),
-      contractDesc           : ContractDesc52,
+      contractDesc           : ContractDesc54,
       opBrokerId2            : Sample(5),
       fillerx2               : Sample(1),
       orderType2             : Sample(2),
@@ -15053,7 +15789,7 @@ MsSpdLegInfoLeg313 ==
 
 EncodeMsSpdLegInfoLeg313(message) ==
     message.token2
-        \o EncodeContractDesc52(message.contractDesc)
+        \o EncodeContractDesc54(message.contractDesc)
         \o message.opBrokerId2
         \o message.fillerx2
         \o message.orderType2
@@ -15074,7 +15810,7 @@ EncodeMsSpdLegInfoLeg313(message) ==
 
 DecodeMsSpdLegInfoLeg313(bytes) ==
     LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc52(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc54(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
     LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
     LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
@@ -15114,7 +15850,7 @@ DecodeMsSpdLegInfoLeg313(bytes) ==
 
 ZeroMsSpdLegInfoLeg313 ==
     [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc52,
+      contractDesc           |-> ZeroContractDesc54,
       opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
       fillerx2               |-> [i \in 1 .. 1 |-> 0],
       orderType2             |-> [i \in 1 .. 2 |-> 0],
@@ -15137,7 +15873,7 @@ ZeroMsSpdLegInfoLeg313 ==
 CheckedMsSpdLegInfoLeg313 ==
     { ZeroMsSpdLegInfoLeg313 }
         \cup { [ZeroMsSpdLegInfoLeg313 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg313 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc52 }
+        \cup { [ZeroMsSpdLegInfoLeg313 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc54 }
         \cup { [ZeroMsSpdLegInfoLeg313 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
         \cup { [ZeroMsSpdLegInfoLeg313 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
         \cup { [ZeroMsSpdLegInfoLeg313 EXCEPT !.orderType2 = one] : one \in Sample(2) }
@@ -15171,7 +15907,7 @@ SpOrderModRejOutMessage ==
       startAlpha1            : Sample(2),
       endAlpha1              : Sample(2),
       token1                 : Sample(4),
-      contractDesc           : ContractDesc50,
+      contractDesc           : ContractDesc52,
       opBrokerId1            : Sample(5),
       fillerx1               : Sample(1),
       fillerOptions1         : Sample(3),
@@ -15228,7 +15964,7 @@ EncodeSpOrderModRejOutMessage(message) ==
         \o message.startAlpha1
         \o message.endAlpha1
         \o message.token1
-        \o EncodeContractDesc50(message.contractDesc)
+        \o EncodeContractDesc52(message.contractDesc)
         \o message.opBrokerId1
         \o message.fillerx1
         \o message.fillerOptions1
@@ -15285,7 +16021,7 @@ DecodeSpOrderModRejOutMessage(bytes) ==
     LET startAlpha1 == ReadBytes(reasonCode1.rest, 2) IN IF ~startAlpha1.ok THEN Fail ELSE
     LET endAlpha1 == ReadBytes(startAlpha1.rest, 2) IN IF ~endAlpha1.ok THEN Fail ELSE
     LET token1 == ReadBytes(endAlpha1.rest, 4) IN IF ~token1.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc50(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc52(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId1 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId1.ok THEN Fail ELSE
     LET fillerx1 == ReadBytes(opBrokerId1.rest, 1) IN IF ~fillerx1.ok THEN Fail ELSE
     LET fillerOptions1 == ReadBytes(fillerx1.rest, 3) IN IF ~fillerOptions1.ok THEN Fail ELSE
@@ -15397,7 +16133,7 @@ ZeroSpOrderModRejOutMessage ==
       startAlpha1            |-> [i \in 1 .. 2 |-> 0],
       endAlpha1              |-> [i \in 1 .. 2 |-> 0],
       token1                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc50,
+      contractDesc           |-> ZeroContractDesc52,
       opBrokerId1            |-> [i \in 1 .. 5 |-> 0],
       fillerx1               |-> [i \in 1 .. 1 |-> 0],
       fillerOptions1         |-> [i \in 1 .. 3 |-> 0],
@@ -15456,7 +16192,7 @@ CheckedSpOrderModRejOutMessage ==
         \cup { [ZeroSpOrderModRejOutMessage EXCEPT !.startAlpha1 = one] : one \in Sample(2) }
         \cup { [ZeroSpOrderModRejOutMessage EXCEPT !.endAlpha1 = one] : one \in Sample(2) }
         \cup { [ZeroSpOrderModRejOutMessage EXCEPT !.token1 = one] : one \in Sample(4) }
-        \cup { [ZeroSpOrderModRejOutMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc50 }
+        \cup { [ZeroSpOrderModRejOutMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc52 }
         \cup { [ZeroSpOrderModRejOutMessage EXCEPT !.opBrokerId1 = one] : one \in Sample(5) }
         \cup { [ZeroSpOrderModRejOutMessage EXCEPT !.fillerx1 = one] : one \in Sample(1) }
         \cup { [ZeroSpOrderModRejOutMessage EXCEPT !.fillerOptions1 = one] : one \in Sample(3) }
@@ -15501,240 +16237,6 @@ CheckedSpOrderModRejOutMessage ==
         \cup { [ZeroSpOrderModRejOutMessage EXCEPT !.priceDiff = one] : one \in Sample(4) }
         \cup { [ZeroSpOrderModRejOutMessage EXCEPT !.msSpdLegInfoLeg2 = one] : one \in CheckedMsSpdLegInfoLeg213 }
         \cup { [ZeroSpOrderModRejOutMessage EXCEPT !.msSpdLegInfoLeg3 = one] : one \in CheckedMsSpdLegInfoLeg313 }
-
-(***************************************************************************)
-(* Contract Desc: 28 bytes                                                 *)
-(***************************************************************************)
-
-ContractDesc53 ==
-    [ instrumentName : Sample(6),
-      symbol         : Sample(10),
-      expiryDate     : Sample(4),
-      strikePrice    : Sample(4),
-      optionType     : Sample(2),
-      caLevel        : Sample(2) ]
-
-EncodeContractDesc53(message) ==
-    message.instrumentName
-        \o message.symbol
-        \o message.expiryDate
-        \o message.strikePrice
-        \o message.optionType
-        \o message.caLevel
-
-DecodeContractDesc53(bytes) ==
-    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
-    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
-    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
-    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
-    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
-    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
-    Ok([ instrumentName |-> instrumentName.value,
-         symbol         |-> symbol.value,
-         expiryDate     |-> expiryDate.value,
-         strikePrice    |-> strikePrice.value,
-         optionType     |-> optionType.value,
-         caLevel        |-> caLevel.value ], caLevel.rest)
-
-ZeroContractDesc53 ==
-    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
-      symbol         |-> [i \in 1 .. 10 |-> 0],
-      expiryDate     |-> [i \in 1 .. 4 |-> 0],
-      strikePrice    |-> [i \in 1 .. 4 |-> 0],
-      optionType     |-> [i \in 1 .. 2 |-> 0],
-      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
-
-(* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc53 ==
-    { ZeroContractDesc53 }
-        \cup { [ZeroContractDesc53 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc53 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc53 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc53 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc53 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc53 EXCEPT !.caLevel = one] : one \in Sample(2) }
-
-(***************************************************************************)
-(* Contract Desc: 28 bytes                                                 *)
-(***************************************************************************)
-
-ContractDesc54 ==
-    [ instrumentName : Sample(6),
-      symbol         : Sample(10),
-      expiryDate     : Sample(4),
-      strikePrice    : Sample(4),
-      optionType     : Sample(2),
-      caLevel        : Sample(2) ]
-
-EncodeContractDesc54(message) ==
-    message.instrumentName
-        \o message.symbol
-        \o message.expiryDate
-        \o message.strikePrice
-        \o message.optionType
-        \o message.caLevel
-
-DecodeContractDesc54(bytes) ==
-    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
-    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
-    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
-    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
-    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
-    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
-    Ok([ instrumentName |-> instrumentName.value,
-         symbol         |-> symbol.value,
-         expiryDate     |-> expiryDate.value,
-         strikePrice    |-> strikePrice.value,
-         optionType     |-> optionType.value,
-         caLevel        |-> caLevel.value ], caLevel.rest)
-
-ZeroContractDesc54 ==
-    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
-      symbol         |-> [i \in 1 .. 10 |-> 0],
-      expiryDate     |-> [i \in 1 .. 4 |-> 0],
-      strikePrice    |-> [i \in 1 .. 4 |-> 0],
-      optionType     |-> [i \in 1 .. 2 |-> 0],
-      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
-
-(* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc54 ==
-    { ZeroContractDesc54 }
-        \cup { [ZeroContractDesc54 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc54 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc54 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc54 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc54 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc54 EXCEPT !.caLevel = one] : one \in Sample(2) }
-
-(***************************************************************************)
-(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
-(***************************************************************************)
-
-MsSpdLegInfoLeg214 ==
-    [ token2                 : Sample(4),
-      contractDesc           : ContractDesc54,
-      opBrokerId2            : Sample(5),
-      fillerx2               : Sample(1),
-      orderType2             : Sample(2),
-      buySell2               : Sample(2),
-      disclosedVol2          : Sample(4),
-      disclosedVolRemaining2 : Sample(4),
-      totalVolRemaining2     : Sample(4),
-      volume2                : Sample(4),
-      volumeFilledToday2     : Sample(4),
-      price2                 : Sample(4),
-      triggerPrice2          : Sample(4),
-      minFillAon2            : Sample(4),
-      stOrderFlags           : Sample(2),
-      openClose2             : Sample(1),
-      additionalOrderFlags   : Sample(1),
-      giveupFlag2            : Sample(1),
-      fillerY                : Sample(1) ]
-
-EncodeMsSpdLegInfoLeg214(message) ==
-    message.token2
-        \o EncodeContractDesc54(message.contractDesc)
-        \o message.opBrokerId2
-        \o message.fillerx2
-        \o message.orderType2
-        \o message.buySell2
-        \o message.disclosedVol2
-        \o message.disclosedVolRemaining2
-        \o message.totalVolRemaining2
-        \o message.volume2
-        \o message.volumeFilledToday2
-        \o message.price2
-        \o message.triggerPrice2
-        \o message.minFillAon2
-        \o message.stOrderFlags
-        \o message.openClose2
-        \o message.additionalOrderFlags
-        \o message.giveupFlag2
-        \o message.fillerY
-
-DecodeMsSpdLegInfoLeg214(bytes) ==
-    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc54(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
-    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
-    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
-    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
-    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
-    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
-    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
-    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
-    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
-    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
-    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
-    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
-    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
-    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
-    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
-    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
-    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
-    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
-    Ok([ token2                 |-> token2.value,
-         contractDesc           |-> contractDesc.value,
-         opBrokerId2            |-> opBrokerId2.value,
-         fillerx2               |-> fillerx2.value,
-         orderType2             |-> orderType2.value,
-         buySell2               |-> buySell2.value,
-         disclosedVol2          |-> disclosedVol2.value,
-         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
-         totalVolRemaining2     |-> totalVolRemaining2.value,
-         volume2                |-> volume2.value,
-         volumeFilledToday2     |-> volumeFilledToday2.value,
-         price2                 |-> price2.value,
-         triggerPrice2          |-> triggerPrice2.value,
-         minFillAon2            |-> minFillAon2.value,
-         stOrderFlags           |-> stOrderFlags.value,
-         openClose2             |-> openClose2.value,
-         additionalOrderFlags   |-> additionalOrderFlags.value,
-         giveupFlag2            |-> giveupFlag2.value,
-         fillerY                |-> fillerY.value ], fillerY.rest)
-
-ZeroMsSpdLegInfoLeg214 ==
-    [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc54,
-      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
-      fillerx2               |-> [i \in 1 .. 1 |-> 0],
-      orderType2             |-> [i \in 1 .. 2 |-> 0],
-      buySell2               |-> [i \in 1 .. 2 |-> 0],
-      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
-      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
-      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
-      volume2                |-> [i \in 1 .. 4 |-> 0],
-      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
-      price2                 |-> [i \in 1 .. 4 |-> 0],
-      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
-      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
-      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
-      openClose2             |-> [i \in 1 .. 1 |-> 0],
-      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
-      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
-      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
-
-(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
-CheckedMsSpdLegInfoLeg214 ==
-    { ZeroMsSpdLegInfoLeg214 }
-        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc54 }
-        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
-        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.orderType2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.buySell2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.volume2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.price2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.openClose2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.fillerY = one] : one \in Sample(1) }
 
 (***************************************************************************)
 (* Contract Desc: 28 bytes                                                 *)
@@ -15789,12 +16291,246 @@ CheckedContractDesc55 ==
         \cup { [ZeroContractDesc55 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc56 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc56(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc56(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc56 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc56 ==
+    { ZeroContractDesc56 }
+        \cup { [ZeroContractDesc56 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc56 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc56 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc56 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc56 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc56 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
+(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
+(***************************************************************************)
+
+MsSpdLegInfoLeg214 ==
+    [ token2                 : Sample(4),
+      contractDesc           : ContractDesc56,
+      opBrokerId2            : Sample(5),
+      fillerx2               : Sample(1),
+      orderType2             : Sample(2),
+      buySell2               : Sample(2),
+      disclosedVol2          : Sample(4),
+      disclosedVolRemaining2 : Sample(4),
+      totalVolRemaining2     : Sample(4),
+      volume2                : Sample(4),
+      volumeFilledToday2     : Sample(4),
+      price2                 : Sample(4),
+      triggerPrice2          : Sample(4),
+      minFillAon2            : Sample(4),
+      stOrderFlags           : Sample(2),
+      openClose2             : Sample(1),
+      additionalOrderFlags   : Sample(1),
+      giveupFlag2            : Sample(1),
+      fillerY                : Sample(1) ]
+
+EncodeMsSpdLegInfoLeg214(message) ==
+    message.token2
+        \o EncodeContractDesc56(message.contractDesc)
+        \o message.opBrokerId2
+        \o message.fillerx2
+        \o message.orderType2
+        \o message.buySell2
+        \o message.disclosedVol2
+        \o message.disclosedVolRemaining2
+        \o message.totalVolRemaining2
+        \o message.volume2
+        \o message.volumeFilledToday2
+        \o message.price2
+        \o message.triggerPrice2
+        \o message.minFillAon2
+        \o message.stOrderFlags
+        \o message.openClose2
+        \o message.additionalOrderFlags
+        \o message.giveupFlag2
+        \o message.fillerY
+
+DecodeMsSpdLegInfoLeg214(bytes) ==
+    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc56(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
+    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
+    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
+    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
+    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
+    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
+    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
+    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
+    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
+    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
+    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
+    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
+    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
+    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
+    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
+    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
+    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
+    Ok([ token2                 |-> token2.value,
+         contractDesc           |-> contractDesc.value,
+         opBrokerId2            |-> opBrokerId2.value,
+         fillerx2               |-> fillerx2.value,
+         orderType2             |-> orderType2.value,
+         buySell2               |-> buySell2.value,
+         disclosedVol2          |-> disclosedVol2.value,
+         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
+         totalVolRemaining2     |-> totalVolRemaining2.value,
+         volume2                |-> volume2.value,
+         volumeFilledToday2     |-> volumeFilledToday2.value,
+         price2                 |-> price2.value,
+         triggerPrice2          |-> triggerPrice2.value,
+         minFillAon2            |-> minFillAon2.value,
+         stOrderFlags           |-> stOrderFlags.value,
+         openClose2             |-> openClose2.value,
+         additionalOrderFlags   |-> additionalOrderFlags.value,
+         giveupFlag2            |-> giveupFlag2.value,
+         fillerY                |-> fillerY.value ], fillerY.rest)
+
+ZeroMsSpdLegInfoLeg214 ==
+    [ token2                 |-> [i \in 1 .. 4 |-> 0],
+      contractDesc           |-> ZeroContractDesc56,
+      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
+      fillerx2               |-> [i \in 1 .. 1 |-> 0],
+      orderType2             |-> [i \in 1 .. 2 |-> 0],
+      buySell2               |-> [i \in 1 .. 2 |-> 0],
+      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
+      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
+      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
+      volume2                |-> [i \in 1 .. 4 |-> 0],
+      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
+      price2                 |-> [i \in 1 .. 4 |-> 0],
+      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
+      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
+      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
+      openClose2             |-> [i \in 1 .. 1 |-> 0],
+      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
+      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
+      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
+CheckedMsSpdLegInfoLeg214 ==
+    { ZeroMsSpdLegInfoLeg214 }
+        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.token2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc56 }
+        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
+        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.orderType2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.buySell2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.volume2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.price2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.openClose2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg214 EXCEPT !.fillerY = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc57 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc57(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc57(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc57 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc57 ==
+    { ZeroContractDesc57 }
+        \cup { [ZeroContractDesc57 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc57 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc57 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc57 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc57 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc57 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
 (* Ms Spd Leg Info Leg 3: 80 bytes                                         *)
 (***************************************************************************)
 
 MsSpdLegInfoLeg314 ==
     [ token2                 : Sample(4),
-      contractDesc           : ContractDesc55,
+      contractDesc           : ContractDesc57,
       opBrokerId2            : Sample(5),
       fillerx2               : Sample(1),
       orderType2             : Sample(2),
@@ -15815,7 +16551,7 @@ MsSpdLegInfoLeg314 ==
 
 EncodeMsSpdLegInfoLeg314(message) ==
     message.token2
-        \o EncodeContractDesc55(message.contractDesc)
+        \o EncodeContractDesc57(message.contractDesc)
         \o message.opBrokerId2
         \o message.fillerx2
         \o message.orderType2
@@ -15836,7 +16572,7 @@ EncodeMsSpdLegInfoLeg314(message) ==
 
 DecodeMsSpdLegInfoLeg314(bytes) ==
     LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc55(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc57(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
     LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
     LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
@@ -15876,7 +16612,7 @@ DecodeMsSpdLegInfoLeg314(bytes) ==
 
 ZeroMsSpdLegInfoLeg314 ==
     [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc55,
+      contractDesc           |-> ZeroContractDesc57,
       opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
       fillerx2               |-> [i \in 1 .. 1 |-> 0],
       orderType2             |-> [i \in 1 .. 2 |-> 0],
@@ -15899,7 +16635,7 @@ ZeroMsSpdLegInfoLeg314 ==
 CheckedMsSpdLegInfoLeg314 ==
     { ZeroMsSpdLegInfoLeg314 }
         \cup { [ZeroMsSpdLegInfoLeg314 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg314 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc55 }
+        \cup { [ZeroMsSpdLegInfoLeg314 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc57 }
         \cup { [ZeroMsSpdLegInfoLeg314 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
         \cup { [ZeroMsSpdLegInfoLeg314 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
         \cup { [ZeroMsSpdLegInfoLeg314 EXCEPT !.orderType2 = one] : one \in Sample(2) }
@@ -15933,7 +16669,7 @@ SpOrderModConOutMessage ==
       startAlpha1            : Sample(2),
       endAlpha1              : Sample(2),
       token1                 : Sample(4),
-      contractDesc           : ContractDesc53,
+      contractDesc           : ContractDesc55,
       opBrokerId1            : Sample(5),
       fillerx1               : Sample(1),
       fillerOptions1         : Sample(3),
@@ -15990,7 +16726,7 @@ EncodeSpOrderModConOutMessage(message) ==
         \o message.startAlpha1
         \o message.endAlpha1
         \o message.token1
-        \o EncodeContractDesc53(message.contractDesc)
+        \o EncodeContractDesc55(message.contractDesc)
         \o message.opBrokerId1
         \o message.fillerx1
         \o message.fillerOptions1
@@ -16047,7 +16783,7 @@ DecodeSpOrderModConOutMessage(bytes) ==
     LET startAlpha1 == ReadBytes(reasonCode1.rest, 2) IN IF ~startAlpha1.ok THEN Fail ELSE
     LET endAlpha1 == ReadBytes(startAlpha1.rest, 2) IN IF ~endAlpha1.ok THEN Fail ELSE
     LET token1 == ReadBytes(endAlpha1.rest, 4) IN IF ~token1.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc53(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc55(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId1 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId1.ok THEN Fail ELSE
     LET fillerx1 == ReadBytes(opBrokerId1.rest, 1) IN IF ~fillerx1.ok THEN Fail ELSE
     LET fillerOptions1 == ReadBytes(fillerx1.rest, 3) IN IF ~fillerOptions1.ok THEN Fail ELSE
@@ -16159,7 +16895,7 @@ ZeroSpOrderModConOutMessage ==
       startAlpha1            |-> [i \in 1 .. 2 |-> 0],
       endAlpha1              |-> [i \in 1 .. 2 |-> 0],
       token1                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc53,
+      contractDesc           |-> ZeroContractDesc55,
       opBrokerId1            |-> [i \in 1 .. 5 |-> 0],
       fillerx1               |-> [i \in 1 .. 1 |-> 0],
       fillerOptions1         |-> [i \in 1 .. 3 |-> 0],
@@ -16218,7 +16954,7 @@ CheckedSpOrderModConOutMessage ==
         \cup { [ZeroSpOrderModConOutMessage EXCEPT !.startAlpha1 = one] : one \in Sample(2) }
         \cup { [ZeroSpOrderModConOutMessage EXCEPT !.endAlpha1 = one] : one \in Sample(2) }
         \cup { [ZeroSpOrderModConOutMessage EXCEPT !.token1 = one] : one \in Sample(4) }
-        \cup { [ZeroSpOrderModConOutMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc53 }
+        \cup { [ZeroSpOrderModConOutMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc55 }
         \cup { [ZeroSpOrderModConOutMessage EXCEPT !.opBrokerId1 = one] : one \in Sample(5) }
         \cup { [ZeroSpOrderModConOutMessage EXCEPT !.fillerx1 = one] : one \in Sample(1) }
         \cup { [ZeroSpOrderModConOutMessage EXCEPT !.fillerOptions1 = one] : one \in Sample(3) }
@@ -16263,240 +16999,6 @@ CheckedSpOrderModConOutMessage ==
         \cup { [ZeroSpOrderModConOutMessage EXCEPT !.priceDiff = one] : one \in Sample(4) }
         \cup { [ZeroSpOrderModConOutMessage EXCEPT !.msSpdLegInfoLeg2 = one] : one \in CheckedMsSpdLegInfoLeg214 }
         \cup { [ZeroSpOrderModConOutMessage EXCEPT !.msSpdLegInfoLeg3 = one] : one \in CheckedMsSpdLegInfoLeg314 }
-
-(***************************************************************************)
-(* Contract Desc: 28 bytes                                                 *)
-(***************************************************************************)
-
-ContractDesc56 ==
-    [ instrumentName : Sample(6),
-      symbol         : Sample(10),
-      expiryDate     : Sample(4),
-      strikePrice    : Sample(4),
-      optionType     : Sample(2),
-      caLevel        : Sample(2) ]
-
-EncodeContractDesc56(message) ==
-    message.instrumentName
-        \o message.symbol
-        \o message.expiryDate
-        \o message.strikePrice
-        \o message.optionType
-        \o message.caLevel
-
-DecodeContractDesc56(bytes) ==
-    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
-    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
-    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
-    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
-    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
-    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
-    Ok([ instrumentName |-> instrumentName.value,
-         symbol         |-> symbol.value,
-         expiryDate     |-> expiryDate.value,
-         strikePrice    |-> strikePrice.value,
-         optionType     |-> optionType.value,
-         caLevel        |-> caLevel.value ], caLevel.rest)
-
-ZeroContractDesc56 ==
-    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
-      symbol         |-> [i \in 1 .. 10 |-> 0],
-      expiryDate     |-> [i \in 1 .. 4 |-> 0],
-      strikePrice    |-> [i \in 1 .. 4 |-> 0],
-      optionType     |-> [i \in 1 .. 2 |-> 0],
-      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
-
-(* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc56 ==
-    { ZeroContractDesc56 }
-        \cup { [ZeroContractDesc56 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc56 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc56 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc56 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc56 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc56 EXCEPT !.caLevel = one] : one \in Sample(2) }
-
-(***************************************************************************)
-(* Contract Desc: 28 bytes                                                 *)
-(***************************************************************************)
-
-ContractDesc57 ==
-    [ instrumentName : Sample(6),
-      symbol         : Sample(10),
-      expiryDate     : Sample(4),
-      strikePrice    : Sample(4),
-      optionType     : Sample(2),
-      caLevel        : Sample(2) ]
-
-EncodeContractDesc57(message) ==
-    message.instrumentName
-        \o message.symbol
-        \o message.expiryDate
-        \o message.strikePrice
-        \o message.optionType
-        \o message.caLevel
-
-DecodeContractDesc57(bytes) ==
-    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
-    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
-    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
-    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
-    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
-    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
-    Ok([ instrumentName |-> instrumentName.value,
-         symbol         |-> symbol.value,
-         expiryDate     |-> expiryDate.value,
-         strikePrice    |-> strikePrice.value,
-         optionType     |-> optionType.value,
-         caLevel        |-> caLevel.value ], caLevel.rest)
-
-ZeroContractDesc57 ==
-    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
-      symbol         |-> [i \in 1 .. 10 |-> 0],
-      expiryDate     |-> [i \in 1 .. 4 |-> 0],
-      strikePrice    |-> [i \in 1 .. 4 |-> 0],
-      optionType     |-> [i \in 1 .. 2 |-> 0],
-      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
-
-(* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc57 ==
-    { ZeroContractDesc57 }
-        \cup { [ZeroContractDesc57 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc57 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc57 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc57 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc57 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc57 EXCEPT !.caLevel = one] : one \in Sample(2) }
-
-(***************************************************************************)
-(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
-(***************************************************************************)
-
-MsSpdLegInfoLeg215 ==
-    [ token2                 : Sample(4),
-      contractDesc           : ContractDesc57,
-      opBrokerId2            : Sample(5),
-      fillerx2               : Sample(1),
-      orderType2             : Sample(2),
-      buySell2               : Sample(2),
-      disclosedVol2          : Sample(4),
-      disclosedVolRemaining2 : Sample(4),
-      totalVolRemaining2     : Sample(4),
-      volume2                : Sample(4),
-      volumeFilledToday2     : Sample(4),
-      price2                 : Sample(4),
-      triggerPrice2          : Sample(4),
-      minFillAon2            : Sample(4),
-      stOrderFlags           : Sample(2),
-      openClose2             : Sample(1),
-      additionalOrderFlags   : Sample(1),
-      giveupFlag2            : Sample(1),
-      fillerY                : Sample(1) ]
-
-EncodeMsSpdLegInfoLeg215(message) ==
-    message.token2
-        \o EncodeContractDesc57(message.contractDesc)
-        \o message.opBrokerId2
-        \o message.fillerx2
-        \o message.orderType2
-        \o message.buySell2
-        \o message.disclosedVol2
-        \o message.disclosedVolRemaining2
-        \o message.totalVolRemaining2
-        \o message.volume2
-        \o message.volumeFilledToday2
-        \o message.price2
-        \o message.triggerPrice2
-        \o message.minFillAon2
-        \o message.stOrderFlags
-        \o message.openClose2
-        \o message.additionalOrderFlags
-        \o message.giveupFlag2
-        \o message.fillerY
-
-DecodeMsSpdLegInfoLeg215(bytes) ==
-    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc57(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
-    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
-    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
-    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
-    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
-    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
-    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
-    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
-    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
-    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
-    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
-    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
-    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
-    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
-    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
-    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
-    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
-    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
-    Ok([ token2                 |-> token2.value,
-         contractDesc           |-> contractDesc.value,
-         opBrokerId2            |-> opBrokerId2.value,
-         fillerx2               |-> fillerx2.value,
-         orderType2             |-> orderType2.value,
-         buySell2               |-> buySell2.value,
-         disclosedVol2          |-> disclosedVol2.value,
-         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
-         totalVolRemaining2     |-> totalVolRemaining2.value,
-         volume2                |-> volume2.value,
-         volumeFilledToday2     |-> volumeFilledToday2.value,
-         price2                 |-> price2.value,
-         triggerPrice2          |-> triggerPrice2.value,
-         minFillAon2            |-> minFillAon2.value,
-         stOrderFlags           |-> stOrderFlags.value,
-         openClose2             |-> openClose2.value,
-         additionalOrderFlags   |-> additionalOrderFlags.value,
-         giveupFlag2            |-> giveupFlag2.value,
-         fillerY                |-> fillerY.value ], fillerY.rest)
-
-ZeroMsSpdLegInfoLeg215 ==
-    [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc57,
-      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
-      fillerx2               |-> [i \in 1 .. 1 |-> 0],
-      orderType2             |-> [i \in 1 .. 2 |-> 0],
-      buySell2               |-> [i \in 1 .. 2 |-> 0],
-      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
-      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
-      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
-      volume2                |-> [i \in 1 .. 4 |-> 0],
-      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
-      price2                 |-> [i \in 1 .. 4 |-> 0],
-      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
-      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
-      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
-      openClose2             |-> [i \in 1 .. 1 |-> 0],
-      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
-      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
-      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
-
-(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
-CheckedMsSpdLegInfoLeg215 ==
-    { ZeroMsSpdLegInfoLeg215 }
-        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc57 }
-        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
-        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.orderType2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.buySell2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.volume2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.price2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.openClose2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.fillerY = one] : one \in Sample(1) }
 
 (***************************************************************************)
 (* Contract Desc: 28 bytes                                                 *)
@@ -16551,12 +17053,246 @@ CheckedContractDesc58 ==
         \cup { [ZeroContractDesc58 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc59 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc59(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc59(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc59 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc59 ==
+    { ZeroContractDesc59 }
+        \cup { [ZeroContractDesc59 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc59 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc59 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc59 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc59 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc59 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
+(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
+(***************************************************************************)
+
+MsSpdLegInfoLeg215 ==
+    [ token2                 : Sample(4),
+      contractDesc           : ContractDesc59,
+      opBrokerId2            : Sample(5),
+      fillerx2               : Sample(1),
+      orderType2             : Sample(2),
+      buySell2               : Sample(2),
+      disclosedVol2          : Sample(4),
+      disclosedVolRemaining2 : Sample(4),
+      totalVolRemaining2     : Sample(4),
+      volume2                : Sample(4),
+      volumeFilledToday2     : Sample(4),
+      price2                 : Sample(4),
+      triggerPrice2          : Sample(4),
+      minFillAon2            : Sample(4),
+      stOrderFlags           : Sample(2),
+      openClose2             : Sample(1),
+      additionalOrderFlags   : Sample(1),
+      giveupFlag2            : Sample(1),
+      fillerY                : Sample(1) ]
+
+EncodeMsSpdLegInfoLeg215(message) ==
+    message.token2
+        \o EncodeContractDesc59(message.contractDesc)
+        \o message.opBrokerId2
+        \o message.fillerx2
+        \o message.orderType2
+        \o message.buySell2
+        \o message.disclosedVol2
+        \o message.disclosedVolRemaining2
+        \o message.totalVolRemaining2
+        \o message.volume2
+        \o message.volumeFilledToday2
+        \o message.price2
+        \o message.triggerPrice2
+        \o message.minFillAon2
+        \o message.stOrderFlags
+        \o message.openClose2
+        \o message.additionalOrderFlags
+        \o message.giveupFlag2
+        \o message.fillerY
+
+DecodeMsSpdLegInfoLeg215(bytes) ==
+    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc59(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
+    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
+    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
+    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
+    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
+    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
+    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
+    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
+    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
+    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
+    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
+    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
+    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
+    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
+    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
+    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
+    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
+    Ok([ token2                 |-> token2.value,
+         contractDesc           |-> contractDesc.value,
+         opBrokerId2            |-> opBrokerId2.value,
+         fillerx2               |-> fillerx2.value,
+         orderType2             |-> orderType2.value,
+         buySell2               |-> buySell2.value,
+         disclosedVol2          |-> disclosedVol2.value,
+         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
+         totalVolRemaining2     |-> totalVolRemaining2.value,
+         volume2                |-> volume2.value,
+         volumeFilledToday2     |-> volumeFilledToday2.value,
+         price2                 |-> price2.value,
+         triggerPrice2          |-> triggerPrice2.value,
+         minFillAon2            |-> minFillAon2.value,
+         stOrderFlags           |-> stOrderFlags.value,
+         openClose2             |-> openClose2.value,
+         additionalOrderFlags   |-> additionalOrderFlags.value,
+         giveupFlag2            |-> giveupFlag2.value,
+         fillerY                |-> fillerY.value ], fillerY.rest)
+
+ZeroMsSpdLegInfoLeg215 ==
+    [ token2                 |-> [i \in 1 .. 4 |-> 0],
+      contractDesc           |-> ZeroContractDesc59,
+      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
+      fillerx2               |-> [i \in 1 .. 1 |-> 0],
+      orderType2             |-> [i \in 1 .. 2 |-> 0],
+      buySell2               |-> [i \in 1 .. 2 |-> 0],
+      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
+      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
+      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
+      volume2                |-> [i \in 1 .. 4 |-> 0],
+      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
+      price2                 |-> [i \in 1 .. 4 |-> 0],
+      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
+      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
+      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
+      openClose2             |-> [i \in 1 .. 1 |-> 0],
+      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
+      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
+      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
+CheckedMsSpdLegInfoLeg215 ==
+    { ZeroMsSpdLegInfoLeg215 }
+        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.token2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc59 }
+        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
+        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.orderType2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.buySell2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.volume2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.price2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.openClose2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg215 EXCEPT !.fillerY = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc60 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc60(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc60(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc60 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc60 ==
+    { ZeroContractDesc60 }
+        \cup { [ZeroContractDesc60 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc60 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc60 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc60 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc60 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc60 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
 (* Ms Spd Leg Info Leg 3: 80 bytes                                         *)
 (***************************************************************************)
 
 MsSpdLegInfoLeg315 ==
     [ token2                 : Sample(4),
-      contractDesc           : ContractDesc58,
+      contractDesc           : ContractDesc60,
       opBrokerId2            : Sample(5),
       fillerx2               : Sample(1),
       orderType2             : Sample(2),
@@ -16577,7 +17313,7 @@ MsSpdLegInfoLeg315 ==
 
 EncodeMsSpdLegInfoLeg315(message) ==
     message.token2
-        \o EncodeContractDesc58(message.contractDesc)
+        \o EncodeContractDesc60(message.contractDesc)
         \o message.opBrokerId2
         \o message.fillerx2
         \o message.orderType2
@@ -16598,7 +17334,7 @@ EncodeMsSpdLegInfoLeg315(message) ==
 
 DecodeMsSpdLegInfoLeg315(bytes) ==
     LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc58(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc60(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
     LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
     LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
@@ -16638,7 +17374,7 @@ DecodeMsSpdLegInfoLeg315(bytes) ==
 
 ZeroMsSpdLegInfoLeg315 ==
     [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc58,
+      contractDesc           |-> ZeroContractDesc60,
       opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
       fillerx2               |-> [i \in 1 .. 1 |-> 0],
       orderType2             |-> [i \in 1 .. 2 |-> 0],
@@ -16661,7 +17397,7 @@ ZeroMsSpdLegInfoLeg315 ==
 CheckedMsSpdLegInfoLeg315 ==
     { ZeroMsSpdLegInfoLeg315 }
         \cup { [ZeroMsSpdLegInfoLeg315 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg315 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc58 }
+        \cup { [ZeroMsSpdLegInfoLeg315 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc60 }
         \cup { [ZeroMsSpdLegInfoLeg315 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
         \cup { [ZeroMsSpdLegInfoLeg315 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
         \cup { [ZeroMsSpdLegInfoLeg315 EXCEPT !.orderType2 = one] : one \in Sample(2) }
@@ -16681,10 +17417,10 @@ CheckedMsSpdLegInfoLeg315 ==
         \cup { [ZeroMsSpdLegInfoLeg315 EXCEPT !.fillerY = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* Twol Order Error Message: 440 bytes                                     *)
+(* Sp Order Error Message: 440 bytes                                       *)
 (***************************************************************************)
 
-TwolOrderErrorMessage ==
+SpOrderErrorMessage ==
     [ participantType1       : Sample(1),
       filler1                : Sample(1),
       competitorPeriod1      : Sample(2),
@@ -16695,7 +17431,7 @@ TwolOrderErrorMessage ==
       startAlpha1            : Sample(2),
       endAlpha1              : Sample(2),
       token1                 : Sample(4),
-      contractDesc           : ContractDesc56,
+      contractDesc           : ContractDesc58,
       opBrokerId1            : Sample(5),
       fillerx1               : Sample(1),
       fillerOptions1         : Sample(3),
@@ -16741,7 +17477,7 @@ TwolOrderErrorMessage ==
       msSpdLegInfoLeg2       : MsSpdLegInfoLeg215,
       msSpdLegInfoLeg3       : MsSpdLegInfoLeg315 ]
 
-EncodeTwolOrderErrorMessage(message) ==
+EncodeSpOrderErrorMessage(message) ==
     message.participantType1
         \o message.filler1
         \o message.competitorPeriod1
@@ -16752,7 +17488,7 @@ EncodeTwolOrderErrorMessage(message) ==
         \o message.startAlpha1
         \o message.endAlpha1
         \o message.token1
-        \o EncodeContractDesc56(message.contractDesc)
+        \o EncodeContractDesc58(message.contractDesc)
         \o message.opBrokerId1
         \o message.fillerx1
         \o message.fillerOptions1
@@ -16798,7 +17534,7 @@ EncodeTwolOrderErrorMessage(message) ==
         \o EncodeMsSpdLegInfoLeg215(message.msSpdLegInfoLeg2)
         \o EncodeMsSpdLegInfoLeg315(message.msSpdLegInfoLeg3)
 
-DecodeTwolOrderErrorMessage(bytes) ==
+DecodeSpOrderErrorMessage(bytes) ==
     LET participantType1 == ReadBytes(bytes, 1) IN IF ~participantType1.ok THEN Fail ELSE
     LET filler1 == ReadBytes(participantType1.rest, 1) IN IF ~filler1.ok THEN Fail ELSE
     LET competitorPeriod1 == ReadBytes(filler1.rest, 2) IN IF ~competitorPeriod1.ok THEN Fail ELSE
@@ -16809,7 +17545,7 @@ DecodeTwolOrderErrorMessage(bytes) ==
     LET startAlpha1 == ReadBytes(reasonCode1.rest, 2) IN IF ~startAlpha1.ok THEN Fail ELSE
     LET endAlpha1 == ReadBytes(startAlpha1.rest, 2) IN IF ~endAlpha1.ok THEN Fail ELSE
     LET token1 == ReadBytes(endAlpha1.rest, 4) IN IF ~token1.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc56(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc58(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId1 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId1.ok THEN Fail ELSE
     LET fillerx1 == ReadBytes(opBrokerId1.rest, 1) IN IF ~fillerx1.ok THEN Fail ELSE
     LET fillerOptions1 == ReadBytes(fillerx1.rest, 3) IN IF ~fillerOptions1.ok THEN Fail ELSE
@@ -16910,7 +17646,7 @@ DecodeTwolOrderErrorMessage(bytes) ==
          msSpdLegInfoLeg2       |-> msSpdLegInfoLeg2.value,
          msSpdLegInfoLeg3       |-> msSpdLegInfoLeg3.value ], msSpdLegInfoLeg3.rest)
 
-ZeroTwolOrderErrorMessage ==
+ZeroSpOrderErrorMessage ==
     [ participantType1       |-> [i \in 1 .. 1 |-> 0],
       filler1                |-> [i \in 1 .. 1 |-> 0],
       competitorPeriod1      |-> [i \in 1 .. 2 |-> 0],
@@ -16921,7 +17657,7 @@ ZeroTwolOrderErrorMessage ==
       startAlpha1            |-> [i \in 1 .. 2 |-> 0],
       endAlpha1              |-> [i \in 1 .. 2 |-> 0],
       token1                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc56,
+      contractDesc           |-> ZeroContractDesc58,
       opBrokerId1            |-> [i \in 1 .. 5 |-> 0],
       fillerx1               |-> [i \in 1 .. 1 |-> 0],
       fillerOptions1         |-> [i \in 1 .. 3 |-> 0],
@@ -16967,298 +17703,64 @@ ZeroTwolOrderErrorMessage ==
       msSpdLegInfoLeg2       |-> ZeroMsSpdLegInfoLeg215,
       msSpdLegInfoLeg3       |-> ZeroMsSpdLegInfoLeg315 ]
 
-(* Twol Order Error Message at zero, then each field in turn at the values it is checked at *)
-CheckedTwolOrderErrorMessage ==
-    { ZeroTwolOrderErrorMessage }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.participantType1 = one] : one \in Sample(1) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.filler1 = one] : one \in Sample(1) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.competitorPeriod1 = one] : one \in Sample(2) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.solicitorPeriod1 = one] : one \in Sample(2) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.modCxlBy1 = one] : one \in Sample(1) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.filler9 = one] : one \in Sample(1) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.reasonCode1 = one] : one \in Sample(2) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.startAlpha1 = one] : one \in Sample(2) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.endAlpha1 = one] : one \in Sample(2) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.token1 = one] : one \in Sample(4) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc56 }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.opBrokerId1 = one] : one \in Sample(5) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.fillerx1 = one] : one \in Sample(1) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.fillerOptions1 = one] : one \in Sample(3) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.fillery1 = one] : one \in Sample(1) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.orderType1 = one] : one \in Sample(2) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.orderNumber1 = one] : one \in Sample(8) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.accountNumber1 = one] : one \in Sample(10) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.bookType1 = one] : one \in Sample(2) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.buySell1 = one] : one \in Sample(2) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.disclosedVol1 = one] : one \in Sample(4) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.disclosedVolRemaining1 = one] : one \in Sample(4) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.totalVolRemaining1 = one] : one \in Sample(4) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.volume1 = one] : one \in Sample(4) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.volumeFilledToday1 = one] : one \in Sample(4) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.price1 = one] : one \in Sample(4) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.triggerPrice1 = one] : one \in Sample(4) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.goodTillDate1 = one] : one \in Sample(4) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.entryDateTime1 = one] : one \in Sample(4) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.minFillAon1 = one] : one \in Sample(4) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.lastModified1 = one] : one \in Sample(4) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.branchId1 = one] : one \in Sample(2) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.traderId1 = one] : one \in Sample(4) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.brokerId1 = one] : one \in Sample(5) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.cOrdFiller = one] : one \in Sample(24) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.openClose1 = one] : one \in Sample(1) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.settlor1 = one] : one \in Sample(12) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.proClient1 = one] : one \in Sample(2) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.settlementPeriod1 = one] : one \in Sample(2) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.giveupFlag1 = one] : one \in Sample(1) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.reserved2 = one] : one \in Sample(2) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.filler17 = one] : one \in Sample(1) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.filler18 = one] : one \in Sample(1) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.nnfField = one] : one \in Sample(8) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.mktReplay = one] : one \in Sample(8) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.pan = one] : one \in Sample(10) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.algoId = one] : one \in Sample(4) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.secondReserved2 = one] : one \in Sample(2) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.lastActivityReference = one] : one \in Sample(8) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.reserved52 = one] : one \in Sample(52) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.priceDiff = one] : one \in Sample(4) }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.msSpdLegInfoLeg2 = one] : one \in CheckedMsSpdLegInfoLeg215 }
-        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.msSpdLegInfoLeg3 = one] : one \in CheckedMsSpdLegInfoLeg315 }
-
-(***************************************************************************)
-(* Contract Desc: 28 bytes                                                 *)
-(***************************************************************************)
-
-ContractDesc59 ==
-    [ instrumentName : Sample(6),
-      symbol         : Sample(10),
-      expiryDate     : Sample(4),
-      strikePrice    : Sample(4),
-      optionType     : Sample(2),
-      caLevel        : Sample(2) ]
-
-EncodeContractDesc59(message) ==
-    message.instrumentName
-        \o message.symbol
-        \o message.expiryDate
-        \o message.strikePrice
-        \o message.optionType
-        \o message.caLevel
-
-DecodeContractDesc59(bytes) ==
-    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
-    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
-    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
-    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
-    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
-    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
-    Ok([ instrumentName |-> instrumentName.value,
-         symbol         |-> symbol.value,
-         expiryDate     |-> expiryDate.value,
-         strikePrice    |-> strikePrice.value,
-         optionType     |-> optionType.value,
-         caLevel        |-> caLevel.value ], caLevel.rest)
-
-ZeroContractDesc59 ==
-    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
-      symbol         |-> [i \in 1 .. 10 |-> 0],
-      expiryDate     |-> [i \in 1 .. 4 |-> 0],
-      strikePrice    |-> [i \in 1 .. 4 |-> 0],
-      optionType     |-> [i \in 1 .. 2 |-> 0],
-      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
-
-(* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc59 ==
-    { ZeroContractDesc59 }
-        \cup { [ZeroContractDesc59 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc59 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc59 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc59 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc59 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc59 EXCEPT !.caLevel = one] : one \in Sample(2) }
-
-(***************************************************************************)
-(* Contract Desc: 28 bytes                                                 *)
-(***************************************************************************)
-
-ContractDesc60 ==
-    [ instrumentName : Sample(6),
-      symbol         : Sample(10),
-      expiryDate     : Sample(4),
-      strikePrice    : Sample(4),
-      optionType     : Sample(2),
-      caLevel        : Sample(2) ]
-
-EncodeContractDesc60(message) ==
-    message.instrumentName
-        \o message.symbol
-        \o message.expiryDate
-        \o message.strikePrice
-        \o message.optionType
-        \o message.caLevel
-
-DecodeContractDesc60(bytes) ==
-    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
-    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
-    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
-    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
-    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
-    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
-    Ok([ instrumentName |-> instrumentName.value,
-         symbol         |-> symbol.value,
-         expiryDate     |-> expiryDate.value,
-         strikePrice    |-> strikePrice.value,
-         optionType     |-> optionType.value,
-         caLevel        |-> caLevel.value ], caLevel.rest)
-
-ZeroContractDesc60 ==
-    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
-      symbol         |-> [i \in 1 .. 10 |-> 0],
-      expiryDate     |-> [i \in 1 .. 4 |-> 0],
-      strikePrice    |-> [i \in 1 .. 4 |-> 0],
-      optionType     |-> [i \in 1 .. 2 |-> 0],
-      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
-
-(* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc60 ==
-    { ZeroContractDesc60 }
-        \cup { [ZeroContractDesc60 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc60 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc60 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc60 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc60 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc60 EXCEPT !.caLevel = one] : one \in Sample(2) }
-
-(***************************************************************************)
-(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
-(***************************************************************************)
-
-MsSpdLegInfoLeg216 ==
-    [ token2                 : Sample(4),
-      contractDesc           : ContractDesc60,
-      opBrokerId2            : Sample(5),
-      fillerx2               : Sample(1),
-      orderType2             : Sample(2),
-      buySell2               : Sample(2),
-      disclosedVol2          : Sample(4),
-      disclosedVolRemaining2 : Sample(4),
-      totalVolRemaining2     : Sample(4),
-      volume2                : Sample(4),
-      volumeFilledToday2     : Sample(4),
-      price2                 : Sample(4),
-      triggerPrice2          : Sample(4),
-      minFillAon2            : Sample(4),
-      stOrderFlags           : Sample(2),
-      openClose2             : Sample(1),
-      additionalOrderFlags   : Sample(1),
-      giveupFlag2            : Sample(1),
-      fillerY                : Sample(1) ]
-
-EncodeMsSpdLegInfoLeg216(message) ==
-    message.token2
-        \o EncodeContractDesc60(message.contractDesc)
-        \o message.opBrokerId2
-        \o message.fillerx2
-        \o message.orderType2
-        \o message.buySell2
-        \o message.disclosedVol2
-        \o message.disclosedVolRemaining2
-        \o message.totalVolRemaining2
-        \o message.volume2
-        \o message.volumeFilledToday2
-        \o message.price2
-        \o message.triggerPrice2
-        \o message.minFillAon2
-        \o message.stOrderFlags
-        \o message.openClose2
-        \o message.additionalOrderFlags
-        \o message.giveupFlag2
-        \o message.fillerY
-
-DecodeMsSpdLegInfoLeg216(bytes) ==
-    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc60(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
-    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
-    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
-    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
-    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
-    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
-    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
-    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
-    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
-    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
-    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
-    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
-    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
-    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
-    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
-    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
-    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
-    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
-    Ok([ token2                 |-> token2.value,
-         contractDesc           |-> contractDesc.value,
-         opBrokerId2            |-> opBrokerId2.value,
-         fillerx2               |-> fillerx2.value,
-         orderType2             |-> orderType2.value,
-         buySell2               |-> buySell2.value,
-         disclosedVol2          |-> disclosedVol2.value,
-         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
-         totalVolRemaining2     |-> totalVolRemaining2.value,
-         volume2                |-> volume2.value,
-         volumeFilledToday2     |-> volumeFilledToday2.value,
-         price2                 |-> price2.value,
-         triggerPrice2          |-> triggerPrice2.value,
-         minFillAon2            |-> minFillAon2.value,
-         stOrderFlags           |-> stOrderFlags.value,
-         openClose2             |-> openClose2.value,
-         additionalOrderFlags   |-> additionalOrderFlags.value,
-         giveupFlag2            |-> giveupFlag2.value,
-         fillerY                |-> fillerY.value ], fillerY.rest)
-
-ZeroMsSpdLegInfoLeg216 ==
-    [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc60,
-      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
-      fillerx2               |-> [i \in 1 .. 1 |-> 0],
-      orderType2             |-> [i \in 1 .. 2 |-> 0],
-      buySell2               |-> [i \in 1 .. 2 |-> 0],
-      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
-      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
-      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
-      volume2                |-> [i \in 1 .. 4 |-> 0],
-      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
-      price2                 |-> [i \in 1 .. 4 |-> 0],
-      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
-      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
-      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
-      openClose2             |-> [i \in 1 .. 1 |-> 0],
-      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
-      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
-      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
-
-(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
-CheckedMsSpdLegInfoLeg216 ==
-    { ZeroMsSpdLegInfoLeg216 }
-        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc60 }
-        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
-        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.orderType2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.buySell2 = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.volume2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.price2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
-        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.openClose2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
-        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.fillerY = one] : one \in Sample(1) }
+(* Sp Order Error Message at zero, then each field in turn at the values it is checked at *)
+CheckedSpOrderErrorMessage ==
+    { ZeroSpOrderErrorMessage }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.participantType1 = one] : one \in Sample(1) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.filler1 = one] : one \in Sample(1) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.competitorPeriod1 = one] : one \in Sample(2) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.solicitorPeriod1 = one] : one \in Sample(2) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.modCxlBy1 = one] : one \in Sample(1) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.filler9 = one] : one \in Sample(1) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.reasonCode1 = one] : one \in Sample(2) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.startAlpha1 = one] : one \in Sample(2) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.endAlpha1 = one] : one \in Sample(2) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.token1 = one] : one \in Sample(4) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc58 }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.opBrokerId1 = one] : one \in Sample(5) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.fillerx1 = one] : one \in Sample(1) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.fillerOptions1 = one] : one \in Sample(3) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.fillery1 = one] : one \in Sample(1) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.orderType1 = one] : one \in Sample(2) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.orderNumber1 = one] : one \in Sample(8) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.accountNumber1 = one] : one \in Sample(10) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.bookType1 = one] : one \in Sample(2) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.buySell1 = one] : one \in Sample(2) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.disclosedVol1 = one] : one \in Sample(4) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.disclosedVolRemaining1 = one] : one \in Sample(4) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.totalVolRemaining1 = one] : one \in Sample(4) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.volume1 = one] : one \in Sample(4) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.volumeFilledToday1 = one] : one \in Sample(4) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.price1 = one] : one \in Sample(4) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.triggerPrice1 = one] : one \in Sample(4) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.goodTillDate1 = one] : one \in Sample(4) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.entryDateTime1 = one] : one \in Sample(4) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.minFillAon1 = one] : one \in Sample(4) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.lastModified1 = one] : one \in Sample(4) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.branchId1 = one] : one \in Sample(2) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.traderId1 = one] : one \in Sample(4) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.brokerId1 = one] : one \in Sample(5) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.cOrdFiller = one] : one \in Sample(24) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.openClose1 = one] : one \in Sample(1) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.settlor1 = one] : one \in Sample(12) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.proClient1 = one] : one \in Sample(2) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.settlementPeriod1 = one] : one \in Sample(2) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.giveupFlag1 = one] : one \in Sample(1) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.reserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.filler17 = one] : one \in Sample(1) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.filler18 = one] : one \in Sample(1) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.nnfField = one] : one \in Sample(8) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.mktReplay = one] : one \in Sample(8) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.pan = one] : one \in Sample(10) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.algoId = one] : one \in Sample(4) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.secondReserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.lastActivityReference = one] : one \in Sample(8) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.reserved52 = one] : one \in Sample(52) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.priceDiff = one] : one \in Sample(4) }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.msSpdLegInfoLeg2 = one] : one \in CheckedMsSpdLegInfoLeg215 }
+        \cup { [ZeroSpOrderErrorMessage EXCEPT !.msSpdLegInfoLeg3 = one] : one \in CheckedMsSpdLegInfoLeg315 }
 
 (***************************************************************************)
 (* Contract Desc: 28 bytes                                                 *)
@@ -17313,12 +17815,246 @@ CheckedContractDesc61 ==
         \cup { [ZeroContractDesc61 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc62 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc62(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc62(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc62 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc62 ==
+    { ZeroContractDesc62 }
+        \cup { [ZeroContractDesc62 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc62 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc62 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc62 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc62 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc62 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
+(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
+(***************************************************************************)
+
+MsSpdLegInfoLeg216 ==
+    [ token2                 : Sample(4),
+      contractDesc           : ContractDesc62,
+      opBrokerId2            : Sample(5),
+      fillerx2               : Sample(1),
+      orderType2             : Sample(2),
+      buySell2               : Sample(2),
+      disclosedVol2          : Sample(4),
+      disclosedVolRemaining2 : Sample(4),
+      totalVolRemaining2     : Sample(4),
+      volume2                : Sample(4),
+      volumeFilledToday2     : Sample(4),
+      price2                 : Sample(4),
+      triggerPrice2          : Sample(4),
+      minFillAon2            : Sample(4),
+      stOrderFlags           : Sample(2),
+      openClose2             : Sample(1),
+      additionalOrderFlags   : Sample(1),
+      giveupFlag2            : Sample(1),
+      fillerY                : Sample(1) ]
+
+EncodeMsSpdLegInfoLeg216(message) ==
+    message.token2
+        \o EncodeContractDesc62(message.contractDesc)
+        \o message.opBrokerId2
+        \o message.fillerx2
+        \o message.orderType2
+        \o message.buySell2
+        \o message.disclosedVol2
+        \o message.disclosedVolRemaining2
+        \o message.totalVolRemaining2
+        \o message.volume2
+        \o message.volumeFilledToday2
+        \o message.price2
+        \o message.triggerPrice2
+        \o message.minFillAon2
+        \o message.stOrderFlags
+        \o message.openClose2
+        \o message.additionalOrderFlags
+        \o message.giveupFlag2
+        \o message.fillerY
+
+DecodeMsSpdLegInfoLeg216(bytes) ==
+    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc62(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
+    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
+    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
+    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
+    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
+    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
+    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
+    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
+    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
+    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
+    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
+    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
+    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
+    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
+    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
+    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
+    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
+    Ok([ token2                 |-> token2.value,
+         contractDesc           |-> contractDesc.value,
+         opBrokerId2            |-> opBrokerId2.value,
+         fillerx2               |-> fillerx2.value,
+         orderType2             |-> orderType2.value,
+         buySell2               |-> buySell2.value,
+         disclosedVol2          |-> disclosedVol2.value,
+         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
+         totalVolRemaining2     |-> totalVolRemaining2.value,
+         volume2                |-> volume2.value,
+         volumeFilledToday2     |-> volumeFilledToday2.value,
+         price2                 |-> price2.value,
+         triggerPrice2          |-> triggerPrice2.value,
+         minFillAon2            |-> minFillAon2.value,
+         stOrderFlags           |-> stOrderFlags.value,
+         openClose2             |-> openClose2.value,
+         additionalOrderFlags   |-> additionalOrderFlags.value,
+         giveupFlag2            |-> giveupFlag2.value,
+         fillerY                |-> fillerY.value ], fillerY.rest)
+
+ZeroMsSpdLegInfoLeg216 ==
+    [ token2                 |-> [i \in 1 .. 4 |-> 0],
+      contractDesc           |-> ZeroContractDesc62,
+      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
+      fillerx2               |-> [i \in 1 .. 1 |-> 0],
+      orderType2             |-> [i \in 1 .. 2 |-> 0],
+      buySell2               |-> [i \in 1 .. 2 |-> 0],
+      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
+      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
+      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
+      volume2                |-> [i \in 1 .. 4 |-> 0],
+      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
+      price2                 |-> [i \in 1 .. 4 |-> 0],
+      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
+      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
+      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
+      openClose2             |-> [i \in 1 .. 1 |-> 0],
+      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
+      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
+      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
+CheckedMsSpdLegInfoLeg216 ==
+    { ZeroMsSpdLegInfoLeg216 }
+        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.token2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc62 }
+        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
+        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.orderType2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.buySell2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.volume2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.price2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.openClose2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg216 EXCEPT !.fillerY = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc63 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc63(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc63(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc63 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc63 ==
+    { ZeroContractDesc63 }
+        \cup { [ZeroContractDesc63 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc63 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc63 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc63 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc63 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc63 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
 (* Ms Spd Leg Info Leg 3: 80 bytes                                         *)
 (***************************************************************************)
 
 MsSpdLegInfoLeg316 ==
     [ token2                 : Sample(4),
-      contractDesc           : ContractDesc61,
+      contractDesc           : ContractDesc63,
       opBrokerId2            : Sample(5),
       fillerx2               : Sample(1),
       orderType2             : Sample(2),
@@ -17339,7 +18075,7 @@ MsSpdLegInfoLeg316 ==
 
 EncodeMsSpdLegInfoLeg316(message) ==
     message.token2
-        \o EncodeContractDesc61(message.contractDesc)
+        \o EncodeContractDesc63(message.contractDesc)
         \o message.opBrokerId2
         \o message.fillerx2
         \o message.orderType2
@@ -17360,7 +18096,7 @@ EncodeMsSpdLegInfoLeg316(message) ==
 
 DecodeMsSpdLegInfoLeg316(bytes) ==
     LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc61(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc63(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
     LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
     LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
@@ -17400,7 +18136,7 @@ DecodeMsSpdLegInfoLeg316(bytes) ==
 
 ZeroMsSpdLegInfoLeg316 ==
     [ token2                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc61,
+      contractDesc           |-> ZeroContractDesc63,
       opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
       fillerx2               |-> [i \in 1 .. 1 |-> 0],
       orderType2             |-> [i \in 1 .. 2 |-> 0],
@@ -17423,7 +18159,7 @@ ZeroMsSpdLegInfoLeg316 ==
 CheckedMsSpdLegInfoLeg316 ==
     { ZeroMsSpdLegInfoLeg316 }
         \cup { [ZeroMsSpdLegInfoLeg316 EXCEPT !.token2 = one] : one \in Sample(4) }
-        \cup { [ZeroMsSpdLegInfoLeg316 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc61 }
+        \cup { [ZeroMsSpdLegInfoLeg316 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc63 }
         \cup { [ZeroMsSpdLegInfoLeg316 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
         \cup { [ZeroMsSpdLegInfoLeg316 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
         \cup { [ZeroMsSpdLegInfoLeg316 EXCEPT !.orderType2 = one] : one \in Sample(2) }
@@ -17443,10 +18179,10 @@ CheckedMsSpdLegInfoLeg316 ==
         \cup { [ZeroMsSpdLegInfoLeg316 EXCEPT !.fillerY = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* Thrl Order Error Message: 440 bytes                                     *)
+(* Twol Order Error Message: 440 bytes                                     *)
 (***************************************************************************)
 
-ThrlOrderErrorMessage ==
+TwolOrderErrorMessage ==
     [ participantType1       : Sample(1),
       filler1                : Sample(1),
       competitorPeriod1      : Sample(2),
@@ -17457,7 +18193,7 @@ ThrlOrderErrorMessage ==
       startAlpha1            : Sample(2),
       endAlpha1              : Sample(2),
       token1                 : Sample(4),
-      contractDesc           : ContractDesc59,
+      contractDesc           : ContractDesc61,
       opBrokerId1            : Sample(5),
       fillerx1               : Sample(1),
       fillerOptions1         : Sample(3),
@@ -17503,7 +18239,7 @@ ThrlOrderErrorMessage ==
       msSpdLegInfoLeg2       : MsSpdLegInfoLeg216,
       msSpdLegInfoLeg3       : MsSpdLegInfoLeg316 ]
 
-EncodeThrlOrderErrorMessage(message) ==
+EncodeTwolOrderErrorMessage(message) ==
     message.participantType1
         \o message.filler1
         \o message.competitorPeriod1
@@ -17514,7 +18250,7 @@ EncodeThrlOrderErrorMessage(message) ==
         \o message.startAlpha1
         \o message.endAlpha1
         \o message.token1
-        \o EncodeContractDesc59(message.contractDesc)
+        \o EncodeContractDesc61(message.contractDesc)
         \o message.opBrokerId1
         \o message.fillerx1
         \o message.fillerOptions1
@@ -17560,7 +18296,7 @@ EncodeThrlOrderErrorMessage(message) ==
         \o EncodeMsSpdLegInfoLeg216(message.msSpdLegInfoLeg2)
         \o EncodeMsSpdLegInfoLeg316(message.msSpdLegInfoLeg3)
 
-DecodeThrlOrderErrorMessage(bytes) ==
+DecodeTwolOrderErrorMessage(bytes) ==
     LET participantType1 == ReadBytes(bytes, 1) IN IF ~participantType1.ok THEN Fail ELSE
     LET filler1 == ReadBytes(participantType1.rest, 1) IN IF ~filler1.ok THEN Fail ELSE
     LET competitorPeriod1 == ReadBytes(filler1.rest, 2) IN IF ~competitorPeriod1.ok THEN Fail ELSE
@@ -17571,7 +18307,7 @@ DecodeThrlOrderErrorMessage(bytes) ==
     LET startAlpha1 == ReadBytes(reasonCode1.rest, 2) IN IF ~startAlpha1.ok THEN Fail ELSE
     LET endAlpha1 == ReadBytes(startAlpha1.rest, 2) IN IF ~endAlpha1.ok THEN Fail ELSE
     LET token1 == ReadBytes(endAlpha1.rest, 4) IN IF ~token1.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc59(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc61(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET opBrokerId1 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId1.ok THEN Fail ELSE
     LET fillerx1 == ReadBytes(opBrokerId1.rest, 1) IN IF ~fillerx1.ok THEN Fail ELSE
     LET fillerOptions1 == ReadBytes(fillerx1.rest, 3) IN IF ~fillerOptions1.ok THEN Fail ELSE
@@ -17672,7 +18408,7 @@ DecodeThrlOrderErrorMessage(bytes) ==
          msSpdLegInfoLeg2       |-> msSpdLegInfoLeg2.value,
          msSpdLegInfoLeg3       |-> msSpdLegInfoLeg3.value ], msSpdLegInfoLeg3.rest)
 
-ZeroThrlOrderErrorMessage ==
+ZeroTwolOrderErrorMessage ==
     [ participantType1       |-> [i \in 1 .. 1 |-> 0],
       filler1                |-> [i \in 1 .. 1 |-> 0],
       competitorPeriod1      |-> [i \in 1 .. 2 |-> 0],
@@ -17683,7 +18419,7 @@ ZeroThrlOrderErrorMessage ==
       startAlpha1            |-> [i \in 1 .. 2 |-> 0],
       endAlpha1              |-> [i \in 1 .. 2 |-> 0],
       token1                 |-> [i \in 1 .. 4 |-> 0],
-      contractDesc           |-> ZeroContractDesc59,
+      contractDesc           |-> ZeroContractDesc61,
       opBrokerId1            |-> [i \in 1 .. 5 |-> 0],
       fillerx1               |-> [i \in 1 .. 1 |-> 0],
       fillerOptions1         |-> [i \in 1 .. 3 |-> 0],
@@ -17729,6 +18465,768 @@ ZeroThrlOrderErrorMessage ==
       msSpdLegInfoLeg2       |-> ZeroMsSpdLegInfoLeg216,
       msSpdLegInfoLeg3       |-> ZeroMsSpdLegInfoLeg316 ]
 
+(* Twol Order Error Message at zero, then each field in turn at the values it is checked at *)
+CheckedTwolOrderErrorMessage ==
+    { ZeroTwolOrderErrorMessage }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.participantType1 = one] : one \in Sample(1) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.filler1 = one] : one \in Sample(1) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.competitorPeriod1 = one] : one \in Sample(2) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.solicitorPeriod1 = one] : one \in Sample(2) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.modCxlBy1 = one] : one \in Sample(1) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.filler9 = one] : one \in Sample(1) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.reasonCode1 = one] : one \in Sample(2) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.startAlpha1 = one] : one \in Sample(2) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.endAlpha1 = one] : one \in Sample(2) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.token1 = one] : one \in Sample(4) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc61 }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.opBrokerId1 = one] : one \in Sample(5) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.fillerx1 = one] : one \in Sample(1) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.fillerOptions1 = one] : one \in Sample(3) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.fillery1 = one] : one \in Sample(1) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.orderType1 = one] : one \in Sample(2) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.orderNumber1 = one] : one \in Sample(8) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.accountNumber1 = one] : one \in Sample(10) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.bookType1 = one] : one \in Sample(2) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.buySell1 = one] : one \in Sample(2) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.disclosedVol1 = one] : one \in Sample(4) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.disclosedVolRemaining1 = one] : one \in Sample(4) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.totalVolRemaining1 = one] : one \in Sample(4) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.volume1 = one] : one \in Sample(4) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.volumeFilledToday1 = one] : one \in Sample(4) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.price1 = one] : one \in Sample(4) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.triggerPrice1 = one] : one \in Sample(4) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.goodTillDate1 = one] : one \in Sample(4) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.entryDateTime1 = one] : one \in Sample(4) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.minFillAon1 = one] : one \in Sample(4) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.lastModified1 = one] : one \in Sample(4) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.branchId1 = one] : one \in Sample(2) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.traderId1 = one] : one \in Sample(4) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.brokerId1 = one] : one \in Sample(5) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.cOrdFiller = one] : one \in Sample(24) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.openClose1 = one] : one \in Sample(1) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.settlor1 = one] : one \in Sample(12) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.proClient1 = one] : one \in Sample(2) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.settlementPeriod1 = one] : one \in Sample(2) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.giveupFlag1 = one] : one \in Sample(1) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.reserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.filler17 = one] : one \in Sample(1) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.filler18 = one] : one \in Sample(1) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.nnfField = one] : one \in Sample(8) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.mktReplay = one] : one \in Sample(8) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.pan = one] : one \in Sample(10) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.algoId = one] : one \in Sample(4) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.secondReserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.lastActivityReference = one] : one \in Sample(8) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.reserved52 = one] : one \in Sample(52) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.priceDiff = one] : one \in Sample(4) }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.msSpdLegInfoLeg2 = one] : one \in CheckedMsSpdLegInfoLeg216 }
+        \cup { [ZeroTwolOrderErrorMessage EXCEPT !.msSpdLegInfoLeg3 = one] : one \in CheckedMsSpdLegInfoLeg316 }
+
+(***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc64 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc64(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc64(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc64 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc64 ==
+    { ZeroContractDesc64 }
+        \cup { [ZeroContractDesc64 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc64 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc64 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc64 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc64 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc64 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc65 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc65(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc65(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc65 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc65 ==
+    { ZeroContractDesc65 }
+        \cup { [ZeroContractDesc65 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc65 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc65 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc65 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc65 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc65 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
+(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
+(***************************************************************************)
+
+MsSpdLegInfoLeg217 ==
+    [ token2                 : Sample(4),
+      contractDesc           : ContractDesc65,
+      opBrokerId2            : Sample(5),
+      fillerx2               : Sample(1),
+      orderType2             : Sample(2),
+      buySell2               : Sample(2),
+      disclosedVol2          : Sample(4),
+      disclosedVolRemaining2 : Sample(4),
+      totalVolRemaining2     : Sample(4),
+      volume2                : Sample(4),
+      volumeFilledToday2     : Sample(4),
+      price2                 : Sample(4),
+      triggerPrice2          : Sample(4),
+      minFillAon2            : Sample(4),
+      stOrderFlags           : Sample(2),
+      openClose2             : Sample(1),
+      additionalOrderFlags   : Sample(1),
+      giveupFlag2            : Sample(1),
+      fillerY                : Sample(1) ]
+
+EncodeMsSpdLegInfoLeg217(message) ==
+    message.token2
+        \o EncodeContractDesc65(message.contractDesc)
+        \o message.opBrokerId2
+        \o message.fillerx2
+        \o message.orderType2
+        \o message.buySell2
+        \o message.disclosedVol2
+        \o message.disclosedVolRemaining2
+        \o message.totalVolRemaining2
+        \o message.volume2
+        \o message.volumeFilledToday2
+        \o message.price2
+        \o message.triggerPrice2
+        \o message.minFillAon2
+        \o message.stOrderFlags
+        \o message.openClose2
+        \o message.additionalOrderFlags
+        \o message.giveupFlag2
+        \o message.fillerY
+
+DecodeMsSpdLegInfoLeg217(bytes) ==
+    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc65(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
+    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
+    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
+    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
+    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
+    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
+    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
+    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
+    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
+    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
+    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
+    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
+    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
+    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
+    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
+    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
+    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
+    Ok([ token2                 |-> token2.value,
+         contractDesc           |-> contractDesc.value,
+         opBrokerId2            |-> opBrokerId2.value,
+         fillerx2               |-> fillerx2.value,
+         orderType2             |-> orderType2.value,
+         buySell2               |-> buySell2.value,
+         disclosedVol2          |-> disclosedVol2.value,
+         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
+         totalVolRemaining2     |-> totalVolRemaining2.value,
+         volume2                |-> volume2.value,
+         volumeFilledToday2     |-> volumeFilledToday2.value,
+         price2                 |-> price2.value,
+         triggerPrice2          |-> triggerPrice2.value,
+         minFillAon2            |-> minFillAon2.value,
+         stOrderFlags           |-> stOrderFlags.value,
+         openClose2             |-> openClose2.value,
+         additionalOrderFlags   |-> additionalOrderFlags.value,
+         giveupFlag2            |-> giveupFlag2.value,
+         fillerY                |-> fillerY.value ], fillerY.rest)
+
+ZeroMsSpdLegInfoLeg217 ==
+    [ token2                 |-> [i \in 1 .. 4 |-> 0],
+      contractDesc           |-> ZeroContractDesc65,
+      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
+      fillerx2               |-> [i \in 1 .. 1 |-> 0],
+      orderType2             |-> [i \in 1 .. 2 |-> 0],
+      buySell2               |-> [i \in 1 .. 2 |-> 0],
+      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
+      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
+      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
+      volume2                |-> [i \in 1 .. 4 |-> 0],
+      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
+      price2                 |-> [i \in 1 .. 4 |-> 0],
+      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
+      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
+      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
+      openClose2             |-> [i \in 1 .. 1 |-> 0],
+      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
+      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
+      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
+CheckedMsSpdLegInfoLeg217 ==
+    { ZeroMsSpdLegInfoLeg217 }
+        \cup { [ZeroMsSpdLegInfoLeg217 EXCEPT !.token2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg217 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc65 }
+        \cup { [ZeroMsSpdLegInfoLeg217 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
+        \cup { [ZeroMsSpdLegInfoLeg217 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg217 EXCEPT !.orderType2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg217 EXCEPT !.buySell2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg217 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg217 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg217 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg217 EXCEPT !.volume2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg217 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg217 EXCEPT !.price2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg217 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg217 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg217 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg217 EXCEPT !.openClose2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg217 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg217 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg217 EXCEPT !.fillerY = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc66 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc66(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc66(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc66 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc66 ==
+    { ZeroContractDesc66 }
+        \cup { [ZeroContractDesc66 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc66 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc66 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc66 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc66 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc66 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
+(* Ms Spd Leg Info Leg 3: 80 bytes                                         *)
+(***************************************************************************)
+
+MsSpdLegInfoLeg317 ==
+    [ token2                 : Sample(4),
+      contractDesc           : ContractDesc66,
+      opBrokerId2            : Sample(5),
+      fillerx2               : Sample(1),
+      orderType2             : Sample(2),
+      buySell2               : Sample(2),
+      disclosedVol2          : Sample(4),
+      disclosedVolRemaining2 : Sample(4),
+      totalVolRemaining2     : Sample(4),
+      volume2                : Sample(4),
+      volumeFilledToday2     : Sample(4),
+      price2                 : Sample(4),
+      triggerPrice2          : Sample(4),
+      minFillAon2            : Sample(4),
+      stOrderFlags           : Sample(2),
+      openClose2             : Sample(1),
+      additionalOrderFlags   : Sample(1),
+      giveupFlag2            : Sample(1),
+      fillerY                : Sample(1) ]
+
+EncodeMsSpdLegInfoLeg317(message) ==
+    message.token2
+        \o EncodeContractDesc66(message.contractDesc)
+        \o message.opBrokerId2
+        \o message.fillerx2
+        \o message.orderType2
+        \o message.buySell2
+        \o message.disclosedVol2
+        \o message.disclosedVolRemaining2
+        \o message.totalVolRemaining2
+        \o message.volume2
+        \o message.volumeFilledToday2
+        \o message.price2
+        \o message.triggerPrice2
+        \o message.minFillAon2
+        \o message.stOrderFlags
+        \o message.openClose2
+        \o message.additionalOrderFlags
+        \o message.giveupFlag2
+        \o message.fillerY
+
+DecodeMsSpdLegInfoLeg317(bytes) ==
+    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc66(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
+    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
+    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
+    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
+    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
+    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
+    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
+    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
+    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
+    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
+    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
+    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
+    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
+    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
+    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
+    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
+    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
+    Ok([ token2                 |-> token2.value,
+         contractDesc           |-> contractDesc.value,
+         opBrokerId2            |-> opBrokerId2.value,
+         fillerx2               |-> fillerx2.value,
+         orderType2             |-> orderType2.value,
+         buySell2               |-> buySell2.value,
+         disclosedVol2          |-> disclosedVol2.value,
+         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
+         totalVolRemaining2     |-> totalVolRemaining2.value,
+         volume2                |-> volume2.value,
+         volumeFilledToday2     |-> volumeFilledToday2.value,
+         price2                 |-> price2.value,
+         triggerPrice2          |-> triggerPrice2.value,
+         minFillAon2            |-> minFillAon2.value,
+         stOrderFlags           |-> stOrderFlags.value,
+         openClose2             |-> openClose2.value,
+         additionalOrderFlags   |-> additionalOrderFlags.value,
+         giveupFlag2            |-> giveupFlag2.value,
+         fillerY                |-> fillerY.value ], fillerY.rest)
+
+ZeroMsSpdLegInfoLeg317 ==
+    [ token2                 |-> [i \in 1 .. 4 |-> 0],
+      contractDesc           |-> ZeroContractDesc66,
+      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
+      fillerx2               |-> [i \in 1 .. 1 |-> 0],
+      orderType2             |-> [i \in 1 .. 2 |-> 0],
+      buySell2               |-> [i \in 1 .. 2 |-> 0],
+      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
+      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
+      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
+      volume2                |-> [i \in 1 .. 4 |-> 0],
+      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
+      price2                 |-> [i \in 1 .. 4 |-> 0],
+      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
+      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
+      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
+      openClose2             |-> [i \in 1 .. 1 |-> 0],
+      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
+      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
+      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Ms Spd Leg Info Leg 3 at zero, then each field in turn at the values it is checked at *)
+CheckedMsSpdLegInfoLeg317 ==
+    { ZeroMsSpdLegInfoLeg317 }
+        \cup { [ZeroMsSpdLegInfoLeg317 EXCEPT !.token2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg317 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc66 }
+        \cup { [ZeroMsSpdLegInfoLeg317 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
+        \cup { [ZeroMsSpdLegInfoLeg317 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg317 EXCEPT !.orderType2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg317 EXCEPT !.buySell2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg317 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg317 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg317 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg317 EXCEPT !.volume2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg317 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg317 EXCEPT !.price2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg317 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg317 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg317 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg317 EXCEPT !.openClose2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg317 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg317 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg317 EXCEPT !.fillerY = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Thrl Order Error Message: 440 bytes                                     *)
+(***************************************************************************)
+
+ThrlOrderErrorMessage ==
+    [ participantType1       : Sample(1),
+      filler1                : Sample(1),
+      competitorPeriod1      : Sample(2),
+      solicitorPeriod1       : Sample(2),
+      modCxlBy1              : Sample(1),
+      filler9                : Sample(1),
+      reasonCode1            : Sample(2),
+      startAlpha1            : Sample(2),
+      endAlpha1              : Sample(2),
+      token1                 : Sample(4),
+      contractDesc           : ContractDesc64,
+      opBrokerId1            : Sample(5),
+      fillerx1               : Sample(1),
+      fillerOptions1         : Sample(3),
+      fillery1               : Sample(1),
+      orderType1             : Sample(2),
+      orderNumber1           : Sample(8),
+      accountNumber1         : Sample(10),
+      bookType1              : Sample(2),
+      buySell1               : Sample(2),
+      disclosedVol1          : Sample(4),
+      disclosedVolRemaining1 : Sample(4),
+      totalVolRemaining1     : Sample(4),
+      volume1                : Sample(4),
+      volumeFilledToday1     : Sample(4),
+      price1                 : Sample(4),
+      triggerPrice1          : Sample(4),
+      goodTillDate1          : Sample(4),
+      entryDateTime1         : Sample(4),
+      minFillAon1            : Sample(4),
+      lastModified1          : Sample(4),
+      stOrderFlags           : Sample(2),
+      branchId1              : Sample(2),
+      traderId1              : Sample(4),
+      brokerId1              : Sample(5),
+      cOrdFiller             : Sample(24),
+      openClose1             : Sample(1),
+      settlor1               : Sample(12),
+      proClient1             : Sample(2),
+      settlementPeriod1      : Sample(2),
+      additionalOrderFlags   : Sample(1),
+      giveupFlag1            : Sample(1),
+      reserved2              : Sample(2),
+      filler17               : Sample(1),
+      filler18               : Sample(1),
+      nnfField               : Sample(8),
+      mktReplay              : Sample(8),
+      pan                    : Sample(10),
+      algoId                 : Sample(4),
+      secondReserved2        : Sample(2),
+      lastActivityReference  : Sample(8),
+      reserved52             : Sample(52),
+      priceDiff              : Sample(4),
+      msSpdLegInfoLeg2       : MsSpdLegInfoLeg217,
+      msSpdLegInfoLeg3       : MsSpdLegInfoLeg317 ]
+
+EncodeThrlOrderErrorMessage(message) ==
+    message.participantType1
+        \o message.filler1
+        \o message.competitorPeriod1
+        \o message.solicitorPeriod1
+        \o message.modCxlBy1
+        \o message.filler9
+        \o message.reasonCode1
+        \o message.startAlpha1
+        \o message.endAlpha1
+        \o message.token1
+        \o EncodeContractDesc64(message.contractDesc)
+        \o message.opBrokerId1
+        \o message.fillerx1
+        \o message.fillerOptions1
+        \o message.fillery1
+        \o message.orderType1
+        \o message.orderNumber1
+        \o message.accountNumber1
+        \o message.bookType1
+        \o message.buySell1
+        \o message.disclosedVol1
+        \o message.disclosedVolRemaining1
+        \o message.totalVolRemaining1
+        \o message.volume1
+        \o message.volumeFilledToday1
+        \o message.price1
+        \o message.triggerPrice1
+        \o message.goodTillDate1
+        \o message.entryDateTime1
+        \o message.minFillAon1
+        \o message.lastModified1
+        \o message.stOrderFlags
+        \o message.branchId1
+        \o message.traderId1
+        \o message.brokerId1
+        \o message.cOrdFiller
+        \o message.openClose1
+        \o message.settlor1
+        \o message.proClient1
+        \o message.settlementPeriod1
+        \o message.additionalOrderFlags
+        \o message.giveupFlag1
+        \o message.reserved2
+        \o message.filler17
+        \o message.filler18
+        \o message.nnfField
+        \o message.mktReplay
+        \o message.pan
+        \o message.algoId
+        \o message.secondReserved2
+        \o message.lastActivityReference
+        \o message.reserved52
+        \o message.priceDiff
+        \o EncodeMsSpdLegInfoLeg217(message.msSpdLegInfoLeg2)
+        \o EncodeMsSpdLegInfoLeg317(message.msSpdLegInfoLeg3)
+
+DecodeThrlOrderErrorMessage(bytes) ==
+    LET participantType1 == ReadBytes(bytes, 1) IN IF ~participantType1.ok THEN Fail ELSE
+    LET filler1 == ReadBytes(participantType1.rest, 1) IN IF ~filler1.ok THEN Fail ELSE
+    LET competitorPeriod1 == ReadBytes(filler1.rest, 2) IN IF ~competitorPeriod1.ok THEN Fail ELSE
+    LET solicitorPeriod1 == ReadBytes(competitorPeriod1.rest, 2) IN IF ~solicitorPeriod1.ok THEN Fail ELSE
+    LET modCxlBy1 == ReadBytes(solicitorPeriod1.rest, 1) IN IF ~modCxlBy1.ok THEN Fail ELSE
+    LET filler9 == ReadBytes(modCxlBy1.rest, 1) IN IF ~filler9.ok THEN Fail ELSE
+    LET reasonCode1 == ReadBytes(filler9.rest, 2) IN IF ~reasonCode1.ok THEN Fail ELSE
+    LET startAlpha1 == ReadBytes(reasonCode1.rest, 2) IN IF ~startAlpha1.ok THEN Fail ELSE
+    LET endAlpha1 == ReadBytes(startAlpha1.rest, 2) IN IF ~endAlpha1.ok THEN Fail ELSE
+    LET token1 == ReadBytes(endAlpha1.rest, 4) IN IF ~token1.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc64(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET opBrokerId1 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId1.ok THEN Fail ELSE
+    LET fillerx1 == ReadBytes(opBrokerId1.rest, 1) IN IF ~fillerx1.ok THEN Fail ELSE
+    LET fillerOptions1 == ReadBytes(fillerx1.rest, 3) IN IF ~fillerOptions1.ok THEN Fail ELSE
+    LET fillery1 == ReadBytes(fillerOptions1.rest, 1) IN IF ~fillery1.ok THEN Fail ELSE
+    LET orderType1 == ReadBytes(fillery1.rest, 2) IN IF ~orderType1.ok THEN Fail ELSE
+    LET orderNumber1 == ReadBytes(orderType1.rest, 8) IN IF ~orderNumber1.ok THEN Fail ELSE
+    LET accountNumber1 == ReadBytes(orderNumber1.rest, 10) IN IF ~accountNumber1.ok THEN Fail ELSE
+    LET bookType1 == ReadBytes(accountNumber1.rest, 2) IN IF ~bookType1.ok THEN Fail ELSE
+    LET buySell1 == ReadBytes(bookType1.rest, 2) IN IF ~buySell1.ok THEN Fail ELSE
+    LET disclosedVol1 == ReadBytes(buySell1.rest, 4) IN IF ~disclosedVol1.ok THEN Fail ELSE
+    LET disclosedVolRemaining1 == ReadBytes(disclosedVol1.rest, 4) IN IF ~disclosedVolRemaining1.ok THEN Fail ELSE
+    LET totalVolRemaining1 == ReadBytes(disclosedVolRemaining1.rest, 4) IN IF ~totalVolRemaining1.ok THEN Fail ELSE
+    LET volume1 == ReadBytes(totalVolRemaining1.rest, 4) IN IF ~volume1.ok THEN Fail ELSE
+    LET volumeFilledToday1 == ReadBytes(volume1.rest, 4) IN IF ~volumeFilledToday1.ok THEN Fail ELSE
+    LET price1 == ReadBytes(volumeFilledToday1.rest, 4) IN IF ~price1.ok THEN Fail ELSE
+    LET triggerPrice1 == ReadBytes(price1.rest, 4) IN IF ~triggerPrice1.ok THEN Fail ELSE
+    LET goodTillDate1 == ReadBytes(triggerPrice1.rest, 4) IN IF ~goodTillDate1.ok THEN Fail ELSE
+    LET entryDateTime1 == ReadBytes(goodTillDate1.rest, 4) IN IF ~entryDateTime1.ok THEN Fail ELSE
+    LET minFillAon1 == ReadBytes(entryDateTime1.rest, 4) IN IF ~minFillAon1.ok THEN Fail ELSE
+    LET lastModified1 == ReadBytes(minFillAon1.rest, 4) IN IF ~lastModified1.ok THEN Fail ELSE
+    LET stOrderFlags == ReadBytes(lastModified1.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
+    LET branchId1 == ReadBytes(stOrderFlags.rest, 2) IN IF ~branchId1.ok THEN Fail ELSE
+    LET traderId1 == ReadBytes(branchId1.rest, 4) IN IF ~traderId1.ok THEN Fail ELSE
+    LET brokerId1 == ReadBytes(traderId1.rest, 5) IN IF ~brokerId1.ok THEN Fail ELSE
+    LET cOrdFiller == ReadBytes(brokerId1.rest, 24) IN IF ~cOrdFiller.ok THEN Fail ELSE
+    LET openClose1 == ReadBytes(cOrdFiller.rest, 1) IN IF ~openClose1.ok THEN Fail ELSE
+    LET settlor1 == ReadBytes(openClose1.rest, 12) IN IF ~settlor1.ok THEN Fail ELSE
+    LET proClient1 == ReadBytes(settlor1.rest, 2) IN IF ~proClient1.ok THEN Fail ELSE
+    LET settlementPeriod1 == ReadBytes(proClient1.rest, 2) IN IF ~settlementPeriod1.ok THEN Fail ELSE
+    LET additionalOrderFlags == ReadBytes(settlementPeriod1.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
+    LET giveupFlag1 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag1.ok THEN Fail ELSE
+    LET reserved2 == ReadBytes(giveupFlag1.rest, 2) IN IF ~reserved2.ok THEN Fail ELSE
+    LET filler17 == ReadBytes(reserved2.rest, 1) IN IF ~filler17.ok THEN Fail ELSE
+    LET filler18 == ReadBytes(filler17.rest, 1) IN IF ~filler18.ok THEN Fail ELSE
+    LET nnfField == ReadBytes(filler18.rest, 8) IN IF ~nnfField.ok THEN Fail ELSE
+    LET mktReplay == ReadBytes(nnfField.rest, 8) IN IF ~mktReplay.ok THEN Fail ELSE
+    LET pan == ReadBytes(mktReplay.rest, 10) IN IF ~pan.ok THEN Fail ELSE
+    LET algoId == ReadBytes(pan.rest, 4) IN IF ~algoId.ok THEN Fail ELSE
+    LET secondReserved2 == ReadBytes(algoId.rest, 2) IN IF ~secondReserved2.ok THEN Fail ELSE
+    LET lastActivityReference == ReadBytes(secondReserved2.rest, 8) IN IF ~lastActivityReference.ok THEN Fail ELSE
+    LET reserved52 == ReadBytes(lastActivityReference.rest, 52) IN IF ~reserved52.ok THEN Fail ELSE
+    LET priceDiff == ReadBytes(reserved52.rest, 4) IN IF ~priceDiff.ok THEN Fail ELSE
+    LET msSpdLegInfoLeg2 == DecodeMsSpdLegInfoLeg217(priceDiff.rest) IN IF ~msSpdLegInfoLeg2.ok THEN Fail ELSE
+    LET msSpdLegInfoLeg3 == DecodeMsSpdLegInfoLeg317(msSpdLegInfoLeg2.rest) IN IF ~msSpdLegInfoLeg3.ok THEN Fail ELSE
+    Ok([ participantType1       |-> participantType1.value,
+         filler1                |-> filler1.value,
+         competitorPeriod1      |-> competitorPeriod1.value,
+         solicitorPeriod1       |-> solicitorPeriod1.value,
+         modCxlBy1              |-> modCxlBy1.value,
+         filler9                |-> filler9.value,
+         reasonCode1            |-> reasonCode1.value,
+         startAlpha1            |-> startAlpha1.value,
+         endAlpha1              |-> endAlpha1.value,
+         token1                 |-> token1.value,
+         contractDesc           |-> contractDesc.value,
+         opBrokerId1            |-> opBrokerId1.value,
+         fillerx1               |-> fillerx1.value,
+         fillerOptions1         |-> fillerOptions1.value,
+         fillery1               |-> fillery1.value,
+         orderType1             |-> orderType1.value,
+         orderNumber1           |-> orderNumber1.value,
+         accountNumber1         |-> accountNumber1.value,
+         bookType1              |-> bookType1.value,
+         buySell1               |-> buySell1.value,
+         disclosedVol1          |-> disclosedVol1.value,
+         disclosedVolRemaining1 |-> disclosedVolRemaining1.value,
+         totalVolRemaining1     |-> totalVolRemaining1.value,
+         volume1                |-> volume1.value,
+         volumeFilledToday1     |-> volumeFilledToday1.value,
+         price1                 |-> price1.value,
+         triggerPrice1          |-> triggerPrice1.value,
+         goodTillDate1          |-> goodTillDate1.value,
+         entryDateTime1         |-> entryDateTime1.value,
+         minFillAon1            |-> minFillAon1.value,
+         lastModified1          |-> lastModified1.value,
+         stOrderFlags           |-> stOrderFlags.value,
+         branchId1              |-> branchId1.value,
+         traderId1              |-> traderId1.value,
+         brokerId1              |-> brokerId1.value,
+         cOrdFiller             |-> cOrdFiller.value,
+         openClose1             |-> openClose1.value,
+         settlor1               |-> settlor1.value,
+         proClient1             |-> proClient1.value,
+         settlementPeriod1      |-> settlementPeriod1.value,
+         additionalOrderFlags   |-> additionalOrderFlags.value,
+         giveupFlag1            |-> giveupFlag1.value,
+         reserved2              |-> reserved2.value,
+         filler17               |-> filler17.value,
+         filler18               |-> filler18.value,
+         nnfField               |-> nnfField.value,
+         mktReplay              |-> mktReplay.value,
+         pan                    |-> pan.value,
+         algoId                 |-> algoId.value,
+         secondReserved2        |-> secondReserved2.value,
+         lastActivityReference  |-> lastActivityReference.value,
+         reserved52             |-> reserved52.value,
+         priceDiff              |-> priceDiff.value,
+         msSpdLegInfoLeg2       |-> msSpdLegInfoLeg2.value,
+         msSpdLegInfoLeg3       |-> msSpdLegInfoLeg3.value ], msSpdLegInfoLeg3.rest)
+
+ZeroThrlOrderErrorMessage ==
+    [ participantType1       |-> [i \in 1 .. 1 |-> 0],
+      filler1                |-> [i \in 1 .. 1 |-> 0],
+      competitorPeriod1      |-> [i \in 1 .. 2 |-> 0],
+      solicitorPeriod1       |-> [i \in 1 .. 2 |-> 0],
+      modCxlBy1              |-> [i \in 1 .. 1 |-> 0],
+      filler9                |-> [i \in 1 .. 1 |-> 0],
+      reasonCode1            |-> [i \in 1 .. 2 |-> 0],
+      startAlpha1            |-> [i \in 1 .. 2 |-> 0],
+      endAlpha1              |-> [i \in 1 .. 2 |-> 0],
+      token1                 |-> [i \in 1 .. 4 |-> 0],
+      contractDesc           |-> ZeroContractDesc64,
+      opBrokerId1            |-> [i \in 1 .. 5 |-> 0],
+      fillerx1               |-> [i \in 1 .. 1 |-> 0],
+      fillerOptions1         |-> [i \in 1 .. 3 |-> 0],
+      fillery1               |-> [i \in 1 .. 1 |-> 0],
+      orderType1             |-> [i \in 1 .. 2 |-> 0],
+      orderNumber1           |-> [i \in 1 .. 8 |-> 0],
+      accountNumber1         |-> [i \in 1 .. 10 |-> 0],
+      bookType1              |-> [i \in 1 .. 2 |-> 0],
+      buySell1               |-> [i \in 1 .. 2 |-> 0],
+      disclosedVol1          |-> [i \in 1 .. 4 |-> 0],
+      disclosedVolRemaining1 |-> [i \in 1 .. 4 |-> 0],
+      totalVolRemaining1     |-> [i \in 1 .. 4 |-> 0],
+      volume1                |-> [i \in 1 .. 4 |-> 0],
+      volumeFilledToday1     |-> [i \in 1 .. 4 |-> 0],
+      price1                 |-> [i \in 1 .. 4 |-> 0],
+      triggerPrice1          |-> [i \in 1 .. 4 |-> 0],
+      goodTillDate1          |-> [i \in 1 .. 4 |-> 0],
+      entryDateTime1         |-> [i \in 1 .. 4 |-> 0],
+      minFillAon1            |-> [i \in 1 .. 4 |-> 0],
+      lastModified1          |-> [i \in 1 .. 4 |-> 0],
+      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
+      branchId1              |-> [i \in 1 .. 2 |-> 0],
+      traderId1              |-> [i \in 1 .. 4 |-> 0],
+      brokerId1              |-> [i \in 1 .. 5 |-> 0],
+      cOrdFiller             |-> [i \in 1 .. 24 |-> 0],
+      openClose1             |-> [i \in 1 .. 1 |-> 0],
+      settlor1               |-> [i \in 1 .. 12 |-> 0],
+      proClient1             |-> [i \in 1 .. 2 |-> 0],
+      settlementPeriod1      |-> [i \in 1 .. 2 |-> 0],
+      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
+      giveupFlag1            |-> [i \in 1 .. 1 |-> 0],
+      reserved2              |-> [i \in 1 .. 2 |-> 0],
+      filler17               |-> [i \in 1 .. 1 |-> 0],
+      filler18               |-> [i \in 1 .. 1 |-> 0],
+      nnfField               |-> [i \in 1 .. 8 |-> 0],
+      mktReplay              |-> [i \in 1 .. 8 |-> 0],
+      pan                    |-> [i \in 1 .. 10 |-> 0],
+      algoId                 |-> [i \in 1 .. 4 |-> 0],
+      secondReserved2        |-> [i \in 1 .. 2 |-> 0],
+      lastActivityReference  |-> [i \in 1 .. 8 |-> 0],
+      reserved52             |-> [i \in 1 .. 52 |-> 0],
+      priceDiff              |-> [i \in 1 .. 4 |-> 0],
+      msSpdLegInfoLeg2       |-> ZeroMsSpdLegInfoLeg217,
+      msSpdLegInfoLeg3       |-> ZeroMsSpdLegInfoLeg317 ]
+
 (* Thrl Order Error Message at zero, then each field in turn at the values it is checked at *)
 CheckedThrlOrderErrorMessage ==
     { ZeroThrlOrderErrorMessage }
@@ -17742,7 +19240,7 @@ CheckedThrlOrderErrorMessage ==
         \cup { [ZeroThrlOrderErrorMessage EXCEPT !.startAlpha1 = one] : one \in Sample(2) }
         \cup { [ZeroThrlOrderErrorMessage EXCEPT !.endAlpha1 = one] : one \in Sample(2) }
         \cup { [ZeroThrlOrderErrorMessage EXCEPT !.token1 = one] : one \in Sample(4) }
-        \cup { [ZeroThrlOrderErrorMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc59 }
+        \cup { [ZeroThrlOrderErrorMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc64 }
         \cup { [ZeroThrlOrderErrorMessage EXCEPT !.opBrokerId1 = one] : one \in Sample(5) }
         \cup { [ZeroThrlOrderErrorMessage EXCEPT !.fillerx1 = one] : one \in Sample(1) }
         \cup { [ZeroThrlOrderErrorMessage EXCEPT !.fillerOptions1 = one] : one \in Sample(3) }
@@ -17785,14 +19283,14 @@ CheckedThrlOrderErrorMessage ==
         \cup { [ZeroThrlOrderErrorMessage EXCEPT !.lastActivityReference = one] : one \in Sample(8) }
         \cup { [ZeroThrlOrderErrorMessage EXCEPT !.reserved52 = one] : one \in Sample(52) }
         \cup { [ZeroThrlOrderErrorMessage EXCEPT !.priceDiff = one] : one \in Sample(4) }
-        \cup { [ZeroThrlOrderErrorMessage EXCEPT !.msSpdLegInfoLeg2 = one] : one \in CheckedMsSpdLegInfoLeg216 }
-        \cup { [ZeroThrlOrderErrorMessage EXCEPT !.msSpdLegInfoLeg3 = one] : one \in CheckedMsSpdLegInfoLeg316 }
+        \cup { [ZeroThrlOrderErrorMessage EXCEPT !.msSpdLegInfoLeg2 = one] : one \in CheckedMsSpdLegInfoLeg217 }
+        \cup { [ZeroThrlOrderErrorMessage EXCEPT !.msSpdLegInfoLeg3 = one] : one \in CheckedMsSpdLegInfoLeg317 }
 
 (***************************************************************************)
 (* Contract Desc: 28 bytes                                                 *)
 (***************************************************************************)
 
-ContractDesc62 ==
+ContractDesc67 ==
     [ instrumentName : Sample(6),
       symbol         : Sample(10),
       expiryDate     : Sample(4),
@@ -17800,7 +19298,7 @@ ContractDesc62 ==
       optionType     : Sample(2),
       caLevel        : Sample(2) ]
 
-EncodeContractDesc62(message) ==
+EncodeContractDesc67(message) ==
     message.instrumentName
         \o message.symbol
         \o message.expiryDate
@@ -17808,7 +19306,7 @@ EncodeContractDesc62(message) ==
         \o message.optionType
         \o message.caLevel
 
-DecodeContractDesc62(bytes) ==
+DecodeContractDesc67(bytes) ==
     LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
     LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
     LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
@@ -17822,7 +19320,7 @@ DecodeContractDesc62(bytes) ==
          optionType     |-> optionType.value,
          caLevel        |-> caLevel.value ], caLevel.rest)
 
-ZeroContractDesc62 ==
+ZeroContractDesc67 ==
     [ instrumentName |-> [i \in 1 .. 6 |-> 0],
       symbol         |-> [i \in 1 .. 10 |-> 0],
       expiryDate     |-> [i \in 1 .. 4 |-> 0],
@@ -17831,14 +19329,776 @@ ZeroContractDesc62 ==
       caLevel        |-> [i \in 1 .. 2 |-> 0] ]
 
 (* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc62 ==
-    { ZeroContractDesc62 }
-        \cup { [ZeroContractDesc62 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc62 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc62 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc62 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc62 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc62 EXCEPT !.caLevel = one] : one \in Sample(2) }
+CheckedContractDesc67 ==
+    { ZeroContractDesc67 }
+        \cup { [ZeroContractDesc67 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc67 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc67 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc67 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc67 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc67 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc68 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc68(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc68(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc68 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc68 ==
+    { ZeroContractDesc68 }
+        \cup { [ZeroContractDesc68 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc68 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc68 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc68 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc68 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc68 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
+(* Ms Spd Leg Info Leg 2: 80 bytes                                         *)
+(***************************************************************************)
+
+MsSpdLegInfoLeg218 ==
+    [ token2                 : Sample(4),
+      contractDesc           : ContractDesc68,
+      opBrokerId2            : Sample(5),
+      fillerx2               : Sample(1),
+      orderType2             : Sample(2),
+      buySell2               : Sample(2),
+      disclosedVol2          : Sample(4),
+      disclosedVolRemaining2 : Sample(4),
+      totalVolRemaining2     : Sample(4),
+      volume2                : Sample(4),
+      volumeFilledToday2     : Sample(4),
+      price2                 : Sample(4),
+      triggerPrice2          : Sample(4),
+      minFillAon2            : Sample(4),
+      stOrderFlags           : Sample(2),
+      openClose2             : Sample(1),
+      additionalOrderFlags   : Sample(1),
+      giveupFlag2            : Sample(1),
+      fillerY                : Sample(1) ]
+
+EncodeMsSpdLegInfoLeg218(message) ==
+    message.token2
+        \o EncodeContractDesc68(message.contractDesc)
+        \o message.opBrokerId2
+        \o message.fillerx2
+        \o message.orderType2
+        \o message.buySell2
+        \o message.disclosedVol2
+        \o message.disclosedVolRemaining2
+        \o message.totalVolRemaining2
+        \o message.volume2
+        \o message.volumeFilledToday2
+        \o message.price2
+        \o message.triggerPrice2
+        \o message.minFillAon2
+        \o message.stOrderFlags
+        \o message.openClose2
+        \o message.additionalOrderFlags
+        \o message.giveupFlag2
+        \o message.fillerY
+
+DecodeMsSpdLegInfoLeg218(bytes) ==
+    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc68(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
+    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
+    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
+    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
+    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
+    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
+    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
+    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
+    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
+    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
+    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
+    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
+    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
+    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
+    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
+    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
+    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
+    Ok([ token2                 |-> token2.value,
+         contractDesc           |-> contractDesc.value,
+         opBrokerId2            |-> opBrokerId2.value,
+         fillerx2               |-> fillerx2.value,
+         orderType2             |-> orderType2.value,
+         buySell2               |-> buySell2.value,
+         disclosedVol2          |-> disclosedVol2.value,
+         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
+         totalVolRemaining2     |-> totalVolRemaining2.value,
+         volume2                |-> volume2.value,
+         volumeFilledToday2     |-> volumeFilledToday2.value,
+         price2                 |-> price2.value,
+         triggerPrice2          |-> triggerPrice2.value,
+         minFillAon2            |-> minFillAon2.value,
+         stOrderFlags           |-> stOrderFlags.value,
+         openClose2             |-> openClose2.value,
+         additionalOrderFlags   |-> additionalOrderFlags.value,
+         giveupFlag2            |-> giveupFlag2.value,
+         fillerY                |-> fillerY.value ], fillerY.rest)
+
+ZeroMsSpdLegInfoLeg218 ==
+    [ token2                 |-> [i \in 1 .. 4 |-> 0],
+      contractDesc           |-> ZeroContractDesc68,
+      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
+      fillerx2               |-> [i \in 1 .. 1 |-> 0],
+      orderType2             |-> [i \in 1 .. 2 |-> 0],
+      buySell2               |-> [i \in 1 .. 2 |-> 0],
+      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
+      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
+      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
+      volume2                |-> [i \in 1 .. 4 |-> 0],
+      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
+      price2                 |-> [i \in 1 .. 4 |-> 0],
+      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
+      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
+      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
+      openClose2             |-> [i \in 1 .. 1 |-> 0],
+      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
+      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
+      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Ms Spd Leg Info Leg 2 at zero, then each field in turn at the values it is checked at *)
+CheckedMsSpdLegInfoLeg218 ==
+    { ZeroMsSpdLegInfoLeg218 }
+        \cup { [ZeroMsSpdLegInfoLeg218 EXCEPT !.token2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg218 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc68 }
+        \cup { [ZeroMsSpdLegInfoLeg218 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
+        \cup { [ZeroMsSpdLegInfoLeg218 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg218 EXCEPT !.orderType2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg218 EXCEPT !.buySell2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg218 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg218 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg218 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg218 EXCEPT !.volume2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg218 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg218 EXCEPT !.price2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg218 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg218 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg218 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg218 EXCEPT !.openClose2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg218 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg218 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg218 EXCEPT !.fillerY = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc69 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc69(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc69(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc69 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc69 ==
+    { ZeroContractDesc69 }
+        \cup { [ZeroContractDesc69 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc69 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc69 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc69 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc69 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc69 EXCEPT !.caLevel = one] : one \in Sample(2) }
+
+(***************************************************************************)
+(* Ms Spd Leg Info Leg 3: 80 bytes                                         *)
+(***************************************************************************)
+
+MsSpdLegInfoLeg318 ==
+    [ token2                 : Sample(4),
+      contractDesc           : ContractDesc69,
+      opBrokerId2            : Sample(5),
+      fillerx2               : Sample(1),
+      orderType2             : Sample(2),
+      buySell2               : Sample(2),
+      disclosedVol2          : Sample(4),
+      disclosedVolRemaining2 : Sample(4),
+      totalVolRemaining2     : Sample(4),
+      volume2                : Sample(4),
+      volumeFilledToday2     : Sample(4),
+      price2                 : Sample(4),
+      triggerPrice2          : Sample(4),
+      minFillAon2            : Sample(4),
+      stOrderFlags           : Sample(2),
+      openClose2             : Sample(1),
+      additionalOrderFlags   : Sample(1),
+      giveupFlag2            : Sample(1),
+      fillerY                : Sample(1) ]
+
+EncodeMsSpdLegInfoLeg318(message) ==
+    message.token2
+        \o EncodeContractDesc69(message.contractDesc)
+        \o message.opBrokerId2
+        \o message.fillerx2
+        \o message.orderType2
+        \o message.buySell2
+        \o message.disclosedVol2
+        \o message.disclosedVolRemaining2
+        \o message.totalVolRemaining2
+        \o message.volume2
+        \o message.volumeFilledToday2
+        \o message.price2
+        \o message.triggerPrice2
+        \o message.minFillAon2
+        \o message.stOrderFlags
+        \o message.openClose2
+        \o message.additionalOrderFlags
+        \o message.giveupFlag2
+        \o message.fillerY
+
+DecodeMsSpdLegInfoLeg318(bytes) ==
+    LET token2 == ReadBytes(bytes, 4) IN IF ~token2.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc69(token2.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET opBrokerId2 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId2.ok THEN Fail ELSE
+    LET fillerx2 == ReadBytes(opBrokerId2.rest, 1) IN IF ~fillerx2.ok THEN Fail ELSE
+    LET orderType2 == ReadBytes(fillerx2.rest, 2) IN IF ~orderType2.ok THEN Fail ELSE
+    LET buySell2 == ReadBytes(orderType2.rest, 2) IN IF ~buySell2.ok THEN Fail ELSE
+    LET disclosedVol2 == ReadBytes(buySell2.rest, 4) IN IF ~disclosedVol2.ok THEN Fail ELSE
+    LET disclosedVolRemaining2 == ReadBytes(disclosedVol2.rest, 4) IN IF ~disclosedVolRemaining2.ok THEN Fail ELSE
+    LET totalVolRemaining2 == ReadBytes(disclosedVolRemaining2.rest, 4) IN IF ~totalVolRemaining2.ok THEN Fail ELSE
+    LET volume2 == ReadBytes(totalVolRemaining2.rest, 4) IN IF ~volume2.ok THEN Fail ELSE
+    LET volumeFilledToday2 == ReadBytes(volume2.rest, 4) IN IF ~volumeFilledToday2.ok THEN Fail ELSE
+    LET price2 == ReadBytes(volumeFilledToday2.rest, 4) IN IF ~price2.ok THEN Fail ELSE
+    LET triggerPrice2 == ReadBytes(price2.rest, 4) IN IF ~triggerPrice2.ok THEN Fail ELSE
+    LET minFillAon2 == ReadBytes(triggerPrice2.rest, 4) IN IF ~minFillAon2.ok THEN Fail ELSE
+    LET stOrderFlags == ReadBytes(minFillAon2.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
+    LET openClose2 == ReadBytes(stOrderFlags.rest, 1) IN IF ~openClose2.ok THEN Fail ELSE
+    LET additionalOrderFlags == ReadBytes(openClose2.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
+    LET giveupFlag2 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag2.ok THEN Fail ELSE
+    LET fillerY == ReadBytes(giveupFlag2.rest, 1) IN IF ~fillerY.ok THEN Fail ELSE
+    Ok([ token2                 |-> token2.value,
+         contractDesc           |-> contractDesc.value,
+         opBrokerId2            |-> opBrokerId2.value,
+         fillerx2               |-> fillerx2.value,
+         orderType2             |-> orderType2.value,
+         buySell2               |-> buySell2.value,
+         disclosedVol2          |-> disclosedVol2.value,
+         disclosedVolRemaining2 |-> disclosedVolRemaining2.value,
+         totalVolRemaining2     |-> totalVolRemaining2.value,
+         volume2                |-> volume2.value,
+         volumeFilledToday2     |-> volumeFilledToday2.value,
+         price2                 |-> price2.value,
+         triggerPrice2          |-> triggerPrice2.value,
+         minFillAon2            |-> minFillAon2.value,
+         stOrderFlags           |-> stOrderFlags.value,
+         openClose2             |-> openClose2.value,
+         additionalOrderFlags   |-> additionalOrderFlags.value,
+         giveupFlag2            |-> giveupFlag2.value,
+         fillerY                |-> fillerY.value ], fillerY.rest)
+
+ZeroMsSpdLegInfoLeg318 ==
+    [ token2                 |-> [i \in 1 .. 4 |-> 0],
+      contractDesc           |-> ZeroContractDesc69,
+      opBrokerId2            |-> [i \in 1 .. 5 |-> 0],
+      fillerx2               |-> [i \in 1 .. 1 |-> 0],
+      orderType2             |-> [i \in 1 .. 2 |-> 0],
+      buySell2               |-> [i \in 1 .. 2 |-> 0],
+      disclosedVol2          |-> [i \in 1 .. 4 |-> 0],
+      disclosedVolRemaining2 |-> [i \in 1 .. 4 |-> 0],
+      totalVolRemaining2     |-> [i \in 1 .. 4 |-> 0],
+      volume2                |-> [i \in 1 .. 4 |-> 0],
+      volumeFilledToday2     |-> [i \in 1 .. 4 |-> 0],
+      price2                 |-> [i \in 1 .. 4 |-> 0],
+      triggerPrice2          |-> [i \in 1 .. 4 |-> 0],
+      minFillAon2            |-> [i \in 1 .. 4 |-> 0],
+      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
+      openClose2             |-> [i \in 1 .. 1 |-> 0],
+      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
+      giveupFlag2            |-> [i \in 1 .. 1 |-> 0],
+      fillerY                |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Ms Spd Leg Info Leg 3 at zero, then each field in turn at the values it is checked at *)
+CheckedMsSpdLegInfoLeg318 ==
+    { ZeroMsSpdLegInfoLeg318 }
+        \cup { [ZeroMsSpdLegInfoLeg318 EXCEPT !.token2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg318 EXCEPT !.contractDesc = one] : one \in CheckedContractDesc69 }
+        \cup { [ZeroMsSpdLegInfoLeg318 EXCEPT !.opBrokerId2 = one] : one \in Sample(5) }
+        \cup { [ZeroMsSpdLegInfoLeg318 EXCEPT !.fillerx2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg318 EXCEPT !.orderType2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg318 EXCEPT !.buySell2 = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg318 EXCEPT !.disclosedVol2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg318 EXCEPT !.disclosedVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg318 EXCEPT !.totalVolRemaining2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg318 EXCEPT !.volume2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg318 EXCEPT !.volumeFilledToday2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg318 EXCEPT !.price2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg318 EXCEPT !.triggerPrice2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg318 EXCEPT !.minFillAon2 = one] : one \in Sample(4) }
+        \cup { [ZeroMsSpdLegInfoLeg318 EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroMsSpdLegInfoLeg318 EXCEPT !.openClose2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg318 EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg318 EXCEPT !.giveupFlag2 = one] : one \in Sample(1) }
+        \cup { [ZeroMsSpdLegInfoLeg318 EXCEPT !.fillerY = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Batch Spread Cxl Out Message: 440 bytes                                 *)
+(***************************************************************************)
+
+BatchSpreadCxlOutMessage ==
+    [ participantType1       : Sample(1),
+      filler1                : Sample(1),
+      competitorPeriod1      : Sample(2),
+      solicitorPeriod1       : Sample(2),
+      modCxlBy1              : Sample(1),
+      filler9                : Sample(1),
+      reasonCode1            : Sample(2),
+      startAlpha1            : Sample(2),
+      endAlpha1              : Sample(2),
+      token1                 : Sample(4),
+      contractDesc           : ContractDesc67,
+      opBrokerId1            : Sample(5),
+      fillerx1               : Sample(1),
+      fillerOptions1         : Sample(3),
+      fillery1               : Sample(1),
+      orderType1             : Sample(2),
+      orderNumber1           : Sample(8),
+      accountNumber1         : Sample(10),
+      bookType1              : Sample(2),
+      buySell1               : Sample(2),
+      disclosedVol1          : Sample(4),
+      disclosedVolRemaining1 : Sample(4),
+      totalVolRemaining1     : Sample(4),
+      volume1                : Sample(4),
+      volumeFilledToday1     : Sample(4),
+      price1                 : Sample(4),
+      triggerPrice1          : Sample(4),
+      goodTillDate1          : Sample(4),
+      entryDateTime1         : Sample(4),
+      minFillAon1            : Sample(4),
+      lastModified1          : Sample(4),
+      stOrderFlags           : Sample(2),
+      branchId1              : Sample(2),
+      traderId1              : Sample(4),
+      brokerId1              : Sample(5),
+      cOrdFiller             : Sample(24),
+      openClose1             : Sample(1),
+      settlor1               : Sample(12),
+      proClient1             : Sample(2),
+      settlementPeriod1      : Sample(2),
+      additionalOrderFlags   : Sample(1),
+      giveupFlag1            : Sample(1),
+      reserved2              : Sample(2),
+      filler17               : Sample(1),
+      filler18               : Sample(1),
+      nnfField               : Sample(8),
+      mktReplay              : Sample(8),
+      pan                    : Sample(10),
+      algoId                 : Sample(4),
+      secondReserved2        : Sample(2),
+      lastActivityReference  : Sample(8),
+      reserved52             : Sample(52),
+      priceDiff              : Sample(4),
+      msSpdLegInfoLeg2       : MsSpdLegInfoLeg218,
+      msSpdLegInfoLeg3       : MsSpdLegInfoLeg318 ]
+
+EncodeBatchSpreadCxlOutMessage(message) ==
+    message.participantType1
+        \o message.filler1
+        \o message.competitorPeriod1
+        \o message.solicitorPeriod1
+        \o message.modCxlBy1
+        \o message.filler9
+        \o message.reasonCode1
+        \o message.startAlpha1
+        \o message.endAlpha1
+        \o message.token1
+        \o EncodeContractDesc67(message.contractDesc)
+        \o message.opBrokerId1
+        \o message.fillerx1
+        \o message.fillerOptions1
+        \o message.fillery1
+        \o message.orderType1
+        \o message.orderNumber1
+        \o message.accountNumber1
+        \o message.bookType1
+        \o message.buySell1
+        \o message.disclosedVol1
+        \o message.disclosedVolRemaining1
+        \o message.totalVolRemaining1
+        \o message.volume1
+        \o message.volumeFilledToday1
+        \o message.price1
+        \o message.triggerPrice1
+        \o message.goodTillDate1
+        \o message.entryDateTime1
+        \o message.minFillAon1
+        \o message.lastModified1
+        \o message.stOrderFlags
+        \o message.branchId1
+        \o message.traderId1
+        \o message.brokerId1
+        \o message.cOrdFiller
+        \o message.openClose1
+        \o message.settlor1
+        \o message.proClient1
+        \o message.settlementPeriod1
+        \o message.additionalOrderFlags
+        \o message.giveupFlag1
+        \o message.reserved2
+        \o message.filler17
+        \o message.filler18
+        \o message.nnfField
+        \o message.mktReplay
+        \o message.pan
+        \o message.algoId
+        \o message.secondReserved2
+        \o message.lastActivityReference
+        \o message.reserved52
+        \o message.priceDiff
+        \o EncodeMsSpdLegInfoLeg218(message.msSpdLegInfoLeg2)
+        \o EncodeMsSpdLegInfoLeg318(message.msSpdLegInfoLeg3)
+
+DecodeBatchSpreadCxlOutMessage(bytes) ==
+    LET participantType1 == ReadBytes(bytes, 1) IN IF ~participantType1.ok THEN Fail ELSE
+    LET filler1 == ReadBytes(participantType1.rest, 1) IN IF ~filler1.ok THEN Fail ELSE
+    LET competitorPeriod1 == ReadBytes(filler1.rest, 2) IN IF ~competitorPeriod1.ok THEN Fail ELSE
+    LET solicitorPeriod1 == ReadBytes(competitorPeriod1.rest, 2) IN IF ~solicitorPeriod1.ok THEN Fail ELSE
+    LET modCxlBy1 == ReadBytes(solicitorPeriod1.rest, 1) IN IF ~modCxlBy1.ok THEN Fail ELSE
+    LET filler9 == ReadBytes(modCxlBy1.rest, 1) IN IF ~filler9.ok THEN Fail ELSE
+    LET reasonCode1 == ReadBytes(filler9.rest, 2) IN IF ~reasonCode1.ok THEN Fail ELSE
+    LET startAlpha1 == ReadBytes(reasonCode1.rest, 2) IN IF ~startAlpha1.ok THEN Fail ELSE
+    LET endAlpha1 == ReadBytes(startAlpha1.rest, 2) IN IF ~endAlpha1.ok THEN Fail ELSE
+    LET token1 == ReadBytes(endAlpha1.rest, 4) IN IF ~token1.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc67(token1.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET opBrokerId1 == ReadBytes(contractDesc.rest, 5) IN IF ~opBrokerId1.ok THEN Fail ELSE
+    LET fillerx1 == ReadBytes(opBrokerId1.rest, 1) IN IF ~fillerx1.ok THEN Fail ELSE
+    LET fillerOptions1 == ReadBytes(fillerx1.rest, 3) IN IF ~fillerOptions1.ok THEN Fail ELSE
+    LET fillery1 == ReadBytes(fillerOptions1.rest, 1) IN IF ~fillery1.ok THEN Fail ELSE
+    LET orderType1 == ReadBytes(fillery1.rest, 2) IN IF ~orderType1.ok THEN Fail ELSE
+    LET orderNumber1 == ReadBytes(orderType1.rest, 8) IN IF ~orderNumber1.ok THEN Fail ELSE
+    LET accountNumber1 == ReadBytes(orderNumber1.rest, 10) IN IF ~accountNumber1.ok THEN Fail ELSE
+    LET bookType1 == ReadBytes(accountNumber1.rest, 2) IN IF ~bookType1.ok THEN Fail ELSE
+    LET buySell1 == ReadBytes(bookType1.rest, 2) IN IF ~buySell1.ok THEN Fail ELSE
+    LET disclosedVol1 == ReadBytes(buySell1.rest, 4) IN IF ~disclosedVol1.ok THEN Fail ELSE
+    LET disclosedVolRemaining1 == ReadBytes(disclosedVol1.rest, 4) IN IF ~disclosedVolRemaining1.ok THEN Fail ELSE
+    LET totalVolRemaining1 == ReadBytes(disclosedVolRemaining1.rest, 4) IN IF ~totalVolRemaining1.ok THEN Fail ELSE
+    LET volume1 == ReadBytes(totalVolRemaining1.rest, 4) IN IF ~volume1.ok THEN Fail ELSE
+    LET volumeFilledToday1 == ReadBytes(volume1.rest, 4) IN IF ~volumeFilledToday1.ok THEN Fail ELSE
+    LET price1 == ReadBytes(volumeFilledToday1.rest, 4) IN IF ~price1.ok THEN Fail ELSE
+    LET triggerPrice1 == ReadBytes(price1.rest, 4) IN IF ~triggerPrice1.ok THEN Fail ELSE
+    LET goodTillDate1 == ReadBytes(triggerPrice1.rest, 4) IN IF ~goodTillDate1.ok THEN Fail ELSE
+    LET entryDateTime1 == ReadBytes(goodTillDate1.rest, 4) IN IF ~entryDateTime1.ok THEN Fail ELSE
+    LET minFillAon1 == ReadBytes(entryDateTime1.rest, 4) IN IF ~minFillAon1.ok THEN Fail ELSE
+    LET lastModified1 == ReadBytes(minFillAon1.rest, 4) IN IF ~lastModified1.ok THEN Fail ELSE
+    LET stOrderFlags == ReadBytes(lastModified1.rest, 2) IN IF ~stOrderFlags.ok THEN Fail ELSE
+    LET branchId1 == ReadBytes(stOrderFlags.rest, 2) IN IF ~branchId1.ok THEN Fail ELSE
+    LET traderId1 == ReadBytes(branchId1.rest, 4) IN IF ~traderId1.ok THEN Fail ELSE
+    LET brokerId1 == ReadBytes(traderId1.rest, 5) IN IF ~brokerId1.ok THEN Fail ELSE
+    LET cOrdFiller == ReadBytes(brokerId1.rest, 24) IN IF ~cOrdFiller.ok THEN Fail ELSE
+    LET openClose1 == ReadBytes(cOrdFiller.rest, 1) IN IF ~openClose1.ok THEN Fail ELSE
+    LET settlor1 == ReadBytes(openClose1.rest, 12) IN IF ~settlor1.ok THEN Fail ELSE
+    LET proClient1 == ReadBytes(settlor1.rest, 2) IN IF ~proClient1.ok THEN Fail ELSE
+    LET settlementPeriod1 == ReadBytes(proClient1.rest, 2) IN IF ~settlementPeriod1.ok THEN Fail ELSE
+    LET additionalOrderFlags == ReadBytes(settlementPeriod1.rest, 1) IN IF ~additionalOrderFlags.ok THEN Fail ELSE
+    LET giveupFlag1 == ReadBytes(additionalOrderFlags.rest, 1) IN IF ~giveupFlag1.ok THEN Fail ELSE
+    LET reserved2 == ReadBytes(giveupFlag1.rest, 2) IN IF ~reserved2.ok THEN Fail ELSE
+    LET filler17 == ReadBytes(reserved2.rest, 1) IN IF ~filler17.ok THEN Fail ELSE
+    LET filler18 == ReadBytes(filler17.rest, 1) IN IF ~filler18.ok THEN Fail ELSE
+    LET nnfField == ReadBytes(filler18.rest, 8) IN IF ~nnfField.ok THEN Fail ELSE
+    LET mktReplay == ReadBytes(nnfField.rest, 8) IN IF ~mktReplay.ok THEN Fail ELSE
+    LET pan == ReadBytes(mktReplay.rest, 10) IN IF ~pan.ok THEN Fail ELSE
+    LET algoId == ReadBytes(pan.rest, 4) IN IF ~algoId.ok THEN Fail ELSE
+    LET secondReserved2 == ReadBytes(algoId.rest, 2) IN IF ~secondReserved2.ok THEN Fail ELSE
+    LET lastActivityReference == ReadBytes(secondReserved2.rest, 8) IN IF ~lastActivityReference.ok THEN Fail ELSE
+    LET reserved52 == ReadBytes(lastActivityReference.rest, 52) IN IF ~reserved52.ok THEN Fail ELSE
+    LET priceDiff == ReadBytes(reserved52.rest, 4) IN IF ~priceDiff.ok THEN Fail ELSE
+    LET msSpdLegInfoLeg2 == DecodeMsSpdLegInfoLeg218(priceDiff.rest) IN IF ~msSpdLegInfoLeg2.ok THEN Fail ELSE
+    LET msSpdLegInfoLeg3 == DecodeMsSpdLegInfoLeg318(msSpdLegInfoLeg2.rest) IN IF ~msSpdLegInfoLeg3.ok THEN Fail ELSE
+    Ok([ participantType1       |-> participantType1.value,
+         filler1                |-> filler1.value,
+         competitorPeriod1      |-> competitorPeriod1.value,
+         solicitorPeriod1       |-> solicitorPeriod1.value,
+         modCxlBy1              |-> modCxlBy1.value,
+         filler9                |-> filler9.value,
+         reasonCode1            |-> reasonCode1.value,
+         startAlpha1            |-> startAlpha1.value,
+         endAlpha1              |-> endAlpha1.value,
+         token1                 |-> token1.value,
+         contractDesc           |-> contractDesc.value,
+         opBrokerId1            |-> opBrokerId1.value,
+         fillerx1               |-> fillerx1.value,
+         fillerOptions1         |-> fillerOptions1.value,
+         fillery1               |-> fillery1.value,
+         orderType1             |-> orderType1.value,
+         orderNumber1           |-> orderNumber1.value,
+         accountNumber1         |-> accountNumber1.value,
+         bookType1              |-> bookType1.value,
+         buySell1               |-> buySell1.value,
+         disclosedVol1          |-> disclosedVol1.value,
+         disclosedVolRemaining1 |-> disclosedVolRemaining1.value,
+         totalVolRemaining1     |-> totalVolRemaining1.value,
+         volume1                |-> volume1.value,
+         volumeFilledToday1     |-> volumeFilledToday1.value,
+         price1                 |-> price1.value,
+         triggerPrice1          |-> triggerPrice1.value,
+         goodTillDate1          |-> goodTillDate1.value,
+         entryDateTime1         |-> entryDateTime1.value,
+         minFillAon1            |-> minFillAon1.value,
+         lastModified1          |-> lastModified1.value,
+         stOrderFlags           |-> stOrderFlags.value,
+         branchId1              |-> branchId1.value,
+         traderId1              |-> traderId1.value,
+         brokerId1              |-> brokerId1.value,
+         cOrdFiller             |-> cOrdFiller.value,
+         openClose1             |-> openClose1.value,
+         settlor1               |-> settlor1.value,
+         proClient1             |-> proClient1.value,
+         settlementPeriod1      |-> settlementPeriod1.value,
+         additionalOrderFlags   |-> additionalOrderFlags.value,
+         giveupFlag1            |-> giveupFlag1.value,
+         reserved2              |-> reserved2.value,
+         filler17               |-> filler17.value,
+         filler18               |-> filler18.value,
+         nnfField               |-> nnfField.value,
+         mktReplay              |-> mktReplay.value,
+         pan                    |-> pan.value,
+         algoId                 |-> algoId.value,
+         secondReserved2        |-> secondReserved2.value,
+         lastActivityReference  |-> lastActivityReference.value,
+         reserved52             |-> reserved52.value,
+         priceDiff              |-> priceDiff.value,
+         msSpdLegInfoLeg2       |-> msSpdLegInfoLeg2.value,
+         msSpdLegInfoLeg3       |-> msSpdLegInfoLeg3.value ], msSpdLegInfoLeg3.rest)
+
+ZeroBatchSpreadCxlOutMessage ==
+    [ participantType1       |-> [i \in 1 .. 1 |-> 0],
+      filler1                |-> [i \in 1 .. 1 |-> 0],
+      competitorPeriod1      |-> [i \in 1 .. 2 |-> 0],
+      solicitorPeriod1       |-> [i \in 1 .. 2 |-> 0],
+      modCxlBy1              |-> [i \in 1 .. 1 |-> 0],
+      filler9                |-> [i \in 1 .. 1 |-> 0],
+      reasonCode1            |-> [i \in 1 .. 2 |-> 0],
+      startAlpha1            |-> [i \in 1 .. 2 |-> 0],
+      endAlpha1              |-> [i \in 1 .. 2 |-> 0],
+      token1                 |-> [i \in 1 .. 4 |-> 0],
+      contractDesc           |-> ZeroContractDesc67,
+      opBrokerId1            |-> [i \in 1 .. 5 |-> 0],
+      fillerx1               |-> [i \in 1 .. 1 |-> 0],
+      fillerOptions1         |-> [i \in 1 .. 3 |-> 0],
+      fillery1               |-> [i \in 1 .. 1 |-> 0],
+      orderType1             |-> [i \in 1 .. 2 |-> 0],
+      orderNumber1           |-> [i \in 1 .. 8 |-> 0],
+      accountNumber1         |-> [i \in 1 .. 10 |-> 0],
+      bookType1              |-> [i \in 1 .. 2 |-> 0],
+      buySell1               |-> [i \in 1 .. 2 |-> 0],
+      disclosedVol1          |-> [i \in 1 .. 4 |-> 0],
+      disclosedVolRemaining1 |-> [i \in 1 .. 4 |-> 0],
+      totalVolRemaining1     |-> [i \in 1 .. 4 |-> 0],
+      volume1                |-> [i \in 1 .. 4 |-> 0],
+      volumeFilledToday1     |-> [i \in 1 .. 4 |-> 0],
+      price1                 |-> [i \in 1 .. 4 |-> 0],
+      triggerPrice1          |-> [i \in 1 .. 4 |-> 0],
+      goodTillDate1          |-> [i \in 1 .. 4 |-> 0],
+      entryDateTime1         |-> [i \in 1 .. 4 |-> 0],
+      minFillAon1            |-> [i \in 1 .. 4 |-> 0],
+      lastModified1          |-> [i \in 1 .. 4 |-> 0],
+      stOrderFlags           |-> [i \in 1 .. 2 |-> 0],
+      branchId1              |-> [i \in 1 .. 2 |-> 0],
+      traderId1              |-> [i \in 1 .. 4 |-> 0],
+      brokerId1              |-> [i \in 1 .. 5 |-> 0],
+      cOrdFiller             |-> [i \in 1 .. 24 |-> 0],
+      openClose1             |-> [i \in 1 .. 1 |-> 0],
+      settlor1               |-> [i \in 1 .. 12 |-> 0],
+      proClient1             |-> [i \in 1 .. 2 |-> 0],
+      settlementPeriod1      |-> [i \in 1 .. 2 |-> 0],
+      additionalOrderFlags   |-> [i \in 1 .. 1 |-> 0],
+      giveupFlag1            |-> [i \in 1 .. 1 |-> 0],
+      reserved2              |-> [i \in 1 .. 2 |-> 0],
+      filler17               |-> [i \in 1 .. 1 |-> 0],
+      filler18               |-> [i \in 1 .. 1 |-> 0],
+      nnfField               |-> [i \in 1 .. 8 |-> 0],
+      mktReplay              |-> [i \in 1 .. 8 |-> 0],
+      pan                    |-> [i \in 1 .. 10 |-> 0],
+      algoId                 |-> [i \in 1 .. 4 |-> 0],
+      secondReserved2        |-> [i \in 1 .. 2 |-> 0],
+      lastActivityReference  |-> [i \in 1 .. 8 |-> 0],
+      reserved52             |-> [i \in 1 .. 52 |-> 0],
+      priceDiff              |-> [i \in 1 .. 4 |-> 0],
+      msSpdLegInfoLeg2       |-> ZeroMsSpdLegInfoLeg218,
+      msSpdLegInfoLeg3       |-> ZeroMsSpdLegInfoLeg318 ]
+
+(* Batch Spread Cxl Out Message at zero, then each field in turn at the values it is checked at *)
+CheckedBatchSpreadCxlOutMessage ==
+    { ZeroBatchSpreadCxlOutMessage }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.participantType1 = one] : one \in Sample(1) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.filler1 = one] : one \in Sample(1) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.competitorPeriod1 = one] : one \in Sample(2) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.solicitorPeriod1 = one] : one \in Sample(2) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.modCxlBy1 = one] : one \in Sample(1) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.filler9 = one] : one \in Sample(1) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.reasonCode1 = one] : one \in Sample(2) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.startAlpha1 = one] : one \in Sample(2) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.endAlpha1 = one] : one \in Sample(2) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.token1 = one] : one \in Sample(4) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc67 }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.opBrokerId1 = one] : one \in Sample(5) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.fillerx1 = one] : one \in Sample(1) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.fillerOptions1 = one] : one \in Sample(3) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.fillery1 = one] : one \in Sample(1) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.orderType1 = one] : one \in Sample(2) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.orderNumber1 = one] : one \in Sample(8) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.accountNumber1 = one] : one \in Sample(10) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.bookType1 = one] : one \in Sample(2) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.buySell1 = one] : one \in Sample(2) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.disclosedVol1 = one] : one \in Sample(4) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.disclosedVolRemaining1 = one] : one \in Sample(4) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.totalVolRemaining1 = one] : one \in Sample(4) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.volume1 = one] : one \in Sample(4) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.volumeFilledToday1 = one] : one \in Sample(4) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.price1 = one] : one \in Sample(4) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.triggerPrice1 = one] : one \in Sample(4) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.goodTillDate1 = one] : one \in Sample(4) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.entryDateTime1 = one] : one \in Sample(4) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.minFillAon1 = one] : one \in Sample(4) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.lastModified1 = one] : one \in Sample(4) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.stOrderFlags = one] : one \in Sample(2) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.branchId1 = one] : one \in Sample(2) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.traderId1 = one] : one \in Sample(4) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.brokerId1 = one] : one \in Sample(5) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.cOrdFiller = one] : one \in Sample(24) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.openClose1 = one] : one \in Sample(1) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.settlor1 = one] : one \in Sample(12) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.proClient1 = one] : one \in Sample(2) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.settlementPeriod1 = one] : one \in Sample(2) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.additionalOrderFlags = one] : one \in Sample(1) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.giveupFlag1 = one] : one \in Sample(1) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.reserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.filler17 = one] : one \in Sample(1) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.filler18 = one] : one \in Sample(1) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.nnfField = one] : one \in Sample(8) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.mktReplay = one] : one \in Sample(8) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.pan = one] : one \in Sample(10) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.algoId = one] : one \in Sample(4) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.secondReserved2 = one] : one \in Sample(2) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.lastActivityReference = one] : one \in Sample(8) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.reserved52 = one] : one \in Sample(52) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.priceDiff = one] : one \in Sample(4) }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.msSpdLegInfoLeg2 = one] : one \in CheckedMsSpdLegInfoLeg218 }
+        \cup { [ZeroBatchSpreadCxlOutMessage EXCEPT !.msSpdLegInfoLeg3 = one] : one \in CheckedMsSpdLegInfoLeg318 }
+
+(***************************************************************************)
+(* Contract Desc: 28 bytes                                                 *)
+(***************************************************************************)
+
+ContractDesc70 ==
+    [ instrumentName : Sample(6),
+      symbol         : Sample(10),
+      expiryDate     : Sample(4),
+      strikePrice    : Sample(4),
+      optionType     : Sample(2),
+      caLevel        : Sample(2) ]
+
+EncodeContractDesc70(message) ==
+    message.instrumentName
+        \o message.symbol
+        \o message.expiryDate
+        \o message.strikePrice
+        \o message.optionType
+        \o message.caLevel
+
+DecodeContractDesc70(bytes) ==
+    LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
+    LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
+    LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
+    LET strikePrice == ReadBytes(expiryDate.rest, 4) IN IF ~strikePrice.ok THEN Fail ELSE
+    LET optionType == ReadBytes(strikePrice.rest, 2) IN IF ~optionType.ok THEN Fail ELSE
+    LET caLevel == ReadBytes(optionType.rest, 2) IN IF ~caLevel.ok THEN Fail ELSE
+    Ok([ instrumentName |-> instrumentName.value,
+         symbol         |-> symbol.value,
+         expiryDate     |-> expiryDate.value,
+         strikePrice    |-> strikePrice.value,
+         optionType     |-> optionType.value,
+         caLevel        |-> caLevel.value ], caLevel.rest)
+
+ZeroContractDesc70 ==
+    [ instrumentName |-> [i \in 1 .. 6 |-> 0],
+      symbol         |-> [i \in 1 .. 10 |-> 0],
+      expiryDate     |-> [i \in 1 .. 4 |-> 0],
+      strikePrice    |-> [i \in 1 .. 4 |-> 0],
+      optionType     |-> [i \in 1 .. 2 |-> 0],
+      caLevel        |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Contract Desc at zero, then each field in turn at the values it is checked at *)
+CheckedContractDesc70 ==
+    { ZeroContractDesc70 }
+        \cup { [ZeroContractDesc70 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc70 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc70 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc70 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc70 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc70 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
 (* On Stop Notification Message: 256 bytes                                 *)
@@ -17868,7 +20128,7 @@ OnStopNotificationMessage ==
       counterBrokerId          : Sample(5),
       secondReserved1          : Sample(1),
       token                    : Sample(4),
-      contractDesc             : ContractDesc62,
+      contractDesc             : ContractDesc70,
       openClose                : Sample(1),
       oldOpenClose             : Sample(1),
       tradeBookType            : Sample(1),
@@ -17912,7 +20172,7 @@ EncodeOnStopNotificationMessage(message) ==
         \o message.counterBrokerId
         \o message.secondReserved1
         \o message.token
-        \o EncodeContractDesc62(message.contractDesc)
+        \o EncodeContractDesc70(message.contractDesc)
         \o message.openClose
         \o message.oldOpenClose
         \o message.tradeBookType
@@ -17956,7 +20216,7 @@ DecodeOnStopNotificationMessage(bytes) ==
     LET counterBrokerId == ReadBytes(counterTraderOrderNumber.rest, 5) IN IF ~counterBrokerId.ok THEN Fail ELSE
     LET secondReserved1 == ReadBytes(counterBrokerId.rest, 1) IN IF ~secondReserved1.ok THEN Fail ELSE
     LET token == ReadBytes(secondReserved1.rest, 4) IN IF ~token.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc62(token.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc70(token.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET openClose == ReadBytes(contractDesc.rest, 1) IN IF ~openClose.ok THEN Fail ELSE
     LET oldOpenClose == ReadBytes(openClose.rest, 1) IN IF ~oldOpenClose.ok THEN Fail ELSE
     LET tradeBookType == ReadBytes(oldOpenClose.rest, 1) IN IF ~tradeBookType.ok THEN Fail ELSE
@@ -18042,7 +20302,7 @@ ZeroOnStopNotificationMessage ==
       counterBrokerId          |-> [i \in 1 .. 5 |-> 0],
       secondReserved1          |-> [i \in 1 .. 1 |-> 0],
       token                    |-> [i \in 1 .. 4 |-> 0],
-      contractDesc             |-> ZeroContractDesc62,
+      contractDesc             |-> ZeroContractDesc70,
       openClose                |-> [i \in 1 .. 1 |-> 0],
       oldOpenClose             |-> [i \in 1 .. 1 |-> 0],
       tradeBookType            |-> [i \in 1 .. 1 |-> 0],
@@ -18088,7 +20348,7 @@ CheckedOnStopNotificationMessage ==
         \cup { [ZeroOnStopNotificationMessage EXCEPT !.counterBrokerId = one] : one \in Sample(5) }
         \cup { [ZeroOnStopNotificationMessage EXCEPT !.secondReserved1 = one] : one \in Sample(1) }
         \cup { [ZeroOnStopNotificationMessage EXCEPT !.token = one] : one \in Sample(4) }
-        \cup { [ZeroOnStopNotificationMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc62 }
+        \cup { [ZeroOnStopNotificationMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc70 }
         \cup { [ZeroOnStopNotificationMessage EXCEPT !.openClose = one] : one \in Sample(1) }
         \cup { [ZeroOnStopNotificationMessage EXCEPT !.oldOpenClose = one] : one \in Sample(1) }
         \cup { [ZeroOnStopNotificationMessage EXCEPT !.tradeBookType = one] : one \in Sample(1) }
@@ -18112,7 +20372,7 @@ CheckedOnStopNotificationMessage ==
 (* Contract Desc: 28 bytes                                                 *)
 (***************************************************************************)
 
-ContractDesc63 ==
+ContractDesc71 ==
     [ instrumentName : Sample(6),
       symbol         : Sample(10),
       expiryDate     : Sample(4),
@@ -18120,7 +20380,7 @@ ContractDesc63 ==
       optionType     : Sample(2),
       caLevel        : Sample(2) ]
 
-EncodeContractDesc63(message) ==
+EncodeContractDesc71(message) ==
     message.instrumentName
         \o message.symbol
         \o message.expiryDate
@@ -18128,7 +20388,7 @@ EncodeContractDesc63(message) ==
         \o message.optionType
         \o message.caLevel
 
-DecodeContractDesc63(bytes) ==
+DecodeContractDesc71(bytes) ==
     LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
     LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
     LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
@@ -18142,7 +20402,7 @@ DecodeContractDesc63(bytes) ==
          optionType     |-> optionType.value,
          caLevel        |-> caLevel.value ], caLevel.rest)
 
-ZeroContractDesc63 ==
+ZeroContractDesc71 ==
     [ instrumentName |-> [i \in 1 .. 6 |-> 0],
       symbol         |-> [i \in 1 .. 10 |-> 0],
       expiryDate     |-> [i \in 1 .. 4 |-> 0],
@@ -18151,14 +20411,14 @@ ZeroContractDesc63 ==
       caLevel        |-> [i \in 1 .. 2 |-> 0] ]
 
 (* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc63 ==
-    { ZeroContractDesc63 }
-        \cup { [ZeroContractDesc63 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc63 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc63 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc63 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc63 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc63 EXCEPT !.caLevel = one] : one \in Sample(2) }
+CheckedContractDesc71 ==
+    { ZeroContractDesc71 }
+        \cup { [ZeroContractDesc71 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc71 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc71 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc71 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc71 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc71 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
 (* Trade Confirmation Message: 256 bytes                                   *)
@@ -18188,7 +20448,7 @@ TradeConfirmationMessage ==
       counterBrokerId          : Sample(5),
       secondReserved1          : Sample(1),
       token                    : Sample(4),
-      contractDesc             : ContractDesc63,
+      contractDesc             : ContractDesc71,
       openClose                : Sample(1),
       oldOpenClose             : Sample(1),
       tradeBookType            : Sample(1),
@@ -18232,7 +20492,7 @@ EncodeTradeConfirmationMessage(message) ==
         \o message.counterBrokerId
         \o message.secondReserved1
         \o message.token
-        \o EncodeContractDesc63(message.contractDesc)
+        \o EncodeContractDesc71(message.contractDesc)
         \o message.openClose
         \o message.oldOpenClose
         \o message.tradeBookType
@@ -18276,7 +20536,7 @@ DecodeTradeConfirmationMessage(bytes) ==
     LET counterBrokerId == ReadBytes(counterTraderOrderNumber.rest, 5) IN IF ~counterBrokerId.ok THEN Fail ELSE
     LET secondReserved1 == ReadBytes(counterBrokerId.rest, 1) IN IF ~secondReserved1.ok THEN Fail ELSE
     LET token == ReadBytes(secondReserved1.rest, 4) IN IF ~token.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc63(token.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc71(token.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET openClose == ReadBytes(contractDesc.rest, 1) IN IF ~openClose.ok THEN Fail ELSE
     LET oldOpenClose == ReadBytes(openClose.rest, 1) IN IF ~oldOpenClose.ok THEN Fail ELSE
     LET tradeBookType == ReadBytes(oldOpenClose.rest, 1) IN IF ~tradeBookType.ok THEN Fail ELSE
@@ -18362,7 +20622,7 @@ ZeroTradeConfirmationMessage ==
       counterBrokerId          |-> [i \in 1 .. 5 |-> 0],
       secondReserved1          |-> [i \in 1 .. 1 |-> 0],
       token                    |-> [i \in 1 .. 4 |-> 0],
-      contractDesc             |-> ZeroContractDesc63,
+      contractDesc             |-> ZeroContractDesc71,
       openClose                |-> [i \in 1 .. 1 |-> 0],
       oldOpenClose             |-> [i \in 1 .. 1 |-> 0],
       tradeBookType            |-> [i \in 1 .. 1 |-> 0],
@@ -18408,7 +20668,7 @@ CheckedTradeConfirmationMessage ==
         \cup { [ZeroTradeConfirmationMessage EXCEPT !.counterBrokerId = one] : one \in Sample(5) }
         \cup { [ZeroTradeConfirmationMessage EXCEPT !.secondReserved1 = one] : one \in Sample(1) }
         \cup { [ZeroTradeConfirmationMessage EXCEPT !.token = one] : one \in Sample(4) }
-        \cup { [ZeroTradeConfirmationMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc63 }
+        \cup { [ZeroTradeConfirmationMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc71 }
         \cup { [ZeroTradeConfirmationMessage EXCEPT !.openClose = one] : one \in Sample(1) }
         \cup { [ZeroTradeConfirmationMessage EXCEPT !.oldOpenClose = one] : one \in Sample(1) }
         \cup { [ZeroTradeConfirmationMessage EXCEPT !.tradeBookType = one] : one \in Sample(1) }
@@ -18432,7 +20692,7 @@ CheckedTradeConfirmationMessage ==
 (* Contract Desc: 28 bytes                                                 *)
 (***************************************************************************)
 
-ContractDesc64 ==
+ContractDesc72 ==
     [ instrumentName : Sample(6),
       symbol         : Sample(10),
       expiryDate     : Sample(4),
@@ -18440,7 +20700,7 @@ ContractDesc64 ==
       optionType     : Sample(2),
       caLevel        : Sample(2) ]
 
-EncodeContractDesc64(message) ==
+EncodeContractDesc72(message) ==
     message.instrumentName
         \o message.symbol
         \o message.expiryDate
@@ -18448,7 +20708,7 @@ EncodeContractDesc64(message) ==
         \o message.optionType
         \o message.caLevel
 
-DecodeContractDesc64(bytes) ==
+DecodeContractDesc72(bytes) ==
     LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
     LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
     LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
@@ -18462,7 +20722,7 @@ DecodeContractDesc64(bytes) ==
          optionType     |-> optionType.value,
          caLevel        |-> caLevel.value ], caLevel.rest)
 
-ZeroContractDesc64 ==
+ZeroContractDesc72 ==
     [ instrumentName |-> [i \in 1 .. 6 |-> 0],
       symbol         |-> [i \in 1 .. 10 |-> 0],
       expiryDate     |-> [i \in 1 .. 4 |-> 0],
@@ -18471,14 +20731,14 @@ ZeroContractDesc64 ==
       caLevel        |-> [i \in 1 .. 2 |-> 0] ]
 
 (* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc64 ==
-    { ZeroContractDesc64 }
-        \cup { [ZeroContractDesc64 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc64 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc64 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc64 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc64 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc64 EXCEPT !.caLevel = one] : one \in Sample(2) }
+CheckedContractDesc72 ==
+    { ZeroContractDesc72 }
+        \cup { [ZeroContractDesc72 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc72 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc72 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc72 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc72 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc72 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
 (* Trade Cancel Confirm Message: 256 bytes                                 *)
@@ -18508,7 +20768,7 @@ TradeCancelConfirmMessage ==
       counterBrokerId          : Sample(5),
       secondReserved1          : Sample(1),
       token                    : Sample(4),
-      contractDesc             : ContractDesc64,
+      contractDesc             : ContractDesc72,
       openClose                : Sample(1),
       oldOpenClose             : Sample(1),
       tradeBookType            : Sample(1),
@@ -18552,7 +20812,7 @@ EncodeTradeCancelConfirmMessage(message) ==
         \o message.counterBrokerId
         \o message.secondReserved1
         \o message.token
-        \o EncodeContractDesc64(message.contractDesc)
+        \o EncodeContractDesc72(message.contractDesc)
         \o message.openClose
         \o message.oldOpenClose
         \o message.tradeBookType
@@ -18596,7 +20856,7 @@ DecodeTradeCancelConfirmMessage(bytes) ==
     LET counterBrokerId == ReadBytes(counterTraderOrderNumber.rest, 5) IN IF ~counterBrokerId.ok THEN Fail ELSE
     LET secondReserved1 == ReadBytes(counterBrokerId.rest, 1) IN IF ~secondReserved1.ok THEN Fail ELSE
     LET token == ReadBytes(secondReserved1.rest, 4) IN IF ~token.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc64(token.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc72(token.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET openClose == ReadBytes(contractDesc.rest, 1) IN IF ~openClose.ok THEN Fail ELSE
     LET oldOpenClose == ReadBytes(openClose.rest, 1) IN IF ~oldOpenClose.ok THEN Fail ELSE
     LET tradeBookType == ReadBytes(oldOpenClose.rest, 1) IN IF ~tradeBookType.ok THEN Fail ELSE
@@ -18682,7 +20942,7 @@ ZeroTradeCancelConfirmMessage ==
       counterBrokerId          |-> [i \in 1 .. 5 |-> 0],
       secondReserved1          |-> [i \in 1 .. 1 |-> 0],
       token                    |-> [i \in 1 .. 4 |-> 0],
-      contractDesc             |-> ZeroContractDesc64,
+      contractDesc             |-> ZeroContractDesc72,
       openClose                |-> [i \in 1 .. 1 |-> 0],
       oldOpenClose             |-> [i \in 1 .. 1 |-> 0],
       tradeBookType            |-> [i \in 1 .. 1 |-> 0],
@@ -18728,7 +20988,7 @@ CheckedTradeCancelConfirmMessage ==
         \cup { [ZeroTradeCancelConfirmMessage EXCEPT !.counterBrokerId = one] : one \in Sample(5) }
         \cup { [ZeroTradeCancelConfirmMessage EXCEPT !.secondReserved1 = one] : one \in Sample(1) }
         \cup { [ZeroTradeCancelConfirmMessage EXCEPT !.token = one] : one \in Sample(4) }
-        \cup { [ZeroTradeCancelConfirmMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc64 }
+        \cup { [ZeroTradeCancelConfirmMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc72 }
         \cup { [ZeroTradeCancelConfirmMessage EXCEPT !.openClose = one] : one \in Sample(1) }
         \cup { [ZeroTradeCancelConfirmMessage EXCEPT !.oldOpenClose = one] : one \in Sample(1) }
         \cup { [ZeroTradeCancelConfirmMessage EXCEPT !.tradeBookType = one] : one \in Sample(1) }
@@ -18752,7 +21012,7 @@ CheckedTradeCancelConfirmMessage ==
 (* Contract Desc: 28 bytes                                                 *)
 (***************************************************************************)
 
-ContractDesc65 ==
+ContractDesc73 ==
     [ instrumentName : Sample(6),
       symbol         : Sample(10),
       expiryDate     : Sample(4),
@@ -18760,7 +21020,7 @@ ContractDesc65 ==
       optionType     : Sample(2),
       caLevel        : Sample(2) ]
 
-EncodeContractDesc65(message) ==
+EncodeContractDesc73(message) ==
     message.instrumentName
         \o message.symbol
         \o message.expiryDate
@@ -18768,7 +21028,7 @@ EncodeContractDesc65(message) ==
         \o message.optionType
         \o message.caLevel
 
-DecodeContractDesc65(bytes) ==
+DecodeContractDesc73(bytes) ==
     LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
     LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
     LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
@@ -18782,7 +21042,7 @@ DecodeContractDesc65(bytes) ==
          optionType     |-> optionType.value,
          caLevel        |-> caLevel.value ], caLevel.rest)
 
-ZeroContractDesc65 ==
+ZeroContractDesc73 ==
     [ instrumentName |-> [i \in 1 .. 6 |-> 0],
       symbol         |-> [i \in 1 .. 10 |-> 0],
       expiryDate     |-> [i \in 1 .. 4 |-> 0],
@@ -18791,14 +21051,14 @@ ZeroContractDesc65 ==
       caLevel        |-> [i \in 1 .. 2 |-> 0] ]
 
 (* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc65 ==
-    { ZeroContractDesc65 }
-        \cup { [ZeroContractDesc65 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc65 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc65 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc65 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc65 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc65 EXCEPT !.caLevel = one] : one \in Sample(2) }
+CheckedContractDesc73 ==
+    { ZeroContractDesc73 }
+        \cup { [ZeroContractDesc73 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc73 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc73 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc73 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc73 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc73 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
 (* Trade Cancel Reject Message: 256 bytes                                  *)
@@ -18828,7 +21088,7 @@ TradeCancelRejectMessage ==
       counterBrokerId          : Sample(5),
       secondReserved1          : Sample(1),
       token                    : Sample(4),
-      contractDesc             : ContractDesc65,
+      contractDesc             : ContractDesc73,
       openClose                : Sample(1),
       oldOpenClose             : Sample(1),
       tradeBookType            : Sample(1),
@@ -18872,7 +21132,7 @@ EncodeTradeCancelRejectMessage(message) ==
         \o message.counterBrokerId
         \o message.secondReserved1
         \o message.token
-        \o EncodeContractDesc65(message.contractDesc)
+        \o EncodeContractDesc73(message.contractDesc)
         \o message.openClose
         \o message.oldOpenClose
         \o message.tradeBookType
@@ -18916,7 +21176,7 @@ DecodeTradeCancelRejectMessage(bytes) ==
     LET counterBrokerId == ReadBytes(counterTraderOrderNumber.rest, 5) IN IF ~counterBrokerId.ok THEN Fail ELSE
     LET secondReserved1 == ReadBytes(counterBrokerId.rest, 1) IN IF ~secondReserved1.ok THEN Fail ELSE
     LET token == ReadBytes(secondReserved1.rest, 4) IN IF ~token.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc65(token.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc73(token.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET openClose == ReadBytes(contractDesc.rest, 1) IN IF ~openClose.ok THEN Fail ELSE
     LET oldOpenClose == ReadBytes(openClose.rest, 1) IN IF ~oldOpenClose.ok THEN Fail ELSE
     LET tradeBookType == ReadBytes(oldOpenClose.rest, 1) IN IF ~tradeBookType.ok THEN Fail ELSE
@@ -19002,7 +21262,7 @@ ZeroTradeCancelRejectMessage ==
       counterBrokerId          |-> [i \in 1 .. 5 |-> 0],
       secondReserved1          |-> [i \in 1 .. 1 |-> 0],
       token                    |-> [i \in 1 .. 4 |-> 0],
-      contractDesc             |-> ZeroContractDesc65,
+      contractDesc             |-> ZeroContractDesc73,
       openClose                |-> [i \in 1 .. 1 |-> 0],
       oldOpenClose             |-> [i \in 1 .. 1 |-> 0],
       tradeBookType            |-> [i \in 1 .. 1 |-> 0],
@@ -19048,7 +21308,7 @@ CheckedTradeCancelRejectMessage ==
         \cup { [ZeroTradeCancelRejectMessage EXCEPT !.counterBrokerId = one] : one \in Sample(5) }
         \cup { [ZeroTradeCancelRejectMessage EXCEPT !.secondReserved1 = one] : one \in Sample(1) }
         \cup { [ZeroTradeCancelRejectMessage EXCEPT !.token = one] : one \in Sample(4) }
-        \cup { [ZeroTradeCancelRejectMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc65 }
+        \cup { [ZeroTradeCancelRejectMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc73 }
         \cup { [ZeroTradeCancelRejectMessage EXCEPT !.openClose = one] : one \in Sample(1) }
         \cup { [ZeroTradeCancelRejectMessage EXCEPT !.oldOpenClose = one] : one \in Sample(1) }
         \cup { [ZeroTradeCancelRejectMessage EXCEPT !.tradeBookType = one] : one \in Sample(1) }
@@ -19072,7 +21332,7 @@ CheckedTradeCancelRejectMessage ==
 (* Contract Desc: 28 bytes                                                 *)
 (***************************************************************************)
 
-ContractDesc66 ==
+ContractDesc74 ==
     [ instrumentName : Sample(6),
       symbol         : Sample(10),
       expiryDate     : Sample(4),
@@ -19080,7 +21340,7 @@ ContractDesc66 ==
       optionType     : Sample(2),
       caLevel        : Sample(2) ]
 
-EncodeContractDesc66(message) ==
+EncodeContractDesc74(message) ==
     message.instrumentName
         \o message.symbol
         \o message.expiryDate
@@ -19088,7 +21348,7 @@ EncodeContractDesc66(message) ==
         \o message.optionType
         \o message.caLevel
 
-DecodeContractDesc66(bytes) ==
+DecodeContractDesc74(bytes) ==
     LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
     LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
     LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
@@ -19102,7 +21362,7 @@ DecodeContractDesc66(bytes) ==
          optionType     |-> optionType.value,
          caLevel        |-> caLevel.value ], caLevel.rest)
 
-ZeroContractDesc66 ==
+ZeroContractDesc74 ==
     [ instrumentName |-> [i \in 1 .. 6 |-> 0],
       symbol         |-> [i \in 1 .. 10 |-> 0],
       expiryDate     |-> [i \in 1 .. 4 |-> 0],
@@ -19111,14 +21371,14 @@ ZeroContractDesc66 ==
       caLevel        |-> [i \in 1 .. 2 |-> 0] ]
 
 (* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc66 ==
-    { ZeroContractDesc66 }
-        \cup { [ZeroContractDesc66 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc66 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc66 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc66 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc66 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc66 EXCEPT !.caLevel = one] : one \in Sample(2) }
+CheckedContractDesc74 ==
+    { ZeroContractDesc74 }
+        \cup { [ZeroContractDesc74 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc74 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc74 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc74 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc74 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc74 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
 (* Trade Modify Reject Message: 256 bytes                                  *)
@@ -19148,7 +21408,7 @@ TradeModifyRejectMessage ==
       counterBrokerId          : Sample(5),
       secondReserved1          : Sample(1),
       token                    : Sample(4),
-      contractDesc             : ContractDesc66,
+      contractDesc             : ContractDesc74,
       openClose                : Sample(1),
       oldOpenClose             : Sample(1),
       tradeBookType            : Sample(1),
@@ -19192,7 +21452,7 @@ EncodeTradeModifyRejectMessage(message) ==
         \o message.counterBrokerId
         \o message.secondReserved1
         \o message.token
-        \o EncodeContractDesc66(message.contractDesc)
+        \o EncodeContractDesc74(message.contractDesc)
         \o message.openClose
         \o message.oldOpenClose
         \o message.tradeBookType
@@ -19236,7 +21496,7 @@ DecodeTradeModifyRejectMessage(bytes) ==
     LET counterBrokerId == ReadBytes(counterTraderOrderNumber.rest, 5) IN IF ~counterBrokerId.ok THEN Fail ELSE
     LET secondReserved1 == ReadBytes(counterBrokerId.rest, 1) IN IF ~secondReserved1.ok THEN Fail ELSE
     LET token == ReadBytes(secondReserved1.rest, 4) IN IF ~token.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc66(token.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc74(token.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET openClose == ReadBytes(contractDesc.rest, 1) IN IF ~openClose.ok THEN Fail ELSE
     LET oldOpenClose == ReadBytes(openClose.rest, 1) IN IF ~oldOpenClose.ok THEN Fail ELSE
     LET tradeBookType == ReadBytes(oldOpenClose.rest, 1) IN IF ~tradeBookType.ok THEN Fail ELSE
@@ -19322,7 +21582,7 @@ ZeroTradeModifyRejectMessage ==
       counterBrokerId          |-> [i \in 1 .. 5 |-> 0],
       secondReserved1          |-> [i \in 1 .. 1 |-> 0],
       token                    |-> [i \in 1 .. 4 |-> 0],
-      contractDesc             |-> ZeroContractDesc66,
+      contractDesc             |-> ZeroContractDesc74,
       openClose                |-> [i \in 1 .. 1 |-> 0],
       oldOpenClose             |-> [i \in 1 .. 1 |-> 0],
       tradeBookType            |-> [i \in 1 .. 1 |-> 0],
@@ -19368,7 +21628,7 @@ CheckedTradeModifyRejectMessage ==
         \cup { [ZeroTradeModifyRejectMessage EXCEPT !.counterBrokerId = one] : one \in Sample(5) }
         \cup { [ZeroTradeModifyRejectMessage EXCEPT !.secondReserved1 = one] : one \in Sample(1) }
         \cup { [ZeroTradeModifyRejectMessage EXCEPT !.token = one] : one \in Sample(4) }
-        \cup { [ZeroTradeModifyRejectMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc66 }
+        \cup { [ZeroTradeModifyRejectMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc74 }
         \cup { [ZeroTradeModifyRejectMessage EXCEPT !.openClose = one] : one \in Sample(1) }
         \cup { [ZeroTradeModifyRejectMessage EXCEPT !.oldOpenClose = one] : one \in Sample(1) }
         \cup { [ZeroTradeModifyRejectMessage EXCEPT !.tradeBookType = one] : one \in Sample(1) }
@@ -19392,7 +21652,7 @@ CheckedTradeModifyRejectMessage ==
 (* Contract Desc: 28 bytes                                                 *)
 (***************************************************************************)
 
-ContractDesc67 ==
+ContractDesc75 ==
     [ instrumentName : Sample(6),
       symbol         : Sample(10),
       expiryDate     : Sample(4),
@@ -19400,7 +21660,7 @@ ContractDesc67 ==
       optionType     : Sample(2),
       caLevel        : Sample(2) ]
 
-EncodeContractDesc67(message) ==
+EncodeContractDesc75(message) ==
     message.instrumentName
         \o message.symbol
         \o message.expiryDate
@@ -19408,7 +21668,7 @@ EncodeContractDesc67(message) ==
         \o message.optionType
         \o message.caLevel
 
-DecodeContractDesc67(bytes) ==
+DecodeContractDesc75(bytes) ==
     LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
     LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
     LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
@@ -19422,7 +21682,7 @@ DecodeContractDesc67(bytes) ==
          optionType     |-> optionType.value,
          caLevel        |-> caLevel.value ], caLevel.rest)
 
-ZeroContractDesc67 ==
+ZeroContractDesc75 ==
     [ instrumentName |-> [i \in 1 .. 6 |-> 0],
       symbol         |-> [i \in 1 .. 10 |-> 0],
       expiryDate     |-> [i \in 1 .. 4 |-> 0],
@@ -19431,14 +21691,14 @@ ZeroContractDesc67 ==
       caLevel        |-> [i \in 1 .. 2 |-> 0] ]
 
 (* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc67 ==
-    { ZeroContractDesc67 }
-        \cup { [ZeroContractDesc67 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc67 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc67 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc67 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc67 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc67 EXCEPT !.caLevel = one] : one \in Sample(2) }
+CheckedContractDesc75 ==
+    { ZeroContractDesc75 }
+        \cup { [ZeroContractDesc75 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc75 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc75 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc75 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc75 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc75 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
 (* Trade Error Message: 194 bytes                                          *)
@@ -19446,7 +21706,7 @@ CheckedContractDesc67 ==
 
 TradeErrorMessage ==
     [ tokenNo           : Sample(4),
-      contractDesc      : ContractDesc67,
+      contractDesc      : ContractDesc75,
       fillNumber        : Sample(4),
       fillQuantity      : Sample(4),
       fillPrice         : Sample(4),
@@ -19471,7 +21731,7 @@ TradeErrorMessage ==
 
 EncodeTradeErrorMessage(message) ==
     message.tokenNo
-        \o EncodeContractDesc67(message.contractDesc)
+        \o EncodeContractDesc75(message.contractDesc)
         \o message.fillNumber
         \o message.fillQuantity
         \o message.fillPrice
@@ -19496,7 +21756,7 @@ EncodeTradeErrorMessage(message) ==
 
 DecodeTradeErrorMessage(bytes) ==
     LET tokenNo == ReadBytes(bytes, 4) IN IF ~tokenNo.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc67(tokenNo.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc75(tokenNo.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET fillNumber == ReadBytes(contractDesc.rest, 4) IN IF ~fillNumber.ok THEN Fail ELSE
     LET fillQuantity == ReadBytes(fillNumber.rest, 4) IN IF ~fillQuantity.ok THEN Fail ELSE
     LET fillPrice == ReadBytes(fillQuantity.rest, 4) IN IF ~fillPrice.ok THEN Fail ELSE
@@ -19544,7 +21804,7 @@ DecodeTradeErrorMessage(bytes) ==
 
 ZeroTradeErrorMessage ==
     [ tokenNo           |-> [i \in 1 .. 4 |-> 0],
-      contractDesc      |-> ZeroContractDesc67,
+      contractDesc      |-> ZeroContractDesc75,
       fillNumber        |-> [i \in 1 .. 4 |-> 0],
       fillQuantity      |-> [i \in 1 .. 4 |-> 0],
       fillPrice         |-> [i \in 1 .. 4 |-> 0],
@@ -19571,7 +21831,7 @@ ZeroTradeErrorMessage ==
 CheckedTradeErrorMessage ==
     { ZeroTradeErrorMessage }
         \cup { [ZeroTradeErrorMessage EXCEPT !.tokenNo = one] : one \in Sample(4) }
-        \cup { [ZeroTradeErrorMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc67 }
+        \cup { [ZeroTradeErrorMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc75 }
         \cup { [ZeroTradeErrorMessage EXCEPT !.fillNumber = one] : one \in Sample(4) }
         \cup { [ZeroTradeErrorMessage EXCEPT !.fillQuantity = one] : one \in Sample(4) }
         \cup { [ZeroTradeErrorMessage EXCEPT !.fillPrice = one] : one \in Sample(4) }
@@ -19598,7 +21858,7 @@ CheckedTradeErrorMessage ==
 (* Contract Desc: 28 bytes                                                 *)
 (***************************************************************************)
 
-ContractDesc68 ==
+ContractDesc76 ==
     [ instrumentName : Sample(6),
       symbol         : Sample(10),
       expiryDate     : Sample(4),
@@ -19606,7 +21866,7 @@ ContractDesc68 ==
       optionType     : Sample(2),
       caLevel        : Sample(2) ]
 
-EncodeContractDesc68(message) ==
+EncodeContractDesc76(message) ==
     message.instrumentName
         \o message.symbol
         \o message.expiryDate
@@ -19614,7 +21874,7 @@ EncodeContractDesc68(message) ==
         \o message.optionType
         \o message.caLevel
 
-DecodeContractDesc68(bytes) ==
+DecodeContractDesc76(bytes) ==
     LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
     LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
     LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
@@ -19628,7 +21888,7 @@ DecodeContractDesc68(bytes) ==
          optionType     |-> optionType.value,
          caLevel        |-> caLevel.value ], caLevel.rest)
 
-ZeroContractDesc68 ==
+ZeroContractDesc76 ==
     [ instrumentName |-> [i \in 1 .. 6 |-> 0],
       symbol         |-> [i \in 1 .. 10 |-> 0],
       expiryDate     |-> [i \in 1 .. 4 |-> 0],
@@ -19637,14 +21897,14 @@ ZeroContractDesc68 ==
       caLevel        |-> [i \in 1 .. 2 |-> 0] ]
 
 (* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc68 ==
-    { ZeroContractDesc68 }
-        \cup { [ZeroContractDesc68 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc68 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc68 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc68 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc68 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc68 EXCEPT !.caLevel = one] : one \in Sample(2) }
+CheckedContractDesc76 ==
+    { ZeroContractDesc76 }
+        \cup { [ZeroContractDesc76 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc76 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc76 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc76 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc76 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc76 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
 (* Trade Cancel Out Message: 194 bytes                                     *)
@@ -19652,7 +21912,7 @@ CheckedContractDesc68 ==
 
 TradeCancelOutMessage ==
     [ tokenNo           : Sample(4),
-      contractDesc      : ContractDesc68,
+      contractDesc      : ContractDesc76,
       fillNumber        : Sample(4),
       fillQuantity      : Sample(4),
       fillPrice         : Sample(4),
@@ -19677,7 +21937,7 @@ TradeCancelOutMessage ==
 
 EncodeTradeCancelOutMessage(message) ==
     message.tokenNo
-        \o EncodeContractDesc68(message.contractDesc)
+        \o EncodeContractDesc76(message.contractDesc)
         \o message.fillNumber
         \o message.fillQuantity
         \o message.fillPrice
@@ -19702,7 +21962,7 @@ EncodeTradeCancelOutMessage(message) ==
 
 DecodeTradeCancelOutMessage(bytes) ==
     LET tokenNo == ReadBytes(bytes, 4) IN IF ~tokenNo.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc68(tokenNo.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc76(tokenNo.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET fillNumber == ReadBytes(contractDesc.rest, 4) IN IF ~fillNumber.ok THEN Fail ELSE
     LET fillQuantity == ReadBytes(fillNumber.rest, 4) IN IF ~fillQuantity.ok THEN Fail ELSE
     LET fillPrice == ReadBytes(fillQuantity.rest, 4) IN IF ~fillPrice.ok THEN Fail ELSE
@@ -19750,7 +22010,7 @@ DecodeTradeCancelOutMessage(bytes) ==
 
 ZeroTradeCancelOutMessage ==
     [ tokenNo           |-> [i \in 1 .. 4 |-> 0],
-      contractDesc      |-> ZeroContractDesc68,
+      contractDesc      |-> ZeroContractDesc76,
       fillNumber        |-> [i \in 1 .. 4 |-> 0],
       fillQuantity      |-> [i \in 1 .. 4 |-> 0],
       fillPrice         |-> [i \in 1 .. 4 |-> 0],
@@ -19777,7 +22037,7 @@ ZeroTradeCancelOutMessage ==
 CheckedTradeCancelOutMessage ==
     { ZeroTradeCancelOutMessage }
         \cup { [ZeroTradeCancelOutMessage EXCEPT !.tokenNo = one] : one \in Sample(4) }
-        \cup { [ZeroTradeCancelOutMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc68 }
+        \cup { [ZeroTradeCancelOutMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc76 }
         \cup { [ZeroTradeCancelOutMessage EXCEPT !.fillNumber = one] : one \in Sample(4) }
         \cup { [ZeroTradeCancelOutMessage EXCEPT !.fillQuantity = one] : one \in Sample(4) }
         \cup { [ZeroTradeCancelOutMessage EXCEPT !.fillPrice = one] : one \in Sample(4) }
@@ -19804,7 +22064,7 @@ CheckedTradeCancelOutMessage ==
 (* Contract Desc: 28 bytes                                                 *)
 (***************************************************************************)
 
-ContractDesc69 ==
+ContractDesc77 ==
     [ instrumentName : Sample(6),
       symbol         : Sample(10),
       expiryDate     : Sample(4),
@@ -19812,7 +22072,7 @@ ContractDesc69 ==
       optionType     : Sample(2),
       caLevel        : Sample(2) ]
 
-EncodeContractDesc69(message) ==
+EncodeContractDesc77(message) ==
     message.instrumentName
         \o message.symbol
         \o message.expiryDate
@@ -19820,7 +22080,7 @@ EncodeContractDesc69(message) ==
         \o message.optionType
         \o message.caLevel
 
-DecodeContractDesc69(bytes) ==
+DecodeContractDesc77(bytes) ==
     LET instrumentName == ReadBytes(bytes, 6) IN IF ~instrumentName.ok THEN Fail ELSE
     LET symbol == ReadBytes(instrumentName.rest, 10) IN IF ~symbol.ok THEN Fail ELSE
     LET expiryDate == ReadBytes(symbol.rest, 4) IN IF ~expiryDate.ok THEN Fail ELSE
@@ -19834,7 +22094,7 @@ DecodeContractDesc69(bytes) ==
          optionType     |-> optionType.value,
          caLevel        |-> caLevel.value ], caLevel.rest)
 
-ZeroContractDesc69 ==
+ZeroContractDesc77 ==
     [ instrumentName |-> [i \in 1 .. 6 |-> 0],
       symbol         |-> [i \in 1 .. 10 |-> 0],
       expiryDate     |-> [i \in 1 .. 4 |-> 0],
@@ -19843,14 +22103,14 @@ ZeroContractDesc69 ==
       caLevel        |-> [i \in 1 .. 2 |-> 0] ]
 
 (* Contract Desc at zero, then each field in turn at the values it is checked at *)
-CheckedContractDesc69 ==
-    { ZeroContractDesc69 }
-        \cup { [ZeroContractDesc69 EXCEPT !.instrumentName = one] : one \in Sample(6) }
-        \cup { [ZeroContractDesc69 EXCEPT !.symbol = one] : one \in Sample(10) }
-        \cup { [ZeroContractDesc69 EXCEPT !.expiryDate = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc69 EXCEPT !.strikePrice = one] : one \in Sample(4) }
-        \cup { [ZeroContractDesc69 EXCEPT !.optionType = one] : one \in Sample(2) }
-        \cup { [ZeroContractDesc69 EXCEPT !.caLevel = one] : one \in Sample(2) }
+CheckedContractDesc77 ==
+    { ZeroContractDesc77 }
+        \cup { [ZeroContractDesc77 EXCEPT !.instrumentName = one] : one \in Sample(6) }
+        \cup { [ZeroContractDesc77 EXCEPT !.symbol = one] : one \in Sample(10) }
+        \cup { [ZeroContractDesc77 EXCEPT !.expiryDate = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc77 EXCEPT !.strikePrice = one] : one \in Sample(4) }
+        \cup { [ZeroContractDesc77 EXCEPT !.optionType = one] : one \in Sample(2) }
+        \cup { [ZeroContractDesc77 EXCEPT !.caLevel = one] : one \in Sample(2) }
 
 (***************************************************************************)
 (* Trade Modify Confirm Message: 256 bytes                                 *)
@@ -19880,7 +22140,7 @@ TradeModifyConfirmMessage ==
       counterBrokerId          : Sample(5),
       secondReserved1          : Sample(1),
       token                    : Sample(4),
-      contractDesc             : ContractDesc69,
+      contractDesc             : ContractDesc77,
       openClose                : Sample(1),
       oldOpenClose             : Sample(1),
       tradeBookType            : Sample(1),
@@ -19924,7 +22184,7 @@ EncodeTradeModifyConfirmMessage(message) ==
         \o message.counterBrokerId
         \o message.secondReserved1
         \o message.token
-        \o EncodeContractDesc69(message.contractDesc)
+        \o EncodeContractDesc77(message.contractDesc)
         \o message.openClose
         \o message.oldOpenClose
         \o message.tradeBookType
@@ -19968,7 +22228,7 @@ DecodeTradeModifyConfirmMessage(bytes) ==
     LET counterBrokerId == ReadBytes(counterTraderOrderNumber.rest, 5) IN IF ~counterBrokerId.ok THEN Fail ELSE
     LET secondReserved1 == ReadBytes(counterBrokerId.rest, 1) IN IF ~secondReserved1.ok THEN Fail ELSE
     LET token == ReadBytes(secondReserved1.rest, 4) IN IF ~token.ok THEN Fail ELSE
-    LET contractDesc == DecodeContractDesc69(token.rest) IN IF ~contractDesc.ok THEN Fail ELSE
+    LET contractDesc == DecodeContractDesc77(token.rest) IN IF ~contractDesc.ok THEN Fail ELSE
     LET openClose == ReadBytes(contractDesc.rest, 1) IN IF ~openClose.ok THEN Fail ELSE
     LET oldOpenClose == ReadBytes(openClose.rest, 1) IN IF ~oldOpenClose.ok THEN Fail ELSE
     LET tradeBookType == ReadBytes(oldOpenClose.rest, 1) IN IF ~tradeBookType.ok THEN Fail ELSE
@@ -20054,7 +22314,7 @@ ZeroTradeModifyConfirmMessage ==
       counterBrokerId          |-> [i \in 1 .. 5 |-> 0],
       secondReserved1          |-> [i \in 1 .. 1 |-> 0],
       token                    |-> [i \in 1 .. 4 |-> 0],
-      contractDesc             |-> ZeroContractDesc69,
+      contractDesc             |-> ZeroContractDesc77,
       openClose                |-> [i \in 1 .. 1 |-> 0],
       oldOpenClose             |-> [i \in 1 .. 1 |-> 0],
       tradeBookType            |-> [i \in 1 .. 1 |-> 0],
@@ -20100,7 +22360,7 @@ CheckedTradeModifyConfirmMessage ==
         \cup { [ZeroTradeModifyConfirmMessage EXCEPT !.counterBrokerId = one] : one \in Sample(5) }
         \cup { [ZeroTradeModifyConfirmMessage EXCEPT !.secondReserved1 = one] : one \in Sample(1) }
         \cup { [ZeroTradeModifyConfirmMessage EXCEPT !.token = one] : one \in Sample(4) }
-        \cup { [ZeroTradeModifyConfirmMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc69 }
+        \cup { [ZeroTradeModifyConfirmMessage EXCEPT !.contractDesc = one] : one \in CheckedContractDesc77 }
         \cup { [ZeroTradeModifyConfirmMessage EXCEPT !.openClose = one] : one \in Sample(1) }
         \cup { [ZeroTradeModifyConfirmMessage EXCEPT !.oldOpenClose = one] : one \in Sample(1) }
         \cup { [ZeroTradeModifyConfirmMessage EXCEPT !.tradeBookType = one] : one \in Sample(1) }
@@ -20119,6 +22379,350 @@ CheckedTradeModifyConfirmMessage ==
         \cup { [ZeroTradeModifyConfirmMessage EXCEPT !.reserved2 = one] : one \in Sample(2) }
         \cup { [ZeroTradeModifyConfirmMessage EXCEPT !.lastActivityReference = one] : one \in Sample(8) }
         \cup { [ZeroTradeModifyConfirmMessage EXCEPT !.reserved52 = one] : one \in Sample(52) }
+
+(***************************************************************************)
+(* Bcast Cont Msg Message: 204 bytes                                       *)
+(***************************************************************************)
+
+BcastContMsgMessage ==
+    [ streamNumber : Sample(2),
+      status       : Sample(2),
+      reserved200  : Sample(200) ]
+
+EncodeBcastContMsgMessage(message) ==
+    message.streamNumber
+        \o message.status
+        \o message.reserved200
+
+DecodeBcastContMsgMessage(bytes) ==
+    LET streamNumber == ReadBytes(bytes, 2) IN IF ~streamNumber.ok THEN Fail ELSE
+    LET status == ReadBytes(streamNumber.rest, 2) IN IF ~status.ok THEN Fail ELSE
+    LET reserved200 == ReadBytes(status.rest, 200) IN IF ~reserved200.ok THEN Fail ELSE
+    Ok([ streamNumber |-> streamNumber.value,
+         status       |-> status.value,
+         reserved200  |-> reserved200.value ], reserved200.rest)
+
+ZeroBcastContMsgMessage ==
+    [ streamNumber |-> [i \in 1 .. 2 |-> 0],
+      status       |-> [i \in 1 .. 2 |-> 0],
+      reserved200  |-> [i \in 1 .. 200 |-> 0] ]
+
+(* Bcast Cont Msg Message at zero, then each field in turn at the values it is checked at *)
+CheckedBcastContMsgMessage ==
+    { ZeroBcastContMsgMessage }
+        \cup { [ZeroBcastContMsgMessage EXCEPT !.streamNumber = one] : one \in Sample(2) }
+        \cup { [ZeroBcastContMsgMessage EXCEPT !.status = one] : one \in Sample(2) }
+        \cup { [ZeroBcastContMsgMessage EXCEPT !.reserved200 = one] : one \in Sample(200) }
+
+(***************************************************************************)
+(* Ctrl Msg To Trader Message: 250 bytes                                   *)
+(***************************************************************************)
+
+CtrlMsgToTraderMessage ==
+    [ traderId               : Sample(4),
+      actionCode             : Sample(3),
+      reserved1              : Sample(1),
+      broadCastMessageLength : Sample(2),
+      broadCastMessage       : Sample(239),
+      secondReserved1        : Sample(1) ]
+
+EncodeCtrlMsgToTraderMessage(message) ==
+    message.traderId
+        \o message.actionCode
+        \o message.reserved1
+        \o message.broadCastMessageLength
+        \o message.broadCastMessage
+        \o message.secondReserved1
+
+DecodeCtrlMsgToTraderMessage(bytes) ==
+    LET traderId == ReadBytes(bytes, 4) IN IF ~traderId.ok THEN Fail ELSE
+    LET actionCode == ReadBytes(traderId.rest, 3) IN IF ~actionCode.ok THEN Fail ELSE
+    LET reserved1 == ReadBytes(actionCode.rest, 1) IN IF ~reserved1.ok THEN Fail ELSE
+    LET broadCastMessageLength == ReadBytes(reserved1.rest, 2) IN IF ~broadCastMessageLength.ok THEN Fail ELSE
+    LET broadCastMessage == ReadBytes(broadCastMessageLength.rest, 239) IN IF ~broadCastMessage.ok THEN Fail ELSE
+    LET secondReserved1 == ReadBytes(broadCastMessage.rest, 1) IN IF ~secondReserved1.ok THEN Fail ELSE
+    Ok([ traderId               |-> traderId.value,
+         actionCode             |-> actionCode.value,
+         reserved1              |-> reserved1.value,
+         broadCastMessageLength |-> broadCastMessageLength.value,
+         broadCastMessage       |-> broadCastMessage.value,
+         secondReserved1        |-> secondReserved1.value ], secondReserved1.rest)
+
+ZeroCtrlMsgToTraderMessage ==
+    [ traderId               |-> [i \in 1 .. 4 |-> 0],
+      actionCode             |-> [i \in 1 .. 3 |-> 0],
+      reserved1              |-> [i \in 1 .. 1 |-> 0],
+      broadCastMessageLength |-> [i \in 1 .. 2 |-> 0],
+      broadCastMessage       |-> [i \in 1 .. 239 |-> 0],
+      secondReserved1        |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Ctrl Msg To Trader Message at zero, then each field in turn at the values it is checked at *)
+CheckedCtrlMsgToTraderMessage ==
+    { ZeroCtrlMsgToTraderMessage }
+        \cup { [ZeroCtrlMsgToTraderMessage EXCEPT !.traderId = one] : one \in Sample(4) }
+        \cup { [ZeroCtrlMsgToTraderMessage EXCEPT !.actionCode = one] : one \in Sample(3) }
+        \cup { [ZeroCtrlMsgToTraderMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
+        \cup { [ZeroCtrlMsgToTraderMessage EXCEPT !.broadCastMessageLength = one] : one \in Sample(2) }
+        \cup { [ZeroCtrlMsgToTraderMessage EXCEPT !.broadCastMessage = one] : one \in Sample(239) }
+        \cup { [ZeroCtrlMsgToTraderMessage EXCEPT !.secondReserved1 = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* User Definition Out: 24 bytes                                           *)
+(***************************************************************************)
+
+UserDefinitionOut ==
+    [ cumulativeQuantity : Sample(4),
+      totalValue         : Sample(8),
+      wap                : Sample(4),
+      impactCost         : Sample(4),
+      orderPrice         : Sample(4) ]
+
+EncodeUserDefinitionOut(message) ==
+    message.cumulativeQuantity
+        \o message.totalValue
+        \o message.wap
+        \o message.impactCost
+        \o message.orderPrice
+
+DecodeUserDefinitionOut(bytes) ==
+    LET cumulativeQuantity == ReadBytes(bytes, 4) IN IF ~cumulativeQuantity.ok THEN Fail ELSE
+    LET totalValue == ReadBytes(cumulativeQuantity.rest, 8) IN IF ~totalValue.ok THEN Fail ELSE
+    LET wap == ReadBytes(totalValue.rest, 4) IN IF ~wap.ok THEN Fail ELSE
+    LET impactCost == ReadBytes(wap.rest, 4) IN IF ~impactCost.ok THEN Fail ELSE
+    LET orderPrice == ReadBytes(impactCost.rest, 4) IN IF ~orderPrice.ok THEN Fail ELSE
+    Ok([ cumulativeQuantity |-> cumulativeQuantity.value,
+         totalValue         |-> totalValue.value,
+         wap                |-> wap.value,
+         impactCost         |-> impactCost.value,
+         orderPrice         |-> orderPrice.value ], orderPrice.rest)
+
+ZeroUserDefinitionOut ==
+    [ cumulativeQuantity |-> [i \in 1 .. 4 |-> 0],
+      totalValue         |-> [i \in 1 .. 8 |-> 0],
+      wap                |-> [i \in 1 .. 4 |-> 0],
+      impactCost         |-> [i \in 1 .. 4 |-> 0],
+      orderPrice         |-> [i \in 1 .. 4 |-> 0] ]
+
+(* User Definition Out at zero, then each field in turn at the values it is checked at *)
+CheckedUserDefinitionOut ==
+    { ZeroUserDefinitionOut }
+        \cup { [ZeroUserDefinitionOut EXCEPT !.cumulativeQuantity = one] : one \in Sample(4) }
+        \cup { [ZeroUserDefinitionOut EXCEPT !.totalValue = one] : one \in Sample(8) }
+        \cup { [ZeroUserDefinitionOut EXCEPT !.wap = one] : one \in Sample(4) }
+        \cup { [ZeroUserDefinitionOut EXCEPT !.impactCost = one] : one \in Sample(4) }
+        \cup { [ZeroUserDefinitionOut EXCEPT !.orderPrice = one] : one \in Sample(4) }
+
+(***************************************************************************)
+(* Cust Mba Qty Inq Out Message: 32 bytes                                  *)
+(***************************************************************************)
+
+CustMbaQtyInqOutMessage ==
+    [ token             : Sample(4),
+      book              : Sample(2),
+      buySell           : Sample(2),
+      userDefinitionOut : UserDefinitionOut ]
+
+EncodeCustMbaQtyInqOutMessage(message) ==
+    message.token
+        \o message.book
+        \o message.buySell
+        \o EncodeUserDefinitionOut(message.userDefinitionOut)
+
+DecodeCustMbaQtyInqOutMessage(bytes) ==
+    LET token == ReadBytes(bytes, 4) IN IF ~token.ok THEN Fail ELSE
+    LET book == ReadBytes(token.rest, 2) IN IF ~book.ok THEN Fail ELSE
+    LET buySell == ReadBytes(book.rest, 2) IN IF ~buySell.ok THEN Fail ELSE
+    LET userDefinitionOut == DecodeUserDefinitionOut(buySell.rest) IN IF ~userDefinitionOut.ok THEN Fail ELSE
+    Ok([ token             |-> token.value,
+         book              |-> book.value,
+         buySell           |-> buySell.value,
+         userDefinitionOut |-> userDefinitionOut.value ], userDefinitionOut.rest)
+
+ZeroCustMbaQtyInqOutMessage ==
+    [ token             |-> [i \in 1 .. 4 |-> 0],
+      book              |-> [i \in 1 .. 2 |-> 0],
+      buySell           |-> [i \in 1 .. 2 |-> 0],
+      userDefinitionOut |-> ZeroUserDefinitionOut ]
+
+(* Cust Mba Qty Inq Out Message at zero, then each field in turn at the values it is checked at *)
+CheckedCustMbaQtyInqOutMessage ==
+    { ZeroCustMbaQtyInqOutMessage }
+        \cup { [ZeroCustMbaQtyInqOutMessage EXCEPT !.token = one] : one \in Sample(4) }
+        \cup { [ZeroCustMbaQtyInqOutMessage EXCEPT !.book = one] : one \in Sample(2) }
+        \cup { [ZeroCustMbaQtyInqOutMessage EXCEPT !.buySell = one] : one \in Sample(2) }
+        \cup { [ZeroCustMbaQtyInqOutMessage EXCEPT !.userDefinitionOut = one] : one \in CheckedUserDefinitionOut }
+
+(***************************************************************************)
+(* User Definition Out: 24 bytes                                           *)
+(***************************************************************************)
+
+UserDefinitionOut2 ==
+    [ cumulativeQuantity : Sample(4),
+      totalValue         : Sample(8),
+      wap                : Sample(4),
+      impactCost         : Sample(4),
+      orderPrice         : Sample(4) ]
+
+EncodeUserDefinitionOut2(message) ==
+    message.cumulativeQuantity
+        \o message.totalValue
+        \o message.wap
+        \o message.impactCost
+        \o message.orderPrice
+
+DecodeUserDefinitionOut2(bytes) ==
+    LET cumulativeQuantity == ReadBytes(bytes, 4) IN IF ~cumulativeQuantity.ok THEN Fail ELSE
+    LET totalValue == ReadBytes(cumulativeQuantity.rest, 8) IN IF ~totalValue.ok THEN Fail ELSE
+    LET wap == ReadBytes(totalValue.rest, 4) IN IF ~wap.ok THEN Fail ELSE
+    LET impactCost == ReadBytes(wap.rest, 4) IN IF ~impactCost.ok THEN Fail ELSE
+    LET orderPrice == ReadBytes(impactCost.rest, 4) IN IF ~orderPrice.ok THEN Fail ELSE
+    Ok([ cumulativeQuantity |-> cumulativeQuantity.value,
+         totalValue         |-> totalValue.value,
+         wap                |-> wap.value,
+         impactCost         |-> impactCost.value,
+         orderPrice         |-> orderPrice.value ], orderPrice.rest)
+
+ZeroUserDefinitionOut2 ==
+    [ cumulativeQuantity |-> [i \in 1 .. 4 |-> 0],
+      totalValue         |-> [i \in 1 .. 8 |-> 0],
+      wap                |-> [i \in 1 .. 4 |-> 0],
+      impactCost         |-> [i \in 1 .. 4 |-> 0],
+      orderPrice         |-> [i \in 1 .. 4 |-> 0] ]
+
+(* User Definition Out at zero, then each field in turn at the values it is checked at *)
+CheckedUserDefinitionOut2 ==
+    { ZeroUserDefinitionOut2 }
+        \cup { [ZeroUserDefinitionOut2 EXCEPT !.cumulativeQuantity = one] : one \in Sample(4) }
+        \cup { [ZeroUserDefinitionOut2 EXCEPT !.totalValue = one] : one \in Sample(8) }
+        \cup { [ZeroUserDefinitionOut2 EXCEPT !.wap = one] : one \in Sample(4) }
+        \cup { [ZeroUserDefinitionOut2 EXCEPT !.impactCost = one] : one \in Sample(4) }
+        \cup { [ZeroUserDefinitionOut2 EXCEPT !.orderPrice = one] : one \in Sample(4) }
+
+(***************************************************************************)
+(* Cust Mba Value Inq Out Message: 32 bytes                                *)
+(***************************************************************************)
+
+CustMbaValueInqOutMessage ==
+    [ token             : Sample(4),
+      book              : Sample(2),
+      buySell           : Sample(2),
+      userDefinitionOut : UserDefinitionOut2 ]
+
+EncodeCustMbaValueInqOutMessage(message) ==
+    message.token
+        \o message.book
+        \o message.buySell
+        \o EncodeUserDefinitionOut2(message.userDefinitionOut)
+
+DecodeCustMbaValueInqOutMessage(bytes) ==
+    LET token == ReadBytes(bytes, 4) IN IF ~token.ok THEN Fail ELSE
+    LET book == ReadBytes(token.rest, 2) IN IF ~book.ok THEN Fail ELSE
+    LET buySell == ReadBytes(book.rest, 2) IN IF ~buySell.ok THEN Fail ELSE
+    LET userDefinitionOut == DecodeUserDefinitionOut2(buySell.rest) IN IF ~userDefinitionOut.ok THEN Fail ELSE
+    Ok([ token             |-> token.value,
+         book              |-> book.value,
+         buySell           |-> buySell.value,
+         userDefinitionOut |-> userDefinitionOut.value ], userDefinitionOut.rest)
+
+ZeroCustMbaValueInqOutMessage ==
+    [ token             |-> [i \in 1 .. 4 |-> 0],
+      book              |-> [i \in 1 .. 2 |-> 0],
+      buySell           |-> [i \in 1 .. 2 |-> 0],
+      userDefinitionOut |-> ZeroUserDefinitionOut2 ]
+
+(* Cust Mba Value Inq Out Message at zero, then each field in turn at the values it is checked at *)
+CheckedCustMbaValueInqOutMessage ==
+    { ZeroCustMbaValueInqOutMessage }
+        \cup { [ZeroCustMbaValueInqOutMessage EXCEPT !.token = one] : one \in Sample(4) }
+        \cup { [ZeroCustMbaValueInqOutMessage EXCEPT !.book = one] : one \in Sample(2) }
+        \cup { [ZeroCustMbaValueInqOutMessage EXCEPT !.buySell = one] : one \in Sample(2) }
+        \cup { [ZeroCustMbaValueInqOutMessage EXCEPT !.userDefinitionOut = one] : one \in CheckedUserDefinitionOut2 }
+
+(***************************************************************************)
+(* User Definition Out: 24 bytes                                           *)
+(***************************************************************************)
+
+UserDefinitionOut3 ==
+    [ cumulativeQuantity : Sample(4),
+      totalValue         : Sample(8),
+      wap                : Sample(4),
+      impactCost         : Sample(4),
+      orderPrice         : Sample(4) ]
+
+EncodeUserDefinitionOut3(message) ==
+    message.cumulativeQuantity
+        \o message.totalValue
+        \o message.wap
+        \o message.impactCost
+        \o message.orderPrice
+
+DecodeUserDefinitionOut3(bytes) ==
+    LET cumulativeQuantity == ReadBytes(bytes, 4) IN IF ~cumulativeQuantity.ok THEN Fail ELSE
+    LET totalValue == ReadBytes(cumulativeQuantity.rest, 8) IN IF ~totalValue.ok THEN Fail ELSE
+    LET wap == ReadBytes(totalValue.rest, 4) IN IF ~wap.ok THEN Fail ELSE
+    LET impactCost == ReadBytes(wap.rest, 4) IN IF ~impactCost.ok THEN Fail ELSE
+    LET orderPrice == ReadBytes(impactCost.rest, 4) IN IF ~orderPrice.ok THEN Fail ELSE
+    Ok([ cumulativeQuantity |-> cumulativeQuantity.value,
+         totalValue         |-> totalValue.value,
+         wap                |-> wap.value,
+         impactCost         |-> impactCost.value,
+         orderPrice         |-> orderPrice.value ], orderPrice.rest)
+
+ZeroUserDefinitionOut3 ==
+    [ cumulativeQuantity |-> [i \in 1 .. 4 |-> 0],
+      totalValue         |-> [i \in 1 .. 8 |-> 0],
+      wap                |-> [i \in 1 .. 4 |-> 0],
+      impactCost         |-> [i \in 1 .. 4 |-> 0],
+      orderPrice         |-> [i \in 1 .. 4 |-> 0] ]
+
+(* User Definition Out at zero, then each field in turn at the values it is checked at *)
+CheckedUserDefinitionOut3 ==
+    { ZeroUserDefinitionOut3 }
+        \cup { [ZeroUserDefinitionOut3 EXCEPT !.cumulativeQuantity = one] : one \in Sample(4) }
+        \cup { [ZeroUserDefinitionOut3 EXCEPT !.totalValue = one] : one \in Sample(8) }
+        \cup { [ZeroUserDefinitionOut3 EXCEPT !.wap = one] : one \in Sample(4) }
+        \cup { [ZeroUserDefinitionOut3 EXCEPT !.impactCost = one] : one \in Sample(4) }
+        \cup { [ZeroUserDefinitionOut3 EXCEPT !.orderPrice = one] : one \in Sample(4) }
+
+(***************************************************************************)
+(* Cust Mba Wap Inq Out Message: 32 bytes                                  *)
+(***************************************************************************)
+
+CustMbaWapInqOutMessage ==
+    [ token             : Sample(4),
+      book              : Sample(2),
+      buySell           : Sample(2),
+      userDefinitionOut : UserDefinitionOut3 ]
+
+EncodeCustMbaWapInqOutMessage(message) ==
+    message.token
+        \o message.book
+        \o message.buySell
+        \o EncodeUserDefinitionOut3(message.userDefinitionOut)
+
+DecodeCustMbaWapInqOutMessage(bytes) ==
+    LET token == ReadBytes(bytes, 4) IN IF ~token.ok THEN Fail ELSE
+    LET book == ReadBytes(token.rest, 2) IN IF ~book.ok THEN Fail ELSE
+    LET buySell == ReadBytes(book.rest, 2) IN IF ~buySell.ok THEN Fail ELSE
+    LET userDefinitionOut == DecodeUserDefinitionOut3(buySell.rest) IN IF ~userDefinitionOut.ok THEN Fail ELSE
+    Ok([ token             |-> token.value,
+         book              |-> book.value,
+         buySell           |-> buySell.value,
+         userDefinitionOut |-> userDefinitionOut.value ], userDefinitionOut.rest)
+
+ZeroCustMbaWapInqOutMessage ==
+    [ token             |-> [i \in 1 .. 4 |-> 0],
+      book              |-> [i \in 1 .. 2 |-> 0],
+      buySell           |-> [i \in 1 .. 2 |-> 0],
+      userDefinitionOut |-> ZeroUserDefinitionOut3 ]
+
+(* Cust Mba Wap Inq Out Message at zero, then each field in turn at the values it is checked at *)
+CheckedCustMbaWapInqOutMessage ==
+    { ZeroCustMbaWapInqOutMessage }
+        \cup { [ZeroCustMbaWapInqOutMessage EXCEPT !.token = one] : one \in Sample(4) }
+        \cup { [ZeroCustMbaWapInqOutMessage EXCEPT !.book = one] : one \in Sample(2) }
+        \cup { [ZeroCustMbaWapInqOutMessage EXCEPT !.buySell = one] : one \in Sample(2) }
+        \cup { [ZeroCustMbaWapInqOutMessage EXCEPT !.userDefinitionOut = one] : one \in CheckedUserDefinitionOut3 }
 
 (***************************************************************************)
 (* Sign On Request Out Message: 238 bytes                                  *)
@@ -20475,6 +23079,40 @@ CheckedSignOffTraderOutMessage ==
         \cup { [ZeroSignOffTraderOutMessage EXCEPT !.reserved16 = one] : one \in Sample(16) }
         \cup { [ZeroSignOffTraderOutMessage EXCEPT !.secondReserved16 = one] : one \in Sample(16) }
         \cup { [ZeroSignOffTraderOutMessage EXCEPT !.thirdReserved16 = one] : one \in Sample(16) }
+
+(***************************************************************************)
+(* Sign Off Request Out Message: 150 bytes                                 *)
+(***************************************************************************)
+
+SignOffRequestOutMessage ==
+    [ userId      : Sample(4),
+      reserved145 : Sample(145),
+      reserved1   : Sample(1) ]
+
+EncodeSignOffRequestOutMessage(message) ==
+    message.userId
+        \o message.reserved145
+        \o message.reserved1
+
+DecodeSignOffRequestOutMessage(bytes) ==
+    LET userId == ReadBytes(bytes, 4) IN IF ~userId.ok THEN Fail ELSE
+    LET reserved145 == ReadBytes(userId.rest, 145) IN IF ~reserved145.ok THEN Fail ELSE
+    LET reserved1 == ReadBytes(reserved145.rest, 1) IN IF ~reserved1.ok THEN Fail ELSE
+    Ok([ userId      |-> userId.value,
+         reserved145 |-> reserved145.value,
+         reserved1   |-> reserved1.value ], reserved1.rest)
+
+ZeroSignOffRequestOutMessage ==
+    [ userId      |-> [i \in 1 .. 4 |-> 0],
+      reserved145 |-> [i \in 1 .. 145 |-> 0],
+      reserved1   |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Sign Off Request Out Message at zero, then each field in turn at the values it is checked at *)
+CheckedSignOffRequestOutMessage ==
+    { ZeroSignOffRequestOutMessage }
+        \cup { [ZeroSignOffRequestOutMessage EXCEPT !.userId = one] : one \in Sample(4) }
+        \cup { [ZeroSignOffRequestOutMessage EXCEPT !.reserved145 = one] : one \in Sample(145) }
+        \cup { [ZeroSignOffRequestOutMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
 
 (***************************************************************************)
 (* Error Response Out Message: 142 bytes                                   *)
@@ -20995,6 +23633,40 @@ CheckedColUserStatusChangeOutMessage ==
         \cup { [ZeroColUserStatusChangeOutMessage EXCEPT !.userId = one] : one \in Sample(4) }
         \cup { [ZeroColUserStatusChangeOutMessage EXCEPT !.colUserBit = one] : one \in Sample(1) }
         \cup { [ZeroColUserStatusChangeOutMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* User Trd Mod Cxl Status Chg Out Message: 6 bytes                        *)
+(***************************************************************************)
+
+UserTrdModCxlStatusChgOutMessage ==
+    [ userId       : Sample(4),
+      trdModCxlBit : Sample(1),
+      reserved1    : Sample(1) ]
+
+EncodeUserTrdModCxlStatusChgOutMessage(message) ==
+    message.userId
+        \o message.trdModCxlBit
+        \o message.reserved1
+
+DecodeUserTrdModCxlStatusChgOutMessage(bytes) ==
+    LET userId == ReadBytes(bytes, 4) IN IF ~userId.ok THEN Fail ELSE
+    LET trdModCxlBit == ReadBytes(userId.rest, 1) IN IF ~trdModCxlBit.ok THEN Fail ELSE
+    LET reserved1 == ReadBytes(trdModCxlBit.rest, 1) IN IF ~reserved1.ok THEN Fail ELSE
+    Ok([ userId       |-> userId.value,
+         trdModCxlBit |-> trdModCxlBit.value,
+         reserved1    |-> reserved1.value ], reserved1.rest)
+
+ZeroUserTrdModCxlStatusChgOutMessage ==
+    [ userId       |-> [i \in 1 .. 4 |-> 0],
+      trdModCxlBit |-> [i \in 1 .. 1 |-> 0],
+      reserved1    |-> [i \in 1 .. 1 |-> 0] ]
+
+(* User Trd Mod Cxl Status Chg Out Message at zero, then each field in turn at the values it is checked at *)
+CheckedUserTrdModCxlStatusChgOutMessage ==
+    { ZeroUserTrdModCxlStatusChgOutMessage }
+        \cup { [ZeroUserTrdModCxlStatusChgOutMessage EXCEPT !.userId = one] : one \in Sample(4) }
+        \cup { [ZeroUserTrdModCxlStatusChgOutMessage EXCEPT !.trdModCxlBit = one] : one \in Sample(1) }
+        \cup { [ZeroUserTrdModCxlStatusChgOutMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
 
 (***************************************************************************)
 (* Spd Ord Limit Update Out Message: 26 bytes                              *)
@@ -21527,6 +24199,8 @@ SpreadOrderLogReportMessageCode == 1992  \* 0x7c8
 SpreadTradeReportMessageCode == 1993  \* 0x7c9
 BoardLotOutMessageCode == 2001  \* 0x7d1
 NegOrderToBlMessageCode == 2008  \* 0x7d8
+NegOrderByCpidMessageCode == 2009  \* 0x7d9
+PriceConfirmationMessageCode == 2012  \* 0x7dc
 OrderModOutMessageCode == 2041  \* 0x7f9
 OrderModRejectMessageCode == 2042  \* 0x7fa
 OrderCancelOutMessageCode == 2071  \* 0x817
@@ -21552,8 +24226,10 @@ TwolOrderCxlConfirmationMessageCode == 2131  \* 0x853
 ThrlOrderCxlConfirmationMessageCode == 2132  \* 0x854
 SpOrderModRejOutMessageCode == 2133  \* 0x855
 SpOrderModConOutMessageCode == 2136  \* 0x858
+SpOrderErrorMessageCode == 2154  \* 0x86a
 TwolOrderErrorMessageCode == 2155  \* 0x86b
 ThrlOrderErrorMessageCode == 2156  \* 0x86c
+BatchSpreadCxlOutMessageCode == 9004  \* 0x232c
 OnStopNotificationMessageCode == 2212  \* 0x8a4
 TradeConfirmationMessageCode == 2222  \* 0x8ae
 TradeCancelConfirmMessageCode == 2282  \* 0x8ea
@@ -21562,8 +24238,14 @@ TradeModifyRejectMessageCode == 2288  \* 0x8f0
 TradeErrorMessageCode == 2223  \* 0x8af
 TradeCancelOutMessageCode == 5441  \* 0x1541
 TradeModifyConfirmMessageCode == 2287  \* 0x8ef
+BcastContMsgMessageCode == 5294  \* 0x14ae
+CtrlMsgToTraderMessageCode == 5295  \* 0x14af
+CustMbaQtyInqOutMessageCode == 1685  \* 0x695
+CustMbaValueInqOutMessageCode == 1687  \* 0x697
+CustMbaWapInqOutMessageCode == 1689  \* 0x699
 SignOnRequestOutMessageCode == 2301  \* 0x8fd
 SignOffTraderOutMessageCode == 5585  \* 0x15d1
+SignOffRequestOutMessageCode == 2321  \* 0x911
 ErrorResponseOutMessageCode == 2302  \* 0x8fe
 GrResponseMessageCode == 2401  \* 0x961
 UserAddrUnlockConfirmOutMessageCode == 5428  \* 0x1534
@@ -21574,6 +24256,7 @@ UserOrderLimitUpdateOutMessageCode == 5731  \* 0x1663
 DealerLimitUpdateOutMessageCode == 5733  \* 0x1665
 ResetUserPasswordOutMessageCode == 5741  \* 0x166d
 ColUserStatusChangeOutMessageCode == 5745  \* 0x1671
+UserTrdModCxlStatusChgOutMessageCode == 5739  \* 0x166b
 SpdOrdLimitUpdateOutMessageCode == 5772  \* 0x168c
 HeaderRecordMessageCode == 7011  \* 0x1b63
 MessageRecordMessageCode == 7021  \* 0x1b6d
@@ -21595,6 +24278,8 @@ ServerMessagePayload ==
         \cup [ tag : {SpreadTradeReportMessageCode}, body : SpreadTradeReportMessage ]
         \cup [ tag : {BoardLotOutMessageCode}, body : BoardLotOutMessage ]
         \cup [ tag : {NegOrderToBlMessageCode}, body : NegOrderToBlMessage ]
+        \cup [ tag : {NegOrderByCpidMessageCode}, body : NegOrderByCpidMessage ]
+        \cup [ tag : {PriceConfirmationMessageCode}, body : PriceConfirmationMessage ]
         \cup [ tag : {OrderModOutMessageCode}, body : OrderModOutMessage ]
         \cup [ tag : {OrderModRejectMessageCode}, body : OrderModRejectMessage ]
         \cup [ tag : {OrderCancelOutMessageCode}, body : OrderCancelOutMessage ]
@@ -21620,8 +24305,10 @@ ServerMessagePayload ==
         \cup [ tag : {ThrlOrderCxlConfirmationMessageCode}, body : ThrlOrderCxlConfirmationMessage ]
         \cup [ tag : {SpOrderModRejOutMessageCode}, body : SpOrderModRejOutMessage ]
         \cup [ tag : {SpOrderModConOutMessageCode}, body : SpOrderModConOutMessage ]
+        \cup [ tag : {SpOrderErrorMessageCode}, body : SpOrderErrorMessage ]
         \cup [ tag : {TwolOrderErrorMessageCode}, body : TwolOrderErrorMessage ]
         \cup [ tag : {ThrlOrderErrorMessageCode}, body : ThrlOrderErrorMessage ]
+        \cup [ tag : {BatchSpreadCxlOutMessageCode}, body : BatchSpreadCxlOutMessage ]
         \cup [ tag : {OnStopNotificationMessageCode}, body : OnStopNotificationMessage ]
         \cup [ tag : {TradeConfirmationMessageCode}, body : TradeConfirmationMessage ]
         \cup [ tag : {TradeCancelConfirmMessageCode}, body : TradeCancelConfirmMessage ]
@@ -21630,8 +24317,14 @@ ServerMessagePayload ==
         \cup [ tag : {TradeErrorMessageCode}, body : TradeErrorMessage ]
         \cup [ tag : {TradeCancelOutMessageCode}, body : TradeCancelOutMessage ]
         \cup [ tag : {TradeModifyConfirmMessageCode}, body : TradeModifyConfirmMessage ]
+        \cup [ tag : {BcastContMsgMessageCode}, body : BcastContMsgMessage ]
+        \cup [ tag : {CtrlMsgToTraderMessageCode}, body : CtrlMsgToTraderMessage ]
+        \cup [ tag : {CustMbaQtyInqOutMessageCode}, body : CustMbaQtyInqOutMessage ]
+        \cup [ tag : {CustMbaValueInqOutMessageCode}, body : CustMbaValueInqOutMessage ]
+        \cup [ tag : {CustMbaWapInqOutMessageCode}, body : CustMbaWapInqOutMessage ]
         \cup [ tag : {SignOnRequestOutMessageCode}, body : SignOnRequestOutMessage ]
         \cup [ tag : {SignOffTraderOutMessageCode}, body : SignOffTraderOutMessage ]
+        \cup [ tag : {SignOffRequestOutMessageCode}, body : SignOffRequestOutMessage ]
         \cup [ tag : {ErrorResponseOutMessageCode}, body : ErrorResponseOutMessage ]
         \cup [ tag : {GrResponseMessageCode}, body : GrResponseMessage ]
         \cup [ tag : {UserAddrUnlockConfirmOutMessageCode}, body : UserAddrUnlockConfirmOutMessage ]
@@ -21642,6 +24335,7 @@ ServerMessagePayload ==
         \cup [ tag : {DealerLimitUpdateOutMessageCode}, body : DealerLimitUpdateOutMessage ]
         \cup [ tag : {ResetUserPasswordOutMessageCode}, body : ResetUserPasswordOutMessage ]
         \cup [ tag : {ColUserStatusChangeOutMessageCode}, body : ColUserStatusChangeOutMessage ]
+        \cup [ tag : {UserTrdModCxlStatusChgOutMessageCode}, body : UserTrdModCxlStatusChgOutMessage ]
         \cup [ tag : {SpdOrdLimitUpdateOutMessageCode}, body : SpdOrdLimitUpdateOutMessage ]
         \cup [ tag : {HeaderRecordMessageCode}, body : {[empty |-> 0]} ]
         \cup [ tag : {MessageRecordMessageCode}, body : {[empty |-> 0]} ]
@@ -21663,6 +24357,8 @@ EncodeServerMessagePayload(message) ==
       [] message.tag = SpreadTradeReportMessageCode -> EncodeSpreadTradeReportMessage(message.body)
       [] message.tag = BoardLotOutMessageCode -> EncodeBoardLotOutMessage(message.body)
       [] message.tag = NegOrderToBlMessageCode -> EncodeNegOrderToBlMessage(message.body)
+      [] message.tag = NegOrderByCpidMessageCode -> EncodeNegOrderByCpidMessage(message.body)
+      [] message.tag = PriceConfirmationMessageCode -> EncodePriceConfirmationMessage(message.body)
       [] message.tag = OrderModOutMessageCode -> EncodeOrderModOutMessage(message.body)
       [] message.tag = OrderModRejectMessageCode -> EncodeOrderModRejectMessage(message.body)
       [] message.tag = OrderCancelOutMessageCode -> EncodeOrderCancelOutMessage(message.body)
@@ -21688,8 +24384,10 @@ EncodeServerMessagePayload(message) ==
       [] message.tag = ThrlOrderCxlConfirmationMessageCode -> EncodeThrlOrderCxlConfirmationMessage(message.body)
       [] message.tag = SpOrderModRejOutMessageCode -> EncodeSpOrderModRejOutMessage(message.body)
       [] message.tag = SpOrderModConOutMessageCode -> EncodeSpOrderModConOutMessage(message.body)
+      [] message.tag = SpOrderErrorMessageCode -> EncodeSpOrderErrorMessage(message.body)
       [] message.tag = TwolOrderErrorMessageCode -> EncodeTwolOrderErrorMessage(message.body)
       [] message.tag = ThrlOrderErrorMessageCode -> EncodeThrlOrderErrorMessage(message.body)
+      [] message.tag = BatchSpreadCxlOutMessageCode -> EncodeBatchSpreadCxlOutMessage(message.body)
       [] message.tag = OnStopNotificationMessageCode -> EncodeOnStopNotificationMessage(message.body)
       [] message.tag = TradeConfirmationMessageCode -> EncodeTradeConfirmationMessage(message.body)
       [] message.tag = TradeCancelConfirmMessageCode -> EncodeTradeCancelConfirmMessage(message.body)
@@ -21698,8 +24396,14 @@ EncodeServerMessagePayload(message) ==
       [] message.tag = TradeErrorMessageCode -> EncodeTradeErrorMessage(message.body)
       [] message.tag = TradeCancelOutMessageCode -> EncodeTradeCancelOutMessage(message.body)
       [] message.tag = TradeModifyConfirmMessageCode -> EncodeTradeModifyConfirmMessage(message.body)
+      [] message.tag = BcastContMsgMessageCode -> EncodeBcastContMsgMessage(message.body)
+      [] message.tag = CtrlMsgToTraderMessageCode -> EncodeCtrlMsgToTraderMessage(message.body)
+      [] message.tag = CustMbaQtyInqOutMessageCode -> EncodeCustMbaQtyInqOutMessage(message.body)
+      [] message.tag = CustMbaValueInqOutMessageCode -> EncodeCustMbaValueInqOutMessage(message.body)
+      [] message.tag = CustMbaWapInqOutMessageCode -> EncodeCustMbaWapInqOutMessage(message.body)
       [] message.tag = SignOnRequestOutMessageCode -> EncodeSignOnRequestOutMessage(message.body)
       [] message.tag = SignOffTraderOutMessageCode -> EncodeSignOffTraderOutMessage(message.body)
+      [] message.tag = SignOffRequestOutMessageCode -> EncodeSignOffRequestOutMessage(message.body)
       [] message.tag = ErrorResponseOutMessageCode -> EncodeErrorResponseOutMessage(message.body)
       [] message.tag = GrResponseMessageCode -> EncodeGrResponseMessage(message.body)
       [] message.tag = UserAddrUnlockConfirmOutMessageCode -> EncodeUserAddrUnlockConfirmOutMessage(message.body)
@@ -21710,6 +24414,7 @@ EncodeServerMessagePayload(message) ==
       [] message.tag = DealerLimitUpdateOutMessageCode -> EncodeDealerLimitUpdateOutMessage(message.body)
       [] message.tag = ResetUserPasswordOutMessageCode -> EncodeResetUserPasswordOutMessage(message.body)
       [] message.tag = ColUserStatusChangeOutMessageCode -> EncodeColUserStatusChangeOutMessage(message.body)
+      [] message.tag = UserTrdModCxlStatusChgOutMessageCode -> EncodeUserTrdModCxlStatusChgOutMessage(message.body)
       [] message.tag = SpdOrdLimitUpdateOutMessageCode -> EncodeSpdOrdLimitUpdateOutMessage(message.body)
       [] message.tag = HeaderRecordMessageCode -> << >>
       [] message.tag = MessageRecordMessageCode -> << >>
@@ -21732,6 +24437,8 @@ DecodeServerMessagePayload(tag, bytes) ==
               [] tag = SpreadTradeReportMessageCode -> DecodeSpreadTradeReportMessage(bytes)
               [] tag = BoardLotOutMessageCode -> DecodeBoardLotOutMessage(bytes)
               [] tag = NegOrderToBlMessageCode -> DecodeNegOrderToBlMessage(bytes)
+              [] tag = NegOrderByCpidMessageCode -> DecodeNegOrderByCpidMessage(bytes)
+              [] tag = PriceConfirmationMessageCode -> DecodePriceConfirmationMessage(bytes)
               [] tag = OrderModOutMessageCode -> DecodeOrderModOutMessage(bytes)
               [] tag = OrderModRejectMessageCode -> DecodeOrderModRejectMessage(bytes)
               [] tag = OrderCancelOutMessageCode -> DecodeOrderCancelOutMessage(bytes)
@@ -21757,8 +24464,10 @@ DecodeServerMessagePayload(tag, bytes) ==
               [] tag = ThrlOrderCxlConfirmationMessageCode -> DecodeThrlOrderCxlConfirmationMessage(bytes)
               [] tag = SpOrderModRejOutMessageCode -> DecodeSpOrderModRejOutMessage(bytes)
               [] tag = SpOrderModConOutMessageCode -> DecodeSpOrderModConOutMessage(bytes)
+              [] tag = SpOrderErrorMessageCode -> DecodeSpOrderErrorMessage(bytes)
               [] tag = TwolOrderErrorMessageCode -> DecodeTwolOrderErrorMessage(bytes)
               [] tag = ThrlOrderErrorMessageCode -> DecodeThrlOrderErrorMessage(bytes)
+              [] tag = BatchSpreadCxlOutMessageCode -> DecodeBatchSpreadCxlOutMessage(bytes)
               [] tag = OnStopNotificationMessageCode -> DecodeOnStopNotificationMessage(bytes)
               [] tag = TradeConfirmationMessageCode -> DecodeTradeConfirmationMessage(bytes)
               [] tag = TradeCancelConfirmMessageCode -> DecodeTradeCancelConfirmMessage(bytes)
@@ -21767,8 +24476,14 @@ DecodeServerMessagePayload(tag, bytes) ==
               [] tag = TradeErrorMessageCode -> DecodeTradeErrorMessage(bytes)
               [] tag = TradeCancelOutMessageCode -> DecodeTradeCancelOutMessage(bytes)
               [] tag = TradeModifyConfirmMessageCode -> DecodeTradeModifyConfirmMessage(bytes)
+              [] tag = BcastContMsgMessageCode -> DecodeBcastContMsgMessage(bytes)
+              [] tag = CtrlMsgToTraderMessageCode -> DecodeCtrlMsgToTraderMessage(bytes)
+              [] tag = CustMbaQtyInqOutMessageCode -> DecodeCustMbaQtyInqOutMessage(bytes)
+              [] tag = CustMbaValueInqOutMessageCode -> DecodeCustMbaValueInqOutMessage(bytes)
+              [] tag = CustMbaWapInqOutMessageCode -> DecodeCustMbaWapInqOutMessage(bytes)
               [] tag = SignOnRequestOutMessageCode -> DecodeSignOnRequestOutMessage(bytes)
               [] tag = SignOffTraderOutMessageCode -> DecodeSignOffTraderOutMessage(bytes)
+              [] tag = SignOffRequestOutMessageCode -> DecodeSignOffRequestOutMessage(bytes)
               [] tag = ErrorResponseOutMessageCode -> DecodeErrorResponseOutMessage(bytes)
               [] tag = GrResponseMessageCode -> DecodeGrResponseMessage(bytes)
               [] tag = UserAddrUnlockConfirmOutMessageCode -> DecodeUserAddrUnlockConfirmOutMessage(bytes)
@@ -21779,6 +24494,7 @@ DecodeServerMessagePayload(tag, bytes) ==
               [] tag = DealerLimitUpdateOutMessageCode -> DecodeDealerLimitUpdateOutMessage(bytes)
               [] tag = ResetUserPasswordOutMessageCode -> DecodeResetUserPasswordOutMessage(bytes)
               [] tag = ColUserStatusChangeOutMessageCode -> DecodeColUserStatusChangeOutMessage(bytes)
+              [] tag = UserTrdModCxlStatusChgOutMessageCode -> DecodeUserTrdModCxlStatusChgOutMessage(bytes)
               [] tag = SpdOrdLimitUpdateOutMessageCode -> DecodeSpdOrdLimitUpdateOutMessage(bytes)
               [] tag = HeaderRecordMessageCode -> Ok([empty |-> 0], bytes)
               [] tag = MessageRecordMessageCode -> Ok([empty |-> 0], bytes)
@@ -21805,6 +24521,8 @@ CheckedServerMessagePayload ==
         \cup { [tag |-> SpreadTradeReportMessageCode, body |-> one] : one \in CheckedSpreadTradeReportMessage }
         \cup { [tag |-> BoardLotOutMessageCode, body |-> one] : one \in CheckedBoardLotOutMessage }
         \cup { [tag |-> NegOrderToBlMessageCode, body |-> one] : one \in CheckedNegOrderToBlMessage }
+        \cup { [tag |-> NegOrderByCpidMessageCode, body |-> one] : one \in CheckedNegOrderByCpidMessage }
+        \cup { [tag |-> PriceConfirmationMessageCode, body |-> one] : one \in CheckedPriceConfirmationMessage }
         \cup { [tag |-> OrderModOutMessageCode, body |-> one] : one \in CheckedOrderModOutMessage }
         \cup { [tag |-> OrderModRejectMessageCode, body |-> one] : one \in CheckedOrderModRejectMessage }
         \cup { [tag |-> OrderCancelOutMessageCode, body |-> one] : one \in CheckedOrderCancelOutMessage }
@@ -21830,8 +24548,10 @@ CheckedServerMessagePayload ==
         \cup { [tag |-> ThrlOrderCxlConfirmationMessageCode, body |-> one] : one \in CheckedThrlOrderCxlConfirmationMessage }
         \cup { [tag |-> SpOrderModRejOutMessageCode, body |-> one] : one \in CheckedSpOrderModRejOutMessage }
         \cup { [tag |-> SpOrderModConOutMessageCode, body |-> one] : one \in CheckedSpOrderModConOutMessage }
+        \cup { [tag |-> SpOrderErrorMessageCode, body |-> one] : one \in CheckedSpOrderErrorMessage }
         \cup { [tag |-> TwolOrderErrorMessageCode, body |-> one] : one \in CheckedTwolOrderErrorMessage }
         \cup { [tag |-> ThrlOrderErrorMessageCode, body |-> one] : one \in CheckedThrlOrderErrorMessage }
+        \cup { [tag |-> BatchSpreadCxlOutMessageCode, body |-> one] : one \in CheckedBatchSpreadCxlOutMessage }
         \cup { [tag |-> OnStopNotificationMessageCode, body |-> one] : one \in CheckedOnStopNotificationMessage }
         \cup { [tag |-> TradeConfirmationMessageCode, body |-> one] : one \in CheckedTradeConfirmationMessage }
         \cup { [tag |-> TradeCancelConfirmMessageCode, body |-> one] : one \in CheckedTradeCancelConfirmMessage }
@@ -21840,8 +24560,14 @@ CheckedServerMessagePayload ==
         \cup { [tag |-> TradeErrorMessageCode, body |-> one] : one \in CheckedTradeErrorMessage }
         \cup { [tag |-> TradeCancelOutMessageCode, body |-> one] : one \in CheckedTradeCancelOutMessage }
         \cup { [tag |-> TradeModifyConfirmMessageCode, body |-> one] : one \in CheckedTradeModifyConfirmMessage }
+        \cup { [tag |-> BcastContMsgMessageCode, body |-> one] : one \in CheckedBcastContMsgMessage }
+        \cup { [tag |-> CtrlMsgToTraderMessageCode, body |-> one] : one \in CheckedCtrlMsgToTraderMessage }
+        \cup { [tag |-> CustMbaQtyInqOutMessageCode, body |-> one] : one \in CheckedCustMbaQtyInqOutMessage }
+        \cup { [tag |-> CustMbaValueInqOutMessageCode, body |-> one] : one \in CheckedCustMbaValueInqOutMessage }
+        \cup { [tag |-> CustMbaWapInqOutMessageCode, body |-> one] : one \in CheckedCustMbaWapInqOutMessage }
         \cup { [tag |-> SignOnRequestOutMessageCode, body |-> one] : one \in CheckedSignOnRequestOutMessage }
         \cup { [tag |-> SignOffTraderOutMessageCode, body |-> one] : one \in CheckedSignOffTraderOutMessage }
+        \cup { [tag |-> SignOffRequestOutMessageCode, body |-> one] : one \in CheckedSignOffRequestOutMessage }
         \cup { [tag |-> ErrorResponseOutMessageCode, body |-> one] : one \in CheckedErrorResponseOutMessage }
         \cup { [tag |-> GrResponseMessageCode, body |-> one] : one \in CheckedGrResponseMessage }
         \cup { [tag |-> UserAddrUnlockConfirmOutMessageCode, body |-> one] : one \in CheckedUserAddrUnlockConfirmOutMessage }
@@ -21852,6 +24578,7 @@ CheckedServerMessagePayload ==
         \cup { [tag |-> DealerLimitUpdateOutMessageCode, body |-> one] : one \in CheckedDealerLimitUpdateOutMessage }
         \cup { [tag |-> ResetUserPasswordOutMessageCode, body |-> one] : one \in CheckedResetUserPasswordOutMessage }
         \cup { [tag |-> ColUserStatusChangeOutMessageCode, body |-> one] : one \in CheckedColUserStatusChangeOutMessage }
+        \cup { [tag |-> UserTrdModCxlStatusChgOutMessageCode, body |-> one] : one \in CheckedUserTrdModCxlStatusChgOutMessage }
         \cup { [tag |-> SpdOrdLimitUpdateOutMessageCode, body |-> one] : one \in CheckedSpdOrdLimitUpdateOutMessage }
         \cup { [tag |-> HeaderRecordMessageCode, body |-> [empty |-> 0]] }
         \cup { [tag |-> MessageRecordMessageCode, body |-> [empty |-> 0]] }
@@ -21963,6 +24690,8 @@ OneServerMessage ==
       [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> SpreadTradeReportMessageCode, body |-> ZeroSpreadTradeReportMessage]],
       [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> BoardLotOutMessageCode, body |-> ZeroBoardLotOutMessage]],
       [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> NegOrderToBlMessageCode, body |-> ZeroNegOrderToBlMessage]],
+      [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> NegOrderByCpidMessageCode, body |-> ZeroNegOrderByCpidMessage]],
+      [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> PriceConfirmationMessageCode, body |-> ZeroPriceConfirmationMessage]],
       [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> OrderModOutMessageCode, body |-> ZeroOrderModOutMessage]],
       [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> OrderModRejectMessageCode, body |-> ZeroOrderModRejectMessage]],
       [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> OrderCancelOutMessageCode, body |-> ZeroOrderCancelOutMessage]],
@@ -21988,8 +24717,10 @@ OneServerMessage ==
       [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> ThrlOrderCxlConfirmationMessageCode, body |-> ZeroThrlOrderCxlConfirmationMessage]],
       [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> SpOrderModRejOutMessageCode, body |-> ZeroSpOrderModRejOutMessage]],
       [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> SpOrderModConOutMessageCode, body |-> ZeroSpOrderModConOutMessage]],
+      [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> SpOrderErrorMessageCode, body |-> ZeroSpOrderErrorMessage]],
       [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> TwolOrderErrorMessageCode, body |-> ZeroTwolOrderErrorMessage]],
       [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> ThrlOrderErrorMessageCode, body |-> ZeroThrlOrderErrorMessage]],
+      [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> BatchSpreadCxlOutMessageCode, body |-> ZeroBatchSpreadCxlOutMessage]],
       [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> OnStopNotificationMessageCode, body |-> ZeroOnStopNotificationMessage]],
       [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> TradeConfirmationMessageCode, body |-> ZeroTradeConfirmationMessage]],
       [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> TradeCancelConfirmMessageCode, body |-> ZeroTradeCancelConfirmMessage]],
@@ -21998,8 +24729,14 @@ OneServerMessage ==
       [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> TradeErrorMessageCode, body |-> ZeroTradeErrorMessage]],
       [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> TradeCancelOutMessageCode, body |-> ZeroTradeCancelOutMessage]],
       [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> TradeModifyConfirmMessageCode, body |-> ZeroTradeModifyConfirmMessage]],
+      [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> BcastContMsgMessageCode, body |-> ZeroBcastContMsgMessage]],
+      [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> CtrlMsgToTraderMessageCode, body |-> ZeroCtrlMsgToTraderMessage]],
+      [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> CustMbaQtyInqOutMessageCode, body |-> ZeroCustMbaQtyInqOutMessage]],
+      [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> CustMbaValueInqOutMessageCode, body |-> ZeroCustMbaValueInqOutMessage]],
+      [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> CustMbaWapInqOutMessageCode, body |-> ZeroCustMbaWapInqOutMessage]],
       [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> SignOnRequestOutMessageCode, body |-> ZeroSignOnRequestOutMessage]],
       [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> SignOffTraderOutMessageCode, body |-> ZeroSignOffTraderOutMessage]],
+      [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> SignOffRequestOutMessageCode, body |-> ZeroSignOffRequestOutMessage]],
       [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> ErrorResponseOutMessageCode, body |-> ZeroErrorResponseOutMessage]],
       [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> GrResponseMessageCode, body |-> ZeroGrResponseMessage]],
       [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> UserAddrUnlockConfirmOutMessageCode, body |-> ZeroUserAddrUnlockConfirmOutMessage]],
@@ -22010,6 +24747,7 @@ OneServerMessage ==
       [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> DealerLimitUpdateOutMessageCode, body |-> ZeroDealerLimitUpdateOutMessage]],
       [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> ResetUserPasswordOutMessageCode, body |-> ZeroResetUserPasswordOutMessage]],
       [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> ColUserStatusChangeOutMessageCode, body |-> ZeroColUserStatusChangeOutMessage]],
+      [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> UserTrdModCxlStatusChgOutMessageCode, body |-> ZeroUserTrdModCxlStatusChgOutMessage]],
       [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> SpdOrdLimitUpdateOutMessageCode, body |-> ZeroSpdOrdLimitUpdateOutMessage]],
       [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> HeaderRecordMessageCode, body |-> [empty |-> 0]]],
       [ZeroServerMessage EXCEPT !.serverMessagePayload = [tag |-> MessageRecordMessageCode, body |-> [empty |-> 0]]],
@@ -22189,6 +24927,38 @@ RoundTripContractDesc3 ==
             /\ read.value = message
             /\ read.rest = << >>
 
+(* Every Neg Order By Cpid Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripNegOrderByCpidMessage ==
+    \A message \in CheckedNegOrderByCpidMessage :
+        LET read == DecodeNegOrderByCpidMessage(EncodeNegOrderByCpidMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
+RoundTripContractDesc4 ==
+    \A message \in CheckedContractDesc4 :
+        LET read == DecodeContractDesc4(EncodeContractDesc4(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Price Confirmation Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripPriceConfirmationMessage ==
+    \A message \in CheckedPriceConfirmationMessage :
+        LET read == DecodePriceConfirmationMessage(EncodePriceConfirmationMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
+RoundTripContractDesc5 ==
+    \A message \in CheckedContractDesc5 :
+        LET read == DecodeContractDesc5(EncodeContractDesc5(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
 (* Every Order Mod Out Message decodes back to what was encoded, and leaves nothing over *)
 RoundTripOrderModOutMessage ==
     \A message \in CheckedOrderModOutMessage :
@@ -22198,9 +24968,9 @@ RoundTripOrderModOutMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc4 ==
-    \A message \in CheckedContractDesc4 :
-        LET read == DecodeContractDesc4(EncodeContractDesc4(message))
+RoundTripContractDesc6 ==
+    \A message \in CheckedContractDesc6 :
+        LET read == DecodeContractDesc6(EncodeContractDesc6(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22214,9 +24984,9 @@ RoundTripOrderModRejectMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc5 ==
-    \A message \in CheckedContractDesc5 :
-        LET read == DecodeContractDesc5(EncodeContractDesc5(message))
+RoundTripContractDesc7 ==
+    \A message \in CheckedContractDesc7 :
+        LET read == DecodeContractDesc7(EncodeContractDesc7(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22230,9 +25000,9 @@ RoundTripOrderCancelOutMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc6 ==
-    \A message \in CheckedContractDesc6 :
-        LET read == DecodeContractDesc6(EncodeContractDesc6(message))
+RoundTripContractDesc8 ==
+    \A message \in CheckedContractDesc8 :
+        LET read == DecodeContractDesc8(EncodeContractDesc8(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22246,9 +25016,9 @@ RoundTripOrderCancelRejectMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc7 ==
-    \A message \in CheckedContractDesc7 :
-        LET read == DecodeContractDesc7(EncodeContractDesc7(message))
+RoundTripContractDesc9 ==
+    \A message \in CheckedContractDesc9 :
+        LET read == DecodeContractDesc9(EncodeContractDesc9(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22262,9 +25032,9 @@ RoundTripOrderConfirmationMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc8 ==
-    \A message \in CheckedContractDesc8 :
-        LET read == DecodeContractDesc8(EncodeContractDesc8(message))
+RoundTripContractDesc10 ==
+    \A message \in CheckedContractDesc10 :
+        LET read == DecodeContractDesc10(EncodeContractDesc10(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22278,9 +25048,9 @@ RoundTripOrderModConfirmationMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc9 ==
-    \A message \in CheckedContractDesc9 :
-        LET read == DecodeContractDesc9(EncodeContractDesc9(message))
+RoundTripContractDesc11 ==
+    \A message \in CheckedContractDesc11 :
+        LET read == DecodeContractDesc11(EncodeContractDesc11(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22294,9 +25064,9 @@ RoundTripOrderCancelConfirmationMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc10 ==
-    \A message \in CheckedContractDesc10 :
-        LET read == DecodeContractDesc10(EncodeContractDesc10(message))
+RoundTripContractDesc12 ==
+    \A message \in CheckedContractDesc12 :
+        LET read == DecodeContractDesc12(EncodeContractDesc12(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22310,9 +25080,9 @@ RoundTripCancelNegOrderMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc11 ==
-    \A message \in CheckedContractDesc11 :
-        LET read == DecodeContractDesc11(EncodeContractDesc11(message))
+RoundTripContractDesc13 ==
+    \A message \in CheckedContractDesc13 :
+        LET read == DecodeContractDesc13(EncodeContractDesc13(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22326,9 +25096,9 @@ RoundTripFreezeToControlMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc12 ==
-    \A message \in CheckedContractDesc12 :
-        LET read == DecodeContractDesc12(EncodeContractDesc12(message))
+RoundTripContractDesc14 ==
+    \A message \in CheckedContractDesc14 :
+        LET read == DecodeContractDesc14(EncodeContractDesc14(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22342,9 +25112,9 @@ RoundTripOrderErrorMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc13 ==
-    \A message \in CheckedContractDesc13 :
-        LET read == DecodeContractDesc13(EncodeContractDesc13(message))
+RoundTripContractDesc15 ==
+    \A message \in CheckedContractDesc15 :
+        LET read == DecodeContractDesc15(EncodeContractDesc15(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22358,17 +25128,17 @@ RoundTripBatchOrderCancelMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc14 ==
-    \A message \in CheckedContractDesc14 :
-        LET read == DecodeContractDesc14(EncodeContractDesc14(message))
+RoundTripContractDesc16 ==
+    \A message \in CheckedContractDesc16 :
+        LET read == DecodeContractDesc16(EncodeContractDesc16(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc15 ==
-    \A message \in CheckedContractDesc15 :
-        LET read == DecodeContractDesc15(EncodeContractDesc15(message))
+RoundTripContractDesc17 ==
+    \A message \in CheckedContractDesc17 :
+        LET read == DecodeContractDesc17(EncodeContractDesc17(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22382,9 +25152,9 @@ RoundTripMsSpdLegInfoLeg2 ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc16 ==
-    \A message \in CheckedContractDesc16 :
-        LET read == DecodeContractDesc16(EncodeContractDesc16(message))
+RoundTripContractDesc18 ==
+    \A message \in CheckedContractDesc18 :
+        LET read == DecodeContractDesc18(EncodeContractDesc18(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22406,17 +25176,17 @@ RoundTripSpBoardLotOutMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc17 ==
-    \A message \in CheckedContractDesc17 :
-        LET read == DecodeContractDesc17(EncodeContractDesc17(message))
+RoundTripContractDesc19 ==
+    \A message \in CheckedContractDesc19 :
+        LET read == DecodeContractDesc19(EncodeContractDesc19(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc18 ==
-    \A message \in CheckedContractDesc18 :
-        LET read == DecodeContractDesc18(EncodeContractDesc18(message))
+RoundTripContractDesc20 ==
+    \A message \in CheckedContractDesc20 :
+        LET read == DecodeContractDesc20(EncodeContractDesc20(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22430,9 +25200,9 @@ RoundTripMsSpdLegInfoLeg22 ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc19 ==
-    \A message \in CheckedContractDesc19 :
-        LET read == DecodeContractDesc19(EncodeContractDesc19(message))
+RoundTripContractDesc21 ==
+    \A message \in CheckedContractDesc21 :
+        LET read == DecodeContractDesc21(EncodeContractDesc21(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22454,17 +25224,17 @@ RoundTripTwolBoardLotOutMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc20 ==
-    \A message \in CheckedContractDesc20 :
-        LET read == DecodeContractDesc20(EncodeContractDesc20(message))
+RoundTripContractDesc22 ==
+    \A message \in CheckedContractDesc22 :
+        LET read == DecodeContractDesc22(EncodeContractDesc22(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc21 ==
-    \A message \in CheckedContractDesc21 :
-        LET read == DecodeContractDesc21(EncodeContractDesc21(message))
+RoundTripContractDesc23 ==
+    \A message \in CheckedContractDesc23 :
+        LET read == DecodeContractDesc23(EncodeContractDesc23(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22478,9 +25248,9 @@ RoundTripMsSpdLegInfoLeg23 ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc22 ==
-    \A message \in CheckedContractDesc22 :
-        LET read == DecodeContractDesc22(EncodeContractDesc22(message))
+RoundTripContractDesc24 ==
+    \A message \in CheckedContractDesc24 :
+        LET read == DecodeContractDesc24(EncodeContractDesc24(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22502,17 +25272,17 @@ RoundTripThrlBoardLotOutMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc23 ==
-    \A message \in CheckedContractDesc23 :
-        LET read == DecodeContractDesc23(EncodeContractDesc23(message))
+RoundTripContractDesc25 ==
+    \A message \in CheckedContractDesc25 :
+        LET read == DecodeContractDesc25(EncodeContractDesc25(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc24 ==
-    \A message \in CheckedContractDesc24 :
-        LET read == DecodeContractDesc24(EncodeContractDesc24(message))
+RoundTripContractDesc26 ==
+    \A message \in CheckedContractDesc26 :
+        LET read == DecodeContractDesc26(EncodeContractDesc26(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22526,9 +25296,9 @@ RoundTripMsSpdLegInfoLeg24 ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc25 ==
-    \A message \in CheckedContractDesc25 :
-        LET read == DecodeContractDesc25(EncodeContractDesc25(message))
+RoundTripContractDesc27 ==
+    \A message \in CheckedContractDesc27 :
+        LET read == DecodeContractDesc27(EncodeContractDesc27(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22550,17 +25320,17 @@ RoundTripSpOrderCancelOutMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc26 ==
-    \A message \in CheckedContractDesc26 :
-        LET read == DecodeContractDesc26(EncodeContractDesc26(message))
+RoundTripContractDesc28 ==
+    \A message \in CheckedContractDesc28 :
+        LET read == DecodeContractDesc28(EncodeContractDesc28(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc27 ==
-    \A message \in CheckedContractDesc27 :
-        LET read == DecodeContractDesc27(EncodeContractDesc27(message))
+RoundTripContractDesc29 ==
+    \A message \in CheckedContractDesc29 :
+        LET read == DecodeContractDesc29(EncodeContractDesc29(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22574,9 +25344,9 @@ RoundTripMsSpdLegInfoLeg25 ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc28 ==
-    \A message \in CheckedContractDesc28 :
-        LET read == DecodeContractDesc28(EncodeContractDesc28(message))
+RoundTripContractDesc30 ==
+    \A message \in CheckedContractDesc30 :
+        LET read == DecodeContractDesc30(EncodeContractDesc30(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22598,17 +25368,17 @@ RoundTripSpOrderModOutMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc29 ==
-    \A message \in CheckedContractDesc29 :
-        LET read == DecodeContractDesc29(EncodeContractDesc29(message))
+RoundTripContractDesc31 ==
+    \A message \in CheckedContractDesc31 :
+        LET read == DecodeContractDesc31(EncodeContractDesc31(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc30 ==
-    \A message \in CheckedContractDesc30 :
-        LET read == DecodeContractDesc30(EncodeContractDesc30(message))
+RoundTripContractDesc32 ==
+    \A message \in CheckedContractDesc32 :
+        LET read == DecodeContractDesc32(EncodeContractDesc32(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22622,9 +25392,9 @@ RoundTripMsSpdLegInfoLeg26 ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc31 ==
-    \A message \in CheckedContractDesc31 :
-        LET read == DecodeContractDesc31(EncodeContractDesc31(message))
+RoundTripContractDesc33 ==
+    \A message \in CheckedContractDesc33 :
+        LET read == DecodeContractDesc33(EncodeContractDesc33(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22646,17 +25416,17 @@ RoundTripSpOrderConfirmationMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc32 ==
-    \A message \in CheckedContractDesc32 :
-        LET read == DecodeContractDesc32(EncodeContractDesc32(message))
+RoundTripContractDesc34 ==
+    \A message \in CheckedContractDesc34 :
+        LET read == DecodeContractDesc34(EncodeContractDesc34(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc33 ==
-    \A message \in CheckedContractDesc33 :
-        LET read == DecodeContractDesc33(EncodeContractDesc33(message))
+RoundTripContractDesc35 ==
+    \A message \in CheckedContractDesc35 :
+        LET read == DecodeContractDesc35(EncodeContractDesc35(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22670,9 +25440,9 @@ RoundTripMsSpdLegInfoLeg27 ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc34 ==
-    \A message \in CheckedContractDesc34 :
-        LET read == DecodeContractDesc34(EncodeContractDesc34(message))
+RoundTripContractDesc36 ==
+    \A message \in CheckedContractDesc36 :
+        LET read == DecodeContractDesc36(EncodeContractDesc36(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22694,17 +25464,17 @@ RoundTripTwolOrderConfirmationMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc35 ==
-    \A message \in CheckedContractDesc35 :
-        LET read == DecodeContractDesc35(EncodeContractDesc35(message))
+RoundTripContractDesc37 ==
+    \A message \in CheckedContractDesc37 :
+        LET read == DecodeContractDesc37(EncodeContractDesc37(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc36 ==
-    \A message \in CheckedContractDesc36 :
-        LET read == DecodeContractDesc36(EncodeContractDesc36(message))
+RoundTripContractDesc38 ==
+    \A message \in CheckedContractDesc38 :
+        LET read == DecodeContractDesc38(EncodeContractDesc38(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22718,9 +25488,9 @@ RoundTripMsSpdLegInfoLeg28 ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc37 ==
-    \A message \in CheckedContractDesc37 :
-        LET read == DecodeContractDesc37(EncodeContractDesc37(message))
+RoundTripContractDesc39 ==
+    \A message \in CheckedContractDesc39 :
+        LET read == DecodeContractDesc39(EncodeContractDesc39(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22742,17 +25512,17 @@ RoundTripThrlOrderConfirmationMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc38 ==
-    \A message \in CheckedContractDesc38 :
-        LET read == DecodeContractDesc38(EncodeContractDesc38(message))
+RoundTripContractDesc40 ==
+    \A message \in CheckedContractDesc40 :
+        LET read == DecodeContractDesc40(EncodeContractDesc40(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc39 ==
-    \A message \in CheckedContractDesc39 :
-        LET read == DecodeContractDesc39(EncodeContractDesc39(message))
+RoundTripContractDesc41 ==
+    \A message \in CheckedContractDesc41 :
+        LET read == DecodeContractDesc41(EncodeContractDesc41(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22766,9 +25536,9 @@ RoundTripMsSpdLegInfoLeg29 ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc40 ==
-    \A message \in CheckedContractDesc40 :
-        LET read == DecodeContractDesc40(EncodeContractDesc40(message))
+RoundTripContractDesc42 ==
+    \A message \in CheckedContractDesc42 :
+        LET read == DecodeContractDesc42(EncodeContractDesc42(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22790,17 +25560,17 @@ RoundTripSpOrderCxlRejOutMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc41 ==
-    \A message \in CheckedContractDesc41 :
-        LET read == DecodeContractDesc41(EncodeContractDesc41(message))
+RoundTripContractDesc43 ==
+    \A message \in CheckedContractDesc43 :
+        LET read == DecodeContractDesc43(EncodeContractDesc43(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc42 ==
-    \A message \in CheckedContractDesc42 :
-        LET read == DecodeContractDesc42(EncodeContractDesc42(message))
+RoundTripContractDesc44 ==
+    \A message \in CheckedContractDesc44 :
+        LET read == DecodeContractDesc44(EncodeContractDesc44(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22814,9 +25584,9 @@ RoundTripMsSpdLegInfoLeg210 ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc43 ==
-    \A message \in CheckedContractDesc43 :
-        LET read == DecodeContractDesc43(EncodeContractDesc43(message))
+RoundTripContractDesc45 ==
+    \A message \in CheckedContractDesc45 :
+        LET read == DecodeContractDesc45(EncodeContractDesc45(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22838,17 +25608,17 @@ RoundTripSpOrderCxlConfirmationMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc44 ==
-    \A message \in CheckedContractDesc44 :
-        LET read == DecodeContractDesc44(EncodeContractDesc44(message))
+RoundTripContractDesc46 ==
+    \A message \in CheckedContractDesc46 :
+        LET read == DecodeContractDesc46(EncodeContractDesc46(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc45 ==
-    \A message \in CheckedContractDesc45 :
-        LET read == DecodeContractDesc45(EncodeContractDesc45(message))
+RoundTripContractDesc47 ==
+    \A message \in CheckedContractDesc47 :
+        LET read == DecodeContractDesc47(EncodeContractDesc47(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22862,9 +25632,9 @@ RoundTripMsSpdLegInfoLeg211 ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc46 ==
-    \A message \in CheckedContractDesc46 :
-        LET read == DecodeContractDesc46(EncodeContractDesc46(message))
+RoundTripContractDesc48 ==
+    \A message \in CheckedContractDesc48 :
+        LET read == DecodeContractDesc48(EncodeContractDesc48(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22886,17 +25656,17 @@ RoundTripTwolOrderCxlConfirmationMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc47 ==
-    \A message \in CheckedContractDesc47 :
-        LET read == DecodeContractDesc47(EncodeContractDesc47(message))
+RoundTripContractDesc49 ==
+    \A message \in CheckedContractDesc49 :
+        LET read == DecodeContractDesc49(EncodeContractDesc49(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc48 ==
-    \A message \in CheckedContractDesc48 :
-        LET read == DecodeContractDesc48(EncodeContractDesc48(message))
+RoundTripContractDesc50 ==
+    \A message \in CheckedContractDesc50 :
+        LET read == DecodeContractDesc50(EncodeContractDesc50(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22910,9 +25680,9 @@ RoundTripMsSpdLegInfoLeg212 ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc49 ==
-    \A message \in CheckedContractDesc49 :
-        LET read == DecodeContractDesc49(EncodeContractDesc49(message))
+RoundTripContractDesc51 ==
+    \A message \in CheckedContractDesc51 :
+        LET read == DecodeContractDesc51(EncodeContractDesc51(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22934,17 +25704,17 @@ RoundTripThrlOrderCxlConfirmationMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc50 ==
-    \A message \in CheckedContractDesc50 :
-        LET read == DecodeContractDesc50(EncodeContractDesc50(message))
+RoundTripContractDesc52 ==
+    \A message \in CheckedContractDesc52 :
+        LET read == DecodeContractDesc52(EncodeContractDesc52(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc51 ==
-    \A message \in CheckedContractDesc51 :
-        LET read == DecodeContractDesc51(EncodeContractDesc51(message))
+RoundTripContractDesc53 ==
+    \A message \in CheckedContractDesc53 :
+        LET read == DecodeContractDesc53(EncodeContractDesc53(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22958,9 +25728,9 @@ RoundTripMsSpdLegInfoLeg213 ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc52 ==
-    \A message \in CheckedContractDesc52 :
-        LET read == DecodeContractDesc52(EncodeContractDesc52(message))
+RoundTripContractDesc54 ==
+    \A message \in CheckedContractDesc54 :
+        LET read == DecodeContractDesc54(EncodeContractDesc54(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -22982,17 +25752,17 @@ RoundTripSpOrderModRejOutMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc53 ==
-    \A message \in CheckedContractDesc53 :
-        LET read == DecodeContractDesc53(EncodeContractDesc53(message))
+RoundTripContractDesc55 ==
+    \A message \in CheckedContractDesc55 :
+        LET read == DecodeContractDesc55(EncodeContractDesc55(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc54 ==
-    \A message \in CheckedContractDesc54 :
-        LET read == DecodeContractDesc54(EncodeContractDesc54(message))
+RoundTripContractDesc56 ==
+    \A message \in CheckedContractDesc56 :
+        LET read == DecodeContractDesc56(EncodeContractDesc56(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -23006,9 +25776,9 @@ RoundTripMsSpdLegInfoLeg214 ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc55 ==
-    \A message \in CheckedContractDesc55 :
-        LET read == DecodeContractDesc55(EncodeContractDesc55(message))
+RoundTripContractDesc57 ==
+    \A message \in CheckedContractDesc57 :
+        LET read == DecodeContractDesc57(EncodeContractDesc57(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -23030,17 +25800,17 @@ RoundTripSpOrderModConOutMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc56 ==
-    \A message \in CheckedContractDesc56 :
-        LET read == DecodeContractDesc56(EncodeContractDesc56(message))
+RoundTripContractDesc58 ==
+    \A message \in CheckedContractDesc58 :
+        LET read == DecodeContractDesc58(EncodeContractDesc58(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc57 ==
-    \A message \in CheckedContractDesc57 :
-        LET read == DecodeContractDesc57(EncodeContractDesc57(message))
+RoundTripContractDesc59 ==
+    \A message \in CheckedContractDesc59 :
+        LET read == DecodeContractDesc59(EncodeContractDesc59(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -23054,9 +25824,9 @@ RoundTripMsSpdLegInfoLeg215 ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc58 ==
-    \A message \in CheckedContractDesc58 :
-        LET read == DecodeContractDesc58(EncodeContractDesc58(message))
+RoundTripContractDesc60 ==
+    \A message \in CheckedContractDesc60 :
+        LET read == DecodeContractDesc60(EncodeContractDesc60(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -23069,26 +25839,26 @@ RoundTripMsSpdLegInfoLeg315 ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Twol Order Error Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripTwolOrderErrorMessage ==
-    \A message \in CheckedTwolOrderErrorMessage :
-        LET read == DecodeTwolOrderErrorMessage(EncodeTwolOrderErrorMessage(message))
+(* Every Sp Order Error Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripSpOrderErrorMessage ==
+    \A message \in CheckedSpOrderErrorMessage :
+        LET read == DecodeSpOrderErrorMessage(EncodeSpOrderErrorMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc59 ==
-    \A message \in CheckedContractDesc59 :
-        LET read == DecodeContractDesc59(EncodeContractDesc59(message))
+RoundTripContractDesc61 ==
+    \A message \in CheckedContractDesc61 :
+        LET read == DecodeContractDesc61(EncodeContractDesc61(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc60 ==
-    \A message \in CheckedContractDesc60 :
-        LET read == DecodeContractDesc60(EncodeContractDesc60(message))
+RoundTripContractDesc62 ==
+    \A message \in CheckedContractDesc62 :
+        LET read == DecodeContractDesc62(EncodeContractDesc62(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -23102,9 +25872,9 @@ RoundTripMsSpdLegInfoLeg216 ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc61 ==
-    \A message \in CheckedContractDesc61 :
-        LET read == DecodeContractDesc61(EncodeContractDesc61(message))
+RoundTripContractDesc63 ==
+    \A message \in CheckedContractDesc63 :
+        LET read == DecodeContractDesc63(EncodeContractDesc63(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -23113,6 +25883,54 @@ RoundTripContractDesc61 ==
 RoundTripMsSpdLegInfoLeg316 ==
     \A message \in CheckedMsSpdLegInfoLeg316 :
         LET read == DecodeMsSpdLegInfoLeg316(EncodeMsSpdLegInfoLeg316(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Twol Order Error Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripTwolOrderErrorMessage ==
+    \A message \in CheckedTwolOrderErrorMessage :
+        LET read == DecodeTwolOrderErrorMessage(EncodeTwolOrderErrorMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
+RoundTripContractDesc64 ==
+    \A message \in CheckedContractDesc64 :
+        LET read == DecodeContractDesc64(EncodeContractDesc64(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
+RoundTripContractDesc65 ==
+    \A message \in CheckedContractDesc65 :
+        LET read == DecodeContractDesc65(EncodeContractDesc65(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Ms Spd Leg Info Leg 2 decodes back to what was encoded, and leaves nothing over *)
+RoundTripMsSpdLegInfoLeg217 ==
+    \A message \in CheckedMsSpdLegInfoLeg217 :
+        LET read == DecodeMsSpdLegInfoLeg217(EncodeMsSpdLegInfoLeg217(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
+RoundTripContractDesc66 ==
+    \A message \in CheckedContractDesc66 :
+        LET read == DecodeContractDesc66(EncodeContractDesc66(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Ms Spd Leg Info Leg 3 decodes back to what was encoded, and leaves nothing over *)
+RoundTripMsSpdLegInfoLeg317 ==
+    \A message \in CheckedMsSpdLegInfoLeg317 :
+        LET read == DecodeMsSpdLegInfoLeg317(EncodeMsSpdLegInfoLeg317(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -23126,9 +25944,57 @@ RoundTripThrlOrderErrorMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc62 ==
-    \A message \in CheckedContractDesc62 :
-        LET read == DecodeContractDesc62(EncodeContractDesc62(message))
+RoundTripContractDesc67 ==
+    \A message \in CheckedContractDesc67 :
+        LET read == DecodeContractDesc67(EncodeContractDesc67(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
+RoundTripContractDesc68 ==
+    \A message \in CheckedContractDesc68 :
+        LET read == DecodeContractDesc68(EncodeContractDesc68(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Ms Spd Leg Info Leg 2 decodes back to what was encoded, and leaves nothing over *)
+RoundTripMsSpdLegInfoLeg218 ==
+    \A message \in CheckedMsSpdLegInfoLeg218 :
+        LET read == DecodeMsSpdLegInfoLeg218(EncodeMsSpdLegInfoLeg218(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
+RoundTripContractDesc69 ==
+    \A message \in CheckedContractDesc69 :
+        LET read == DecodeContractDesc69(EncodeContractDesc69(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Ms Spd Leg Info Leg 3 decodes back to what was encoded, and leaves nothing over *)
+RoundTripMsSpdLegInfoLeg318 ==
+    \A message \in CheckedMsSpdLegInfoLeg318 :
+        LET read == DecodeMsSpdLegInfoLeg318(EncodeMsSpdLegInfoLeg318(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Batch Spread Cxl Out Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripBatchSpreadCxlOutMessage ==
+    \A message \in CheckedBatchSpreadCxlOutMessage :
+        LET read == DecodeBatchSpreadCxlOutMessage(EncodeBatchSpreadCxlOutMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
+RoundTripContractDesc70 ==
+    \A message \in CheckedContractDesc70 :
+        LET read == DecodeContractDesc70(EncodeContractDesc70(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -23142,9 +26008,9 @@ RoundTripOnStopNotificationMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc63 ==
-    \A message \in CheckedContractDesc63 :
-        LET read == DecodeContractDesc63(EncodeContractDesc63(message))
+RoundTripContractDesc71 ==
+    \A message \in CheckedContractDesc71 :
+        LET read == DecodeContractDesc71(EncodeContractDesc71(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -23158,9 +26024,9 @@ RoundTripTradeConfirmationMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc64 ==
-    \A message \in CheckedContractDesc64 :
-        LET read == DecodeContractDesc64(EncodeContractDesc64(message))
+RoundTripContractDesc72 ==
+    \A message \in CheckedContractDesc72 :
+        LET read == DecodeContractDesc72(EncodeContractDesc72(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -23174,9 +26040,9 @@ RoundTripTradeCancelConfirmMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc65 ==
-    \A message \in CheckedContractDesc65 :
-        LET read == DecodeContractDesc65(EncodeContractDesc65(message))
+RoundTripContractDesc73 ==
+    \A message \in CheckedContractDesc73 :
+        LET read == DecodeContractDesc73(EncodeContractDesc73(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -23190,9 +26056,9 @@ RoundTripTradeCancelRejectMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc66 ==
-    \A message \in CheckedContractDesc66 :
-        LET read == DecodeContractDesc66(EncodeContractDesc66(message))
+RoundTripContractDesc74 ==
+    \A message \in CheckedContractDesc74 :
+        LET read == DecodeContractDesc74(EncodeContractDesc74(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -23206,9 +26072,9 @@ RoundTripTradeModifyRejectMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc67 ==
-    \A message \in CheckedContractDesc67 :
-        LET read == DecodeContractDesc67(EncodeContractDesc67(message))
+RoundTripContractDesc75 ==
+    \A message \in CheckedContractDesc75 :
+        LET read == DecodeContractDesc75(EncodeContractDesc75(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -23222,9 +26088,9 @@ RoundTripTradeErrorMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc68 ==
-    \A message \in CheckedContractDesc68 :
-        LET read == DecodeContractDesc68(EncodeContractDesc68(message))
+RoundTripContractDesc76 ==
+    \A message \in CheckedContractDesc76 :
+        LET read == DecodeContractDesc76(EncodeContractDesc76(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -23238,9 +26104,9 @@ RoundTripTradeCancelOutMessage ==
             /\ read.rest = << >>
 
 (* Every Contract Desc decodes back to what was encoded, and leaves nothing over *)
-RoundTripContractDesc69 ==
-    \A message \in CheckedContractDesc69 :
-        LET read == DecodeContractDesc69(EncodeContractDesc69(message))
+RoundTripContractDesc77 ==
+    \A message \in CheckedContractDesc77 :
+        LET read == DecodeContractDesc77(EncodeContractDesc77(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -23249,6 +26115,70 @@ RoundTripContractDesc69 ==
 RoundTripTradeModifyConfirmMessage ==
     \A message \in CheckedTradeModifyConfirmMessage :
         LET read == DecodeTradeModifyConfirmMessage(EncodeTradeModifyConfirmMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Bcast Cont Msg Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripBcastContMsgMessage ==
+    \A message \in CheckedBcastContMsgMessage :
+        LET read == DecodeBcastContMsgMessage(EncodeBcastContMsgMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Ctrl Msg To Trader Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripCtrlMsgToTraderMessage ==
+    \A message \in CheckedCtrlMsgToTraderMessage :
+        LET read == DecodeCtrlMsgToTraderMessage(EncodeCtrlMsgToTraderMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every User Definition Out decodes back to what was encoded, and leaves nothing over *)
+RoundTripUserDefinitionOut ==
+    \A message \in CheckedUserDefinitionOut :
+        LET read == DecodeUserDefinitionOut(EncodeUserDefinitionOut(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Cust Mba Qty Inq Out Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripCustMbaQtyInqOutMessage ==
+    \A message \in CheckedCustMbaQtyInqOutMessage :
+        LET read == DecodeCustMbaQtyInqOutMessage(EncodeCustMbaQtyInqOutMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every User Definition Out decodes back to what was encoded, and leaves nothing over *)
+RoundTripUserDefinitionOut2 ==
+    \A message \in CheckedUserDefinitionOut2 :
+        LET read == DecodeUserDefinitionOut2(EncodeUserDefinitionOut2(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Cust Mba Value Inq Out Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripCustMbaValueInqOutMessage ==
+    \A message \in CheckedCustMbaValueInqOutMessage :
+        LET read == DecodeCustMbaValueInqOutMessage(EncodeCustMbaValueInqOutMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every User Definition Out decodes back to what was encoded, and leaves nothing over *)
+RoundTripUserDefinitionOut3 ==
+    \A message \in CheckedUserDefinitionOut3 :
+        LET read == DecodeUserDefinitionOut3(EncodeUserDefinitionOut3(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Cust Mba Wap Inq Out Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripCustMbaWapInqOutMessage ==
+    \A message \in CheckedCustMbaWapInqOutMessage :
+        LET read == DecodeCustMbaWapInqOutMessage(EncodeCustMbaWapInqOutMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -23265,6 +26195,14 @@ RoundTripSignOnRequestOutMessage ==
 RoundTripSignOffTraderOutMessage ==
     \A message \in CheckedSignOffTraderOutMessage :
         LET read == DecodeSignOffTraderOutMessage(EncodeSignOffTraderOutMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Sign Off Request Out Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripSignOffRequestOutMessage ==
+    \A message \in CheckedSignOffRequestOutMessage :
+        LET read == DecodeSignOffRequestOutMessage(EncodeSignOffRequestOutMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -23369,6 +26307,14 @@ RoundTripResetUserPasswordOutMessage ==
 RoundTripColUserStatusChangeOutMessage ==
     \A message \in CheckedColUserStatusChangeOutMessage :
         LET read == DecodeColUserStatusChangeOutMessage(EncodeColUserStatusChangeOutMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every User Trd Mod Cxl Status Chg Out Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripUserTrdModCxlStatusChgOutMessage ==
+    \A message \in CheckedUserTrdModCxlStatusChgOutMessage :
+        LET read == DecodeUserTrdModCxlStatusChgOutMessage(EncodeUserTrdModCxlStatusChgOutMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>

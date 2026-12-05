@@ -656,43 +656,52 @@ OneMessage ==
       [ZeroMessage EXCEPT !.payload = [tag |-> SystematicInternaliserQuotesMessageCode, body |-> ZeroSystematicInternaliserQuotesMessage]] }
 
 (***************************************************************************)
-(* Packet                                                                  *)
+(* Packet, framed by Length                                                *)
 (***************************************************************************)
 
 Packet ==
-    [ length          : Sample(2),
-      marketDataGroup : Sample(1),
+    [ marketDataGroup : Sample(1),
       sequenceNumber  : Sample(4),
       message         : SampleLists(OneMessage) ]
 
-EncodePacket(message) ==
-    message.length
-        \o EncodeUIntBE(Len(message.message), 1)
+EncodePacketBody(message) ==
+    EncodeUIntBE(Len(message.message), 1)
         \o message.marketDataGroup
         \o message.sequenceNumber
         \o EncodeMessageList(message.message)
 
-DecodePacket(bytes) ==
-    LET length == ReadBytes(bytes, 2) IN IF ~length.ok THEN Fail ELSE
-    LET messageCount == ReadUIntBE(length.rest, 1) IN IF ~messageCount.ok THEN Fail ELSE
+(* Length counts the bytes it frames, so it is written from them *)
+EncodePacket(message) ==
+    LET body == EncodePacketBody(message)
+    IN  EncodeUIntLE(Len(body) + 2, 2) \o body
+
+DecodePacketBody(bytes) ==
+    LET messageCount == ReadUIntBE(bytes, 1) IN IF ~messageCount.ok THEN Fail ELSE
     LET marketDataGroup == ReadBytes(messageCount.rest, 1) IN IF ~marketDataGroup.ok THEN Fail ELSE
     LET sequenceNumber == ReadBytes(marketDataGroup.rest, 4) IN IF ~sequenceNumber.ok THEN Fail ELSE
     LET message == ReadMessageList(sequenceNumber.rest, messageCount.value) IN IF ~message.ok THEN Fail ELSE
-    Ok([ length          |-> length.value,
-         marketDataGroup |-> marketDataGroup.value,
+    Ok([ marketDataGroup |-> marketDataGroup.value,
          sequenceNumber  |-> sequenceNumber.value,
          message         |-> message.value ], message.rest)
 
+DecodePacket(bytes) ==
+    LET length == ReadUIntLE(bytes, 2) IN IF ~length.ok THEN Fail ELSE
+    LET size == length.value - 2 IN
+    IF size < 0 \/ Len(length.rest) < size THEN Fail ELSE
+    LET framed == SubSeq(length.rest, 1, size)
+        beyond == SubSeq(length.rest, size + 1, Len(length.rest))
+        body   == DecodePacketBody(framed)
+    IN  IF ~body.ok \/ body.rest # << >> THEN Fail ELSE
+    Ok(body.value, beyond)
+
 ZeroPacket ==
-    [ length          |-> [i \in 1 .. 2 |-> 0],
-      marketDataGroup |-> [i \in 1 .. 1 |-> 0],
+    [ marketDataGroup |-> [i \in 1 .. 1 |-> 0],
       sequenceNumber  |-> [i \in 1 .. 4 |-> 0],
       message         |-> << >> ]
 
 (* Packet at zero, then each field in turn at the values it is checked at *)
 CheckedPacket ==
     { ZeroPacket }
-        \cup { [ZeroPacket EXCEPT !.length = one] : one \in Sample(2) }
         \cup { [ZeroPacket EXCEPT !.marketDataGroup = one] : one \in Sample(1) }
         \cup { [ZeroPacket EXCEPT !.sequenceNumber = one] : one \in Sample(4) }
         \cup { [ZeroPacket EXCEPT !.message = one] : one \in SampleLists(OneMessage) }
@@ -788,6 +797,12 @@ SelectsPayload ==
 FramesMessage ==
     \A message \in CheckedMessage :
         LET bytes == EncodeMessage(message)
+        IN  DecodeUIntLE(SubSeq(bytes, 1, 2)) = Len(bytes) - 0
+
+(* Length is written from the bytes it frames *)
+FramesPacket ==
+    \A message \in CheckedPacket :
+        LET bytes == EncodePacket(message)
         IN  DecodeUIntLE(SubSeq(bytes, 1, 2)) = Len(bytes) - 0
 
 -----------------------------------------------------------------------------

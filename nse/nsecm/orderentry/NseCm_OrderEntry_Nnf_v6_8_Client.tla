@@ -1351,6 +1351,8 @@ TradeModificationCancellationStatusRequestMessageCode == 5792  \* 0x16a0
 UserUnlockRequestMessageCode == 5424  \* 0x1530
 UserOrderValueLimitUpdateInMessageCode == 5719  \* 0x1657
 SystemInformationRequestMessageCode == 1600  \* 0x640
+SignOffRequestMessageCode == 2320  \* 0x910
+HeartbeatMessageCode == 23506  \* 0x5bd2
 
 ClientMessagePayload ==
     [ tag : {BranchOrderValueLimitUpdateInMessageCode}, body : BranchOrderValueLimitUpdateInMessage ]
@@ -1376,6 +1378,8 @@ ClientMessagePayload ==
         \cup [ tag : {UserUnlockRequestMessageCode}, body : UserUnlockRequestMessage ]
         \cup [ tag : {UserOrderValueLimitUpdateInMessageCode}, body : UserOrderValueLimitUpdateInMessage ]
         \cup [ tag : {SystemInformationRequestMessageCode}, body : {[empty |-> 0]} ]
+        \cup [ tag : {SignOffRequestMessageCode}, body : {[empty |-> 0]} ]
+        \cup [ tag : {HeartbeatMessageCode}, body : {[empty |-> 0]} ]
 
 EncodeClientMessagePayload(message) ==
     CASE message.tag = BranchOrderValueLimitUpdateInMessageCode -> EncodeBranchOrderValueLimitUpdateInMessage(message.body)
@@ -1401,6 +1405,8 @@ EncodeClientMessagePayload(message) ==
       [] message.tag = UserUnlockRequestMessageCode -> EncodeUserUnlockRequestMessage(message.body)
       [] message.tag = UserOrderValueLimitUpdateInMessageCode -> EncodeUserOrderValueLimitUpdateInMessage(message.body)
       [] message.tag = SystemInformationRequestMessageCode -> << >>
+      [] message.tag = SignOffRequestMessageCode -> << >>
+      [] message.tag = HeartbeatMessageCode -> << >>
 
 DecodeClientMessagePayload(tag, bytes) ==
     LET read ==
@@ -1427,6 +1433,8 @@ DecodeClientMessagePayload(tag, bytes) ==
               [] tag = UserUnlockRequestMessageCode -> DecodeUserUnlockRequestMessage(bytes)
               [] tag = UserOrderValueLimitUpdateInMessageCode -> DecodeUserOrderValueLimitUpdateInMessage(bytes)
               [] tag = SystemInformationRequestMessageCode -> Ok([empty |-> 0], bytes)
+              [] tag = SignOffRequestMessageCode -> Ok([empty |-> 0], bytes)
+              [] tag = HeartbeatMessageCode -> Ok([empty |-> 0], bytes)
               [] OTHER -> Fail
     IN  IF ~read.ok THEN Fail ELSE Ok([tag |-> tag, body |-> read.value], read.rest)
 
@@ -1457,6 +1465,8 @@ CheckedClientMessagePayload ==
         \cup { [tag |-> UserUnlockRequestMessageCode, body |-> one] : one \in CheckedUserUnlockRequestMessage }
         \cup { [tag |-> UserOrderValueLimitUpdateInMessageCode, body |-> one] : one \in CheckedUserOrderValueLimitUpdateInMessage }
         \cup { [tag |-> SystemInformationRequestMessageCode, body |-> [empty |-> 0]] }
+        \cup { [tag |-> SignOffRequestMessageCode, body |-> [empty |-> 0]] }
+        \cup { [tag |-> HeartbeatMessageCode, body |-> [empty |-> 0]] }
 
 (***************************************************************************)
 (* Client Message, framed by Message Length                                *)
@@ -1571,7 +1581,9 @@ OneClientMessage ==
       [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> TradeModificationCancellationStatusRequestMessageCode, body |-> ZeroTradeModificationCancellationStatusRequestMessage]],
       [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> UserUnlockRequestMessageCode, body |-> ZeroUserUnlockRequestMessage]],
       [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> UserOrderValueLimitUpdateInMessageCode, body |-> ZeroUserOrderValueLimitUpdateInMessage]],
-      [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> SystemInformationRequestMessageCode, body |-> [empty |-> 0]]] }
+      [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> SystemInformationRequestMessageCode, body |-> [empty |-> 0]]],
+      [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> SignOffRequestMessageCode, body |-> [empty |-> 0]]],
+      [ZeroClientMessage EXCEPT !.clientMessagePayload = [tag |-> HeartbeatMessageCode, body |-> [empty |-> 0]]] }
 
 (***************************************************************************)
 (* Client Packet                                                           *)
