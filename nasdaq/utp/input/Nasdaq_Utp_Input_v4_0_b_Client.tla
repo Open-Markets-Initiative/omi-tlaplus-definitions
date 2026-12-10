@@ -2702,7 +2702,6 @@ GeneralAdministrativeMessage ==
       timestamp1   : Sample(8),
       feedSequence : Sample(8),
       partToken    : Sample(8),
-      textLen      : Sample(2),
       text         : SampleBytes ]
 
 EncodeGeneralAdministrativeMessage(message) ==
@@ -2710,7 +2709,7 @@ EncodeGeneralAdministrativeMessage(message) ==
         \o message.timestamp1
         \o message.feedSequence
         \o message.partToken
-        \o message.textLen
+        \o EncodeUIntBE(Len(message.text), 2)
         \o message.text
 
 DecodeGeneralAdministrativeMessage(bytes) ==
@@ -2718,13 +2717,12 @@ DecodeGeneralAdministrativeMessage(bytes) ==
     LET timestamp1 == ReadBytes(orig.rest, 8) IN IF ~timestamp1.ok THEN Fail ELSE
     LET feedSequence == ReadBytes(timestamp1.rest, 8) IN IF ~feedSequence.ok THEN Fail ELSE
     LET partToken == ReadBytes(feedSequence.rest, 8) IN IF ~partToken.ok THEN Fail ELSE
-    LET textLen == ReadBytes(partToken.rest, 2) IN IF ~textLen.ok THEN Fail ELSE
-    LET text == Ok(textLen.rest, << >>) IN IF ~text.ok THEN Fail ELSE
+    LET textLen == ReadUIntBE(partToken.rest, 2) IN IF ~textLen.ok THEN Fail ELSE
+    LET text == ReadBytes(textLen.rest, textLen.value) IN IF ~text.ok THEN Fail ELSE
     Ok([ orig         |-> orig.value,
          timestamp1   |-> timestamp1.value,
          feedSequence |-> feedSequence.value,
          partToken    |-> partToken.value,
-         textLen      |-> textLen.value,
          text         |-> text.value ], text.rest)
 
 ZeroGeneralAdministrativeMessage ==
@@ -2732,7 +2730,6 @@ ZeroGeneralAdministrativeMessage ==
       timestamp1   |-> [i \in 1 .. 8 |-> 0],
       feedSequence |-> [i \in 1 .. 8 |-> 0],
       partToken    |-> [i \in 1 .. 8 |-> 0],
-      textLen      |-> [i \in 1 .. 2 |-> 0],
       text         |-> << >> ]
 
 (* General Administrative Message at zero, then each field in turn at the values it is checked at *)
@@ -2742,7 +2739,6 @@ CheckedGeneralAdministrativeMessage ==
         \cup { [ZeroGeneralAdministrativeMessage EXCEPT !.timestamp1 = one] : one \in Sample(8) }
         \cup { [ZeroGeneralAdministrativeMessage EXCEPT !.feedSequence = one] : one \in Sample(8) }
         \cup { [ZeroGeneralAdministrativeMessage EXCEPT !.partToken = one] : one \in Sample(8) }
-        \cup { [ZeroGeneralAdministrativeMessage EXCEPT !.textLen = one] : one \in Sample(2) }
         \cup { [ZeroGeneralAdministrativeMessage EXCEPT !.text = one] : one \in SampleBytes }
 
 (***************************************************************************)
@@ -3535,29 +3531,26 @@ CheckedInboundControlMessagesMessage ==
 ReturnGeneralAdministrativeMessage ==
     [ orig    : Sample(2),
       sipTime : Sample(8),
-      textLen : Sample(2),
       text    : SampleBytes ]
 
 EncodeReturnGeneralAdministrativeMessage(message) ==
     message.orig
         \o message.sipTime
-        \o message.textLen
+        \o EncodeUIntBE(Len(message.text), 2)
         \o message.text
 
 DecodeReturnGeneralAdministrativeMessage(bytes) ==
     LET orig == ReadBytes(bytes, 2) IN IF ~orig.ok THEN Fail ELSE
     LET sipTime == ReadBytes(orig.rest, 8) IN IF ~sipTime.ok THEN Fail ELSE
-    LET textLen == ReadBytes(sipTime.rest, 2) IN IF ~textLen.ok THEN Fail ELSE
-    LET text == Ok(textLen.rest, << >>) IN IF ~text.ok THEN Fail ELSE
+    LET textLen == ReadUIntBE(sipTime.rest, 2) IN IF ~textLen.ok THEN Fail ELSE
+    LET text == ReadBytes(textLen.rest, textLen.value) IN IF ~text.ok THEN Fail ELSE
     Ok([ orig    |-> orig.value,
          sipTime |-> sipTime.value,
-         textLen |-> textLen.value,
          text    |-> text.value ], text.rest)
 
 ZeroReturnGeneralAdministrativeMessage ==
     [ orig    |-> [i \in 1 .. 2 |-> 0],
       sipTime |-> [i \in 1 .. 8 |-> 0],
-      textLen |-> [i \in 1 .. 2 |-> 0],
       text    |-> << >> ]
 
 (* Return General Administrative Message at zero, then each field in turn at the values it is checked at *)
@@ -3565,7 +3558,6 @@ CheckedReturnGeneralAdministrativeMessage ==
     { ZeroReturnGeneralAdministrativeMessage }
         \cup { [ZeroReturnGeneralAdministrativeMessage EXCEPT !.orig = one] : one \in Sample(2) }
         \cup { [ZeroReturnGeneralAdministrativeMessage EXCEPT !.sipTime = one] : one \in Sample(8) }
-        \cup { [ZeroReturnGeneralAdministrativeMessage EXCEPT !.textLen = one] : one \in Sample(2) }
         \cup { [ZeroReturnGeneralAdministrativeMessage EXCEPT !.text = one] : one \in SampleBytes }
 
 (***************************************************************************)

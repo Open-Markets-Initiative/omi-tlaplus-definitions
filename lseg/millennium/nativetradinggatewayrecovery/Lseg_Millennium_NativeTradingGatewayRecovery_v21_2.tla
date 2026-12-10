@@ -643,7 +643,7 @@ CheckedOrderMassCancelReportMessage ==
         \cup { [ZeroOrderMassCancelReportMessage EXCEPT !.reserved10 = one] : one \in Sample(10) }
 
 (***************************************************************************)
-(* Quote Request Message: 157 bytes                                        *)
+(* Quote Request Message: 180 bytes                                        *)
 (***************************************************************************)
 
 QuoteRequestMessage ==
@@ -675,7 +675,8 @@ QuoteRequestMessage ==
       expireTimeMilliseconds  : Sample(4),
       autoRfqExecStrategy     : Sample(1),
       numOfCompetitors        : Sample(1),
-      marketMakerRank         : Sample(1) ]
+      marketMakerRank         : Sample(1),
+      reserved23              : Sample(23) ]
 
 EncodeQuoteRequestMessage(message) ==
     message.partitionId
@@ -707,6 +708,7 @@ EncodeQuoteRequestMessage(message) ==
         \o message.autoRfqExecStrategy
         \o message.numOfCompetitors
         \o message.marketMakerRank
+        \o message.reserved23
 
 DecodeQuoteRequestMessage(bytes) ==
     LET partitionId == ReadBytes(bytes, 1) IN IF ~partitionId.ok THEN Fail ELSE
@@ -738,6 +740,7 @@ DecodeQuoteRequestMessage(bytes) ==
     LET autoRfqExecStrategy == ReadBytes(expireTimeMilliseconds.rest, 1) IN IF ~autoRfqExecStrategy.ok THEN Fail ELSE
     LET numOfCompetitors == ReadBytes(autoRfqExecStrategy.rest, 1) IN IF ~numOfCompetitors.ok THEN Fail ELSE
     LET marketMakerRank == ReadBytes(numOfCompetitors.rest, 1) IN IF ~marketMakerRank.ok THEN Fail ELSE
+    LET reserved23 == ReadBytes(marketMakerRank.rest, 23) IN IF ~reserved23.ok THEN Fail ELSE
     Ok([ partitionId             |-> partitionId.value,
          sequenceNumber          |-> sequenceNumber.value,
          quoteReqId              |-> quoteReqId.value,
@@ -766,7 +769,8 @@ DecodeQuoteRequestMessage(bytes) ==
          expireTimeMilliseconds  |-> expireTimeMilliseconds.value,
          autoRfqExecStrategy     |-> autoRfqExecStrategy.value,
          numOfCompetitors        |-> numOfCompetitors.value,
-         marketMakerRank         |-> marketMakerRank.value ], marketMakerRank.rest)
+         marketMakerRank         |-> marketMakerRank.value,
+         reserved23              |-> reserved23.value ], reserved23.rest)
 
 ZeroQuoteRequestMessage ==
     [ partitionId             |-> [i \in 1 .. 1 |-> 0],
@@ -797,7 +801,8 @@ ZeroQuoteRequestMessage ==
       expireTimeMilliseconds  |-> [i \in 1 .. 4 |-> 0],
       autoRfqExecStrategy     |-> [i \in 1 .. 1 |-> 0],
       numOfCompetitors        |-> [i \in 1 .. 1 |-> 0],
-      marketMakerRank         |-> [i \in 1 .. 1 |-> 0] ]
+      marketMakerRank         |-> [i \in 1 .. 1 |-> 0],
+      reserved23              |-> [i \in 1 .. 23 |-> 0] ]
 
 (* Quote Request Message at zero, then each field in turn at the values it is checked at *)
 CheckedQuoteRequestMessage ==
@@ -831,6 +836,7 @@ CheckedQuoteRequestMessage ==
         \cup { [ZeroQuoteRequestMessage EXCEPT !.autoRfqExecStrategy = one] : one \in Sample(1) }
         \cup { [ZeroQuoteRequestMessage EXCEPT !.numOfCompetitors = one] : one \in Sample(1) }
         \cup { [ZeroQuoteRequestMessage EXCEPT !.marketMakerRank = one] : one \in Sample(1) }
+        \cup { [ZeroQuoteRequestMessage EXCEPT !.reserved23 = one] : one \in Sample(23) }
 
 (***************************************************************************)
 (* Quote Status Report Message: 143 bytes                                  *)
@@ -1009,7 +1015,7 @@ CheckedQuoteRequestRejectMessage ==
         \cup { [ZeroQuoteRequestRejectMessage EXCEPT !.rfqId = one] : one \in Sample(10) }
 
 (***************************************************************************)
-(* Rfq Quote Message: 126 bytes                                            *)
+(* Rfq Quote Message: 142 bytes                                            *)
 (***************************************************************************)
 
 RfqQuoteMessage ==
@@ -1033,7 +1039,8 @@ RfqQuoteMessage ==
       investmentDecisionMaker : Sample(4),
       executingTrader         : Sample(4),
       miFidFlags              : Sample(1),
-      partyRoleQualifiers     : Sample(1) ]
+      partyRoleQualifiers     : Sample(1),
+      reserved16              : Sample(16) ]
 
 EncodeRfqQuoteMessage(message) ==
     message.partitionId
@@ -1057,6 +1064,7 @@ EncodeRfqQuoteMessage(message) ==
         \o message.executingTrader
         \o message.miFidFlags
         \o message.partyRoleQualifiers
+        \o message.reserved16
 
 DecodeRfqQuoteMessage(bytes) ==
     LET partitionId == ReadBytes(bytes, 1) IN IF ~partitionId.ok THEN Fail ELSE
@@ -1080,6 +1088,7 @@ DecodeRfqQuoteMessage(bytes) ==
     LET executingTrader == ReadBytes(investmentDecisionMaker.rest, 4) IN IF ~executingTrader.ok THEN Fail ELSE
     LET miFidFlags == ReadBytes(executingTrader.rest, 1) IN IF ~miFidFlags.ok THEN Fail ELSE
     LET partyRoleQualifiers == ReadBytes(miFidFlags.rest, 1) IN IF ~partyRoleQualifiers.ok THEN Fail ELSE
+    LET reserved16 == ReadBytes(partyRoleQualifiers.rest, 16) IN IF ~reserved16.ok THEN Fail ELSE
     Ok([ partitionId             |-> partitionId.value,
          sequenceNumber          |-> sequenceNumber.value,
          quoteMsgId              |-> quoteMsgId.value,
@@ -1100,7 +1109,8 @@ DecodeRfqQuoteMessage(bytes) ==
          investmentDecisionMaker |-> investmentDecisionMaker.value,
          executingTrader         |-> executingTrader.value,
          miFidFlags              |-> miFidFlags.value,
-         partyRoleQualifiers     |-> partyRoleQualifiers.value ], partyRoleQualifiers.rest)
+         partyRoleQualifiers     |-> partyRoleQualifiers.value,
+         reserved16              |-> reserved16.value ], reserved16.rest)
 
 ZeroRfqQuoteMessage ==
     [ partitionId             |-> [i \in 1 .. 1 |-> 0],
@@ -1123,7 +1133,8 @@ ZeroRfqQuoteMessage ==
       investmentDecisionMaker |-> [i \in 1 .. 4 |-> 0],
       executingTrader         |-> [i \in 1 .. 4 |-> 0],
       miFidFlags              |-> [i \in 1 .. 1 |-> 0],
-      partyRoleQualifiers     |-> [i \in 1 .. 1 |-> 0] ]
+      partyRoleQualifiers     |-> [i \in 1 .. 1 |-> 0],
+      reserved16              |-> [i \in 1 .. 16 |-> 0] ]
 
 (* Rfq Quote Message at zero, then each field in turn at the values it is checked at *)
 CheckedRfqQuoteMessage ==
@@ -1149,6 +1160,7 @@ CheckedRfqQuoteMessage ==
         \cup { [ZeroRfqQuoteMessage EXCEPT !.executingTrader = one] : one \in Sample(4) }
         \cup { [ZeroRfqQuoteMessage EXCEPT !.miFidFlags = one] : one \in Sample(1) }
         \cup { [ZeroRfqQuoteMessage EXCEPT !.partyRoleQualifiers = one] : one \in Sample(1) }
+        \cup { [ZeroRfqQuoteMessage EXCEPT !.reserved16 = one] : one \in Sample(16) }
 
 (***************************************************************************)
 (* Quote Ack Message: 65 bytes                                             *)
