@@ -17,7 +17,7 @@
 (* License: MIT No Attribution                                             *)
 (*                                                                         *)
 (* Note: Message is of no one width: each is read by its own fields, and   *)
-(* since every reading of it takes at least 24 bytes off the reader the    *)
+(* since every reading of it takes at least 22 bytes off the reader the    *)
 (* run ends where the data does.                                           *)
 (***************************************************************************)
 EXTENDS Integers, Sequences
@@ -129,12 +129,11 @@ CheckedSecInfo ==
         \cup { [ZeroSecInfo EXCEPT !.series = one] : one \in Sample(2) }
 
 (***************************************************************************)
-(* Order Entry Request Trimmed Message: 136 bytes                          *)
+(* Order Entry Request Trimmed Message: 134 bytes                          *)
 (***************************************************************************)
 
 OrderEntryRequestTrimmedMessage ==
-    [ transcode     : Sample(2),
-      traderId      : Sample(4),
+    [ traderId      : Sample(4),
       secInfo       : SecInfo,
       accountNumber : Sample(10),
       bookType      : Sample(2),
@@ -158,8 +157,7 @@ OrderEntryRequestTrimmedMessage ==
       reserved32    : Sample(32) ]
 
 EncodeOrderEntryRequestTrimmedMessage(message) ==
-    message.transcode
-        \o message.traderId
+    message.traderId
         \o EncodeSecInfo(message.secInfo)
         \o message.accountNumber
         \o message.bookType
@@ -183,8 +181,7 @@ EncodeOrderEntryRequestTrimmedMessage(message) ==
         \o message.reserved32
 
 DecodeOrderEntryRequestTrimmedMessage(bytes) ==
-    LET transcode == ReadBytes(bytes, 2) IN IF ~transcode.ok THEN Fail ELSE
-    LET traderId == ReadBytes(transcode.rest, 4) IN IF ~traderId.ok THEN Fail ELSE
+    LET traderId == ReadBytes(bytes, 4) IN IF ~traderId.ok THEN Fail ELSE
     LET secInfo == DecodeSecInfo(traderId.rest) IN IF ~secInfo.ok THEN Fail ELSE
     LET accountNumber == ReadBytes(secInfo.rest, 10) IN IF ~accountNumber.ok THEN Fail ELSE
     LET bookType == ReadBytes(accountNumber.rest, 2) IN IF ~bookType.ok THEN Fail ELSE
@@ -206,8 +203,7 @@ DecodeOrderEntryRequestTrimmedMessage(bytes) ==
     LET algoId == ReadBytes(pan.rest, 4) IN IF ~algoId.ok THEN Fail ELSE
     LET reserved2 == ReadBytes(algoId.rest, 2) IN IF ~reserved2.ok THEN Fail ELSE
     LET reserved32 == ReadBytes(reserved2.rest, 32) IN IF ~reserved32.ok THEN Fail ELSE
-    Ok([ transcode     |-> transcode.value,
-         traderId      |-> traderId.value,
+    Ok([ traderId      |-> traderId.value,
          secInfo       |-> secInfo.value,
          accountNumber |-> accountNumber.value,
          bookType      |-> bookType.value,
@@ -231,8 +227,7 @@ DecodeOrderEntryRequestTrimmedMessage(bytes) ==
          reserved32    |-> reserved32.value ], reserved32.rest)
 
 ZeroOrderEntryRequestTrimmedMessage ==
-    [ transcode     |-> [i \in 1 .. 2 |-> 0],
-      traderId      |-> [i \in 1 .. 4 |-> 0],
+    [ traderId      |-> [i \in 1 .. 4 |-> 0],
       secInfo       |-> ZeroSecInfo,
       accountNumber |-> [i \in 1 .. 10 |-> 0],
       bookType      |-> [i \in 1 .. 2 |-> 0],
@@ -258,7 +253,6 @@ ZeroOrderEntryRequestTrimmedMessage ==
 (* Order Entry Request Trimmed Message at zero, then each field in turn at the values it is checked at *)
 CheckedOrderEntryRequestTrimmedMessage ==
     { ZeroOrderEntryRequestTrimmedMessage }
-        \cup { [ZeroOrderEntryRequestTrimmedMessage EXCEPT !.transcode = one] : one \in Sample(2) }
         \cup { [ZeroOrderEntryRequestTrimmedMessage EXCEPT !.traderId = one] : one \in Sample(4) }
         \cup { [ZeroOrderEntryRequestTrimmedMessage EXCEPT !.secInfo = one] : one \in CheckedSecInfo }
         \cup { [ZeroOrderEntryRequestTrimmedMessage EXCEPT !.accountNumber = one] : one \in Sample(10) }
@@ -311,12 +305,11 @@ CheckedSecInfo2 ==
         \cup { [ZeroSecInfo2 EXCEPT !.series = one] : one \in Sample(2) }
 
 (***************************************************************************)
-(* Order Modify Cancel Request Trimmed Message: 180 bytes                  *)
+(* Order Modify Cancel Request Trimmed Message: 178 bytes                  *)
 (***************************************************************************)
 
 OrderModifyCancelRequestTrimmedMessage ==
-    [ transactionCode       : Sample(2),
-      logTime               : Sample(4),
+    [ logTime               : Sample(4),
       userId                : Sample(4),
       errorCode             : Sample(2),
       timeStamp1            : Sample(8),
@@ -353,8 +346,7 @@ OrderModifyCancelRequestTrimmedMessage ==
       reserved24            : Sample(24) ]
 
 EncodeOrderModifyCancelRequestTrimmedMessage(message) ==
-    message.transactionCode
-        \o message.logTime
+    message.logTime
         \o message.userId
         \o message.errorCode
         \o message.timeStamp1
@@ -391,8 +383,7 @@ EncodeOrderModifyCancelRequestTrimmedMessage(message) ==
         \o message.reserved24
 
 DecodeOrderModifyCancelRequestTrimmedMessage(bytes) ==
-    LET transactionCode == ReadBytes(bytes, 2) IN IF ~transactionCode.ok THEN Fail ELSE
-    LET logTime == ReadBytes(transactionCode.rest, 4) IN IF ~logTime.ok THEN Fail ELSE
+    LET logTime == ReadBytes(bytes, 4) IN IF ~logTime.ok THEN Fail ELSE
     LET userId == ReadBytes(logTime.rest, 4) IN IF ~userId.ok THEN Fail ELSE
     LET errorCode == ReadBytes(userId.rest, 2) IN IF ~errorCode.ok THEN Fail ELSE
     LET timeStamp1 == ReadBytes(errorCode.rest, 8) IN IF ~timeStamp1.ok THEN Fail ELSE
@@ -427,8 +418,7 @@ DecodeOrderModifyCancelRequestTrimmedMessage(bytes) ==
     LET reserved2 == ReadBytes(algoId.rest, 2) IN IF ~reserved2.ok THEN Fail ELSE
     LET lastActivityReference == ReadBytes(reserved2.rest, 8) IN IF ~lastActivityReference.ok THEN Fail ELSE
     LET reserved24 == ReadBytes(lastActivityReference.rest, 24) IN IF ~reserved24.ok THEN Fail ELSE
-    Ok([ transactionCode       |-> transactionCode.value,
-         logTime               |-> logTime.value,
+    Ok([ logTime               |-> logTime.value,
          userId                |-> userId.value,
          errorCode             |-> errorCode.value,
          timeStamp1            |-> timeStamp1.value,
@@ -465,8 +455,7 @@ DecodeOrderModifyCancelRequestTrimmedMessage(bytes) ==
          reserved24            |-> reserved24.value ], reserved24.rest)
 
 ZeroOrderModifyCancelRequestTrimmedMessage ==
-    [ transactionCode       |-> [i \in 1 .. 2 |-> 0],
-      logTime               |-> [i \in 1 .. 4 |-> 0],
+    [ logTime               |-> [i \in 1 .. 4 |-> 0],
       userId                |-> [i \in 1 .. 4 |-> 0],
       errorCode             |-> [i \in 1 .. 2 |-> 0],
       timeStamp1            |-> [i \in 1 .. 8 |-> 0],
@@ -505,7 +494,6 @@ ZeroOrderModifyCancelRequestTrimmedMessage ==
 (* Order Modify Cancel Request Trimmed Message at zero, then each field in turn at the values it is checked at *)
 CheckedOrderModifyCancelRequestTrimmedMessage ==
     { ZeroOrderModifyCancelRequestTrimmedMessage }
-        \cup { [ZeroOrderModifyCancelRequestTrimmedMessage EXCEPT !.transactionCode = one] : one \in Sample(2) }
         \cup { [ZeroOrderModifyCancelRequestTrimmedMessage EXCEPT !.logTime = one] : one \in Sample(4) }
         \cup { [ZeroOrderModifyCancelRequestTrimmedMessage EXCEPT !.userId = one] : one \in Sample(4) }
         \cup { [ZeroOrderModifyCancelRequestTrimmedMessage EXCEPT !.errorCode = one] : one \in Sample(2) }
@@ -571,12 +559,11 @@ CheckedSecInfo3 ==
         \cup { [ZeroSecInfo3 EXCEPT !.series = one] : one \in Sample(2) }
 
 (***************************************************************************)
-(* Order Modify Cancel Response Trimmed Message: 216 bytes                 *)
+(* Order Modify Cancel Response Trimmed Message: 214 bytes                 *)
 (***************************************************************************)
 
 OrderModifyCancelResponseTrimmedMessage ==
-    [ transactionCode       : Sample(2),
-      logTime               : Sample(4),
+    [ logTime               : Sample(4),
       userId                : Sample(4),
       errorCode             : Sample(2),
       timeStamp1            : Sample(8),
@@ -614,8 +601,7 @@ OrderModifyCancelResponseTrimmedMessage ==
       reserved52            : Sample(52) ]
 
 EncodeOrderModifyCancelResponseTrimmedMessage(message) ==
-    message.transactionCode
-        \o message.logTime
+    message.logTime
         \o message.userId
         \o message.errorCode
         \o message.timeStamp1
@@ -653,8 +639,7 @@ EncodeOrderModifyCancelResponseTrimmedMessage(message) ==
         \o message.reserved52
 
 DecodeOrderModifyCancelResponseTrimmedMessage(bytes) ==
-    LET transactionCode == ReadBytes(bytes, 2) IN IF ~transactionCode.ok THEN Fail ELSE
-    LET logTime == ReadBytes(transactionCode.rest, 4) IN IF ~logTime.ok THEN Fail ELSE
+    LET logTime == ReadBytes(bytes, 4) IN IF ~logTime.ok THEN Fail ELSE
     LET userId == ReadBytes(logTime.rest, 4) IN IF ~userId.ok THEN Fail ELSE
     LET errorCode == ReadBytes(userId.rest, 2) IN IF ~errorCode.ok THEN Fail ELSE
     LET timeStamp1 == ReadBytes(errorCode.rest, 8) IN IF ~timeStamp1.ok THEN Fail ELSE
@@ -690,8 +675,7 @@ DecodeOrderModifyCancelResponseTrimmedMessage(bytes) ==
     LET reserved2 == ReadBytes(algoId.rest, 2) IN IF ~reserved2.ok THEN Fail ELSE
     LET lastActivityReference == ReadBytes(reserved2.rest, 8) IN IF ~lastActivityReference.ok THEN Fail ELSE
     LET reserved52 == ReadBytes(lastActivityReference.rest, 52) IN IF ~reserved52.ok THEN Fail ELSE
-    Ok([ transactionCode       |-> transactionCode.value,
-         logTime               |-> logTime.value,
+    Ok([ logTime               |-> logTime.value,
          userId                |-> userId.value,
          errorCode             |-> errorCode.value,
          timeStamp1            |-> timeStamp1.value,
@@ -729,8 +713,7 @@ DecodeOrderModifyCancelResponseTrimmedMessage(bytes) ==
          reserved52            |-> reserved52.value ], reserved52.rest)
 
 ZeroOrderModifyCancelResponseTrimmedMessage ==
-    [ transactionCode       |-> [i \in 1 .. 2 |-> 0],
-      logTime               |-> [i \in 1 .. 4 |-> 0],
+    [ logTime               |-> [i \in 1 .. 4 |-> 0],
       userId                |-> [i \in 1 .. 4 |-> 0],
       errorCode             |-> [i \in 1 .. 2 |-> 0],
       timeStamp1            |-> [i \in 1 .. 8 |-> 0],
@@ -770,7 +753,6 @@ ZeroOrderModifyCancelResponseTrimmedMessage ==
 (* Order Modify Cancel Response Trimmed Message at zero, then each field in turn at the values it is checked at *)
 CheckedOrderModifyCancelResponseTrimmedMessage ==
     { ZeroOrderModifyCancelResponseTrimmedMessage }
-        \cup { [ZeroOrderModifyCancelResponseTrimmedMessage EXCEPT !.transactionCode = one] : one \in Sample(2) }
         \cup { [ZeroOrderModifyCancelResponseTrimmedMessage EXCEPT !.logTime = one] : one \in Sample(4) }
         \cup { [ZeroOrderModifyCancelResponseTrimmedMessage EXCEPT !.userId = one] : one \in Sample(4) }
         \cup { [ZeroOrderModifyCancelResponseTrimmedMessage EXCEPT !.errorCode = one] : one \in Sample(2) }
@@ -837,12 +819,11 @@ CheckedSecInfo4 ==
         \cup { [ZeroSecInfo4 EXCEPT !.series = one] : one \in Sample(2) }
 
 (***************************************************************************)
-(* Trade Confirmation Trimmed Message: 192 bytes                           *)
+(* Trade Confirmation Trimmed Message: 190 bytes                           *)
 (***************************************************************************)
 
 TradeConfirmationTrimmedMessage ==
-    [ transactionCode       : Sample(2),
-      logTime               : Sample(4),
+    [ logTime               : Sample(4),
       userId                : Sample(4),
       timestamp             : Sample(8),
       timeStamp1Char        : Sample(8),
@@ -874,8 +855,7 @@ TradeConfirmationTrimmedMessage ==
       reserved52            : Sample(52) ]
 
 EncodeTradeConfirmationTrimmedMessage(message) ==
-    message.transactionCode
-        \o message.logTime
+    message.logTime
         \o message.userId
         \o message.timestamp
         \o message.timeStamp1Char
@@ -907,8 +887,7 @@ EncodeTradeConfirmationTrimmedMessage(message) ==
         \o message.reserved52
 
 DecodeTradeConfirmationTrimmedMessage(bytes) ==
-    LET transactionCode == ReadBytes(bytes, 2) IN IF ~transactionCode.ok THEN Fail ELSE
-    LET logTime == ReadBytes(transactionCode.rest, 4) IN IF ~logTime.ok THEN Fail ELSE
+    LET logTime == ReadBytes(bytes, 4) IN IF ~logTime.ok THEN Fail ELSE
     LET userId == ReadBytes(logTime.rest, 4) IN IF ~userId.ok THEN Fail ELSE
     LET timestamp == ReadBytes(userId.rest, 8) IN IF ~timestamp.ok THEN Fail ELSE
     LET timeStamp1Char == ReadBytes(timestamp.rest, 8) IN IF ~timeStamp1Char.ok THEN Fail ELSE
@@ -938,8 +917,7 @@ DecodeTradeConfirmationTrimmedMessage(bytes) ==
     LET reserved2 == ReadBytes(algoId.rest, 2) IN IF ~reserved2.ok THEN Fail ELSE
     LET lastActivityReference == ReadBytes(reserved2.rest, 8) IN IF ~lastActivityReference.ok THEN Fail ELSE
     LET reserved52 == ReadBytes(lastActivityReference.rest, 52) IN IF ~reserved52.ok THEN Fail ELSE
-    Ok([ transactionCode       |-> transactionCode.value,
-         logTime               |-> logTime.value,
+    Ok([ logTime               |-> logTime.value,
          userId                |-> userId.value,
          timestamp             |-> timestamp.value,
          timeStamp1Char        |-> timeStamp1Char.value,
@@ -971,8 +949,7 @@ DecodeTradeConfirmationTrimmedMessage(bytes) ==
          reserved52            |-> reserved52.value ], reserved52.rest)
 
 ZeroTradeConfirmationTrimmedMessage ==
-    [ transactionCode       |-> [i \in 1 .. 2 |-> 0],
-      logTime               |-> [i \in 1 .. 4 |-> 0],
+    [ logTime               |-> [i \in 1 .. 4 |-> 0],
       userId                |-> [i \in 1 .. 4 |-> 0],
       timestamp             |-> [i \in 1 .. 8 |-> 0],
       timeStamp1Char        |-> [i \in 1 .. 8 |-> 0],
@@ -1006,7 +983,6 @@ ZeroTradeConfirmationTrimmedMessage ==
 (* Trade Confirmation Trimmed Message at zero, then each field in turn at the values it is checked at *)
 CheckedTradeConfirmationTrimmedMessage ==
     { ZeroTradeConfirmationTrimmedMessage }
-        \cup { [ZeroTradeConfirmationTrimmedMessage EXCEPT !.transactionCode = one] : one \in Sample(2) }
         \cup { [ZeroTradeConfirmationTrimmedMessage EXCEPT !.logTime = one] : one \in Sample(4) }
         \cup { [ZeroTradeConfirmationTrimmedMessage EXCEPT !.userId = one] : one \in Sample(4) }
         \cup { [ZeroTradeConfirmationTrimmedMessage EXCEPT !.timestamp = one] : one \in Sample(8) }
@@ -1039,51 +1015,45 @@ CheckedTradeConfirmationTrimmedMessage ==
         \cup { [ZeroTradeConfirmationTrimmedMessage EXCEPT !.reserved52 = one] : one \in Sample(52) }
 
 (***************************************************************************)
-(* Quick Acknowledgement Message: 22 bytes                                 *)
+(* Quick Acknowledgement Message: 20 bytes                                 *)
 (***************************************************************************)
 
 QuickAcknowledgementMessage ==
-    [ transactionCode : Sample(2),
-      traderId        : Sample(4),
-      timestamp       : Sample(8),
-      reference       : Sample(4),
-      errorCode       : Sample(2),
-      messageLength   : Sample(2) ]
+    [ traderId      : Sample(4),
+      timestamp     : Sample(8),
+      reference     : Sample(4),
+      errorCode     : Sample(2),
+      messageLength : Sample(2) ]
 
 EncodeQuickAcknowledgementMessage(message) ==
-    message.transactionCode
-        \o message.traderId
+    message.traderId
         \o message.timestamp
         \o message.reference
         \o message.errorCode
         \o message.messageLength
 
 DecodeQuickAcknowledgementMessage(bytes) ==
-    LET transactionCode == ReadBytes(bytes, 2) IN IF ~transactionCode.ok THEN Fail ELSE
-    LET traderId == ReadBytes(transactionCode.rest, 4) IN IF ~traderId.ok THEN Fail ELSE
+    LET traderId == ReadBytes(bytes, 4) IN IF ~traderId.ok THEN Fail ELSE
     LET timestamp == ReadBytes(traderId.rest, 8) IN IF ~timestamp.ok THEN Fail ELSE
     LET reference == ReadBytes(timestamp.rest, 4) IN IF ~reference.ok THEN Fail ELSE
     LET errorCode == ReadBytes(reference.rest, 2) IN IF ~errorCode.ok THEN Fail ELSE
     LET messageLength == ReadBytes(errorCode.rest, 2) IN IF ~messageLength.ok THEN Fail ELSE
-    Ok([ transactionCode |-> transactionCode.value,
-         traderId        |-> traderId.value,
-         timestamp       |-> timestamp.value,
-         reference       |-> reference.value,
-         errorCode       |-> errorCode.value,
-         messageLength   |-> messageLength.value ], messageLength.rest)
+    Ok([ traderId      |-> traderId.value,
+         timestamp     |-> timestamp.value,
+         reference     |-> reference.value,
+         errorCode     |-> errorCode.value,
+         messageLength |-> messageLength.value ], messageLength.rest)
 
 ZeroQuickAcknowledgementMessage ==
-    [ transactionCode |-> [i \in 1 .. 2 |-> 0],
-      traderId        |-> [i \in 1 .. 4 |-> 0],
-      timestamp       |-> [i \in 1 .. 8 |-> 0],
-      reference       |-> [i \in 1 .. 4 |-> 0],
-      errorCode       |-> [i \in 1 .. 2 |-> 0],
-      messageLength   |-> [i \in 1 .. 2 |-> 0] ]
+    [ traderId      |-> [i \in 1 .. 4 |-> 0],
+      timestamp     |-> [i \in 1 .. 8 |-> 0],
+      reference     |-> [i \in 1 .. 4 |-> 0],
+      errorCode     |-> [i \in 1 .. 2 |-> 0],
+      messageLength |-> [i \in 1 .. 2 |-> 0] ]
 
 (* Quick Acknowledgement Message at zero, then each field in turn at the values it is checked at *)
 CheckedQuickAcknowledgementMessage ==
     { ZeroQuickAcknowledgementMessage }
-        \cup { [ZeroQuickAcknowledgementMessage EXCEPT !.transactionCode = one] : one \in Sample(2) }
         \cup { [ZeroQuickAcknowledgementMessage EXCEPT !.traderId = one] : one \in Sample(4) }
         \cup { [ZeroQuickAcknowledgementMessage EXCEPT !.timestamp = one] : one \in Sample(8) }
         \cup { [ZeroQuickAcknowledgementMessage EXCEPT !.reference = one] : one \in Sample(4) }

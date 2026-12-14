@@ -1,6 +1,6 @@
 ----------------- MODULE Spectra_OrderEntry_v9_12_0_Client -----------------
 (***************************************************************************)
-(* Moscow Exchange TWIME Spectra Order Entry v9.12.0                       *)
+(* Moscow Exchange Spectra Order Entry v9.12.0                             *)
 (*                                                                         *)
 (* Generated from the binary model. A field is the bytes it occupies; an   *)
 (* integer is read only where a rule depends on one - a length, a count, a *)

@@ -6,6 +6,7 @@
 | [Protocol][Omi.Currenex.Protocol.Definitions] | [Encoding][Omi.Encoding.Definitions] | Version | Date | Size | [Deployment][Omi.Glossary.Deployment] | [Testing][Omi.Glossary.Testing] | [Documentation][Omi.Currenex.Specifications] |
 | --- | --- | --- | ---: | ---: | --- | --- | --- |
 | [Esp][Currenex.CurrenexForex.Esp] | [Cbp][Omi.Encoding.Cbp] | [9][Currenex.CurrenexForex.Esp.Cbp.v9.Definition] | 3/24/2021 | 827 | [Active][Omi.Glossary.Deployment.Active] | [Beta][Omi.Glossary.Testing.Beta] | [url][Currenex.CurrenexForex.Esp.Cbp.v9.Url] - [pdf][Currenex.CurrenexForex.Esp.Cbp.v9.Pdf] |
+| [Now][Currenex.CurrenexForex.Now] | [Cbp][Omi.Encoding.Cbp] | [10][Currenex.CurrenexForex.Now.Cbp.v10.Definition] | 5/7/2018 | 1,238 | [Active][Omi.Glossary.Deployment.Active] | [Beta][Omi.Glossary.Testing.Beta] | [url][Currenex.CurrenexForex.Now.Cbp.v10.Url] - [pdf][Currenex.CurrenexForex.Now.Cbp.v10.Pdf] |
 | [OrderService][Currenex.CurrenexForex.OrderService] | [Cbp][Omi.Encoding.Cbp] | [26][Currenex.CurrenexForex.OrderService.Cbp.v26.Definition] | 4/6/2024 | 1,271 | [Active][Omi.Glossary.Deployment.Active] | [Beta][Omi.Glossary.Testing.Beta] | [url][Currenex.CurrenexForex.OrderService.Cbp.v26.Url] - [pdf][Currenex.CurrenexForex.OrderService.Cbp.v26.Pdf] |
 
 
@@ -31,11 +32,15 @@
 [Omi.Encoding.Cbp]: https://github.com/Open-Markets-Initiative/Directory/blob/main/Protocols/Cbp.md "Cbp Encoding"
 [CurrenexForex.Exchange]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Currenex/Protocols/CurrenexForex "Currenex CurrenexForex"
 [Currenex.CurrenexForex.Esp]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Currenex/Protocols/CurrenexForex/Esp.md "Executable Streaming Prices"
+[Currenex.CurrenexForex.Now]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Currenex/Protocols/CurrenexForex/Now.md "Now Forex Market Data"
 [Currenex.CurrenexForex.OrderService]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Currenex/Protocols/CurrenexForex/OrderService.md "Order Service"
 
 [Currenex.CurrenexForex.Esp.Cbp.v9.Definition]: https://github.com/Open-Markets-Initiative/omi-tlaplus-definitions/blob/main/currenex/esp/CurrenexForex_Esp_v9.tla "Currenex Esp Cbp v9 Tla Definition"
 [Currenex.CurrenexForex.Esp.Cbp.v9.Url]: https://www.currenex.com/support "Currenex 9 Url"
 [Currenex.CurrenexForex.Esp.Cbp.v9.Pdf]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Currenex/Specifications/Itch/Esp/Currenex.CurrenexForex.Esp.Cbp.v9.pdf "Currenex 9 Pdf"
+[Currenex.CurrenexForex.Now.Cbp.v10.Definition]: https://github.com/Open-Markets-Initiative/omi-tlaplus-definitions/blob/main/currenex/now/CurrenexForex_Now_v10.tla "Currenex Now Cbp v10 Tla Definition"
+[Currenex.CurrenexForex.Now.Cbp.v10.Url]: https://www.currenex.com/support "Currenex 10 Url"
+[Currenex.CurrenexForex.Now.Cbp.v10.Pdf]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Currenex/Specifications/Itch/Now/Currenex.CurrenexForex.Now.Cbp.v10.pdf "Currenex 10 Pdf"
 [Currenex.CurrenexForex.OrderService.Cbp.v26.Definition]: https://github.com/Open-Markets-Initiative/omi-tlaplus-definitions/blob/main/currenex/orderservice/CurrenexForex_OrderService_v26.tla "Currenex OrderService Cbp v26 Tla Definition"
 [Currenex.CurrenexForex.OrderService.Cbp.v26.Url]: https://www.currenex.com/support "Currenex 26 Url"
 [Currenex.CurrenexForex.OrderService.Cbp.v26.Pdf]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Organizations/Currenex/Specifications/Ouch/Currenex.CurrenexForex.OrderService.Cbp.v26.pdf "Currenex 26 Pdf"
