@@ -223,26 +223,26 @@ CheckedReplayRejectedMessage ==
         \cup { [ZeroReplayRejectedMessage EXCEPT !.replayRejectCode = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* Replay Complete Message: 8 bytes                                        *)
+(* Replay Complete Message: 4 bytes                                        *)
 (***************************************************************************)
 
 ReplayCompleteMessage ==
-    [ messageCount : Sample(8) ]
+    [ messageCount : Sample(4) ]
 
 EncodeReplayCompleteMessage(message) ==
     message.messageCount
 
 DecodeReplayCompleteMessage(bytes) ==
-    LET messageCount == ReadBytes(bytes, 8) IN IF ~messageCount.ok THEN Fail ELSE
+    LET messageCount == ReadBytes(bytes, 4) IN IF ~messageCount.ok THEN Fail ELSE
     Ok([ messageCount |-> messageCount.value ], messageCount.rest)
 
 ZeroReplayCompleteMessage ==
-    [ messageCount |-> [i \in 1 .. 8 |-> 0] ]
+    [ messageCount |-> [i \in 1 .. 4 |-> 0] ]
 
 (* Replay Complete Message at zero, then each field in turn at the values it is checked at *)
 CheckedReplayCompleteMessage ==
     { ZeroReplayCompleteMessage }
-        \cup { [ZeroReplayCompleteMessage EXCEPT !.messageCount = one] : one \in Sample(8) }
+        \cup { [ZeroReplayCompleteMessage EXCEPT !.messageCount = one] : one \in Sample(4) }
 
 (***************************************************************************)
 (* Stream Begin Message: 16 bytes                                          *)
@@ -342,9 +342,11 @@ CheckedSequencedMessage ==
 (* Server Data, selected by Message Type                                   *)
 (***************************************************************************)
 
+HeartbeatMessageCode == 0  \* 0x00
 LoginAcceptedMessageCode == 1  \* 0x01
 LoginRejectedMessageCode == 2  \* 0x02
 StartOfSessionMessageCode == 3  \* 0x03
+EndOfSessionMessageCode == 4  \* 0x04
 ReplayBeginMessageCode == 5  \* 0x05
 ReplayRejectedMessageCode == 6  \* 0x06
 ReplayCompleteMessageCode == 7  \* 0x07
@@ -354,9 +356,11 @@ StreamCompleteMessageCode == 10  \* 0x0a
 SequencedMessageCode == 11  \* 0x0b
 
 ServerData ==
-    [ tag : {LoginAcceptedMessageCode}, body : LoginAcceptedMessage ]
+    [ tag : {HeartbeatMessageCode}, body : {[empty |-> 0]} ]
+        \cup [ tag : {LoginAcceptedMessageCode}, body : LoginAcceptedMessage ]
         \cup [ tag : {LoginRejectedMessageCode}, body : LoginRejectedMessage ]
         \cup [ tag : {StartOfSessionMessageCode}, body : StartOfSessionMessage ]
+        \cup [ tag : {EndOfSessionMessageCode}, body : {[empty |-> 0]} ]
         \cup [ tag : {ReplayBeginMessageCode}, body : ReplayBeginMessage ]
         \cup [ tag : {ReplayRejectedMessageCode}, body : ReplayRejectedMessage ]
         \cup [ tag : {ReplayCompleteMessageCode}, body : ReplayCompleteMessage ]
@@ -366,9 +370,11 @@ ServerData ==
         \cup [ tag : {SequencedMessageCode}, body : SequencedMessage ]
 
 EncodeServerData(message) ==
-    CASE message.tag = LoginAcceptedMessageCode -> EncodeLoginAcceptedMessage(message.body)
+    CASE message.tag = HeartbeatMessageCode -> << >>
+      [] message.tag = LoginAcceptedMessageCode -> EncodeLoginAcceptedMessage(message.body)
       [] message.tag = LoginRejectedMessageCode -> EncodeLoginRejectedMessage(message.body)
       [] message.tag = StartOfSessionMessageCode -> EncodeStartOfSessionMessage(message.body)
+      [] message.tag = EndOfSessionMessageCode -> << >>
       [] message.tag = ReplayBeginMessageCode -> EncodeReplayBeginMessage(message.body)
       [] message.tag = ReplayRejectedMessageCode -> EncodeReplayRejectedMessage(message.body)
       [] message.tag = ReplayCompleteMessageCode -> EncodeReplayCompleteMessage(message.body)
@@ -379,9 +385,11 @@ EncodeServerData(message) ==
 
 DecodeServerData(tag, bytes) ==
     LET read ==
-            CASE tag = LoginAcceptedMessageCode -> DecodeLoginAcceptedMessage(bytes)
+            CASE tag = HeartbeatMessageCode -> Ok([empty |-> 0], bytes)
+              [] tag = LoginAcceptedMessageCode -> DecodeLoginAcceptedMessage(bytes)
               [] tag = LoginRejectedMessageCode -> DecodeLoginRejectedMessage(bytes)
               [] tag = StartOfSessionMessageCode -> DecodeStartOfSessionMessage(bytes)
+              [] tag = EndOfSessionMessageCode -> Ok([empty |-> 0], bytes)
               [] tag = ReplayBeginMessageCode -> DecodeReplayBeginMessage(bytes)
               [] tag = ReplayRejectedMessageCode -> DecodeReplayRejectedMessage(bytes)
               [] tag = ReplayCompleteMessageCode -> DecodeReplayCompleteMessage(bytes)
@@ -392,13 +400,15 @@ DecodeServerData(tag, bytes) ==
               [] OTHER -> Fail
     IN  IF ~read.ok THEN Fail ELSE Ok([tag |-> tag, body |-> read.value], read.rest)
 
-ZeroServerData == [tag |-> LoginAcceptedMessageCode, body |-> ZeroLoginAcceptedMessage]
+ZeroServerData == [tag |-> HeartbeatMessageCode, body |-> [empty |-> 0]]
 
 (* Each Server Data in turn, at the values the message it names is checked at *)
 CheckedServerData ==
-    { [tag |-> LoginAcceptedMessageCode, body |-> one] : one \in CheckedLoginAcceptedMessage }
+    { [tag |-> HeartbeatMessageCode, body |-> [empty |-> 0]] }
+        \cup { [tag |-> LoginAcceptedMessageCode, body |-> one] : one \in CheckedLoginAcceptedMessage }
         \cup { [tag |-> LoginRejectedMessageCode, body |-> one] : one \in CheckedLoginRejectedMessage }
         \cup { [tag |-> StartOfSessionMessageCode, body |-> one] : one \in CheckedStartOfSessionMessage }
+        \cup { [tag |-> EndOfSessionMessageCode, body |-> [empty |-> 0]] }
         \cup { [tag |-> ReplayBeginMessageCode, body |-> one] : one \in CheckedReplayBeginMessage }
         \cup { [tag |-> ReplayRejectedMessageCode, body |-> one] : one \in CheckedReplayRejectedMessage }
         \cup { [tag |-> ReplayCompleteMessageCode, body |-> one] : one \in CheckedReplayCompleteMessage }

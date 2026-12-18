@@ -1549,9 +1549,8 @@ PurgeOrdersMessage ==
       numberOfPurgeOrdersBitfields : 0 .. 255,
       purgeOrdersBitfield1         : { << >> } \cup { <<held>> : held \in 0 .. 255 },
       purgeOrdersBitfield2         : { << >> } \cup { <<held>> : held \in Sample(1) },
-      customGroupIdCnt             : Sample(1),
-      customGroupIdOne             : Sample(2),
-      customGroupIdn               : Sample(2),
+      customGroupIdCnt             : 0 .. 255,
+      customGroupId                : Sample(2),
       clearingFirm                 : { << >> } \cup { <<held>> : held \in Sample(4) },
       massCancelInst               : { << >> } \cup { <<held>> : held \in Sample(16) },
       productName                  : { << >> } \cup { <<held>> : held \in Sample(6) },
@@ -1564,9 +1563,8 @@ EncodePurgeOrdersMessage(message) ==
         \o EncodeUIntBE(message.numberOfPurgeOrdersBitfields, 1)
         \o (IF message.purgeOrdersBitfield1 = << >> THEN << >> ELSE EncodeUIntLE(message.purgeOrdersBitfield1[1], 1))
         \o (IF message.purgeOrdersBitfield2 = << >> THEN << >> ELSE message.purgeOrdersBitfield2[1])
-        \o message.customGroupIdCnt
-        \o message.customGroupIdOne
-        \o message.customGroupIdn
+        \o EncodeUIntBE(message.customGroupIdCnt, 1)
+        \o message.customGroupId
         \o (IF message.clearingFirm = << >> THEN << >> ELSE message.clearingFirm[1])
         \o (IF message.massCancelInst = << >> THEN << >> ELSE message.massCancelInst[1])
         \o (IF message.productName = << >> THEN << >> ELSE message.productName[1])
@@ -1579,10 +1577,9 @@ DecodePurgeOrdersMessage(bytes) ==
     LET numberOfPurgeOrdersBitfields == ReadUIntBE(reserved1.rest, 1) IN IF ~numberOfPurgeOrdersBitfields.ok THEN Fail ELSE
     LET purgeOrdersBitfield1 == ReadWhen(numberOfPurgeOrdersBitfields.value >= 1, ReadUIntLE(numberOfPurgeOrdersBitfields.rest, 1), numberOfPurgeOrdersBitfields.rest) IN IF ~purgeOrdersBitfield1.ok THEN Fail ELSE
     LET purgeOrdersBitfield2 == ReadWhen(numberOfPurgeOrdersBitfields.value >= 2, ReadBytes(purgeOrdersBitfield1.rest, 1), purgeOrdersBitfield1.rest) IN IF ~purgeOrdersBitfield2.ok THEN Fail ELSE
-    LET customGroupIdCnt == ReadBytes(purgeOrdersBitfield2.rest, 1) IN IF ~customGroupIdCnt.ok THEN Fail ELSE
-    LET customGroupIdOne == ReadBytes(customGroupIdCnt.rest, 2) IN IF ~customGroupIdOne.ok THEN Fail ELSE
-    LET customGroupIdn == ReadBytes(customGroupIdOne.rest, 2) IN IF ~customGroupIdn.ok THEN Fail ELSE
-    LET clearingFirm == ReadWhen(numberOfPurgeOrdersBitfields.value >= 1 /\ (purgeOrdersBitfield1.value # << >> /\ purgeOrdersBitfield1.value[1] % 2 > 0), ReadBytes(customGroupIdn.rest, 4), customGroupIdn.rest) IN IF ~clearingFirm.ok THEN Fail ELSE
+    LET customGroupIdCnt == ReadUIntBE(purgeOrdersBitfield2.rest, 1) IN IF ~customGroupIdCnt.ok THEN Fail ELSE
+    LET customGroupId == ReadBytes(customGroupIdCnt.rest, 2) IN IF ~customGroupId.ok THEN Fail ELSE
+    LET clearingFirm == ReadWhen(numberOfPurgeOrdersBitfields.value >= 1 /\ (purgeOrdersBitfield1.value # << >> /\ purgeOrdersBitfield1.value[1] % 2 > 0), ReadBytes(customGroupId.rest, 4), customGroupId.rest) IN IF ~clearingFirm.ok THEN Fail ELSE
     LET massCancelInst == ReadWhen(numberOfPurgeOrdersBitfields.value >= 1 /\ (purgeOrdersBitfield1.value # << >> /\ (purgeOrdersBitfield1.value[1] \div 4) % 2 > 0), ReadBytes(clearingFirm.rest, 16), clearingFirm.rest) IN IF ~massCancelInst.ok THEN Fail ELSE
     LET productName == ReadWhen(numberOfPurgeOrdersBitfields.value >= 1 /\ (purgeOrdersBitfield1.value # << >> /\ (purgeOrdersBitfield1.value[1] \div 8) % 2 > 0), ReadBytes(massCancelInst.rest, 6), massCancelInst.rest) IN IF ~productName.ok THEN Fail ELSE
     LET massCancelId == ReadWhen(numberOfPurgeOrdersBitfields.value >= 1 /\ (purgeOrdersBitfield1.value # << >> /\ (purgeOrdersBitfield1.value[1] \div 16) % 2 > 0), ReadBytes(productName.rest, 20), productName.rest) IN IF ~massCancelId.ok THEN Fail ELSE
@@ -1593,8 +1590,7 @@ DecodePurgeOrdersMessage(bytes) ==
          purgeOrdersBitfield1         |-> purgeOrdersBitfield1.value,
          purgeOrdersBitfield2         |-> purgeOrdersBitfield2.value,
          customGroupIdCnt             |-> customGroupIdCnt.value,
-         customGroupIdOne             |-> customGroupIdOne.value,
-         customGroupIdn               |-> customGroupIdn.value,
+         customGroupId                |-> customGroupId.value,
          clearingFirm                 |-> clearingFirm.value,
          massCancelInst               |-> massCancelInst.value,
          productName                  |-> productName.value,
@@ -1619,9 +1615,8 @@ ZeroPurgeOrdersMessage ==
                                numberOfPurgeOrdersBitfields |-> 0,
                                purgeOrdersBitfield1         |-> << >>,
                                purgeOrdersBitfield2         |-> << >>,
-                               customGroupIdCnt             |-> [i \in 1 .. 1 |-> 0],
-                               customGroupIdOne             |-> [i \in 1 .. 2 |-> 0],
-                               customGroupIdn               |-> [i \in 1 .. 2 |-> 0],
+                               customGroupIdCnt             |-> 0,
+                               customGroupId                |-> [i \in 1 .. 2 |-> 0],
                                clearingFirm                 |-> << >>,
                                massCancelInst               |-> << >>,
                                productName                  |-> << >>,
@@ -1636,9 +1631,8 @@ CheckedPurgeOrdersMessage ==
         \cup { SettlePurgeOrdersMessage([ZeroPurgeOrdersMessage EXCEPT !.numberOfPurgeOrdersBitfields = one]) : one \in {0, 1, 255} }
         \cup { SettlePurgeOrdersMessage([ZeroPurgeOrdersMessage EXCEPT !.numberOfPurgeOrdersBitfields = 1, !.purgeOrdersBitfield1 = one]) : one \in { <<held>> : held \in {0, 1, 255} } }
         \cup { SettlePurgeOrdersMessage([ZeroPurgeOrdersMessage EXCEPT !.numberOfPurgeOrdersBitfields = 2, !.purgeOrdersBitfield2 = one]) : one \in { <<held>> : held \in Sample(1) } }
-        \cup { SettlePurgeOrdersMessage([ZeroPurgeOrdersMessage EXCEPT !.customGroupIdCnt = one]) : one \in Sample(1) }
-        \cup { SettlePurgeOrdersMessage([ZeroPurgeOrdersMessage EXCEPT !.customGroupIdOne = one]) : one \in Sample(2) }
-        \cup { SettlePurgeOrdersMessage([ZeroPurgeOrdersMessage EXCEPT !.customGroupIdn = one]) : one \in Sample(2) }
+        \cup { SettlePurgeOrdersMessage([ZeroPurgeOrdersMessage EXCEPT !.customGroupIdCnt = one]) : one \in {0, 1, 255} }
+        \cup { SettlePurgeOrdersMessage([ZeroPurgeOrdersMessage EXCEPT !.customGroupId = one]) : one \in Sample(2) }
         \cup { SettlePurgeOrdersMessage([ZeroPurgeOrdersMessage EXCEPT !.numberOfPurgeOrdersBitfields = 1, !.purgeOrdersBitfield1 = <<1>>, !.clearingFirm = one]) : one \in { <<held>> : held \in Sample(4) } }
         \cup { SettlePurgeOrdersMessage([ZeroPurgeOrdersMessage EXCEPT !.numberOfPurgeOrdersBitfields = 1, !.purgeOrdersBitfield1 = <<4>>, !.massCancelInst = one]) : one \in { <<held>> : held \in Sample(16) } }
         \cup { SettlePurgeOrdersMessage([ZeroPurgeOrdersMessage EXCEPT !.numberOfPurgeOrdersBitfields = 1, !.purgeOrdersBitfield1 = <<8>>, !.productName = one]) : one \in { <<held>> : held \in Sample(6) } }

@@ -937,91 +937,91 @@ CheckedIndexPricesMessage ==
 (***************************************************************************)
 
 EndOfDayMarketSummaryMessage ==
-    [ marketId                              : Sample(4),
-      volume                                : Sample(4),
-      blockVolume                           : Sample(4),
-      efsVolume                             : Sample(4),
-      efpVolume                             : Sample(4),
-      openingPrice                          : Sample(8),
-      high                                  : Sample(8),
-      low                                   : Sample(8),
-      vwap                                  : Sample(8),
-      settlementPriceWithDealPricePrecision : Sample(8),
-      openInterest                          : Sample(4),
-      messageDateTime                       : Sample(8),
-      settlementPrice                       : Sample(8) ]
+    [ marketId                                      : Sample(4),
+      endOfDayVolume                                : Sample(4),
+      blockVolume                                   : Sample(4),
+      efsVolume                                     : Sample(4),
+      efpVolume                                     : Sample(4),
+      openingPrice                                  : Sample(8),
+      high                                          : Sample(8),
+      low                                           : Sample(8),
+      endOfDayVwap                                  : Sample(8),
+      endOfDaySettlementPriceWithDealPricePrecision : Sample(8),
+      openInterest                                  : Sample(4),
+      messageDateTime                               : Sample(8),
+      settlementPrice                               : Sample(8) ]
 
 EncodeEndOfDayMarketSummaryMessage(message) ==
     message.marketId
-        \o message.volume
+        \o message.endOfDayVolume
         \o message.blockVolume
         \o message.efsVolume
         \o message.efpVolume
         \o message.openingPrice
         \o message.high
         \o message.low
-        \o message.vwap
-        \o message.settlementPriceWithDealPricePrecision
+        \o message.endOfDayVwap
+        \o message.endOfDaySettlementPriceWithDealPricePrecision
         \o message.openInterest
         \o message.messageDateTime
         \o message.settlementPrice
 
 DecodeEndOfDayMarketSummaryMessage(bytes) ==
     LET marketId == ReadBytes(bytes, 4) IN IF ~marketId.ok THEN Fail ELSE
-    LET volume == ReadBytes(marketId.rest, 4) IN IF ~volume.ok THEN Fail ELSE
-    LET blockVolume == ReadBytes(volume.rest, 4) IN IF ~blockVolume.ok THEN Fail ELSE
+    LET endOfDayVolume == ReadBytes(marketId.rest, 4) IN IF ~endOfDayVolume.ok THEN Fail ELSE
+    LET blockVolume == ReadBytes(endOfDayVolume.rest, 4) IN IF ~blockVolume.ok THEN Fail ELSE
     LET efsVolume == ReadBytes(blockVolume.rest, 4) IN IF ~efsVolume.ok THEN Fail ELSE
     LET efpVolume == ReadBytes(efsVolume.rest, 4) IN IF ~efpVolume.ok THEN Fail ELSE
     LET openingPrice == ReadBytes(efpVolume.rest, 8) IN IF ~openingPrice.ok THEN Fail ELSE
     LET high == ReadBytes(openingPrice.rest, 8) IN IF ~high.ok THEN Fail ELSE
     LET low == ReadBytes(high.rest, 8) IN IF ~low.ok THEN Fail ELSE
-    LET vwap == ReadBytes(low.rest, 8) IN IF ~vwap.ok THEN Fail ELSE
-    LET settlementPriceWithDealPricePrecision == ReadBytes(vwap.rest, 8) IN IF ~settlementPriceWithDealPricePrecision.ok THEN Fail ELSE
-    LET openInterest == ReadBytes(settlementPriceWithDealPricePrecision.rest, 4) IN IF ~openInterest.ok THEN Fail ELSE
+    LET endOfDayVwap == ReadBytes(low.rest, 8) IN IF ~endOfDayVwap.ok THEN Fail ELSE
+    LET endOfDaySettlementPriceWithDealPricePrecision == ReadBytes(endOfDayVwap.rest, 8) IN IF ~endOfDaySettlementPriceWithDealPricePrecision.ok THEN Fail ELSE
+    LET openInterest == ReadBytes(endOfDaySettlementPriceWithDealPricePrecision.rest, 4) IN IF ~openInterest.ok THEN Fail ELSE
     LET messageDateTime == ReadBytes(openInterest.rest, 8) IN IF ~messageDateTime.ok THEN Fail ELSE
     LET settlementPrice == ReadBytes(messageDateTime.rest, 8) IN IF ~settlementPrice.ok THEN Fail ELSE
-    Ok([ marketId                              |-> marketId.value,
-         volume                                |-> volume.value,
-         blockVolume                           |-> blockVolume.value,
-         efsVolume                             |-> efsVolume.value,
-         efpVolume                             |-> efpVolume.value,
-         openingPrice                          |-> openingPrice.value,
-         high                                  |-> high.value,
-         low                                   |-> low.value,
-         vwap                                  |-> vwap.value,
-         settlementPriceWithDealPricePrecision |-> settlementPriceWithDealPricePrecision.value,
-         openInterest                          |-> openInterest.value,
-         messageDateTime                       |-> messageDateTime.value,
-         settlementPrice                       |-> settlementPrice.value ], settlementPrice.rest)
+    Ok([ marketId                                      |-> marketId.value,
+         endOfDayVolume                                |-> endOfDayVolume.value,
+         blockVolume                                   |-> blockVolume.value,
+         efsVolume                                     |-> efsVolume.value,
+         efpVolume                                     |-> efpVolume.value,
+         openingPrice                                  |-> openingPrice.value,
+         high                                          |-> high.value,
+         low                                           |-> low.value,
+         endOfDayVwap                                  |-> endOfDayVwap.value,
+         endOfDaySettlementPriceWithDealPricePrecision |-> endOfDaySettlementPriceWithDealPricePrecision.value,
+         openInterest                                  |-> openInterest.value,
+         messageDateTime                               |-> messageDateTime.value,
+         settlementPrice                               |-> settlementPrice.value ], settlementPrice.rest)
 
 ZeroEndOfDayMarketSummaryMessage ==
-    [ marketId                              |-> [i \in 1 .. 4 |-> 0],
-      volume                                |-> [i \in 1 .. 4 |-> 0],
-      blockVolume                           |-> [i \in 1 .. 4 |-> 0],
-      efsVolume                             |-> [i \in 1 .. 4 |-> 0],
-      efpVolume                             |-> [i \in 1 .. 4 |-> 0],
-      openingPrice                          |-> [i \in 1 .. 8 |-> 0],
-      high                                  |-> [i \in 1 .. 8 |-> 0],
-      low                                   |-> [i \in 1 .. 8 |-> 0],
-      vwap                                  |-> [i \in 1 .. 8 |-> 0],
-      settlementPriceWithDealPricePrecision |-> [i \in 1 .. 8 |-> 0],
-      openInterest                          |-> [i \in 1 .. 4 |-> 0],
-      messageDateTime                       |-> [i \in 1 .. 8 |-> 0],
-      settlementPrice                       |-> [i \in 1 .. 8 |-> 0] ]
+    [ marketId                                      |-> [i \in 1 .. 4 |-> 0],
+      endOfDayVolume                                |-> [i \in 1 .. 4 |-> 0],
+      blockVolume                                   |-> [i \in 1 .. 4 |-> 0],
+      efsVolume                                     |-> [i \in 1 .. 4 |-> 0],
+      efpVolume                                     |-> [i \in 1 .. 4 |-> 0],
+      openingPrice                                  |-> [i \in 1 .. 8 |-> 0],
+      high                                          |-> [i \in 1 .. 8 |-> 0],
+      low                                           |-> [i \in 1 .. 8 |-> 0],
+      endOfDayVwap                                  |-> [i \in 1 .. 8 |-> 0],
+      endOfDaySettlementPriceWithDealPricePrecision |-> [i \in 1 .. 8 |-> 0],
+      openInterest                                  |-> [i \in 1 .. 4 |-> 0],
+      messageDateTime                               |-> [i \in 1 .. 8 |-> 0],
+      settlementPrice                               |-> [i \in 1 .. 8 |-> 0] ]
 
 (* End Of Day Market Summary Message at zero, then each field in turn at the values it is checked at *)
 CheckedEndOfDayMarketSummaryMessage ==
     { ZeroEndOfDayMarketSummaryMessage }
         \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.marketId = one] : one \in Sample(4) }
-        \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.volume = one] : one \in Sample(4) }
+        \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.endOfDayVolume = one] : one \in Sample(4) }
         \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.blockVolume = one] : one \in Sample(4) }
         \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.efsVolume = one] : one \in Sample(4) }
         \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.efpVolume = one] : one \in Sample(4) }
         \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.openingPrice = one] : one \in Sample(8) }
         \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.high = one] : one \in Sample(8) }
         \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.low = one] : one \in Sample(8) }
-        \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.vwap = one] : one \in Sample(8) }
-        \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.settlementPriceWithDealPricePrecision = one] : one \in Sample(8) }
+        \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.endOfDayVwap = one] : one \in Sample(8) }
+        \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.endOfDaySettlementPriceWithDealPricePrecision = one] : one \in Sample(8) }
         \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.openInterest = one] : one \in Sample(4) }
         \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.messageDateTime = one] : one \in Sample(8) }
         \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.settlementPrice = one] : one \in Sample(8) }

@@ -1097,10 +1097,10 @@ CheckedWidthUpdate ==
         \cup { [ZeroWidthUpdate EXCEPT !.multiplier = one] : one \in Sample(4) }
 
 (***************************************************************************)
-(* Auction Update Message: 62 bytes                                        *)
+(* Options Auction Update Message: 62 bytes                                *)
 (***************************************************************************)
 
-AuctionUpdateMessage ==
+OptionsAuctionUpdateMessage ==
     [ timeOffset                : Sample(4),
       symbolExtended            : Sample(8),
       auctionType               : Sample(1),
@@ -1113,7 +1113,7 @@ AuctionUpdateMessage ==
       compositeMarketBidPrice   : Sample(8),
       compositeMarketOfferPrice : Sample(8) ]
 
-EncodeAuctionUpdateMessage(message) ==
+EncodeOptionsAuctionUpdateMessage(message) ==
     message.timeOffset
         \o message.symbolExtended
         \o message.auctionType
@@ -1126,7 +1126,7 @@ EncodeAuctionUpdateMessage(message) ==
         \o message.compositeMarketBidPrice
         \o message.compositeMarketOfferPrice
 
-DecodeAuctionUpdateMessage(bytes) ==
+DecodeOptionsAuctionUpdateMessage(bytes) ==
     LET timeOffset == ReadBytes(bytes, 4) IN IF ~timeOffset.ok THEN Fail ELSE
     LET symbolExtended == ReadBytes(timeOffset.rest, 8) IN IF ~symbolExtended.ok THEN Fail ELSE
     LET auctionType == ReadBytes(symbolExtended.rest, 1) IN IF ~auctionType.ok THEN Fail ELSE
@@ -1150,7 +1150,7 @@ DecodeAuctionUpdateMessage(bytes) ==
          compositeMarketBidPrice   |-> compositeMarketBidPrice.value,
          compositeMarketOfferPrice |-> compositeMarketOfferPrice.value ], compositeMarketOfferPrice.rest)
 
-ZeroAuctionUpdateMessage ==
+ZeroOptionsAuctionUpdateMessage ==
     [ timeOffset                |-> [i \in 1 .. 4 |-> 0],
       symbolExtended            |-> [i \in 1 .. 8 |-> 0],
       auctionType               |-> [i \in 1 .. 1 |-> 0],
@@ -1163,64 +1163,64 @@ ZeroAuctionUpdateMessage ==
       compositeMarketBidPrice   |-> [i \in 1 .. 8 |-> 0],
       compositeMarketOfferPrice |-> [i \in 1 .. 8 |-> 0] ]
 
-(* Auction Update Message at zero, then each field in turn at the values it is checked at *)
-CheckedAuctionUpdateMessage ==
-    { ZeroAuctionUpdateMessage }
-        \cup { [ZeroAuctionUpdateMessage EXCEPT !.timeOffset = one] : one \in Sample(4) }
-        \cup { [ZeroAuctionUpdateMessage EXCEPT !.symbolExtended = one] : one \in Sample(8) }
-        \cup { [ZeroAuctionUpdateMessage EXCEPT !.auctionType = one] : one \in Sample(1) }
-        \cup { [ZeroAuctionUpdateMessage EXCEPT !.referencePrice = one] : one \in Sample(8) }
-        \cup { [ZeroAuctionUpdateMessage EXCEPT !.buyContracts = one] : one \in Sample(4) }
-        \cup { [ZeroAuctionUpdateMessage EXCEPT !.sellContracts = one] : one \in Sample(4) }
-        \cup { [ZeroAuctionUpdateMessage EXCEPT !.indicativePrice = one] : one \in Sample(8) }
-        \cup { [ZeroAuctionUpdateMessage EXCEPT !.auctionOnlyPrice = one] : one \in Sample(8) }
-        \cup { [ZeroAuctionUpdateMessage EXCEPT !.openingCondition = one] : one \in Sample(1) }
-        \cup { [ZeroAuctionUpdateMessage EXCEPT !.compositeMarketBidPrice = one] : one \in Sample(8) }
-        \cup { [ZeroAuctionUpdateMessage EXCEPT !.compositeMarketOfferPrice = one] : one \in Sample(8) }
+(* Options Auction Update Message at zero, then each field in turn at the values it is checked at *)
+CheckedOptionsAuctionUpdateMessage ==
+    { ZeroOptionsAuctionUpdateMessage }
+        \cup { [ZeroOptionsAuctionUpdateMessage EXCEPT !.timeOffset = one] : one \in Sample(4) }
+        \cup { [ZeroOptionsAuctionUpdateMessage EXCEPT !.symbolExtended = one] : one \in Sample(8) }
+        \cup { [ZeroOptionsAuctionUpdateMessage EXCEPT !.auctionType = one] : one \in Sample(1) }
+        \cup { [ZeroOptionsAuctionUpdateMessage EXCEPT !.referencePrice = one] : one \in Sample(8) }
+        \cup { [ZeroOptionsAuctionUpdateMessage EXCEPT !.buyContracts = one] : one \in Sample(4) }
+        \cup { [ZeroOptionsAuctionUpdateMessage EXCEPT !.sellContracts = one] : one \in Sample(4) }
+        \cup { [ZeroOptionsAuctionUpdateMessage EXCEPT !.indicativePrice = one] : one \in Sample(8) }
+        \cup { [ZeroOptionsAuctionUpdateMessage EXCEPT !.auctionOnlyPrice = one] : one \in Sample(8) }
+        \cup { [ZeroOptionsAuctionUpdateMessage EXCEPT !.openingCondition = one] : one \in Sample(1) }
+        \cup { [ZeroOptionsAuctionUpdateMessage EXCEPT !.compositeMarketBidPrice = one] : one \in Sample(8) }
+        \cup { [ZeroOptionsAuctionUpdateMessage EXCEPT !.compositeMarketOfferPrice = one] : one \in Sample(8) }
 
 (***************************************************************************)
 (* Auction Summary Message: 25 bytes                                       *)
 (***************************************************************************)
 
 AuctionSummaryMessage ==
-    [ timeOffset         : Sample(4),
-      symbolExtended     : Sample(8),
-      auctionOpeningType : Sample(1),
-      price              : Sample(8),
-      sharesContracts    : Sample(4) ]
+    [ timeOffset      : Sample(4),
+      symbolExtended  : Sample(8),
+      auctionType     : Sample(1),
+      price           : Sample(8),
+      sharesContracts : Sample(4) ]
 
 EncodeAuctionSummaryMessage(message) ==
     message.timeOffset
         \o message.symbolExtended
-        \o message.auctionOpeningType
+        \o message.auctionType
         \o message.price
         \o message.sharesContracts
 
 DecodeAuctionSummaryMessage(bytes) ==
     LET timeOffset == ReadBytes(bytes, 4) IN IF ~timeOffset.ok THEN Fail ELSE
     LET symbolExtended == ReadBytes(timeOffset.rest, 8) IN IF ~symbolExtended.ok THEN Fail ELSE
-    LET auctionOpeningType == ReadBytes(symbolExtended.rest, 1) IN IF ~auctionOpeningType.ok THEN Fail ELSE
-    LET price == ReadBytes(auctionOpeningType.rest, 8) IN IF ~price.ok THEN Fail ELSE
+    LET auctionType == ReadBytes(symbolExtended.rest, 1) IN IF ~auctionType.ok THEN Fail ELSE
+    LET price == ReadBytes(auctionType.rest, 8) IN IF ~price.ok THEN Fail ELSE
     LET sharesContracts == ReadBytes(price.rest, 4) IN IF ~sharesContracts.ok THEN Fail ELSE
-    Ok([ timeOffset         |-> timeOffset.value,
-         symbolExtended     |-> symbolExtended.value,
-         auctionOpeningType |-> auctionOpeningType.value,
-         price              |-> price.value,
-         sharesContracts    |-> sharesContracts.value ], sharesContracts.rest)
+    Ok([ timeOffset      |-> timeOffset.value,
+         symbolExtended  |-> symbolExtended.value,
+         auctionType     |-> auctionType.value,
+         price           |-> price.value,
+         sharesContracts |-> sharesContracts.value ], sharesContracts.rest)
 
 ZeroAuctionSummaryMessage ==
-    [ timeOffset         |-> [i \in 1 .. 4 |-> 0],
-      symbolExtended     |-> [i \in 1 .. 8 |-> 0],
-      auctionOpeningType |-> [i \in 1 .. 1 |-> 0],
-      price              |-> [i \in 1 .. 8 |-> 0],
-      sharesContracts    |-> [i \in 1 .. 4 |-> 0] ]
+    [ timeOffset      |-> [i \in 1 .. 4 |-> 0],
+      symbolExtended  |-> [i \in 1 .. 8 |-> 0],
+      auctionType     |-> [i \in 1 .. 1 |-> 0],
+      price           |-> [i \in 1 .. 8 |-> 0],
+      sharesContracts |-> [i \in 1 .. 4 |-> 0] ]
 
 (* Auction Summary Message at zero, then each field in turn at the values it is checked at *)
 CheckedAuctionSummaryMessage ==
     { ZeroAuctionSummaryMessage }
         \cup { [ZeroAuctionSummaryMessage EXCEPT !.timeOffset = one] : one \in Sample(4) }
         \cup { [ZeroAuctionSummaryMessage EXCEPT !.symbolExtended = one] : one \in Sample(8) }
-        \cup { [ZeroAuctionSummaryMessage EXCEPT !.auctionOpeningType = one] : one \in Sample(1) }
+        \cup { [ZeroAuctionSummaryMessage EXCEPT !.auctionType = one] : one \in Sample(1) }
         \cup { [ZeroAuctionSummaryMessage EXCEPT !.price = one] : one \in Sample(8) }
         \cup { [ZeroAuctionSummaryMessage EXCEPT !.sharesContracts = one] : one \in Sample(4) }
 
@@ -1229,23 +1229,23 @@ CheckedAuctionSummaryMessage ==
 (***************************************************************************)
 
 AuctionNotificationMessage ==
-    [ timeOffset              : Sample(4),
-      symbol                  : Sample(6),
-      auctionId               : Sample(8),
-      auctionNotificationType : Sample(1),
-      side                    : Sample(1),
-      price                   : Sample(8),
-      contracts               : Sample(4),
-      customerIndicator       : Sample(1),
-      participantId           : Sample(4),
-      auctionEndOffset        : Sample(4),
-      clientId                : Sample(4) ]
+    [ timeOffset        : Sample(4),
+      symbol            : Sample(6),
+      auctionId         : Sample(8),
+      auctionType       : Sample(1),
+      side              : Sample(1),
+      price             : Sample(8),
+      contracts         : Sample(4),
+      customerIndicator : Sample(1),
+      participantId     : Sample(4),
+      auctionEndOffset  : Sample(4),
+      clientId          : Sample(4) ]
 
 EncodeAuctionNotificationMessage(message) ==
     message.timeOffset
         \o message.symbol
         \o message.auctionId
-        \o message.auctionNotificationType
+        \o message.auctionType
         \o message.side
         \o message.price
         \o message.contracts
@@ -1258,38 +1258,38 @@ DecodeAuctionNotificationMessage(bytes) ==
     LET timeOffset == ReadBytes(bytes, 4) IN IF ~timeOffset.ok THEN Fail ELSE
     LET symbol == ReadBytes(timeOffset.rest, 6) IN IF ~symbol.ok THEN Fail ELSE
     LET auctionId == ReadBytes(symbol.rest, 8) IN IF ~auctionId.ok THEN Fail ELSE
-    LET auctionNotificationType == ReadBytes(auctionId.rest, 1) IN IF ~auctionNotificationType.ok THEN Fail ELSE
-    LET side == ReadBytes(auctionNotificationType.rest, 1) IN IF ~side.ok THEN Fail ELSE
+    LET auctionType == ReadBytes(auctionId.rest, 1) IN IF ~auctionType.ok THEN Fail ELSE
+    LET side == ReadBytes(auctionType.rest, 1) IN IF ~side.ok THEN Fail ELSE
     LET price == ReadBytes(side.rest, 8) IN IF ~price.ok THEN Fail ELSE
     LET contracts == ReadBytes(price.rest, 4) IN IF ~contracts.ok THEN Fail ELSE
     LET customerIndicator == ReadBytes(contracts.rest, 1) IN IF ~customerIndicator.ok THEN Fail ELSE
     LET participantId == ReadBytes(customerIndicator.rest, 4) IN IF ~participantId.ok THEN Fail ELSE
     LET auctionEndOffset == ReadBytes(participantId.rest, 4) IN IF ~auctionEndOffset.ok THEN Fail ELSE
     LET clientId == ReadBytes(auctionEndOffset.rest, 4) IN IF ~clientId.ok THEN Fail ELSE
-    Ok([ timeOffset              |-> timeOffset.value,
-         symbol                  |-> symbol.value,
-         auctionId               |-> auctionId.value,
-         auctionNotificationType |-> auctionNotificationType.value,
-         side                    |-> side.value,
-         price                   |-> price.value,
-         contracts               |-> contracts.value,
-         customerIndicator       |-> customerIndicator.value,
-         participantId           |-> participantId.value,
-         auctionEndOffset        |-> auctionEndOffset.value,
-         clientId                |-> clientId.value ], clientId.rest)
+    Ok([ timeOffset        |-> timeOffset.value,
+         symbol            |-> symbol.value,
+         auctionId         |-> auctionId.value,
+         auctionType       |-> auctionType.value,
+         side              |-> side.value,
+         price             |-> price.value,
+         contracts         |-> contracts.value,
+         customerIndicator |-> customerIndicator.value,
+         participantId     |-> participantId.value,
+         auctionEndOffset  |-> auctionEndOffset.value,
+         clientId          |-> clientId.value ], clientId.rest)
 
 ZeroAuctionNotificationMessage ==
-    [ timeOffset              |-> [i \in 1 .. 4 |-> 0],
-      symbol                  |-> [i \in 1 .. 6 |-> 0],
-      auctionId               |-> [i \in 1 .. 8 |-> 0],
-      auctionNotificationType |-> [i \in 1 .. 1 |-> 0],
-      side                    |-> [i \in 1 .. 1 |-> 0],
-      price                   |-> [i \in 1 .. 8 |-> 0],
-      contracts               |-> [i \in 1 .. 4 |-> 0],
-      customerIndicator       |-> [i \in 1 .. 1 |-> 0],
-      participantId           |-> [i \in 1 .. 4 |-> 0],
-      auctionEndOffset        |-> [i \in 1 .. 4 |-> 0],
-      clientId                |-> [i \in 1 .. 4 |-> 0] ]
+    [ timeOffset        |-> [i \in 1 .. 4 |-> 0],
+      symbol            |-> [i \in 1 .. 6 |-> 0],
+      auctionId         |-> [i \in 1 .. 8 |-> 0],
+      auctionType       |-> [i \in 1 .. 1 |-> 0],
+      side              |-> [i \in 1 .. 1 |-> 0],
+      price             |-> [i \in 1 .. 8 |-> 0],
+      contracts         |-> [i \in 1 .. 4 |-> 0],
+      customerIndicator |-> [i \in 1 .. 1 |-> 0],
+      participantId     |-> [i \in 1 .. 4 |-> 0],
+      auctionEndOffset  |-> [i \in 1 .. 4 |-> 0],
+      clientId          |-> [i \in 1 .. 4 |-> 0] ]
 
 (* Auction Notification Message at zero, then each field in turn at the values it is checked at *)
 CheckedAuctionNotificationMessage ==
@@ -1297,7 +1297,7 @@ CheckedAuctionNotificationMessage ==
         \cup { [ZeroAuctionNotificationMessage EXCEPT !.timeOffset = one] : one \in Sample(4) }
         \cup { [ZeroAuctionNotificationMessage EXCEPT !.symbol = one] : one \in Sample(6) }
         \cup { [ZeroAuctionNotificationMessage EXCEPT !.auctionId = one] : one \in Sample(8) }
-        \cup { [ZeroAuctionNotificationMessage EXCEPT !.auctionNotificationType = one] : one \in Sample(1) }
+        \cup { [ZeroAuctionNotificationMessage EXCEPT !.auctionType = one] : one \in Sample(1) }
         \cup { [ZeroAuctionNotificationMessage EXCEPT !.side = one] : one \in Sample(1) }
         \cup { [ZeroAuctionNotificationMessage EXCEPT !.price = one] : one \in Sample(8) }
         \cup { [ZeroAuctionNotificationMessage EXCEPT !.contracts = one] : one \in Sample(4) }
@@ -1493,7 +1493,7 @@ EndOfSessionCode == 45  \* 0x2d
 SymbolMappingMessageCode == 46  \* 0x2e
 TradingStatusMessageCode == 49  \* 0x31
 WidthUpdateCode == 210  \* 0xd2
-AuctionUpdateMessageCode == 209  \* 0xd1
+OptionsAuctionUpdateMessageCode == 209  \* 0xd1
 AuctionSummaryMessageCode == 150  \* 0x96
 AuctionNotificationMessageCode == 173  \* 0xad
 AuctionCancelMessageCode == 174  \* 0xae
@@ -1525,7 +1525,7 @@ Payload ==
         \cup [ tag : {SymbolMappingMessageCode}, body : SymbolMappingMessage ]
         \cup [ tag : {TradingStatusMessageCode}, body : TradingStatusMessage ]
         \cup [ tag : {WidthUpdateCode}, body : WidthUpdate ]
-        \cup [ tag : {AuctionUpdateMessageCode}, body : AuctionUpdateMessage ]
+        \cup [ tag : {OptionsAuctionUpdateMessageCode}, body : OptionsAuctionUpdateMessage ]
         \cup [ tag : {AuctionSummaryMessageCode}, body : AuctionSummaryMessage ]
         \cup [ tag : {AuctionNotificationMessageCode}, body : AuctionNotificationMessage ]
         \cup [ tag : {AuctionCancelMessageCode}, body : AuctionCancelMessage ]
@@ -1557,7 +1557,7 @@ EncodePayload(message) ==
       [] message.tag = SymbolMappingMessageCode -> EncodeSymbolMappingMessage(message.body)
       [] message.tag = TradingStatusMessageCode -> EncodeTradingStatusMessage(message.body)
       [] message.tag = WidthUpdateCode -> EncodeWidthUpdate(message.body)
-      [] message.tag = AuctionUpdateMessageCode -> EncodeAuctionUpdateMessage(message.body)
+      [] message.tag = OptionsAuctionUpdateMessageCode -> EncodeOptionsAuctionUpdateMessage(message.body)
       [] message.tag = AuctionSummaryMessageCode -> EncodeAuctionSummaryMessage(message.body)
       [] message.tag = AuctionNotificationMessageCode -> EncodeAuctionNotificationMessage(message.body)
       [] message.tag = AuctionCancelMessageCode -> EncodeAuctionCancelMessage(message.body)
@@ -1590,7 +1590,7 @@ DecodePayload(tag, bytes) ==
               [] tag = SymbolMappingMessageCode -> DecodeSymbolMappingMessage(bytes)
               [] tag = TradingStatusMessageCode -> DecodeTradingStatusMessage(bytes)
               [] tag = WidthUpdateCode -> DecodeWidthUpdate(bytes)
-              [] tag = AuctionUpdateMessageCode -> DecodeAuctionUpdateMessage(bytes)
+              [] tag = OptionsAuctionUpdateMessageCode -> DecodeOptionsAuctionUpdateMessage(bytes)
               [] tag = AuctionSummaryMessageCode -> DecodeAuctionSummaryMessage(bytes)
               [] tag = AuctionNotificationMessageCode -> DecodeAuctionNotificationMessage(bytes)
               [] tag = AuctionCancelMessageCode -> DecodeAuctionCancelMessage(bytes)
@@ -1627,7 +1627,7 @@ CheckedPayload ==
         \cup { [tag |-> SymbolMappingMessageCode, body |-> one] : one \in CheckedSymbolMappingMessage }
         \cup { [tag |-> TradingStatusMessageCode, body |-> one] : one \in CheckedTradingStatusMessage }
         \cup { [tag |-> WidthUpdateCode, body |-> one] : one \in CheckedWidthUpdate }
-        \cup { [tag |-> AuctionUpdateMessageCode, body |-> one] : one \in CheckedAuctionUpdateMessage }
+        \cup { [tag |-> OptionsAuctionUpdateMessageCode, body |-> one] : one \in CheckedOptionsAuctionUpdateMessage }
         \cup { [tag |-> AuctionSummaryMessageCode, body |-> one] : one \in CheckedAuctionSummaryMessage }
         \cup { [tag |-> AuctionNotificationMessageCode, body |-> one] : one \in CheckedAuctionNotificationMessage }
         \cup { [tag |-> AuctionCancelMessageCode, body |-> one] : one \in CheckedAuctionCancelMessage }
@@ -1717,7 +1717,7 @@ OneMessage ==
       [ZeroMessage EXCEPT !.payload = [tag |-> SymbolMappingMessageCode, body |-> ZeroSymbolMappingMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> TradingStatusMessageCode, body |-> ZeroTradingStatusMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> WidthUpdateCode, body |-> ZeroWidthUpdate]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> AuctionUpdateMessageCode, body |-> ZeroAuctionUpdateMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> OptionsAuctionUpdateMessageCode, body |-> ZeroOptionsAuctionUpdateMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> AuctionSummaryMessageCode, body |-> ZeroAuctionSummaryMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> AuctionNotificationMessageCode, body |-> ZeroAuctionNotificationMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> AuctionCancelMessageCode, body |-> ZeroAuctionCancelMessage]],
@@ -1967,10 +1967,10 @@ RoundTripWidthUpdate ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Auction Update Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripAuctionUpdateMessage ==
-    \A message \in CheckedAuctionUpdateMessage :
-        LET read == DecodeAuctionUpdateMessage(EncodeAuctionUpdateMessage(message))
+(* Every Options Auction Update Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripOptionsAuctionUpdateMessage ==
+    \A message \in CheckedOptionsAuctionUpdateMessage :
+        LET read == DecodeOptionsAuctionUpdateMessage(EncodeOptionsAuctionUpdateMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>

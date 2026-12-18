@@ -22,7 +22,7 @@ Updates are greatly appreciated; however, this entire repository is source gener
 
 | Protocol Count | Generated Lines |
 | --- | --- |
-| 2,171 | 6,858,083 |
+| 2,227 | 6,970,948 |
 
 ## Testing
 
@@ -66,6 +66,8 @@ The Open Markets Initiative provides protocol definitions in several formats:
 - [Lean Definitions][Lean.Definitions.Repository] — Lean 4 definitions with machine checked encode and decode proofs
 - [Rocq Definitions][Rocq.Definitions.Repository] — Rocq Prover definitions whose encode and decode proofs the prover checks
 - [Promela Definitions][Promela.Definitions.Repository] — Promela models whose encode and decode are checked by the spin model checker
+- [Esbmc Definitions][Esbmc.Definitions.Repository] — C definitions whose encode and decode are checked by the esbmc bounded model checker
+- [EverParse Definitions][EverParse.Definitions.Repository] — 3d definitions EverParse writes formally verified C validators from
 - [FIX Dictionaries][Fix.Dictionaries.Repository] — QuickFIX format xml data dictionaries, one per FIX version
 - [Xml Specifications][Xml.Specifications.Repository] — Formatted exchange specification xmls
 ## License
@@ -1241,5 +1243,7 @@ Enjoy.
 [Lean.Definitions.Repository]: https://github.com/Open-Markets-Initiative/omi-lean4-definitions "Omi Lean Definitions"
 [Rocq.Definitions.Repository]: https://github.com/Open-Markets-Initiative/omi-rocq-definitions "Omi Rocq Definitions"
 [Promela.Definitions.Repository]: https://github.com/Open-Markets-Initiative/omi-promela-definitions "Omi Promela Definitions"
+[Esbmc.Definitions.Repository]: https://github.com/Open-Markets-Initiative/omi-esbmc-definitions "Omi Esbmc Definitions"
+[EverParse.Definitions.Repository]: https://github.com/Open-Markets-Initiative/omi-everparse-definitions "Omi EverParse Definitions"
 [Fix.Dictionaries.Repository]: https://github.com/Open-Markets-Initiative/omi-fix-dictionaries "Omi FIX Dictionaries"
 [Xml.Specifications.Repository]: https://github.com/Open-Markets-Initiative/omi-xml-specifications "Omi Xml Specifications"

@@ -888,7 +888,7 @@ PurgeOrders ==
       massCancelInst       : MassCancelInst2,
       manualOrderIndicator : Sample(1),
       oeoId                : Sample(18),
-      customGroupIdCnt     : Sample(1),
+      customGroupIdCnt     : 0 .. 255,
       customGroupId        : Sample(2) ]
 
 EncodePurgeOrders(message) ==
@@ -898,7 +898,7 @@ EncodePurgeOrders(message) ==
         \o EncodeMassCancelInst2(message.massCancelInst)
         \o message.manualOrderIndicator
         \o message.oeoId
-        \o message.customGroupIdCnt
+        \o EncodeUIntBE(message.customGroupIdCnt, 1)
         \o message.customGroupId
 
 DecodePurgeOrders(bytes) ==
@@ -908,7 +908,7 @@ DecodePurgeOrders(bytes) ==
     LET massCancelInst == DecodeMassCancelInst2(productName.rest) IN IF ~massCancelInst.ok THEN Fail ELSE
     LET manualOrderIndicator == ReadBytes(massCancelInst.rest, 1) IN IF ~manualOrderIndicator.ok THEN Fail ELSE
     LET oeoId == ReadBytes(manualOrderIndicator.rest, 18) IN IF ~oeoId.ok THEN Fail ELSE
-    LET customGroupIdCnt == ReadBytes(oeoId.rest, 1) IN IF ~customGroupIdCnt.ok THEN Fail ELSE
+    LET customGroupIdCnt == ReadUIntBE(oeoId.rest, 1) IN IF ~customGroupIdCnt.ok THEN Fail ELSE
     LET customGroupId == ReadBytes(customGroupIdCnt.rest, 2) IN IF ~customGroupId.ok THEN Fail ELSE
     Ok([ massCancelId         |-> massCancelId.value,
          clearingFirm         |-> clearingFirm.value,
@@ -926,7 +926,7 @@ ZeroPurgeOrders ==
       massCancelInst       |-> ZeroMassCancelInst2,
       manualOrderIndicator |-> [i \in 1 .. 1 |-> 0],
       oeoId                |-> [i \in 1 .. 18 |-> 0],
-      customGroupIdCnt     |-> [i \in 1 .. 1 |-> 0],
+      customGroupIdCnt     |-> 0,
       customGroupId        |-> [i \in 1 .. 2 |-> 0] ]
 
 (* Purge Orders at zero, then each field in turn at the values it is checked at *)
@@ -938,7 +938,7 @@ CheckedPurgeOrders ==
         \cup { [ZeroPurgeOrders EXCEPT !.massCancelInst = one] : one \in CheckedMassCancelInst2 }
         \cup { [ZeroPurgeOrders EXCEPT !.manualOrderIndicator = one] : one \in Sample(1) }
         \cup { [ZeroPurgeOrders EXCEPT !.oeoId = one] : one \in Sample(18) }
-        \cup { [ZeroPurgeOrders EXCEPT !.customGroupIdCnt = one] : one \in Sample(1) }
+        \cup { [ZeroPurgeOrders EXCEPT !.customGroupIdCnt = one] : one \in {0, 1, 255} }
         \cup { [ZeroPurgeOrders EXCEPT !.customGroupId = one] : one \in Sample(2) }
 
 (***************************************************************************)

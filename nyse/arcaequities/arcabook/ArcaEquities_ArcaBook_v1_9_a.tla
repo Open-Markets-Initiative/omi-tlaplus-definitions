@@ -15,6 +15,8 @@
 (* is exact at any width.                                                  *)
 (*                                                                         *)
 (* License: MIT No Attribution                                             *)
+(*                                                                         *)
+(* Note: a Current Refresh Pkt of any value but 1 carries none of them.    *)
 (***************************************************************************)
 EXTENDS Integers, Sequences
 
@@ -123,6 +125,690 @@ CheckedSendTime ==
     { ZeroSendTime }
         \cup { [ZeroSendTime EXCEPT !.seconds = one] : one \in Sample(4) }
         \cup { [ZeroSendTime EXCEPT !.nanoseconds = one] : one \in Sample(4) }
+
+(***************************************************************************)
+(* Sequence Number Reset Message: 10 bytes                                 *)
+(***************************************************************************)
+
+SequenceNumberResetMessage ==
+    [ sourceTime   : Sample(4),
+      sourceTimeNs : Sample(4),
+      productId    : Sample(1),
+      channelId    : Sample(1) ]
+
+EncodeSequenceNumberResetMessage(message) ==
+    message.sourceTime
+        \o message.sourceTimeNs
+        \o message.productId
+        \o message.channelId
+
+DecodeSequenceNumberResetMessage(bytes) ==
+    LET sourceTime == ReadBytes(bytes, 4) IN IF ~sourceTime.ok THEN Fail ELSE
+    LET sourceTimeNs == ReadBytes(sourceTime.rest, 4) IN IF ~sourceTimeNs.ok THEN Fail ELSE
+    LET productId == ReadBytes(sourceTimeNs.rest, 1) IN IF ~productId.ok THEN Fail ELSE
+    LET channelId == ReadBytes(productId.rest, 1) IN IF ~channelId.ok THEN Fail ELSE
+    Ok([ sourceTime   |-> sourceTime.value,
+         sourceTimeNs |-> sourceTimeNs.value,
+         productId    |-> productId.value,
+         channelId    |-> channelId.value ], channelId.rest)
+
+ZeroSequenceNumberResetMessage ==
+    [ sourceTime   |-> [i \in 1 .. 4 |-> 0],
+      sourceTimeNs |-> [i \in 1 .. 4 |-> 0],
+      productId    |-> [i \in 1 .. 1 |-> 0],
+      channelId    |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Sequence Number Reset Message at zero, then each field in turn at the values it is checked at *)
+CheckedSequenceNumberResetMessage ==
+    { ZeroSequenceNumberResetMessage }
+        \cup { [ZeroSequenceNumberResetMessage EXCEPT !.sourceTime = one] : one \in Sample(4) }
+        \cup { [ZeroSequenceNumberResetMessage EXCEPT !.sourceTimeNs = one] : one \in Sample(4) }
+        \cup { [ZeroSequenceNumberResetMessage EXCEPT !.productId = one] : one \in Sample(1) }
+        \cup { [ZeroSequenceNumberResetMessage EXCEPT !.channelId = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Source Time Reference Message: 12 bytes                                 *)
+(***************************************************************************)
+
+SourceTimeReferenceMessage ==
+    [ symbolIndex  : Sample(4),
+      symbolSeqNum : Sample(4),
+      sourceTime   : Sample(4) ]
+
+EncodeSourceTimeReferenceMessage(message) ==
+    message.symbolIndex
+        \o message.symbolSeqNum
+        \o message.sourceTime
+
+DecodeSourceTimeReferenceMessage(bytes) ==
+    LET symbolIndex == ReadBytes(bytes, 4) IN IF ~symbolIndex.ok THEN Fail ELSE
+    LET symbolSeqNum == ReadBytes(symbolIndex.rest, 4) IN IF ~symbolSeqNum.ok THEN Fail ELSE
+    LET sourceTime == ReadBytes(symbolSeqNum.rest, 4) IN IF ~sourceTime.ok THEN Fail ELSE
+    Ok([ symbolIndex  |-> symbolIndex.value,
+         symbolSeqNum |-> symbolSeqNum.value,
+         sourceTime   |-> sourceTime.value ], sourceTime.rest)
+
+ZeroSourceTimeReferenceMessage ==
+    [ symbolIndex  |-> [i \in 1 .. 4 |-> 0],
+      symbolSeqNum |-> [i \in 1 .. 4 |-> 0],
+      sourceTime   |-> [i \in 1 .. 4 |-> 0] ]
+
+(* Source Time Reference Message at zero, then each field in turn at the values it is checked at *)
+CheckedSourceTimeReferenceMessage ==
+    { ZeroSourceTimeReferenceMessage }
+        \cup { [ZeroSourceTimeReferenceMessage EXCEPT !.symbolIndex = one] : one \in Sample(4) }
+        \cup { [ZeroSourceTimeReferenceMessage EXCEPT !.symbolSeqNum = one] : one \in Sample(4) }
+        \cup { [ZeroSourceTimeReferenceMessage EXCEPT !.sourceTime = one] : one \in Sample(4) }
+
+(***************************************************************************)
+(* Heartbeat Response Message: 10 bytes                                    *)
+(***************************************************************************)
+
+HeartbeatResponseMessage ==
+    [ sourceId : Sample(10) ]
+
+EncodeHeartbeatResponseMessage(message) ==
+    message.sourceId
+
+DecodeHeartbeatResponseMessage(bytes) ==
+    LET sourceId == ReadBytes(bytes, 10) IN IF ~sourceId.ok THEN Fail ELSE
+    Ok([ sourceId |-> sourceId.value ], sourceId.rest)
+
+ZeroHeartbeatResponseMessage ==
+    [ sourceId |-> [i \in 1 .. 10 |-> 0] ]
+
+(* Heartbeat Response Message at zero, then each field in turn at the values it is checked at *)
+CheckedHeartbeatResponseMessage ==
+    { ZeroHeartbeatResponseMessage }
+        \cup { [ZeroHeartbeatResponseMessage EXCEPT !.sourceId = one] : one \in Sample(10) }
+
+(***************************************************************************)
+(* Retransmission Request Message: 20 bytes                                *)
+(***************************************************************************)
+
+RetransmissionRequestMessage ==
+    [ beginSeqNum : Sample(4),
+      endSeqNum   : Sample(4),
+      sourceId    : Sample(10),
+      productId   : Sample(1),
+      channelId   : Sample(1) ]
+
+EncodeRetransmissionRequestMessage(message) ==
+    message.beginSeqNum
+        \o message.endSeqNum
+        \o message.sourceId
+        \o message.productId
+        \o message.channelId
+
+DecodeRetransmissionRequestMessage(bytes) ==
+    LET beginSeqNum == ReadBytes(bytes, 4) IN IF ~beginSeqNum.ok THEN Fail ELSE
+    LET endSeqNum == ReadBytes(beginSeqNum.rest, 4) IN IF ~endSeqNum.ok THEN Fail ELSE
+    LET sourceId == ReadBytes(endSeqNum.rest, 10) IN IF ~sourceId.ok THEN Fail ELSE
+    LET productId == ReadBytes(sourceId.rest, 1) IN IF ~productId.ok THEN Fail ELSE
+    LET channelId == ReadBytes(productId.rest, 1) IN IF ~channelId.ok THEN Fail ELSE
+    Ok([ beginSeqNum |-> beginSeqNum.value,
+         endSeqNum   |-> endSeqNum.value,
+         sourceId    |-> sourceId.value,
+         productId   |-> productId.value,
+         channelId   |-> channelId.value ], channelId.rest)
+
+ZeroRetransmissionRequestMessage ==
+    [ beginSeqNum |-> [i \in 1 .. 4 |-> 0],
+      endSeqNum   |-> [i \in 1 .. 4 |-> 0],
+      sourceId    |-> [i \in 1 .. 10 |-> 0],
+      productId   |-> [i \in 1 .. 1 |-> 0],
+      channelId   |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Retransmission Request Message at zero, then each field in turn at the values it is checked at *)
+CheckedRetransmissionRequestMessage ==
+    { ZeroRetransmissionRequestMessage }
+        \cup { [ZeroRetransmissionRequestMessage EXCEPT !.beginSeqNum = one] : one \in Sample(4) }
+        \cup { [ZeroRetransmissionRequestMessage EXCEPT !.endSeqNum = one] : one \in Sample(4) }
+        \cup { [ZeroRetransmissionRequestMessage EXCEPT !.sourceId = one] : one \in Sample(10) }
+        \cup { [ZeroRetransmissionRequestMessage EXCEPT !.productId = one] : one \in Sample(1) }
+        \cup { [ZeroRetransmissionRequestMessage EXCEPT !.channelId = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Refresh Request Message: 16 bytes                                       *)
+(***************************************************************************)
+
+RefreshRequestMessage ==
+    [ symbolIndex : Sample(4),
+      sourceId    : Sample(10),
+      productId   : Sample(1),
+      channelId   : Sample(1) ]
+
+EncodeRefreshRequestMessage(message) ==
+    message.symbolIndex
+        \o message.sourceId
+        \o message.productId
+        \o message.channelId
+
+DecodeRefreshRequestMessage(bytes) ==
+    LET symbolIndex == ReadBytes(bytes, 4) IN IF ~symbolIndex.ok THEN Fail ELSE
+    LET sourceId == ReadBytes(symbolIndex.rest, 10) IN IF ~sourceId.ok THEN Fail ELSE
+    LET productId == ReadBytes(sourceId.rest, 1) IN IF ~productId.ok THEN Fail ELSE
+    LET channelId == ReadBytes(productId.rest, 1) IN IF ~channelId.ok THEN Fail ELSE
+    Ok([ symbolIndex |-> symbolIndex.value,
+         sourceId    |-> sourceId.value,
+         productId   |-> productId.value,
+         channelId   |-> channelId.value ], channelId.rest)
+
+ZeroRefreshRequestMessage ==
+    [ symbolIndex |-> [i \in 1 .. 4 |-> 0],
+      sourceId    |-> [i \in 1 .. 10 |-> 0],
+      productId   |-> [i \in 1 .. 1 |-> 0],
+      channelId   |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Refresh Request Message at zero, then each field in turn at the values it is checked at *)
+CheckedRefreshRequestMessage ==
+    { ZeroRefreshRequestMessage }
+        \cup { [ZeroRefreshRequestMessage EXCEPT !.symbolIndex = one] : one \in Sample(4) }
+        \cup { [ZeroRefreshRequestMessage EXCEPT !.sourceId = one] : one \in Sample(10) }
+        \cup { [ZeroRefreshRequestMessage EXCEPT !.productId = one] : one \in Sample(1) }
+        \cup { [ZeroRefreshRequestMessage EXCEPT !.channelId = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Request Response Message: 25 bytes                                      *)
+(***************************************************************************)
+
+RequestResponseMessage ==
+    [ requestSeqNum : Sample(4),
+      beginSeqNum   : Sample(4),
+      endSeqNum     : Sample(4),
+      sourceId      : Sample(10),
+      productId     : Sample(1),
+      channelId     : Sample(1),
+      status        : Sample(1) ]
+
+EncodeRequestResponseMessage(message) ==
+    message.requestSeqNum
+        \o message.beginSeqNum
+        \o message.endSeqNum
+        \o message.sourceId
+        \o message.productId
+        \o message.channelId
+        \o message.status
+
+DecodeRequestResponseMessage(bytes) ==
+    LET requestSeqNum == ReadBytes(bytes, 4) IN IF ~requestSeqNum.ok THEN Fail ELSE
+    LET beginSeqNum == ReadBytes(requestSeqNum.rest, 4) IN IF ~beginSeqNum.ok THEN Fail ELSE
+    LET endSeqNum == ReadBytes(beginSeqNum.rest, 4) IN IF ~endSeqNum.ok THEN Fail ELSE
+    LET sourceId == ReadBytes(endSeqNum.rest, 10) IN IF ~sourceId.ok THEN Fail ELSE
+    LET productId == ReadBytes(sourceId.rest, 1) IN IF ~productId.ok THEN Fail ELSE
+    LET channelId == ReadBytes(productId.rest, 1) IN IF ~channelId.ok THEN Fail ELSE
+    LET status == ReadBytes(channelId.rest, 1) IN IF ~status.ok THEN Fail ELSE
+    Ok([ requestSeqNum |-> requestSeqNum.value,
+         beginSeqNum   |-> beginSeqNum.value,
+         endSeqNum     |-> endSeqNum.value,
+         sourceId      |-> sourceId.value,
+         productId     |-> productId.value,
+         channelId     |-> channelId.value,
+         status        |-> status.value ], status.rest)
+
+ZeroRequestResponseMessage ==
+    [ requestSeqNum |-> [i \in 1 .. 4 |-> 0],
+      beginSeqNum   |-> [i \in 1 .. 4 |-> 0],
+      endSeqNum     |-> [i \in 1 .. 4 |-> 0],
+      sourceId      |-> [i \in 1 .. 10 |-> 0],
+      productId     |-> [i \in 1 .. 1 |-> 0],
+      channelId     |-> [i \in 1 .. 1 |-> 0],
+      status        |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Request Response Message at zero, then each field in turn at the values it is checked at *)
+CheckedRequestResponseMessage ==
+    { ZeroRequestResponseMessage }
+        \cup { [ZeroRequestResponseMessage EXCEPT !.requestSeqNum = one] : one \in Sample(4) }
+        \cup { [ZeroRequestResponseMessage EXCEPT !.beginSeqNum = one] : one \in Sample(4) }
+        \cup { [ZeroRequestResponseMessage EXCEPT !.endSeqNum = one] : one \in Sample(4) }
+        \cup { [ZeroRequestResponseMessage EXCEPT !.sourceId = one] : one \in Sample(10) }
+        \cup { [ZeroRequestResponseMessage EXCEPT !.productId = one] : one \in Sample(1) }
+        \cup { [ZeroRequestResponseMessage EXCEPT !.channelId = one] : one \in Sample(1) }
+        \cup { [ZeroRequestResponseMessage EXCEPT !.status = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Symbol Index Mapping Request Message: 17 bytes                          *)
+(***************************************************************************)
+
+SymbolIndexMappingRequestMessage ==
+    [ symbolIndex      : Sample(4),
+      sourceId         : Sample(10),
+      productId        : Sample(1),
+      channelId        : Sample(1),
+      retransmitMethod : Sample(1) ]
+
+EncodeSymbolIndexMappingRequestMessage(message) ==
+    message.symbolIndex
+        \o message.sourceId
+        \o message.productId
+        \o message.channelId
+        \o message.retransmitMethod
+
+DecodeSymbolIndexMappingRequestMessage(bytes) ==
+    LET symbolIndex == ReadBytes(bytes, 4) IN IF ~symbolIndex.ok THEN Fail ELSE
+    LET sourceId == ReadBytes(symbolIndex.rest, 10) IN IF ~sourceId.ok THEN Fail ELSE
+    LET productId == ReadBytes(sourceId.rest, 1) IN IF ~productId.ok THEN Fail ELSE
+    LET channelId == ReadBytes(productId.rest, 1) IN IF ~channelId.ok THEN Fail ELSE
+    LET retransmitMethod == ReadBytes(channelId.rest, 1) IN IF ~retransmitMethod.ok THEN Fail ELSE
+    Ok([ symbolIndex      |-> symbolIndex.value,
+         sourceId         |-> sourceId.value,
+         productId        |-> productId.value,
+         channelId        |-> channelId.value,
+         retransmitMethod |-> retransmitMethod.value ], retransmitMethod.rest)
+
+ZeroSymbolIndexMappingRequestMessage ==
+    [ symbolIndex      |-> [i \in 1 .. 4 |-> 0],
+      sourceId         |-> [i \in 1 .. 10 |-> 0],
+      productId        |-> [i \in 1 .. 1 |-> 0],
+      channelId        |-> [i \in 1 .. 1 |-> 0],
+      retransmitMethod |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Symbol Index Mapping Request Message at zero, then each field in turn at the values it is checked at *)
+CheckedSymbolIndexMappingRequestMessage ==
+    { ZeroSymbolIndexMappingRequestMessage }
+        \cup { [ZeroSymbolIndexMappingRequestMessage EXCEPT !.symbolIndex = one] : one \in Sample(4) }
+        \cup { [ZeroSymbolIndexMappingRequestMessage EXCEPT !.sourceId = one] : one \in Sample(10) }
+        \cup { [ZeroSymbolIndexMappingRequestMessage EXCEPT !.productId = one] : one \in Sample(1) }
+        \cup { [ZeroSymbolIndexMappingRequestMessage EXCEPT !.channelId = one] : one \in Sample(1) }
+        \cup { [ZeroSymbolIndexMappingRequestMessage EXCEPT !.retransmitMethod = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Symbol Index Mapping Message: 34 bytes                                  *)
+(***************************************************************************)
+
+SymbolIndexMappingMessage ==
+    [ symbolIndex     : Sample(4),
+      symbol          : Sample(11),
+      filler          : Sample(1),
+      marketId        : Sample(2),
+      systemId        : Sample(1),
+      exchangeCode    : Sample(1),
+      priceScaleCode  : Sample(1),
+      securityType    : Sample(1),
+      uot             : Sample(2),
+      prevClosePrice  : Sample(4),
+      prevCloseVolume : Sample(4),
+      priceResolution : Sample(1),
+      roundLot        : Sample(1) ]
+
+EncodeSymbolIndexMappingMessage(message) ==
+    message.symbolIndex
+        \o message.symbol
+        \o message.filler
+        \o message.marketId
+        \o message.systemId
+        \o message.exchangeCode
+        \o message.priceScaleCode
+        \o message.securityType
+        \o message.uot
+        \o message.prevClosePrice
+        \o message.prevCloseVolume
+        \o message.priceResolution
+        \o message.roundLot
+
+DecodeSymbolIndexMappingMessage(bytes) ==
+    LET symbolIndex == ReadBytes(bytes, 4) IN IF ~symbolIndex.ok THEN Fail ELSE
+    LET symbol == ReadBytes(symbolIndex.rest, 11) IN IF ~symbol.ok THEN Fail ELSE
+    LET filler == ReadBytes(symbol.rest, 1) IN IF ~filler.ok THEN Fail ELSE
+    LET marketId == ReadBytes(filler.rest, 2) IN IF ~marketId.ok THEN Fail ELSE
+    LET systemId == ReadBytes(marketId.rest, 1) IN IF ~systemId.ok THEN Fail ELSE
+    LET exchangeCode == ReadBytes(systemId.rest, 1) IN IF ~exchangeCode.ok THEN Fail ELSE
+    LET priceScaleCode == ReadBytes(exchangeCode.rest, 1) IN IF ~priceScaleCode.ok THEN Fail ELSE
+    LET securityType == ReadBytes(priceScaleCode.rest, 1) IN IF ~securityType.ok THEN Fail ELSE
+    LET uot == ReadBytes(securityType.rest, 2) IN IF ~uot.ok THEN Fail ELSE
+    LET prevClosePrice == ReadBytes(uot.rest, 4) IN IF ~prevClosePrice.ok THEN Fail ELSE
+    LET prevCloseVolume == ReadBytes(prevClosePrice.rest, 4) IN IF ~prevCloseVolume.ok THEN Fail ELSE
+    LET priceResolution == ReadBytes(prevCloseVolume.rest, 1) IN IF ~priceResolution.ok THEN Fail ELSE
+    LET roundLot == ReadBytes(priceResolution.rest, 1) IN IF ~roundLot.ok THEN Fail ELSE
+    Ok([ symbolIndex     |-> symbolIndex.value,
+         symbol          |-> symbol.value,
+         filler          |-> filler.value,
+         marketId        |-> marketId.value,
+         systemId        |-> systemId.value,
+         exchangeCode    |-> exchangeCode.value,
+         priceScaleCode  |-> priceScaleCode.value,
+         securityType    |-> securityType.value,
+         uot             |-> uot.value,
+         prevClosePrice  |-> prevClosePrice.value,
+         prevCloseVolume |-> prevCloseVolume.value,
+         priceResolution |-> priceResolution.value,
+         roundLot        |-> roundLot.value ], roundLot.rest)
+
+ZeroSymbolIndexMappingMessage ==
+    [ symbolIndex     |-> [i \in 1 .. 4 |-> 0],
+      symbol          |-> [i \in 1 .. 11 |-> 0],
+      filler          |-> [i \in 1 .. 1 |-> 0],
+      marketId        |-> [i \in 1 .. 2 |-> 0],
+      systemId        |-> [i \in 1 .. 1 |-> 0],
+      exchangeCode    |-> [i \in 1 .. 1 |-> 0],
+      priceScaleCode  |-> [i \in 1 .. 1 |-> 0],
+      securityType    |-> [i \in 1 .. 1 |-> 0],
+      uot             |-> [i \in 1 .. 2 |-> 0],
+      prevClosePrice  |-> [i \in 1 .. 4 |-> 0],
+      prevCloseVolume |-> [i \in 1 .. 4 |-> 0],
+      priceResolution |-> [i \in 1 .. 1 |-> 0],
+      roundLot        |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Symbol Index Mapping Message at zero, then each field in turn at the values it is checked at *)
+CheckedSymbolIndexMappingMessage ==
+    { ZeroSymbolIndexMappingMessage }
+        \cup { [ZeroSymbolIndexMappingMessage EXCEPT !.symbolIndex = one] : one \in Sample(4) }
+        \cup { [ZeroSymbolIndexMappingMessage EXCEPT !.symbol = one] : one \in Sample(11) }
+        \cup { [ZeroSymbolIndexMappingMessage EXCEPT !.filler = one] : one \in Sample(1) }
+        \cup { [ZeroSymbolIndexMappingMessage EXCEPT !.marketId = one] : one \in Sample(2) }
+        \cup { [ZeroSymbolIndexMappingMessage EXCEPT !.systemId = one] : one \in Sample(1) }
+        \cup { [ZeroSymbolIndexMappingMessage EXCEPT !.exchangeCode = one] : one \in Sample(1) }
+        \cup { [ZeroSymbolIndexMappingMessage EXCEPT !.priceScaleCode = one] : one \in Sample(1) }
+        \cup { [ZeroSymbolIndexMappingMessage EXCEPT !.securityType = one] : one \in Sample(1) }
+        \cup { [ZeroSymbolIndexMappingMessage EXCEPT !.uot = one] : one \in Sample(2) }
+        \cup { [ZeroSymbolIndexMappingMessage EXCEPT !.prevClosePrice = one] : one \in Sample(4) }
+        \cup { [ZeroSymbolIndexMappingMessage EXCEPT !.prevCloseVolume = one] : one \in Sample(4) }
+        \cup { [ZeroSymbolIndexMappingMessage EXCEPT !.priceResolution = one] : one \in Sample(1) }
+        \cup { [ZeroSymbolIndexMappingMessage EXCEPT !.roundLot = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Vendor Mapping Message: 33 bytes                                        *)
+(***************************************************************************)
+
+VendorMappingMessage ==
+    [ symbolIndex : Sample(4),
+      vendorId    : Sample(8),
+      vendorId2   : Sample(20),
+      vendor      : Sample(1) ]
+
+EncodeVendorMappingMessage(message) ==
+    message.symbolIndex
+        \o message.vendorId
+        \o message.vendorId2
+        \o message.vendor
+
+DecodeVendorMappingMessage(bytes) ==
+    LET symbolIndex == ReadBytes(bytes, 4) IN IF ~symbolIndex.ok THEN Fail ELSE
+    LET vendorId == ReadBytes(symbolIndex.rest, 8) IN IF ~vendorId.ok THEN Fail ELSE
+    LET vendorId2 == ReadBytes(vendorId.rest, 20) IN IF ~vendorId2.ok THEN Fail ELSE
+    LET vendor == ReadBytes(vendorId2.rest, 1) IN IF ~vendor.ok THEN Fail ELSE
+    Ok([ symbolIndex |-> symbolIndex.value,
+         vendorId    |-> vendorId.value,
+         vendorId2   |-> vendorId2.value,
+         vendor      |-> vendor.value ], vendor.rest)
+
+ZeroVendorMappingMessage ==
+    [ symbolIndex |-> [i \in 1 .. 4 |-> 0],
+      vendorId    |-> [i \in 1 .. 8 |-> 0],
+      vendorId2   |-> [i \in 1 .. 20 |-> 0],
+      vendor      |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Vendor Mapping Message at zero, then each field in turn at the values it is checked at *)
+CheckedVendorMappingMessage ==
+    { ZeroVendorMappingMessage }
+        \cup { [ZeroVendorMappingMessage EXCEPT !.symbolIndex = one] : one \in Sample(4) }
+        \cup { [ZeroVendorMappingMessage EXCEPT !.vendorId = one] : one \in Sample(8) }
+        \cup { [ZeroVendorMappingMessage EXCEPT !.vendorId2 = one] : one \in Sample(20) }
+        \cup { [ZeroVendorMappingMessage EXCEPT !.vendor = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Message Unavailable Message: 10 bytes                                   *)
+(***************************************************************************)
+
+MessageUnavailableMessage ==
+    [ beginSeqNum : Sample(4),
+      endSeqNum   : Sample(4),
+      productId   : Sample(1),
+      channelId   : Sample(1) ]
+
+EncodeMessageUnavailableMessage(message) ==
+    message.beginSeqNum
+        \o message.endSeqNum
+        \o message.productId
+        \o message.channelId
+
+DecodeMessageUnavailableMessage(bytes) ==
+    LET beginSeqNum == ReadBytes(bytes, 4) IN IF ~beginSeqNum.ok THEN Fail ELSE
+    LET endSeqNum == ReadBytes(beginSeqNum.rest, 4) IN IF ~endSeqNum.ok THEN Fail ELSE
+    LET productId == ReadBytes(endSeqNum.rest, 1) IN IF ~productId.ok THEN Fail ELSE
+    LET channelId == ReadBytes(productId.rest, 1) IN IF ~channelId.ok THEN Fail ELSE
+    Ok([ beginSeqNum |-> beginSeqNum.value,
+         endSeqNum   |-> endSeqNum.value,
+         productId   |-> productId.value,
+         channelId   |-> channelId.value ], channelId.rest)
+
+ZeroMessageUnavailableMessage ==
+    [ beginSeqNum |-> [i \in 1 .. 4 |-> 0],
+      endSeqNum   |-> [i \in 1 .. 4 |-> 0],
+      productId   |-> [i \in 1 .. 1 |-> 0],
+      channelId   |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Message Unavailable Message at zero, then each field in turn at the values it is checked at *)
+CheckedMessageUnavailableMessage ==
+    { ZeroMessageUnavailableMessage }
+        \cup { [ZeroMessageUnavailableMessage EXCEPT !.beginSeqNum = one] : one \in Sample(4) }
+        \cup { [ZeroMessageUnavailableMessage EXCEPT !.endSeqNum = one] : one \in Sample(4) }
+        \cup { [ZeroMessageUnavailableMessage EXCEPT !.productId = one] : one \in Sample(1) }
+        \cup { [ZeroMessageUnavailableMessage EXCEPT !.channelId = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Symbol Clear Message: 16 bytes                                          *)
+(***************************************************************************)
+
+SymbolClearMessage ==
+    [ sourceTime       : Sample(4),
+      sourceTimeNs     : Sample(4),
+      symbolIndex      : Sample(4),
+      nextSourceSeqNum : Sample(4) ]
+
+EncodeSymbolClearMessage(message) ==
+    message.sourceTime
+        \o message.sourceTimeNs
+        \o message.symbolIndex
+        \o message.nextSourceSeqNum
+
+DecodeSymbolClearMessage(bytes) ==
+    LET sourceTime == ReadBytes(bytes, 4) IN IF ~sourceTime.ok THEN Fail ELSE
+    LET sourceTimeNs == ReadBytes(sourceTime.rest, 4) IN IF ~sourceTimeNs.ok THEN Fail ELSE
+    LET symbolIndex == ReadBytes(sourceTimeNs.rest, 4) IN IF ~symbolIndex.ok THEN Fail ELSE
+    LET nextSourceSeqNum == ReadBytes(symbolIndex.rest, 4) IN IF ~nextSourceSeqNum.ok THEN Fail ELSE
+    Ok([ sourceTime       |-> sourceTime.value,
+         sourceTimeNs     |-> sourceTimeNs.value,
+         symbolIndex      |-> symbolIndex.value,
+         nextSourceSeqNum |-> nextSourceSeqNum.value ], nextSourceSeqNum.rest)
+
+ZeroSymbolClearMessage ==
+    [ sourceTime       |-> [i \in 1 .. 4 |-> 0],
+      sourceTimeNs     |-> [i \in 1 .. 4 |-> 0],
+      symbolIndex      |-> [i \in 1 .. 4 |-> 0],
+      nextSourceSeqNum |-> [i \in 1 .. 4 |-> 0] ]
+
+(* Symbol Clear Message at zero, then each field in turn at the values it is checked at *)
+CheckedSymbolClearMessage ==
+    { ZeroSymbolClearMessage }
+        \cup { [ZeroSymbolClearMessage EXCEPT !.sourceTime = one] : one \in Sample(4) }
+        \cup { [ZeroSymbolClearMessage EXCEPT !.sourceTimeNs = one] : one \in Sample(4) }
+        \cup { [ZeroSymbolClearMessage EXCEPT !.symbolIndex = one] : one \in Sample(4) }
+        \cup { [ZeroSymbolClearMessage EXCEPT !.nextSourceSeqNum = one] : one \in Sample(4) }
+
+(***************************************************************************)
+(* Trading Session Change Message: 17 bytes                                *)
+(***************************************************************************)
+
+TradingSessionChangeMessage ==
+    [ sourceTime     : Sample(4),
+      sourceTimeNs   : Sample(4),
+      symbolIndex    : Sample(4),
+      symbolSeqNum   : Sample(4),
+      tradingSession : Sample(1) ]
+
+EncodeTradingSessionChangeMessage(message) ==
+    message.sourceTime
+        \o message.sourceTimeNs
+        \o message.symbolIndex
+        \o message.symbolSeqNum
+        \o message.tradingSession
+
+DecodeTradingSessionChangeMessage(bytes) ==
+    LET sourceTime == ReadBytes(bytes, 4) IN IF ~sourceTime.ok THEN Fail ELSE
+    LET sourceTimeNs == ReadBytes(sourceTime.rest, 4) IN IF ~sourceTimeNs.ok THEN Fail ELSE
+    LET symbolIndex == ReadBytes(sourceTimeNs.rest, 4) IN IF ~symbolIndex.ok THEN Fail ELSE
+    LET symbolSeqNum == ReadBytes(symbolIndex.rest, 4) IN IF ~symbolSeqNum.ok THEN Fail ELSE
+    LET tradingSession == ReadBytes(symbolSeqNum.rest, 1) IN IF ~tradingSession.ok THEN Fail ELSE
+    Ok([ sourceTime     |-> sourceTime.value,
+         sourceTimeNs   |-> sourceTimeNs.value,
+         symbolIndex    |-> symbolIndex.value,
+         symbolSeqNum   |-> symbolSeqNum.value,
+         tradingSession |-> tradingSession.value ], tradingSession.rest)
+
+ZeroTradingSessionChangeMessage ==
+    [ sourceTime     |-> [i \in 1 .. 4 |-> 0],
+      sourceTimeNs   |-> [i \in 1 .. 4 |-> 0],
+      symbolIndex    |-> [i \in 1 .. 4 |-> 0],
+      symbolSeqNum   |-> [i \in 1 .. 4 |-> 0],
+      tradingSession |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Trading Session Change Message at zero, then each field in turn at the values it is checked at *)
+CheckedTradingSessionChangeMessage ==
+    { ZeroTradingSessionChangeMessage }
+        \cup { [ZeroTradingSessionChangeMessage EXCEPT !.sourceTime = one] : one \in Sample(4) }
+        \cup { [ZeroTradingSessionChangeMessage EXCEPT !.sourceTimeNs = one] : one \in Sample(4) }
+        \cup { [ZeroTradingSessionChangeMessage EXCEPT !.symbolIndex = one] : one \in Sample(4) }
+        \cup { [ZeroTradingSessionChangeMessage EXCEPT !.symbolSeqNum = one] : one \in Sample(4) }
+        \cup { [ZeroTradingSessionChangeMessage EXCEPT !.tradingSession = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Security Status Message: 18 bytes                                       *)
+(***************************************************************************)
+
+SecurityStatusMessage ==
+    [ sourceTime     : Sample(4),
+      sourceTimeNs   : Sample(4),
+      symbolIndex    : Sample(4),
+      symbolSeqNum   : Sample(4),
+      securityStatus : Sample(1),
+      haltCondition  : Sample(1) ]
+
+EncodeSecurityStatusMessage(message) ==
+    message.sourceTime
+        \o message.sourceTimeNs
+        \o message.symbolIndex
+        \o message.symbolSeqNum
+        \o message.securityStatus
+        \o message.haltCondition
+
+DecodeSecurityStatusMessage(bytes) ==
+    LET sourceTime == ReadBytes(bytes, 4) IN IF ~sourceTime.ok THEN Fail ELSE
+    LET sourceTimeNs == ReadBytes(sourceTime.rest, 4) IN IF ~sourceTimeNs.ok THEN Fail ELSE
+    LET symbolIndex == ReadBytes(sourceTimeNs.rest, 4) IN IF ~symbolIndex.ok THEN Fail ELSE
+    LET symbolSeqNum == ReadBytes(symbolIndex.rest, 4) IN IF ~symbolSeqNum.ok THEN Fail ELSE
+    LET securityStatus == ReadBytes(symbolSeqNum.rest, 1) IN IF ~securityStatus.ok THEN Fail ELSE
+    LET haltCondition == ReadBytes(securityStatus.rest, 1) IN IF ~haltCondition.ok THEN Fail ELSE
+    Ok([ sourceTime     |-> sourceTime.value,
+         sourceTimeNs   |-> sourceTimeNs.value,
+         symbolIndex    |-> symbolIndex.value,
+         symbolSeqNum   |-> symbolSeqNum.value,
+         securityStatus |-> securityStatus.value,
+         haltCondition  |-> haltCondition.value ], haltCondition.rest)
+
+ZeroSecurityStatusMessage ==
+    [ sourceTime     |-> [i \in 1 .. 4 |-> 0],
+      sourceTimeNs   |-> [i \in 1 .. 4 |-> 0],
+      symbolIndex    |-> [i \in 1 .. 4 |-> 0],
+      symbolSeqNum   |-> [i \in 1 .. 4 |-> 0],
+      securityStatus |-> [i \in 1 .. 1 |-> 0],
+      haltCondition  |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Security Status Message at zero, then each field in turn at the values it is checked at *)
+CheckedSecurityStatusMessage ==
+    { ZeroSecurityStatusMessage }
+        \cup { [ZeroSecurityStatusMessage EXCEPT !.sourceTime = one] : one \in Sample(4) }
+        \cup { [ZeroSecurityStatusMessage EXCEPT !.sourceTimeNs = one] : one \in Sample(4) }
+        \cup { [ZeroSecurityStatusMessage EXCEPT !.symbolIndex = one] : one \in Sample(4) }
+        \cup { [ZeroSecurityStatusMessage EXCEPT !.symbolSeqNum = one] : one \in Sample(4) }
+        \cup { [ZeroSecurityStatusMessage EXCEPT !.securityStatus = one] : one \in Sample(1) }
+        \cup { [ZeroSecurityStatusMessage EXCEPT !.haltCondition = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Full Refresh Header: 8 bytes                                            *)
+(***************************************************************************)
+
+FullRefreshHeader ==
+    [ lastSeqNum       : Sample(4),
+      lastSymbolSeqNum : Sample(4) ]
+
+EncodeFullRefreshHeader(message) ==
+    message.lastSeqNum
+        \o message.lastSymbolSeqNum
+
+DecodeFullRefreshHeader(bytes) ==
+    LET lastSeqNum == ReadBytes(bytes, 4) IN IF ~lastSeqNum.ok THEN Fail ELSE
+    LET lastSymbolSeqNum == ReadBytes(lastSeqNum.rest, 4) IN IF ~lastSymbolSeqNum.ok THEN Fail ELSE
+    Ok([ lastSeqNum       |-> lastSeqNum.value,
+         lastSymbolSeqNum |-> lastSymbolSeqNum.value ], lastSymbolSeqNum.rest)
+
+ZeroFullRefreshHeader ==
+    [ lastSeqNum       |-> [i \in 1 .. 4 |-> 0],
+      lastSymbolSeqNum |-> [i \in 1 .. 4 |-> 0] ]
+
+(* Full Refresh Header at zero, then each field in turn at the values it is checked at *)
+CheckedFullRefreshHeader ==
+    { ZeroFullRefreshHeader }
+        \cup { [ZeroFullRefreshHeader EXCEPT !.lastSeqNum = one] : one \in Sample(4) }
+        \cup { [ZeroFullRefreshHeader EXCEPT !.lastSymbolSeqNum = one] : one \in Sample(4) }
+
+(***************************************************************************)
+(* What Current Refresh Pkt decides is present                             *)
+(***************************************************************************)
+
+FullRefreshHeaderCode == 1  \* 0x01
+CurrentRefreshPktNoneCode == 0  \* 
+
+CurrentRefreshPktChoice ==
+    [ tag : {FullRefreshHeaderCode}, body : FullRefreshHeader ]
+        \cup [ tag : {CurrentRefreshPktNoneCode}, body : {[empty |-> 0]} ]
+
+EncodeCurrentRefreshPktChoice(message) ==
+    CASE message.tag = FullRefreshHeaderCode -> EncodeFullRefreshHeader(message.body)
+      [] OTHER -> << >>
+
+DecodeCurrentRefreshPktChoice(tag, bytes) ==
+    LET read ==
+            CASE tag = FullRefreshHeaderCode -> DecodeFullRefreshHeader(bytes)
+              [] OTHER -> Ok([empty |-> 0], bytes)
+    IN  IF ~read.ok THEN Fail ELSE Ok([tag |-> tag, body |-> read.value], read.rest)
+
+ZeroCurrentRefreshPktChoice == [tag |-> FullRefreshHeaderCode, body |-> ZeroFullRefreshHeader]
+
+(* Each Current Refresh Pkt in turn, at the values the message it names is checked at *)
+CheckedCurrentRefreshPktChoice ==
+    { [tag |-> FullRefreshHeaderCode, body |-> one] : one \in CheckedFullRefreshHeader }
+        \cup { [tag |-> CurrentRefreshPktNoneCode, body |-> [empty |-> 0]] }
+
+(***************************************************************************)
+(* Refresh Header Message                                                  *)
+(***************************************************************************)
+
+RefreshHeaderMessage ==
+    [ totalRefreshPkts        : Sample(2),
+      currentRefreshPktChoice : CurrentRefreshPktChoice ]
+
+EncodeRefreshHeaderMessage(message) ==
+    EncodeUIntLE(message.currentRefreshPktChoice.tag, 2)
+        \o message.totalRefreshPkts
+        \o EncodeCurrentRefreshPktChoice(message.currentRefreshPktChoice)
+
+DecodeRefreshHeaderMessage(bytes) ==
+    LET currentRefreshPkt == ReadUIntLE(bytes, 2) IN IF ~currentRefreshPkt.ok THEN Fail ELSE
+    LET totalRefreshPkts == ReadBytes(currentRefreshPkt.rest, 2) IN IF ~totalRefreshPkts.ok THEN Fail ELSE
+    LET currentRefreshPktChoice == DecodeCurrentRefreshPktChoice(currentRefreshPkt.value, totalRefreshPkts.rest) IN IF ~currentRefreshPktChoice.ok THEN Fail ELSE
+    Ok([ totalRefreshPkts        |-> totalRefreshPkts.value,
+         currentRefreshPktChoice |-> currentRefreshPktChoice.value ], currentRefreshPktChoice.rest)
+
+ZeroRefreshHeaderMessage ==
+    [ totalRefreshPkts        |-> [i \in 1 .. 2 |-> 0],
+      currentRefreshPktChoice |-> ZeroCurrentRefreshPktChoice ]
+
+(* Refresh Header Message at zero, then each field in turn at the values it is checked at *)
+CheckedRefreshHeaderMessage ==
+    { ZeroRefreshHeaderMessage }
+        \cup { [ZeroRefreshHeaderMessage EXCEPT !.totalRefreshPkts = one] : one \in Sample(2) }
+        \cup { [ZeroRefreshHeaderMessage EXCEPT !.currentRefreshPktChoice = one] : one \in CheckedCurrentRefreshPktChoice }
 
 (***************************************************************************)
 (* Add Order Message: 27 bytes                                             *)
@@ -730,6 +1416,20 @@ CheckedImbalanceMessage ==
 (* Payload, selected by Message Type                                       *)
 (***************************************************************************)
 
+SequenceNumberResetMessageCode == 1  \* 0x01
+SourceTimeReferenceMessageCode == 2  \* 0x02
+HeartbeatResponseMessageCode == 12  \* 0x0c
+RetransmissionRequestMessageCode == 10  \* 0x0a
+RefreshRequestMessageCode == 15  \* 0x0f
+RequestResponseMessageCode == 11  \* 0x0b
+SymbolIndexMappingRequestMessageCode == 13  \* 0x0d
+SymbolIndexMappingMessageCode == 3  \* 0x03
+VendorMappingMessageCode == 4  \* 0x04
+MessageUnavailableMessageCode == 31  \* 0x1f
+SymbolClearMessageCode == 32  \* 0x20
+TradingSessionChangeMessageCode == 33  \* 0x21
+SecurityStatusMessageCode == 34  \* 0x22
+RefreshHeaderMessageCode == 35  \* 0x23
 AddOrderMessageCode == 100  \* 0x64
 AttributedAddOrderMessageCode == 107  \* 0x6b
 ModifyOrderMessageCode == 101  \* 0x65
@@ -740,7 +1440,21 @@ AttributedAddOrderRefreshMessageCode == 108  \* 0x6c
 ImbalanceMessageCode == 105  \* 0x69
 
 Payload ==
-    [ tag : {AddOrderMessageCode}, body : AddOrderMessage ]
+    [ tag : {SequenceNumberResetMessageCode}, body : SequenceNumberResetMessage ]
+        \cup [ tag : {SourceTimeReferenceMessageCode}, body : SourceTimeReferenceMessage ]
+        \cup [ tag : {HeartbeatResponseMessageCode}, body : HeartbeatResponseMessage ]
+        \cup [ tag : {RetransmissionRequestMessageCode}, body : RetransmissionRequestMessage ]
+        \cup [ tag : {RefreshRequestMessageCode}, body : RefreshRequestMessage ]
+        \cup [ tag : {RequestResponseMessageCode}, body : RequestResponseMessage ]
+        \cup [ tag : {SymbolIndexMappingRequestMessageCode}, body : SymbolIndexMappingRequestMessage ]
+        \cup [ tag : {SymbolIndexMappingMessageCode}, body : SymbolIndexMappingMessage ]
+        \cup [ tag : {VendorMappingMessageCode}, body : VendorMappingMessage ]
+        \cup [ tag : {MessageUnavailableMessageCode}, body : MessageUnavailableMessage ]
+        \cup [ tag : {SymbolClearMessageCode}, body : SymbolClearMessage ]
+        \cup [ tag : {TradingSessionChangeMessageCode}, body : TradingSessionChangeMessage ]
+        \cup [ tag : {SecurityStatusMessageCode}, body : SecurityStatusMessage ]
+        \cup [ tag : {RefreshHeaderMessageCode}, body : RefreshHeaderMessage ]
+        \cup [ tag : {AddOrderMessageCode}, body : AddOrderMessage ]
         \cup [ tag : {AttributedAddOrderMessageCode}, body : AttributedAddOrderMessage ]
         \cup [ tag : {ModifyOrderMessageCode}, body : ModifyOrderMessage ]
         \cup [ tag : {DeleteOrderMessageCode}, body : DeleteOrderMessage ]
@@ -750,7 +1464,21 @@ Payload ==
         \cup [ tag : {ImbalanceMessageCode}, body : ImbalanceMessage ]
 
 EncodePayload(message) ==
-    CASE message.tag = AddOrderMessageCode -> EncodeAddOrderMessage(message.body)
+    CASE message.tag = SequenceNumberResetMessageCode -> EncodeSequenceNumberResetMessage(message.body)
+      [] message.tag = SourceTimeReferenceMessageCode -> EncodeSourceTimeReferenceMessage(message.body)
+      [] message.tag = HeartbeatResponseMessageCode -> EncodeHeartbeatResponseMessage(message.body)
+      [] message.tag = RetransmissionRequestMessageCode -> EncodeRetransmissionRequestMessage(message.body)
+      [] message.tag = RefreshRequestMessageCode -> EncodeRefreshRequestMessage(message.body)
+      [] message.tag = RequestResponseMessageCode -> EncodeRequestResponseMessage(message.body)
+      [] message.tag = SymbolIndexMappingRequestMessageCode -> EncodeSymbolIndexMappingRequestMessage(message.body)
+      [] message.tag = SymbolIndexMappingMessageCode -> EncodeSymbolIndexMappingMessage(message.body)
+      [] message.tag = VendorMappingMessageCode -> EncodeVendorMappingMessage(message.body)
+      [] message.tag = MessageUnavailableMessageCode -> EncodeMessageUnavailableMessage(message.body)
+      [] message.tag = SymbolClearMessageCode -> EncodeSymbolClearMessage(message.body)
+      [] message.tag = TradingSessionChangeMessageCode -> EncodeTradingSessionChangeMessage(message.body)
+      [] message.tag = SecurityStatusMessageCode -> EncodeSecurityStatusMessage(message.body)
+      [] message.tag = RefreshHeaderMessageCode -> EncodeRefreshHeaderMessage(message.body)
+      [] message.tag = AddOrderMessageCode -> EncodeAddOrderMessage(message.body)
       [] message.tag = AttributedAddOrderMessageCode -> EncodeAttributedAddOrderMessage(message.body)
       [] message.tag = ModifyOrderMessageCode -> EncodeModifyOrderMessage(message.body)
       [] message.tag = DeleteOrderMessageCode -> EncodeDeleteOrderMessage(message.body)
@@ -761,7 +1489,21 @@ EncodePayload(message) ==
 
 DecodePayload(tag, bytes) ==
     LET read ==
-            CASE tag = AddOrderMessageCode -> DecodeAddOrderMessage(bytes)
+            CASE tag = SequenceNumberResetMessageCode -> DecodeSequenceNumberResetMessage(bytes)
+              [] tag = SourceTimeReferenceMessageCode -> DecodeSourceTimeReferenceMessage(bytes)
+              [] tag = HeartbeatResponseMessageCode -> DecodeHeartbeatResponseMessage(bytes)
+              [] tag = RetransmissionRequestMessageCode -> DecodeRetransmissionRequestMessage(bytes)
+              [] tag = RefreshRequestMessageCode -> DecodeRefreshRequestMessage(bytes)
+              [] tag = RequestResponseMessageCode -> DecodeRequestResponseMessage(bytes)
+              [] tag = SymbolIndexMappingRequestMessageCode -> DecodeSymbolIndexMappingRequestMessage(bytes)
+              [] tag = SymbolIndexMappingMessageCode -> DecodeSymbolIndexMappingMessage(bytes)
+              [] tag = VendorMappingMessageCode -> DecodeVendorMappingMessage(bytes)
+              [] tag = MessageUnavailableMessageCode -> DecodeMessageUnavailableMessage(bytes)
+              [] tag = SymbolClearMessageCode -> DecodeSymbolClearMessage(bytes)
+              [] tag = TradingSessionChangeMessageCode -> DecodeTradingSessionChangeMessage(bytes)
+              [] tag = SecurityStatusMessageCode -> DecodeSecurityStatusMessage(bytes)
+              [] tag = RefreshHeaderMessageCode -> DecodeRefreshHeaderMessage(bytes)
+              [] tag = AddOrderMessageCode -> DecodeAddOrderMessage(bytes)
               [] tag = AttributedAddOrderMessageCode -> DecodeAttributedAddOrderMessage(bytes)
               [] tag = ModifyOrderMessageCode -> DecodeModifyOrderMessage(bytes)
               [] tag = DeleteOrderMessageCode -> DecodeDeleteOrderMessage(bytes)
@@ -772,11 +1514,25 @@ DecodePayload(tag, bytes) ==
               [] OTHER -> Fail
     IN  IF ~read.ok THEN Fail ELSE Ok([tag |-> tag, body |-> read.value], read.rest)
 
-ZeroPayload == [tag |-> AddOrderMessageCode, body |-> ZeroAddOrderMessage]
+ZeroPayload == [tag |-> SequenceNumberResetMessageCode, body |-> ZeroSequenceNumberResetMessage]
 
 (* Each Payload in turn, at the values the message it names is checked at *)
 CheckedPayload ==
-    { [tag |-> AddOrderMessageCode, body |-> one] : one \in CheckedAddOrderMessage }
+    { [tag |-> SequenceNumberResetMessageCode, body |-> one] : one \in CheckedSequenceNumberResetMessage }
+        \cup { [tag |-> SourceTimeReferenceMessageCode, body |-> one] : one \in CheckedSourceTimeReferenceMessage }
+        \cup { [tag |-> HeartbeatResponseMessageCode, body |-> one] : one \in CheckedHeartbeatResponseMessage }
+        \cup { [tag |-> RetransmissionRequestMessageCode, body |-> one] : one \in CheckedRetransmissionRequestMessage }
+        \cup { [tag |-> RefreshRequestMessageCode, body |-> one] : one \in CheckedRefreshRequestMessage }
+        \cup { [tag |-> RequestResponseMessageCode, body |-> one] : one \in CheckedRequestResponseMessage }
+        \cup { [tag |-> SymbolIndexMappingRequestMessageCode, body |-> one] : one \in CheckedSymbolIndexMappingRequestMessage }
+        \cup { [tag |-> SymbolIndexMappingMessageCode, body |-> one] : one \in CheckedSymbolIndexMappingMessage }
+        \cup { [tag |-> VendorMappingMessageCode, body |-> one] : one \in CheckedVendorMappingMessage }
+        \cup { [tag |-> MessageUnavailableMessageCode, body |-> one] : one \in CheckedMessageUnavailableMessage }
+        \cup { [tag |-> SymbolClearMessageCode, body |-> one] : one \in CheckedSymbolClearMessage }
+        \cup { [tag |-> TradingSessionChangeMessageCode, body |-> one] : one \in CheckedTradingSessionChangeMessage }
+        \cup { [tag |-> SecurityStatusMessageCode, body |-> one] : one \in CheckedSecurityStatusMessage }
+        \cup { [tag |-> RefreshHeaderMessageCode, body |-> one] : one \in CheckedRefreshHeaderMessage }
+        \cup { [tag |-> AddOrderMessageCode, body |-> one] : one \in CheckedAddOrderMessage }
         \cup { [tag |-> AttributedAddOrderMessageCode, body |-> one] : one \in CheckedAttributedAddOrderMessage }
         \cup { [tag |-> ModifyOrderMessageCode, body |-> one] : one \in CheckedModifyOrderMessage }
         \cup { [tag |-> DeleteOrderMessageCode, body |-> one] : one \in CheckedDeleteOrderMessage }
@@ -844,7 +1600,21 @@ ReadMessageList(bytes, count) ==
 
 (* One Message of each kind, for the lists that carry them *)
 OneMessage ==
-    { [ZeroMessage EXCEPT !.payload = [tag |-> AddOrderMessageCode, body |-> ZeroAddOrderMessage]],
+    { [ZeroMessage EXCEPT !.payload = [tag |-> SequenceNumberResetMessageCode, body |-> ZeroSequenceNumberResetMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> SourceTimeReferenceMessageCode, body |-> ZeroSourceTimeReferenceMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> HeartbeatResponseMessageCode, body |-> ZeroHeartbeatResponseMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> RetransmissionRequestMessageCode, body |-> ZeroRetransmissionRequestMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> RefreshRequestMessageCode, body |-> ZeroRefreshRequestMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> RequestResponseMessageCode, body |-> ZeroRequestResponseMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> SymbolIndexMappingRequestMessageCode, body |-> ZeroSymbolIndexMappingRequestMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> SymbolIndexMappingMessageCode, body |-> ZeroSymbolIndexMappingMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> VendorMappingMessageCode, body |-> ZeroVendorMappingMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> MessageUnavailableMessageCode, body |-> ZeroMessageUnavailableMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> SymbolClearMessageCode, body |-> ZeroSymbolClearMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> TradingSessionChangeMessageCode, body |-> ZeroTradingSessionChangeMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> SecurityStatusMessageCode, body |-> ZeroSecurityStatusMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> RefreshHeaderMessageCode, body |-> ZeroRefreshHeaderMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> AddOrderMessageCode, body |-> ZeroAddOrderMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> AttributedAddOrderMessageCode, body |-> ZeroAttributedAddOrderMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> ModifyOrderMessageCode, body |-> ZeroModifyOrderMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> DeleteOrderMessageCode, body |-> ZeroDeleteOrderMessage]],
@@ -921,6 +1691,126 @@ RoundTripUIntLE ==
 RoundTripSendTime ==
     \A message \in CheckedSendTime :
         LET read == DecodeSendTime(EncodeSendTime(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Sequence Number Reset Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripSequenceNumberResetMessage ==
+    \A message \in CheckedSequenceNumberResetMessage :
+        LET read == DecodeSequenceNumberResetMessage(EncodeSequenceNumberResetMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Source Time Reference Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripSourceTimeReferenceMessage ==
+    \A message \in CheckedSourceTimeReferenceMessage :
+        LET read == DecodeSourceTimeReferenceMessage(EncodeSourceTimeReferenceMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Heartbeat Response Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripHeartbeatResponseMessage ==
+    \A message \in CheckedHeartbeatResponseMessage :
+        LET read == DecodeHeartbeatResponseMessage(EncodeHeartbeatResponseMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Retransmission Request Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripRetransmissionRequestMessage ==
+    \A message \in CheckedRetransmissionRequestMessage :
+        LET read == DecodeRetransmissionRequestMessage(EncodeRetransmissionRequestMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Refresh Request Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripRefreshRequestMessage ==
+    \A message \in CheckedRefreshRequestMessage :
+        LET read == DecodeRefreshRequestMessage(EncodeRefreshRequestMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Request Response Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripRequestResponseMessage ==
+    \A message \in CheckedRequestResponseMessage :
+        LET read == DecodeRequestResponseMessage(EncodeRequestResponseMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Symbol Index Mapping Request Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripSymbolIndexMappingRequestMessage ==
+    \A message \in CheckedSymbolIndexMappingRequestMessage :
+        LET read == DecodeSymbolIndexMappingRequestMessage(EncodeSymbolIndexMappingRequestMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Symbol Index Mapping Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripSymbolIndexMappingMessage ==
+    \A message \in CheckedSymbolIndexMappingMessage :
+        LET read == DecodeSymbolIndexMappingMessage(EncodeSymbolIndexMappingMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Vendor Mapping Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripVendorMappingMessage ==
+    \A message \in CheckedVendorMappingMessage :
+        LET read == DecodeVendorMappingMessage(EncodeVendorMappingMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Message Unavailable Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripMessageUnavailableMessage ==
+    \A message \in CheckedMessageUnavailableMessage :
+        LET read == DecodeMessageUnavailableMessage(EncodeMessageUnavailableMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Symbol Clear Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripSymbolClearMessage ==
+    \A message \in CheckedSymbolClearMessage :
+        LET read == DecodeSymbolClearMessage(EncodeSymbolClearMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Trading Session Change Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripTradingSessionChangeMessage ==
+    \A message \in CheckedTradingSessionChangeMessage :
+        LET read == DecodeTradingSessionChangeMessage(EncodeTradingSessionChangeMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Security Status Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripSecurityStatusMessage ==
+    \A message \in CheckedSecurityStatusMessage :
+        LET read == DecodeSecurityStatusMessage(EncodeSecurityStatusMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Full Refresh Header decodes back to what was encoded, and leaves nothing over *)
+RoundTripFullRefreshHeader ==
+    \A message \in CheckedFullRefreshHeader :
+        LET read == DecodeFullRefreshHeader(EncodeFullRefreshHeader(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Refresh Header Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripRefreshHeaderMessage ==
+    \A message \in CheckedRefreshHeaderMessage :
+        LET read == DecodeRefreshHeaderMessage(EncodeRefreshHeaderMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -1004,6 +1894,13 @@ RoundTripPacket ==
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
+
+(* A Current Refresh Pkt is selected by the Current Refresh Pkt it is written under *)
+SelectsCurrentRefreshPktChoice ==
+    \A message \in CheckedCurrentRefreshPktChoice :
+        LET sent == EncodeCurrentRefreshPktChoice(message)
+            read == DecodeCurrentRefreshPktChoice(message.tag, sent)
+        IN  read.ok /\ read.value.tag = message.tag
 
 (* A Payload is selected by the Message Type it is written under *)
 SelectsPayload ==

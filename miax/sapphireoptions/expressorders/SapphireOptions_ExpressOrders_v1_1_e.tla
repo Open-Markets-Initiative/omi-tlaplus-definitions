@@ -19,6 +19,9 @@
 (* Note: Sequenced Data Packet fills what is left of the frame Sesm Packet *)
 (* Length states, which is what it is read from.                           *)
 (*                                                                         *)
+(* Note: a Liquidity Unit Type of any value but 65 or 79 or 82 or 67 reads *)
+(* Liquidity Unit Bytes.                                                   *)
+(*                                                                         *)
 (* Note: Unsequenced Data Packet fills what is left of the frame Sesm      *)
 (* Packet Length states, which is what it is read from.                    *)
 (*                                                                         *)
@@ -1460,26 +1463,373 @@ CheckedSeriesAssignmentResponse ==
         \cup { [ZeroSeriesAssignmentResponse EXCEPT !.assignmentSettingsStatus = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* Liquidity Units: 40 bytes                                               *)
+(* Auto Replace Order: 39 bytes                                            *)
+(***************************************************************************)
+
+AutoReplaceOrder ==
+    [ clientOrderId    : Sample(4),
+      mpid             : Sample(4),
+      productId        : Sample(4),
+      timeInForceTif   : Sample(1),
+      orderInstruction : Sample(1),
+      mvp              : Sample(1),
+      price            : Sample(4),
+      size             : Sample(4),
+      side             : Sample(1),
+      reserved15       : Sample(15) ]
+
+EncodeAutoReplaceOrder(message) ==
+    message.clientOrderId
+        \o message.mpid
+        \o message.productId
+        \o message.timeInForceTif
+        \o message.orderInstruction
+        \o message.mvp
+        \o message.price
+        \o message.size
+        \o message.side
+        \o message.reserved15
+
+DecodeAutoReplaceOrder(bytes) ==
+    LET clientOrderId == ReadBytes(bytes, 4) IN IF ~clientOrderId.ok THEN Fail ELSE
+    LET mpid == ReadBytes(clientOrderId.rest, 4) IN IF ~mpid.ok THEN Fail ELSE
+    LET productId == ReadBytes(mpid.rest, 4) IN IF ~productId.ok THEN Fail ELSE
+    LET timeInForceTif == ReadBytes(productId.rest, 1) IN IF ~timeInForceTif.ok THEN Fail ELSE
+    LET orderInstruction == ReadBytes(timeInForceTif.rest, 1) IN IF ~orderInstruction.ok THEN Fail ELSE
+    LET mvp == ReadBytes(orderInstruction.rest, 1) IN IF ~mvp.ok THEN Fail ELSE
+    LET price == ReadBytes(mvp.rest, 4) IN IF ~price.ok THEN Fail ELSE
+    LET size == ReadBytes(price.rest, 4) IN IF ~size.ok THEN Fail ELSE
+    LET side == ReadBytes(size.rest, 1) IN IF ~side.ok THEN Fail ELSE
+    LET reserved15 == ReadBytes(side.rest, 15) IN IF ~reserved15.ok THEN Fail ELSE
+    Ok([ clientOrderId    |-> clientOrderId.value,
+         mpid             |-> mpid.value,
+         productId        |-> productId.value,
+         timeInForceTif   |-> timeInForceTif.value,
+         orderInstruction |-> orderInstruction.value,
+         mvp              |-> mvp.value,
+         price            |-> price.value,
+         size             |-> size.value,
+         side             |-> side.value,
+         reserved15       |-> reserved15.value ], reserved15.rest)
+
+ZeroAutoReplaceOrder ==
+    [ clientOrderId    |-> [i \in 1 .. 4 |-> 0],
+      mpid             |-> [i \in 1 .. 4 |-> 0],
+      productId        |-> [i \in 1 .. 4 |-> 0],
+      timeInForceTif   |-> [i \in 1 .. 1 |-> 0],
+      orderInstruction |-> [i \in 1 .. 1 |-> 0],
+      mvp              |-> [i \in 1 .. 1 |-> 0],
+      price            |-> [i \in 1 .. 4 |-> 0],
+      size             |-> [i \in 1 .. 4 |-> 0],
+      side             |-> [i \in 1 .. 1 |-> 0],
+      reserved15       |-> [i \in 1 .. 15 |-> 0] ]
+
+(* Auto Replace Order at zero, then each field in turn at the values it is checked at *)
+CheckedAutoReplaceOrder ==
+    { ZeroAutoReplaceOrder }
+        \cup { [ZeroAutoReplaceOrder EXCEPT !.clientOrderId = one] : one \in Sample(4) }
+        \cup { [ZeroAutoReplaceOrder EXCEPT !.mpid = one] : one \in Sample(4) }
+        \cup { [ZeroAutoReplaceOrder EXCEPT !.productId = one] : one \in Sample(4) }
+        \cup { [ZeroAutoReplaceOrder EXCEPT !.timeInForceTif = one] : one \in Sample(1) }
+        \cup { [ZeroAutoReplaceOrder EXCEPT !.orderInstruction = one] : one \in Sample(1) }
+        \cup { [ZeroAutoReplaceOrder EXCEPT !.mvp = one] : one \in Sample(1) }
+        \cup { [ZeroAutoReplaceOrder EXCEPT !.price = one] : one \in Sample(4) }
+        \cup { [ZeroAutoReplaceOrder EXCEPT !.size = one] : one \in Sample(4) }
+        \cup { [ZeroAutoReplaceOrder EXCEPT !.side = one] : one \in Sample(1) }
+        \cup { [ZeroAutoReplaceOrder EXCEPT !.reserved15 = one] : one \in Sample(15) }
+
+(***************************************************************************)
+(* Standard Binary Order New: 39 bytes                                     *)
+(***************************************************************************)
+
+StandardBinaryOrderNew ==
+    [ clientOrderId    : Sample(4),
+      mpid             : Sample(4),
+      productId        : Sample(4),
+      timeInForceTif   : Sample(1),
+      orderInstruction : Sample(1),
+      mvp              : Sample(1),
+      price            : Sample(4),
+      size             : Sample(4),
+      side             : Sample(1),
+      reserved15       : Sample(15) ]
+
+EncodeStandardBinaryOrderNew(message) ==
+    message.clientOrderId
+        \o message.mpid
+        \o message.productId
+        \o message.timeInForceTif
+        \o message.orderInstruction
+        \o message.mvp
+        \o message.price
+        \o message.size
+        \o message.side
+        \o message.reserved15
+
+DecodeStandardBinaryOrderNew(bytes) ==
+    LET clientOrderId == ReadBytes(bytes, 4) IN IF ~clientOrderId.ok THEN Fail ELSE
+    LET mpid == ReadBytes(clientOrderId.rest, 4) IN IF ~mpid.ok THEN Fail ELSE
+    LET productId == ReadBytes(mpid.rest, 4) IN IF ~productId.ok THEN Fail ELSE
+    LET timeInForceTif == ReadBytes(productId.rest, 1) IN IF ~timeInForceTif.ok THEN Fail ELSE
+    LET orderInstruction == ReadBytes(timeInForceTif.rest, 1) IN IF ~orderInstruction.ok THEN Fail ELSE
+    LET mvp == ReadBytes(orderInstruction.rest, 1) IN IF ~mvp.ok THEN Fail ELSE
+    LET price == ReadBytes(mvp.rest, 4) IN IF ~price.ok THEN Fail ELSE
+    LET size == ReadBytes(price.rest, 4) IN IF ~size.ok THEN Fail ELSE
+    LET side == ReadBytes(size.rest, 1) IN IF ~side.ok THEN Fail ELSE
+    LET reserved15 == ReadBytes(side.rest, 15) IN IF ~reserved15.ok THEN Fail ELSE
+    Ok([ clientOrderId    |-> clientOrderId.value,
+         mpid             |-> mpid.value,
+         productId        |-> productId.value,
+         timeInForceTif   |-> timeInForceTif.value,
+         orderInstruction |-> orderInstruction.value,
+         mvp              |-> mvp.value,
+         price            |-> price.value,
+         size             |-> size.value,
+         side             |-> side.value,
+         reserved15       |-> reserved15.value ], reserved15.rest)
+
+ZeroStandardBinaryOrderNew ==
+    [ clientOrderId    |-> [i \in 1 .. 4 |-> 0],
+      mpid             |-> [i \in 1 .. 4 |-> 0],
+      productId        |-> [i \in 1 .. 4 |-> 0],
+      timeInForceTif   |-> [i \in 1 .. 1 |-> 0],
+      orderInstruction |-> [i \in 1 .. 1 |-> 0],
+      mvp              |-> [i \in 1 .. 1 |-> 0],
+      price            |-> [i \in 1 .. 4 |-> 0],
+      size             |-> [i \in 1 .. 4 |-> 0],
+      side             |-> [i \in 1 .. 1 |-> 0],
+      reserved15       |-> [i \in 1 .. 15 |-> 0] ]
+
+(* Standard Binary Order New at zero, then each field in turn at the values it is checked at *)
+CheckedStandardBinaryOrderNew ==
+    { ZeroStandardBinaryOrderNew }
+        \cup { [ZeroStandardBinaryOrderNew EXCEPT !.clientOrderId = one] : one \in Sample(4) }
+        \cup { [ZeroStandardBinaryOrderNew EXCEPT !.mpid = one] : one \in Sample(4) }
+        \cup { [ZeroStandardBinaryOrderNew EXCEPT !.productId = one] : one \in Sample(4) }
+        \cup { [ZeroStandardBinaryOrderNew EXCEPT !.timeInForceTif = one] : one \in Sample(1) }
+        \cup { [ZeroStandardBinaryOrderNew EXCEPT !.orderInstruction = one] : one \in Sample(1) }
+        \cup { [ZeroStandardBinaryOrderNew EXCEPT !.mvp = one] : one \in Sample(1) }
+        \cup { [ZeroStandardBinaryOrderNew EXCEPT !.price = one] : one \in Sample(4) }
+        \cup { [ZeroStandardBinaryOrderNew EXCEPT !.size = one] : one \in Sample(4) }
+        \cup { [ZeroStandardBinaryOrderNew EXCEPT !.side = one] : one \in Sample(1) }
+        \cup { [ZeroStandardBinaryOrderNew EXCEPT !.reserved15 = one] : one \in Sample(15) }
+
+(***************************************************************************)
+(* Standard Binary Order Cancel Replace: 39 bytes                          *)
+(***************************************************************************)
+
+StandardBinaryOrderCancelReplace ==
+    [ clientOrderId       : Sample(4),
+      mpid                : Sample(4),
+      productId           : Sample(4),
+      targetClientOrderId : Sample(4),
+      timeInForceTif      : Sample(1),
+      orderInstruction    : Sample(1),
+      mvp                 : Sample(1),
+      price               : Sample(4),
+      size                : Sample(4),
+      side                : Sample(1),
+      reserved11          : Sample(11) ]
+
+EncodeStandardBinaryOrderCancelReplace(message) ==
+    message.clientOrderId
+        \o message.mpid
+        \o message.productId
+        \o message.targetClientOrderId
+        \o message.timeInForceTif
+        \o message.orderInstruction
+        \o message.mvp
+        \o message.price
+        \o message.size
+        \o message.side
+        \o message.reserved11
+
+DecodeStandardBinaryOrderCancelReplace(bytes) ==
+    LET clientOrderId == ReadBytes(bytes, 4) IN IF ~clientOrderId.ok THEN Fail ELSE
+    LET mpid == ReadBytes(clientOrderId.rest, 4) IN IF ~mpid.ok THEN Fail ELSE
+    LET productId == ReadBytes(mpid.rest, 4) IN IF ~productId.ok THEN Fail ELSE
+    LET targetClientOrderId == ReadBytes(productId.rest, 4) IN IF ~targetClientOrderId.ok THEN Fail ELSE
+    LET timeInForceTif == ReadBytes(targetClientOrderId.rest, 1) IN IF ~timeInForceTif.ok THEN Fail ELSE
+    LET orderInstruction == ReadBytes(timeInForceTif.rest, 1) IN IF ~orderInstruction.ok THEN Fail ELSE
+    LET mvp == ReadBytes(orderInstruction.rest, 1) IN IF ~mvp.ok THEN Fail ELSE
+    LET price == ReadBytes(mvp.rest, 4) IN IF ~price.ok THEN Fail ELSE
+    LET size == ReadBytes(price.rest, 4) IN IF ~size.ok THEN Fail ELSE
+    LET side == ReadBytes(size.rest, 1) IN IF ~side.ok THEN Fail ELSE
+    LET reserved11 == ReadBytes(side.rest, 11) IN IF ~reserved11.ok THEN Fail ELSE
+    Ok([ clientOrderId       |-> clientOrderId.value,
+         mpid                |-> mpid.value,
+         productId           |-> productId.value,
+         targetClientOrderId |-> targetClientOrderId.value,
+         timeInForceTif      |-> timeInForceTif.value,
+         orderInstruction    |-> orderInstruction.value,
+         mvp                 |-> mvp.value,
+         price               |-> price.value,
+         size                |-> size.value,
+         side                |-> side.value,
+         reserved11          |-> reserved11.value ], reserved11.rest)
+
+ZeroStandardBinaryOrderCancelReplace ==
+    [ clientOrderId       |-> [i \in 1 .. 4 |-> 0],
+      mpid                |-> [i \in 1 .. 4 |-> 0],
+      productId           |-> [i \in 1 .. 4 |-> 0],
+      targetClientOrderId |-> [i \in 1 .. 4 |-> 0],
+      timeInForceTif      |-> [i \in 1 .. 1 |-> 0],
+      orderInstruction    |-> [i \in 1 .. 1 |-> 0],
+      mvp                 |-> [i \in 1 .. 1 |-> 0],
+      price               |-> [i \in 1 .. 4 |-> 0],
+      size                |-> [i \in 1 .. 4 |-> 0],
+      side                |-> [i \in 1 .. 1 |-> 0],
+      reserved11          |-> [i \in 1 .. 11 |-> 0] ]
+
+(* Standard Binary Order Cancel Replace at zero, then each field in turn at the values it is checked at *)
+CheckedStandardBinaryOrderCancelReplace ==
+    { ZeroStandardBinaryOrderCancelReplace }
+        \cup { [ZeroStandardBinaryOrderCancelReplace EXCEPT !.clientOrderId = one] : one \in Sample(4) }
+        \cup { [ZeroStandardBinaryOrderCancelReplace EXCEPT !.mpid = one] : one \in Sample(4) }
+        \cup { [ZeroStandardBinaryOrderCancelReplace EXCEPT !.productId = one] : one \in Sample(4) }
+        \cup { [ZeroStandardBinaryOrderCancelReplace EXCEPT !.targetClientOrderId = one] : one \in Sample(4) }
+        \cup { [ZeroStandardBinaryOrderCancelReplace EXCEPT !.timeInForceTif = one] : one \in Sample(1) }
+        \cup { [ZeroStandardBinaryOrderCancelReplace EXCEPT !.orderInstruction = one] : one \in Sample(1) }
+        \cup { [ZeroStandardBinaryOrderCancelReplace EXCEPT !.mvp = one] : one \in Sample(1) }
+        \cup { [ZeroStandardBinaryOrderCancelReplace EXCEPT !.price = one] : one \in Sample(4) }
+        \cup { [ZeroStandardBinaryOrderCancelReplace EXCEPT !.size = one] : one \in Sample(4) }
+        \cup { [ZeroStandardBinaryOrderCancelReplace EXCEPT !.side = one] : one \in Sample(1) }
+        \cup { [ZeroStandardBinaryOrderCancelReplace EXCEPT !.reserved11 = one] : one \in Sample(11) }
+
+(***************************************************************************)
+(* Standard Binary Order Cancel: 39 bytes                                  *)
+(***************************************************************************)
+
+StandardBinaryOrderCancel ==
+    [ clientOrderId       : Sample(4),
+      mpid                : Sample(4),
+      productId           : Sample(4),
+      targetClientOrderId : Sample(4),
+      reserved23          : Sample(23) ]
+
+EncodeStandardBinaryOrderCancel(message) ==
+    message.clientOrderId
+        \o message.mpid
+        \o message.productId
+        \o message.targetClientOrderId
+        \o message.reserved23
+
+DecodeStandardBinaryOrderCancel(bytes) ==
+    LET clientOrderId == ReadBytes(bytes, 4) IN IF ~clientOrderId.ok THEN Fail ELSE
+    LET mpid == ReadBytes(clientOrderId.rest, 4) IN IF ~mpid.ok THEN Fail ELSE
+    LET productId == ReadBytes(mpid.rest, 4) IN IF ~productId.ok THEN Fail ELSE
+    LET targetClientOrderId == ReadBytes(productId.rest, 4) IN IF ~targetClientOrderId.ok THEN Fail ELSE
+    LET reserved23 == ReadBytes(targetClientOrderId.rest, 23) IN IF ~reserved23.ok THEN Fail ELSE
+    Ok([ clientOrderId       |-> clientOrderId.value,
+         mpid                |-> mpid.value,
+         productId           |-> productId.value,
+         targetClientOrderId |-> targetClientOrderId.value,
+         reserved23          |-> reserved23.value ], reserved23.rest)
+
+ZeroStandardBinaryOrderCancel ==
+    [ clientOrderId       |-> [i \in 1 .. 4 |-> 0],
+      mpid                |-> [i \in 1 .. 4 |-> 0],
+      productId           |-> [i \in 1 .. 4 |-> 0],
+      targetClientOrderId |-> [i \in 1 .. 4 |-> 0],
+      reserved23          |-> [i \in 1 .. 23 |-> 0] ]
+
+(* Standard Binary Order Cancel at zero, then each field in turn at the values it is checked at *)
+CheckedStandardBinaryOrderCancel ==
+    { ZeroStandardBinaryOrderCancel }
+        \cup { [ZeroStandardBinaryOrderCancel EXCEPT !.clientOrderId = one] : one \in Sample(4) }
+        \cup { [ZeroStandardBinaryOrderCancel EXCEPT !.mpid = one] : one \in Sample(4) }
+        \cup { [ZeroStandardBinaryOrderCancel EXCEPT !.productId = one] : one \in Sample(4) }
+        \cup { [ZeroStandardBinaryOrderCancel EXCEPT !.targetClientOrderId = one] : one \in Sample(4) }
+        \cup { [ZeroStandardBinaryOrderCancel EXCEPT !.reserved23 = one] : one \in Sample(23) }
+
+(***************************************************************************)
+(* Liquidity Unit Bytes: 39 bytes                                          *)
+(***************************************************************************)
+
+LiquidityUnitBytes ==
+    [ liquidityUnitBytes : Sample(39) ]
+
+EncodeLiquidityUnitBytes(message) ==
+    message.liquidityUnitBytes
+
+DecodeLiquidityUnitBytes(bytes) ==
+    LET liquidityUnitBytes == ReadBytes(bytes, 39) IN IF ~liquidityUnitBytes.ok THEN Fail ELSE
+    Ok([ liquidityUnitBytes |-> liquidityUnitBytes.value ], liquidityUnitBytes.rest)
+
+ZeroLiquidityUnitBytes ==
+    [ liquidityUnitBytes |-> [i \in 1 .. 39 |-> 0] ]
+
+(* Liquidity Unit Bytes at zero, then each field in turn at the values it is checked at *)
+CheckedLiquidityUnitBytes ==
+    { ZeroLiquidityUnitBytes }
+        \cup { [ZeroLiquidityUnitBytes EXCEPT !.liquidityUnitBytes = one] : one \in Sample(39) }
+
+(***************************************************************************)
+(* Liquidity Unit, selected by Liquidity Unit Type                         *)
+(***************************************************************************)
+
+AutoReplaceOrderCode == 65  \* "A"
+StandardBinaryOrderNewCode == 79  \* "O"
+StandardBinaryOrderCancelReplaceCode == 82  \* "R"
+StandardBinaryOrderCancelCode == 67  \* "C"
+LiquidityUnitBytesCode == 0  \* stands for every value no other case names
+
+LiquidityUnit ==
+    [ tag : {AutoReplaceOrderCode}, body : AutoReplaceOrder ]
+        \cup [ tag : {StandardBinaryOrderNewCode}, body : StandardBinaryOrderNew ]
+        \cup [ tag : {StandardBinaryOrderCancelReplaceCode}, body : StandardBinaryOrderCancelReplace ]
+        \cup [ tag : {StandardBinaryOrderCancelCode}, body : StandardBinaryOrderCancel ]
+        \cup [ tag : (0 .. 255) \ {AutoReplaceOrderCode, StandardBinaryOrderNewCode, StandardBinaryOrderCancelReplaceCode, StandardBinaryOrderCancelCode}, body : LiquidityUnitBytes ]
+
+EncodeLiquidityUnit(message) ==
+    CASE message.tag = AutoReplaceOrderCode -> EncodeAutoReplaceOrder(message.body)
+      [] message.tag = StandardBinaryOrderNewCode -> EncodeStandardBinaryOrderNew(message.body)
+      [] message.tag = StandardBinaryOrderCancelReplaceCode -> EncodeStandardBinaryOrderCancelReplace(message.body)
+      [] message.tag = StandardBinaryOrderCancelCode -> EncodeStandardBinaryOrderCancel(message.body)
+      [] OTHER -> EncodeLiquidityUnitBytes(message.body)
+
+DecodeLiquidityUnit(tag, bytes) ==
+    LET read ==
+            CASE tag = AutoReplaceOrderCode -> DecodeAutoReplaceOrder(bytes)
+              [] tag = StandardBinaryOrderNewCode -> DecodeStandardBinaryOrderNew(bytes)
+              [] tag = StandardBinaryOrderCancelReplaceCode -> DecodeStandardBinaryOrderCancelReplace(bytes)
+              [] tag = StandardBinaryOrderCancelCode -> DecodeStandardBinaryOrderCancel(bytes)
+              [] OTHER -> DecodeLiquidityUnitBytes(bytes)
+    IN  IF ~read.ok THEN Fail ELSE Ok([tag |-> tag, body |-> read.value], read.rest)
+
+ZeroLiquidityUnit == [tag |-> AutoReplaceOrderCode, body |-> ZeroAutoReplaceOrder]
+
+(* Each Liquidity Unit in turn, at the values the message it names is checked at *)
+CheckedLiquidityUnit ==
+    { [tag |-> AutoReplaceOrderCode, body |-> one] : one \in CheckedAutoReplaceOrder }
+        \cup { [tag |-> StandardBinaryOrderNewCode, body |-> one] : one \in CheckedStandardBinaryOrderNew }
+        \cup { [tag |-> StandardBinaryOrderCancelReplaceCode, body |-> one] : one \in CheckedStandardBinaryOrderCancelReplace }
+        \cup { [tag |-> StandardBinaryOrderCancelCode, body |-> one] : one \in CheckedStandardBinaryOrderCancel }
+        \cup [ tag : {0, 1, 255} \ {AutoReplaceOrderCode, StandardBinaryOrderNewCode, StandardBinaryOrderCancelReplaceCode, StandardBinaryOrderCancelCode}, body : CheckedLiquidityUnitBytes ]
+
+(***************************************************************************)
+(* Liquidity Units                                                         *)
 (***************************************************************************)
 
 LiquidityUnits ==
-    [ liquidityUnit : Sample(40) ]
+    [ liquidityUnit : LiquidityUnit ]
 
 EncodeLiquidityUnits(message) ==
-    message.liquidityUnit
+    EncodeUIntBE(message.liquidityUnit.tag, 1)
+        \o EncodeLiquidityUnit(message.liquidityUnit)
 
 DecodeLiquidityUnits(bytes) ==
-    LET liquidityUnit == ReadBytes(bytes, 40) IN IF ~liquidityUnit.ok THEN Fail ELSE
+    LET liquidityUnitType == ReadUIntBE(bytes, 1) IN IF ~liquidityUnitType.ok THEN Fail ELSE
+    LET liquidityUnit == DecodeLiquidityUnit(liquidityUnitType.value, liquidityUnitType.rest) IN IF ~liquidityUnit.ok THEN Fail ELSE
     Ok([ liquidityUnit |-> liquidityUnit.value ], liquidityUnit.rest)
 
 ZeroLiquidityUnits ==
-    [ liquidityUnit |-> [i \in 1 .. 40 |-> 0] ]
+    [ liquidityUnit |-> ZeroLiquidityUnit ]
 
 (* Liquidity Units at zero, then each field in turn at the values it is checked at *)
 CheckedLiquidityUnits ==
     { ZeroLiquidityUnits }
-        \cup { [ZeroLiquidityUnits EXCEPT !.liquidityUnit = one] : one \in Sample(40) }
+        \cup { [ZeroLiquidityUnits EXCEPT !.liquidityUnit = one] : one \in CheckedLiquidityUnit }
 
 (* A run of Liquidity Units, written one after another *)
 RECURSIVE EncodeLiquidityUnitsList(_)
@@ -1500,7 +1850,12 @@ ReadLiquidityUnitsList(bytes, count) ==
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
 (* One Liquidity Units of each kind, for the lists that carry them *)
-OneLiquidityUnits == { ZeroLiquidityUnits }
+OneLiquidityUnits ==
+    { [ZeroLiquidityUnits EXCEPT !.liquidityUnit = [tag |-> AutoReplaceOrderCode, body |-> ZeroAutoReplaceOrder]],
+      [ZeroLiquidityUnits EXCEPT !.liquidityUnit = [tag |-> StandardBinaryOrderNewCode, body |-> ZeroStandardBinaryOrderNew]],
+      [ZeroLiquidityUnits EXCEPT !.liquidityUnit = [tag |-> StandardBinaryOrderCancelReplaceCode, body |-> ZeroStandardBinaryOrderCancelReplace]],
+      [ZeroLiquidityUnits EXCEPT !.liquidityUnit = [tag |-> StandardBinaryOrderCancelCode, body |-> ZeroStandardBinaryOrderCancel]],
+      [ZeroLiquidityUnits EXCEPT !.liquidityUnit = [tag |-> LiquidityUnitBytesCode, body |-> ZeroLiquidityUnitBytes]] }
 
 (***************************************************************************)
 (* Simple Bulk Liquidity Message                                           *)
@@ -2799,6 +3154,46 @@ RoundTripSeriesAssignmentResponse ==
             /\ read.value = message
             /\ read.rest = << >>
 
+(* Every Auto Replace Order decodes back to what was encoded, and leaves nothing over *)
+RoundTripAutoReplaceOrder ==
+    \A message \in CheckedAutoReplaceOrder :
+        LET read == DecodeAutoReplaceOrder(EncodeAutoReplaceOrder(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Standard Binary Order New decodes back to what was encoded, and leaves nothing over *)
+RoundTripStandardBinaryOrderNew ==
+    \A message \in CheckedStandardBinaryOrderNew :
+        LET read == DecodeStandardBinaryOrderNew(EncodeStandardBinaryOrderNew(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Standard Binary Order Cancel Replace decodes back to what was encoded, and leaves nothing over *)
+RoundTripStandardBinaryOrderCancelReplace ==
+    \A message \in CheckedStandardBinaryOrderCancelReplace :
+        LET read == DecodeStandardBinaryOrderCancelReplace(EncodeStandardBinaryOrderCancelReplace(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Standard Binary Order Cancel decodes back to what was encoded, and leaves nothing over *)
+RoundTripStandardBinaryOrderCancel ==
+    \A message \in CheckedStandardBinaryOrderCancel :
+        LET read == DecodeStandardBinaryOrderCancel(EncodeStandardBinaryOrderCancel(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Liquidity Unit Bytes decodes back to what was encoded, and leaves nothing over *)
+RoundTripLiquidityUnitBytes ==
+    \A message \in CheckedLiquidityUnitBytes :
+        LET read == DecodeLiquidityUnitBytes(EncodeLiquidityUnitBytes(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
 (* Every Liquidity Units decodes back to what was encoded, and leaves nothing over *)
 RoundTripLiquidityUnits ==
     \A message \in CheckedLiquidityUnits :
@@ -2980,6 +3375,13 @@ SelectsSequencedMessage ==
     \A message \in CheckedSequencedMessage :
         LET sent == EncodeSequencedMessage(message)
             read == DecodeSequencedMessage(message.tag, sent)
+        IN  read.ok /\ read.value.tag = message.tag
+
+(* A Liquidity Unit is selected by the Liquidity Unit Type it is written under *)
+SelectsLiquidityUnit ==
+    \A message \in CheckedLiquidityUnit :
+        LET sent == EncodeLiquidityUnit(message)
+            read == DecodeLiquidityUnit(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
 
 (* A Unsequenced Message is selected by the Unsequenced Message Type it is written under *)

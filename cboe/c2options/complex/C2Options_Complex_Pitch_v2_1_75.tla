@@ -1,6 +1,6 @@
--------------- MODULE C1Options_ComplexOptionsFutures_v1_0_0 ---------------
+------------------ MODULE C2Options_Complex_Pitch_v2_1_75 ------------------
 (***************************************************************************)
-(* Chicago Board Options Exchange Complex Options Futures v1.0.0           *)
+(* Chicago Board Options Exchange Complex v2.1.75                          *)
 (*                                                                         *)
 (* Generated from the binary model. A field is the bytes it occupies; an   *)
 (* integer is read only where a rule depends on one - a length, a count, a *)
@@ -99,32 +99,26 @@ SampleLists(entries) ==
         \cup { <<one, one>> : one \in entries }
 
 (***************************************************************************)
-(* Time Message: 8 bytes                                                   *)
+(* Time Message: 4 bytes                                                   *)
 (***************************************************************************)
 
 TimeMessage ==
-    [ time      : Sample(4),
-      epochTime : Sample(4) ]
+    [ time : Sample(4) ]
 
 EncodeTimeMessage(message) ==
     message.time
-        \o message.epochTime
 
 DecodeTimeMessage(bytes) ==
     LET time == ReadBytes(bytes, 4) IN IF ~time.ok THEN Fail ELSE
-    LET epochTime == ReadBytes(time.rest, 4) IN IF ~epochTime.ok THEN Fail ELSE
-    Ok([ time      |-> time.value,
-         epochTime |-> epochTime.value ], epochTime.rest)
+    Ok([ time |-> time.value ], time.rest)
 
 ZeroTimeMessage ==
-    [ time      |-> [i \in 1 .. 4 |-> 0],
-      epochTime |-> [i \in 1 .. 4 |-> 0] ]
+    [ time |-> [i \in 1 .. 4 |-> 0] ]
 
 (* Time Message at zero, then each field in turn at the values it is checked at *)
 CheckedTimeMessage ==
     { ZeroTimeMessage }
         \cup { [ZeroTimeMessage EXCEPT !.time = one] : one \in Sample(4) }
-        \cup { [ZeroTimeMessage EXCEPT !.epochTime = one] : one \in Sample(4) }
 
 (***************************************************************************)
 (* Unit Clear Message: 4 bytes                                             *)
@@ -193,11 +187,11 @@ CheckedTransactionEndMessage ==
         \cup { [ZeroTransactionEndMessage EXCEPT !.timeOffset = one] : one \in Sample(4) }
 
 (***************************************************************************)
-(* Complex Leg: 11 bytes                                                   *)
+(* Complex Leg: 13 bytes                                                   *)
 (***************************************************************************)
 
 ComplexLeg ==
-    [ legSymbol       : Sample(6),
+    [ legSymbol       : Sample(8),
       legRatio        : Sample(4),
       legSecurityType : Sample(1) ]
 
@@ -207,7 +201,7 @@ EncodeComplexLeg(message) ==
         \o message.legSecurityType
 
 DecodeComplexLeg(bytes) ==
-    LET legSymbol == ReadBytes(bytes, 6) IN IF ~legSymbol.ok THEN Fail ELSE
+    LET legSymbol == ReadBytes(bytes, 8) IN IF ~legSymbol.ok THEN Fail ELSE
     LET legRatio == ReadBytes(legSymbol.rest, 4) IN IF ~legRatio.ok THEN Fail ELSE
     LET legSecurityType == ReadBytes(legRatio.rest, 1) IN IF ~legSecurityType.ok THEN Fail ELSE
     Ok([ legSymbol       |-> legSymbol.value,
@@ -215,14 +209,14 @@ DecodeComplexLeg(bytes) ==
          legSecurityType |-> legSecurityType.value ], legSecurityType.rest)
 
 ZeroComplexLeg ==
-    [ legSymbol       |-> [i \in 1 .. 6 |-> 0],
+    [ legSymbol       |-> [i \in 1 .. 8 |-> 0],
       legRatio        |-> [i \in 1 .. 4 |-> 0],
       legSecurityType |-> [i \in 1 .. 1 |-> 0] ]
 
 (* Complex Leg at zero, then each field in turn at the values it is checked at *)
 CheckedComplexLeg ==
     { ZeroComplexLeg }
-        \cup { [ZeroComplexLeg EXCEPT !.legSymbol = one] : one \in Sample(6) }
+        \cup { [ZeroComplexLeg EXCEPT !.legSymbol = one] : one \in Sample(8) }
         \cup { [ZeroComplexLeg EXCEPT !.legRatio = one] : one \in Sample(4) }
         \cup { [ZeroComplexLeg EXCEPT !.legSecurityType = one] : one \in Sample(1) }
 
@@ -248,115 +242,52 @@ ReadComplexLegList(bytes, count) ==
 OneComplexLeg == { ZeroComplexLeg }
 
 (***************************************************************************)
-(* Futures Price Leg: 9 bytes                                              *)
+(* Complex Instrument Definition Expanded Message                          *)
 (***************************************************************************)
 
-FuturesPriceLeg ==
-    [ legIndex        : Sample(1),
-      futuresLegPrice : Sample(8) ]
-
-EncodeFuturesPriceLeg(message) ==
-    message.legIndex
-        \o message.futuresLegPrice
-
-DecodeFuturesPriceLeg(bytes) ==
-    LET legIndex == ReadBytes(bytes, 1) IN IF ~legIndex.ok THEN Fail ELSE
-    LET futuresLegPrice == ReadBytes(legIndex.rest, 8) IN IF ~futuresLegPrice.ok THEN Fail ELSE
-    Ok([ legIndex        |-> legIndex.value,
-         futuresLegPrice |-> futuresLegPrice.value ], futuresLegPrice.rest)
-
-ZeroFuturesPriceLeg ==
-    [ legIndex        |-> [i \in 1 .. 1 |-> 0],
-      futuresLegPrice |-> [i \in 1 .. 8 |-> 0] ]
-
-(* Futures Price Leg at zero, then each field in turn at the values it is checked at *)
-CheckedFuturesPriceLeg ==
-    { ZeroFuturesPriceLeg }
-        \cup { [ZeroFuturesPriceLeg EXCEPT !.legIndex = one] : one \in Sample(1) }
-        \cup { [ZeroFuturesPriceLeg EXCEPT !.futuresLegPrice = one] : one \in Sample(8) }
-
-(* A run of Futures Price Leg, written one after another *)
-RECURSIVE EncodeFuturesPriceLegList(_)
-EncodeFuturesPriceLegList(messages) ==
-    IF messages = << >>
-    THEN << >>
-    ELSE EncodeFuturesPriceLeg(Head(messages)) \o EncodeFuturesPriceLegList(Tail(messages))
-
-(* As many Futures Price Leg as the field that counts them says *)
-RECURSIVE ReadFuturesPriceLegList(_, _)
-ReadFuturesPriceLegList(bytes, count) ==
-    IF count = 0
-    THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeFuturesPriceLeg(bytes)
-         IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadFuturesPriceLegList(one.rest, count - 1)
-                  IN  IF ~more.ok THEN Fail
-                      ELSE Ok(<<one.value>> \o more.value, more.rest)
-
-(* One Futures Price Leg of each kind, for the lists that carry them *)
-OneFuturesPriceLeg == { ZeroFuturesPriceLeg }
-
-(***************************************************************************)
-(* Complex Options Futures Instrument Definition Message                   *)
-(***************************************************************************)
-
-ComplexOptionsFuturesInstrumentDefinitionMessage ==
+ComplexInstrumentDefinitionExpandedMessage ==
     [ timeOffset                  : Sample(4),
       complexInstrumentIdShort    : Sample(6),
       complexInstrumentUnderlying : Sample(8),
-      complexInstrumentType       : Sample(1),
-      reserved3                   : Sample(3),
-      complexLeg                  : SampleLists(OneComplexLeg),
-      futuresPriceLeg             : SampleLists(OneFuturesPriceLeg) ]
+      complexInstrumentType       : Sample(4),
+      complexLeg                  : SampleLists(OneComplexLeg) ]
 
-EncodeComplexOptionsFuturesInstrumentDefinitionMessage(message) ==
+EncodeComplexInstrumentDefinitionExpandedMessage(message) ==
     message.timeOffset
         \o message.complexInstrumentIdShort
         \o message.complexInstrumentUnderlying
         \o message.complexInstrumentType
-        \o message.reserved3
         \o EncodeUIntBE(Len(message.complexLeg), 1)
-        \o EncodeUIntBE(Len(message.futuresPriceLeg), 1)
         \o EncodeComplexLegList(message.complexLeg)
-        \o EncodeFuturesPriceLegList(message.futuresPriceLeg)
 
-DecodeComplexOptionsFuturesInstrumentDefinitionMessage(bytes) ==
+DecodeComplexInstrumentDefinitionExpandedMessage(bytes) ==
     LET timeOffset == ReadBytes(bytes, 4) IN IF ~timeOffset.ok THEN Fail ELSE
     LET complexInstrumentIdShort == ReadBytes(timeOffset.rest, 6) IN IF ~complexInstrumentIdShort.ok THEN Fail ELSE
     LET complexInstrumentUnderlying == ReadBytes(complexInstrumentIdShort.rest, 8) IN IF ~complexInstrumentUnderlying.ok THEN Fail ELSE
-    LET complexInstrumentType == ReadBytes(complexInstrumentUnderlying.rest, 1) IN IF ~complexInstrumentType.ok THEN Fail ELSE
-    LET reserved3 == ReadBytes(complexInstrumentType.rest, 3) IN IF ~reserved3.ok THEN Fail ELSE
-    LET legCount == ReadUIntBE(reserved3.rest, 1) IN IF ~legCount.ok THEN Fail ELSE
-    LET futuresPriceLegCount == ReadUIntBE(legCount.rest, 1) IN IF ~futuresPriceLegCount.ok THEN Fail ELSE
-    LET complexLeg == ReadComplexLegList(futuresPriceLegCount.rest, legCount.value) IN IF ~complexLeg.ok THEN Fail ELSE
-    LET futuresPriceLeg == ReadFuturesPriceLegList(complexLeg.rest, futuresPriceLegCount.value) IN IF ~futuresPriceLeg.ok THEN Fail ELSE
+    LET complexInstrumentType == ReadBytes(complexInstrumentUnderlying.rest, 4) IN IF ~complexInstrumentType.ok THEN Fail ELSE
+    LET legCount == ReadUIntBE(complexInstrumentType.rest, 1) IN IF ~legCount.ok THEN Fail ELSE
+    LET complexLeg == ReadComplexLegList(legCount.rest, legCount.value) IN IF ~complexLeg.ok THEN Fail ELSE
     Ok([ timeOffset                  |-> timeOffset.value,
          complexInstrumentIdShort    |-> complexInstrumentIdShort.value,
          complexInstrumentUnderlying |-> complexInstrumentUnderlying.value,
          complexInstrumentType       |-> complexInstrumentType.value,
-         reserved3                   |-> reserved3.value,
-         complexLeg                  |-> complexLeg.value,
-         futuresPriceLeg             |-> futuresPriceLeg.value ], futuresPriceLeg.rest)
+         complexLeg                  |-> complexLeg.value ], complexLeg.rest)
 
-ZeroComplexOptionsFuturesInstrumentDefinitionMessage ==
+ZeroComplexInstrumentDefinitionExpandedMessage ==
     [ timeOffset                  |-> [i \in 1 .. 4 |-> 0],
       complexInstrumentIdShort    |-> [i \in 1 .. 6 |-> 0],
       complexInstrumentUnderlying |-> [i \in 1 .. 8 |-> 0],
-      complexInstrumentType       |-> [i \in 1 .. 1 |-> 0],
-      reserved3                   |-> [i \in 1 .. 3 |-> 0],
-      complexLeg                  |-> << >>,
-      futuresPriceLeg             |-> << >> ]
+      complexInstrumentType       |-> [i \in 1 .. 4 |-> 0],
+      complexLeg                  |-> << >> ]
 
-(* Complex Options Futures Instrument Definition Message at zero, then each field in turn at the values it is checked at *)
-CheckedComplexOptionsFuturesInstrumentDefinitionMessage ==
-    { ZeroComplexOptionsFuturesInstrumentDefinitionMessage }
-        \cup { [ZeroComplexOptionsFuturesInstrumentDefinitionMessage EXCEPT !.timeOffset = one] : one \in Sample(4) }
-        \cup { [ZeroComplexOptionsFuturesInstrumentDefinitionMessage EXCEPT !.complexInstrumentIdShort = one] : one \in Sample(6) }
-        \cup { [ZeroComplexOptionsFuturesInstrumentDefinitionMessage EXCEPT !.complexInstrumentUnderlying = one] : one \in Sample(8) }
-        \cup { [ZeroComplexOptionsFuturesInstrumentDefinitionMessage EXCEPT !.complexInstrumentType = one] : one \in Sample(1) }
-        \cup { [ZeroComplexOptionsFuturesInstrumentDefinitionMessage EXCEPT !.reserved3 = one] : one \in Sample(3) }
-        \cup { [ZeroComplexOptionsFuturesInstrumentDefinitionMessage EXCEPT !.complexLeg = one] : one \in SampleLists(OneComplexLeg) }
-        \cup { [ZeroComplexOptionsFuturesInstrumentDefinitionMessage EXCEPT !.futuresPriceLeg = one] : one \in SampleLists(OneFuturesPriceLeg) }
+(* Complex Instrument Definition Expanded Message at zero, then each field in turn at the values it is checked at *)
+CheckedComplexInstrumentDefinitionExpandedMessage ==
+    { ZeroComplexInstrumentDefinitionExpandedMessage }
+        \cup { [ZeroComplexInstrumentDefinitionExpandedMessage EXCEPT !.timeOffset = one] : one \in Sample(4) }
+        \cup { [ZeroComplexInstrumentDefinitionExpandedMessage EXCEPT !.complexInstrumentIdShort = one] : one \in Sample(6) }
+        \cup { [ZeroComplexInstrumentDefinitionExpandedMessage EXCEPT !.complexInstrumentUnderlying = one] : one \in Sample(8) }
+        \cup { [ZeroComplexInstrumentDefinitionExpandedMessage EXCEPT !.complexInstrumentType = one] : one \in Sample(4) }
+        \cup { [ZeroComplexInstrumentDefinitionExpandedMessage EXCEPT !.complexLeg = one] : one \in SampleLists(OneComplexLeg) }
 
 (***************************************************************************)
 (* Symbol Mapping Message: 36 bytes                                        *)
@@ -1017,70 +948,6 @@ CheckedTradeShortMessage ==
         \cup { [ZeroTradeShortMessage EXCEPT !.tradeCondition = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* Trade Futures Options Message: 40 bytes                                 *)
-(***************************************************************************)
-
-TradeFuturesOptionsMessage ==
-    [ timeOffset               : Sample(4),
-      orderId                  : Sample(8),
-      sideIndicator            : Sample(1),
-      quantityLong             : Sample(4),
-      complexInstrumentIdShort : Sample(6),
-      totalPrice               : Sample(8),
-      executionId              : Sample(8),
-      tradeCondition           : Sample(1) ]
-
-EncodeTradeFuturesOptionsMessage(message) ==
-    message.timeOffset
-        \o message.orderId
-        \o message.sideIndicator
-        \o message.quantityLong
-        \o message.complexInstrumentIdShort
-        \o message.totalPrice
-        \o message.executionId
-        \o message.tradeCondition
-
-DecodeTradeFuturesOptionsMessage(bytes) ==
-    LET timeOffset == ReadBytes(bytes, 4) IN IF ~timeOffset.ok THEN Fail ELSE
-    LET orderId == ReadBytes(timeOffset.rest, 8) IN IF ~orderId.ok THEN Fail ELSE
-    LET sideIndicator == ReadBytes(orderId.rest, 1) IN IF ~sideIndicator.ok THEN Fail ELSE
-    LET quantityLong == ReadBytes(sideIndicator.rest, 4) IN IF ~quantityLong.ok THEN Fail ELSE
-    LET complexInstrumentIdShort == ReadBytes(quantityLong.rest, 6) IN IF ~complexInstrumentIdShort.ok THEN Fail ELSE
-    LET totalPrice == ReadBytes(complexInstrumentIdShort.rest, 8) IN IF ~totalPrice.ok THEN Fail ELSE
-    LET executionId == ReadBytes(totalPrice.rest, 8) IN IF ~executionId.ok THEN Fail ELSE
-    LET tradeCondition == ReadBytes(executionId.rest, 1) IN IF ~tradeCondition.ok THEN Fail ELSE
-    Ok([ timeOffset               |-> timeOffset.value,
-         orderId                  |-> orderId.value,
-         sideIndicator            |-> sideIndicator.value,
-         quantityLong             |-> quantityLong.value,
-         complexInstrumentIdShort |-> complexInstrumentIdShort.value,
-         totalPrice               |-> totalPrice.value,
-         executionId              |-> executionId.value,
-         tradeCondition           |-> tradeCondition.value ], tradeCondition.rest)
-
-ZeroTradeFuturesOptionsMessage ==
-    [ timeOffset               |-> [i \in 1 .. 4 |-> 0],
-      orderId                  |-> [i \in 1 .. 8 |-> 0],
-      sideIndicator            |-> [i \in 1 .. 1 |-> 0],
-      quantityLong             |-> [i \in 1 .. 4 |-> 0],
-      complexInstrumentIdShort |-> [i \in 1 .. 6 |-> 0],
-      totalPrice               |-> [i \in 1 .. 8 |-> 0],
-      executionId              |-> [i \in 1 .. 8 |-> 0],
-      tradeCondition           |-> [i \in 1 .. 1 |-> 0] ]
-
-(* Trade Futures Options Message at zero, then each field in turn at the values it is checked at *)
-CheckedTradeFuturesOptionsMessage ==
-    { ZeroTradeFuturesOptionsMessage }
-        \cup { [ZeroTradeFuturesOptionsMessage EXCEPT !.timeOffset = one] : one \in Sample(4) }
-        \cup { [ZeroTradeFuturesOptionsMessage EXCEPT !.orderId = one] : one \in Sample(8) }
-        \cup { [ZeroTradeFuturesOptionsMessage EXCEPT !.sideIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroTradeFuturesOptionsMessage EXCEPT !.quantityLong = one] : one \in Sample(4) }
-        \cup { [ZeroTradeFuturesOptionsMessage EXCEPT !.complexInstrumentIdShort = one] : one \in Sample(6) }
-        \cup { [ZeroTradeFuturesOptionsMessage EXCEPT !.totalPrice = one] : one \in Sample(8) }
-        \cup { [ZeroTradeFuturesOptionsMessage EXCEPT !.executionId = one] : one \in Sample(8) }
-        \cup { [ZeroTradeFuturesOptionsMessage EXCEPT !.tradeCondition = one] : one \in Sample(1) }
-
-(***************************************************************************)
 (* Auction Notification Message: 45 bytes                                  *)
 (***************************************************************************)
 
@@ -1088,7 +955,7 @@ AuctionNotificationMessage ==
     [ timeOffset               : Sample(4),
       complexInstrumentIdShort : Sample(6),
       auctionId                : Sample(8),
-      auctionType              : Sample(1),
+      notificationAuctionType  : Sample(1),
       side                     : Sample(1),
       signedPriceLong          : Sample(8),
       quantityLong             : Sample(4),
@@ -1101,7 +968,7 @@ EncodeAuctionNotificationMessage(message) ==
     message.timeOffset
         \o message.complexInstrumentIdShort
         \o message.auctionId
-        \o message.auctionType
+        \o message.notificationAuctionType
         \o message.side
         \o message.signedPriceLong
         \o message.quantityLong
@@ -1114,8 +981,8 @@ DecodeAuctionNotificationMessage(bytes) ==
     LET timeOffset == ReadBytes(bytes, 4) IN IF ~timeOffset.ok THEN Fail ELSE
     LET complexInstrumentIdShort == ReadBytes(timeOffset.rest, 6) IN IF ~complexInstrumentIdShort.ok THEN Fail ELSE
     LET auctionId == ReadBytes(complexInstrumentIdShort.rest, 8) IN IF ~auctionId.ok THEN Fail ELSE
-    LET auctionType == ReadBytes(auctionId.rest, 1) IN IF ~auctionType.ok THEN Fail ELSE
-    LET side == ReadBytes(auctionType.rest, 1) IN IF ~side.ok THEN Fail ELSE
+    LET notificationAuctionType == ReadBytes(auctionId.rest, 1) IN IF ~notificationAuctionType.ok THEN Fail ELSE
+    LET side == ReadBytes(notificationAuctionType.rest, 1) IN IF ~side.ok THEN Fail ELSE
     LET signedPriceLong == ReadBytes(side.rest, 8) IN IF ~signedPriceLong.ok THEN Fail ELSE
     LET quantityLong == ReadBytes(signedPriceLong.rest, 4) IN IF ~quantityLong.ok THEN Fail ELSE
     LET customerIndicator == ReadBytes(quantityLong.rest, 1) IN IF ~customerIndicator.ok THEN Fail ELSE
@@ -1125,7 +992,7 @@ DecodeAuctionNotificationMessage(bytes) ==
     Ok([ timeOffset               |-> timeOffset.value,
          complexInstrumentIdShort |-> complexInstrumentIdShort.value,
          auctionId                |-> auctionId.value,
-         auctionType              |-> auctionType.value,
+         notificationAuctionType  |-> notificationAuctionType.value,
          side                     |-> side.value,
          signedPriceLong          |-> signedPriceLong.value,
          quantityLong             |-> quantityLong.value,
@@ -1138,7 +1005,7 @@ ZeroAuctionNotificationMessage ==
     [ timeOffset               |-> [i \in 1 .. 4 |-> 0],
       complexInstrumentIdShort |-> [i \in 1 .. 6 |-> 0],
       auctionId                |-> [i \in 1 .. 8 |-> 0],
-      auctionType              |-> [i \in 1 .. 1 |-> 0],
+      notificationAuctionType  |-> [i \in 1 .. 1 |-> 0],
       side                     |-> [i \in 1 .. 1 |-> 0],
       signedPriceLong          |-> [i \in 1 .. 8 |-> 0],
       quantityLong             |-> [i \in 1 .. 4 |-> 0],
@@ -1153,7 +1020,7 @@ CheckedAuctionNotificationMessage ==
         \cup { [ZeroAuctionNotificationMessage EXCEPT !.timeOffset = one] : one \in Sample(4) }
         \cup { [ZeroAuctionNotificationMessage EXCEPT !.complexInstrumentIdShort = one] : one \in Sample(6) }
         \cup { [ZeroAuctionNotificationMessage EXCEPT !.auctionId = one] : one \in Sample(8) }
-        \cup { [ZeroAuctionNotificationMessage EXCEPT !.auctionType = one] : one \in Sample(1) }
+        \cup { [ZeroAuctionNotificationMessage EXCEPT !.notificationAuctionType = one] : one \in Sample(1) }
         \cup { [ZeroAuctionNotificationMessage EXCEPT !.side = one] : one \in Sample(1) }
         \cup { [ZeroAuctionNotificationMessage EXCEPT !.signedPriceLong = one] : one \in Sample(8) }
         \cup { [ZeroAuctionNotificationMessage EXCEPT !.quantityLong = one] : one \in Sample(4) }
@@ -1452,7 +1319,7 @@ TimeMessageCode == 32  \* 0x20
 UnitClearMessageCode == 151  \* 0x97
 TransactionBeginMessageCode == 188  \* 0xbc
 TransactionEndMessageCode == 189  \* 0xbd
-ComplexOptionsFuturesInstrumentDefinitionMessageCode == 252  \* 0xfc
+ComplexInstrumentDefinitionExpandedMessageCode == 154  \* 0x9a
 SymbolMappingMessageCode == 46  \* 0x2e
 AddOrderLongMessageCode == 33  \* 0x21
 AddOrderShortMessageCode == 34  \* 0x22
@@ -1466,7 +1333,6 @@ ModifyOrderShortMessageCode == 40  \* 0x28
 DeleteOrderMessageCode == 41  \* 0x29
 TradeLongMessageCode == 42  \* 0x2a
 TradeShortMessageCode == 43  \* 0x2b
-TradeFuturesOptionsMessageCode == 253  \* 0xfd
 AuctionNotificationMessageCode == 173  \* 0xad
 AuctionCancelMessageCode == 174  \* 0xae
 AuctionTradeMessageCode == 175  \* 0xaf
@@ -1480,7 +1346,7 @@ Payload ==
         \cup [ tag : {UnitClearMessageCode}, body : UnitClearMessage ]
         \cup [ tag : {TransactionBeginMessageCode}, body : TransactionBeginMessage ]
         \cup [ tag : {TransactionEndMessageCode}, body : TransactionEndMessage ]
-        \cup [ tag : {ComplexOptionsFuturesInstrumentDefinitionMessageCode}, body : ComplexOptionsFuturesInstrumentDefinitionMessage ]
+        \cup [ tag : {ComplexInstrumentDefinitionExpandedMessageCode}, body : ComplexInstrumentDefinitionExpandedMessage ]
         \cup [ tag : {SymbolMappingMessageCode}, body : SymbolMappingMessage ]
         \cup [ tag : {AddOrderLongMessageCode}, body : AddOrderLongMessage ]
         \cup [ tag : {AddOrderShortMessageCode}, body : AddOrderShortMessage ]
@@ -1494,7 +1360,6 @@ Payload ==
         \cup [ tag : {DeleteOrderMessageCode}, body : DeleteOrderMessage ]
         \cup [ tag : {TradeLongMessageCode}, body : TradeLongMessage ]
         \cup [ tag : {TradeShortMessageCode}, body : TradeShortMessage ]
-        \cup [ tag : {TradeFuturesOptionsMessageCode}, body : TradeFuturesOptionsMessage ]
         \cup [ tag : {AuctionNotificationMessageCode}, body : AuctionNotificationMessage ]
         \cup [ tag : {AuctionCancelMessageCode}, body : AuctionCancelMessage ]
         \cup [ tag : {AuctionTradeMessageCode}, body : AuctionTradeMessage ]
@@ -1508,7 +1373,7 @@ EncodePayload(message) ==
       [] message.tag = UnitClearMessageCode -> EncodeUnitClearMessage(message.body)
       [] message.tag = TransactionBeginMessageCode -> EncodeTransactionBeginMessage(message.body)
       [] message.tag = TransactionEndMessageCode -> EncodeTransactionEndMessage(message.body)
-      [] message.tag = ComplexOptionsFuturesInstrumentDefinitionMessageCode -> EncodeComplexOptionsFuturesInstrumentDefinitionMessage(message.body)
+      [] message.tag = ComplexInstrumentDefinitionExpandedMessageCode -> EncodeComplexInstrumentDefinitionExpandedMessage(message.body)
       [] message.tag = SymbolMappingMessageCode -> EncodeSymbolMappingMessage(message.body)
       [] message.tag = AddOrderLongMessageCode -> EncodeAddOrderLongMessage(message.body)
       [] message.tag = AddOrderShortMessageCode -> EncodeAddOrderShortMessage(message.body)
@@ -1522,7 +1387,6 @@ EncodePayload(message) ==
       [] message.tag = DeleteOrderMessageCode -> EncodeDeleteOrderMessage(message.body)
       [] message.tag = TradeLongMessageCode -> EncodeTradeLongMessage(message.body)
       [] message.tag = TradeShortMessageCode -> EncodeTradeShortMessage(message.body)
-      [] message.tag = TradeFuturesOptionsMessageCode -> EncodeTradeFuturesOptionsMessage(message.body)
       [] message.tag = AuctionNotificationMessageCode -> EncodeAuctionNotificationMessage(message.body)
       [] message.tag = AuctionCancelMessageCode -> EncodeAuctionCancelMessage(message.body)
       [] message.tag = AuctionTradeMessageCode -> EncodeAuctionTradeMessage(message.body)
@@ -1537,7 +1401,7 @@ DecodePayload(tag, bytes) ==
               [] tag = UnitClearMessageCode -> DecodeUnitClearMessage(bytes)
               [] tag = TransactionBeginMessageCode -> DecodeTransactionBeginMessage(bytes)
               [] tag = TransactionEndMessageCode -> DecodeTransactionEndMessage(bytes)
-              [] tag = ComplexOptionsFuturesInstrumentDefinitionMessageCode -> DecodeComplexOptionsFuturesInstrumentDefinitionMessage(bytes)
+              [] tag = ComplexInstrumentDefinitionExpandedMessageCode -> DecodeComplexInstrumentDefinitionExpandedMessage(bytes)
               [] tag = SymbolMappingMessageCode -> DecodeSymbolMappingMessage(bytes)
               [] tag = AddOrderLongMessageCode -> DecodeAddOrderLongMessage(bytes)
               [] tag = AddOrderShortMessageCode -> DecodeAddOrderShortMessage(bytes)
@@ -1551,7 +1415,6 @@ DecodePayload(tag, bytes) ==
               [] tag = DeleteOrderMessageCode -> DecodeDeleteOrderMessage(bytes)
               [] tag = TradeLongMessageCode -> DecodeTradeLongMessage(bytes)
               [] tag = TradeShortMessageCode -> DecodeTradeShortMessage(bytes)
-              [] tag = TradeFuturesOptionsMessageCode -> DecodeTradeFuturesOptionsMessage(bytes)
               [] tag = AuctionNotificationMessageCode -> DecodeAuctionNotificationMessage(bytes)
               [] tag = AuctionCancelMessageCode -> DecodeAuctionCancelMessage(bytes)
               [] tag = AuctionTradeMessageCode -> DecodeAuctionTradeMessage(bytes)
@@ -1570,7 +1433,7 @@ CheckedPayload ==
         \cup { [tag |-> UnitClearMessageCode, body |-> one] : one \in CheckedUnitClearMessage }
         \cup { [tag |-> TransactionBeginMessageCode, body |-> one] : one \in CheckedTransactionBeginMessage }
         \cup { [tag |-> TransactionEndMessageCode, body |-> one] : one \in CheckedTransactionEndMessage }
-        \cup { [tag |-> ComplexOptionsFuturesInstrumentDefinitionMessageCode, body |-> one] : one \in CheckedComplexOptionsFuturesInstrumentDefinitionMessage }
+        \cup { [tag |-> ComplexInstrumentDefinitionExpandedMessageCode, body |-> one] : one \in CheckedComplexInstrumentDefinitionExpandedMessage }
         \cup { [tag |-> SymbolMappingMessageCode, body |-> one] : one \in CheckedSymbolMappingMessage }
         \cup { [tag |-> AddOrderLongMessageCode, body |-> one] : one \in CheckedAddOrderLongMessage }
         \cup { [tag |-> AddOrderShortMessageCode, body |-> one] : one \in CheckedAddOrderShortMessage }
@@ -1584,7 +1447,6 @@ CheckedPayload ==
         \cup { [tag |-> DeleteOrderMessageCode, body |-> one] : one \in CheckedDeleteOrderMessage }
         \cup { [tag |-> TradeLongMessageCode, body |-> one] : one \in CheckedTradeLongMessage }
         \cup { [tag |-> TradeShortMessageCode, body |-> one] : one \in CheckedTradeShortMessage }
-        \cup { [tag |-> TradeFuturesOptionsMessageCode, body |-> one] : one \in CheckedTradeFuturesOptionsMessage }
         \cup { [tag |-> AuctionNotificationMessageCode, body |-> one] : one \in CheckedAuctionNotificationMessage }
         \cup { [tag |-> AuctionCancelMessageCode, body |-> one] : one \in CheckedAuctionCancelMessage }
         \cup { [tag |-> AuctionTradeMessageCode, body |-> one] : one \in CheckedAuctionTradeMessage }
@@ -1656,7 +1518,7 @@ OneMessage ==
       [ZeroMessage EXCEPT !.payload = [tag |-> UnitClearMessageCode, body |-> ZeroUnitClearMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> TransactionBeginMessageCode, body |-> ZeroTransactionBeginMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> TransactionEndMessageCode, body |-> ZeroTransactionEndMessage]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> ComplexOptionsFuturesInstrumentDefinitionMessageCode, body |-> ZeroComplexOptionsFuturesInstrumentDefinitionMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> ComplexInstrumentDefinitionExpandedMessageCode, body |-> ZeroComplexInstrumentDefinitionExpandedMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> SymbolMappingMessageCode, body |-> ZeroSymbolMappingMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> AddOrderLongMessageCode, body |-> ZeroAddOrderLongMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> AddOrderShortMessageCode, body |-> ZeroAddOrderShortMessage]],
@@ -1670,7 +1532,6 @@ OneMessage ==
       [ZeroMessage EXCEPT !.payload = [tag |-> DeleteOrderMessageCode, body |-> ZeroDeleteOrderMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> TradeLongMessageCode, body |-> ZeroTradeLongMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> TradeShortMessageCode, body |-> ZeroTradeShortMessage]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> TradeFuturesOptionsMessageCode, body |-> ZeroTradeFuturesOptionsMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> AuctionNotificationMessageCode, body |-> ZeroAuctionNotificationMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> AuctionCancelMessageCode, body |-> ZeroAuctionCancelMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> AuctionTradeMessageCode, body |-> ZeroAuctionTradeMessage]],
@@ -1777,18 +1638,10 @@ RoundTripComplexLeg ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Futures Price Leg decodes back to what was encoded, and leaves nothing over *)
-RoundTripFuturesPriceLeg ==
-    \A message \in CheckedFuturesPriceLeg :
-        LET read == DecodeFuturesPriceLeg(EncodeFuturesPriceLeg(message))
-        IN  /\ read.ok
-            /\ read.value = message
-            /\ read.rest = << >>
-
-(* Every Complex Options Futures Instrument Definition Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripComplexOptionsFuturesInstrumentDefinitionMessage ==
-    \A message \in CheckedComplexOptionsFuturesInstrumentDefinitionMessage :
-        LET read == DecodeComplexOptionsFuturesInstrumentDefinitionMessage(EncodeComplexOptionsFuturesInstrumentDefinitionMessage(message))
+(* Every Complex Instrument Definition Expanded Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripComplexInstrumentDefinitionExpandedMessage ==
+    \A message \in CheckedComplexInstrumentDefinitionExpandedMessage :
+        LET read == DecodeComplexInstrumentDefinitionExpandedMessage(EncodeComplexInstrumentDefinitionExpandedMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -1893,14 +1746,6 @@ RoundTripTradeLongMessage ==
 RoundTripTradeShortMessage ==
     \A message \in CheckedTradeShortMessage :
         LET read == DecodeTradeShortMessage(EncodeTradeShortMessage(message))
-        IN  /\ read.ok
-            /\ read.value = message
-            /\ read.rest = << >>
-
-(* Every Trade Futures Options Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripTradeFuturesOptionsMessage ==
-    \A message \in CheckedTradeFuturesOptionsMessage :
-        LET read == DecodeTradeFuturesOptionsMessage(EncodeTradeFuturesOptionsMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>

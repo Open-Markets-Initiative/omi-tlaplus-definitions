@@ -207,23 +207,23 @@ CheckedSourceTimeReferenceMessage ==
 (***************************************************************************)
 
 SymbolIndexMappingMessage ==
-    [ symbolIndex       : Sample(4),
-      symbol            : Sample(11),
-      reserved1         : Sample(1),
-      marketId          : Sample(2),
-      systemId          : Sample(1),
-      exchangeCode      : Sample(1),
-      priceScaleCode    : Sample(1),
-      securityType      : Sample(1),
-      lotSize           : Sample(2),
-      prevClosePrice    : Sample(4),
-      prevCloseVolume   : Sample(4),
-      priceResolution   : Sample(1),
-      roundLot          : Sample(1),
-      mpv               : Sample(2),
-      unitOfTrade       : Sample(2),
-      lateCloseEligible : Sample(1),
-      ethEligible       : Sample(1) ]
+    [ symbolIndex          : Sample(4),
+      symbol               : Sample(11),
+      reserved1            : Sample(1),
+      marketId             : Sample(2),
+      systemId             : Sample(1),
+      exchangeCode         : Sample(1),
+      symbolPriceScaleCode : Sample(1),
+      securityType         : Sample(1),
+      lotSize              : Sample(2),
+      prevClosePrice       : Sample(4),
+      prevCloseVolume      : Sample(4),
+      priceResolution      : Sample(1),
+      roundLot             : Sample(1),
+      mpv                  : Sample(2),
+      unitOfTrade          : Sample(2),
+      lateCloseEligible    : Sample(1),
+      ethEligible          : Sample(1) ]
 
 EncodeSymbolIndexMappingMessage(message) ==
     message.symbolIndex
@@ -232,7 +232,7 @@ EncodeSymbolIndexMappingMessage(message) ==
         \o message.marketId
         \o message.systemId
         \o message.exchangeCode
-        \o message.priceScaleCode
+        \o message.symbolPriceScaleCode
         \o message.securityType
         \o message.lotSize
         \o message.prevClosePrice
@@ -251,8 +251,8 @@ DecodeSymbolIndexMappingMessage(bytes) ==
     LET marketId == ReadBytes(reserved1.rest, 2) IN IF ~marketId.ok THEN Fail ELSE
     LET systemId == ReadBytes(marketId.rest, 1) IN IF ~systemId.ok THEN Fail ELSE
     LET exchangeCode == ReadBytes(systemId.rest, 1) IN IF ~exchangeCode.ok THEN Fail ELSE
-    LET priceScaleCode == ReadBytes(exchangeCode.rest, 1) IN IF ~priceScaleCode.ok THEN Fail ELSE
-    LET securityType == ReadBytes(priceScaleCode.rest, 1) IN IF ~securityType.ok THEN Fail ELSE
+    LET symbolPriceScaleCode == ReadBytes(exchangeCode.rest, 1) IN IF ~symbolPriceScaleCode.ok THEN Fail ELSE
+    LET securityType == ReadBytes(symbolPriceScaleCode.rest, 1) IN IF ~securityType.ok THEN Fail ELSE
     LET lotSize == ReadBytes(securityType.rest, 2) IN IF ~lotSize.ok THEN Fail ELSE
     LET prevClosePrice == ReadBytes(lotSize.rest, 4) IN IF ~prevClosePrice.ok THEN Fail ELSE
     LET prevCloseVolume == ReadBytes(prevClosePrice.rest, 4) IN IF ~prevCloseVolume.ok THEN Fail ELSE
@@ -262,42 +262,42 @@ DecodeSymbolIndexMappingMessage(bytes) ==
     LET unitOfTrade == ReadBytes(mpv.rest, 2) IN IF ~unitOfTrade.ok THEN Fail ELSE
     LET lateCloseEligible == ReadBytes(unitOfTrade.rest, 1) IN IF ~lateCloseEligible.ok THEN Fail ELSE
     LET ethEligible == ReadBytes(lateCloseEligible.rest, 1) IN IF ~ethEligible.ok THEN Fail ELSE
-    Ok([ symbolIndex       |-> symbolIndex.value,
-         symbol            |-> symbol.value,
-         reserved1         |-> reserved1.value,
-         marketId          |-> marketId.value,
-         systemId          |-> systemId.value,
-         exchangeCode      |-> exchangeCode.value,
-         priceScaleCode    |-> priceScaleCode.value,
-         securityType      |-> securityType.value,
-         lotSize           |-> lotSize.value,
-         prevClosePrice    |-> prevClosePrice.value,
-         prevCloseVolume   |-> prevCloseVolume.value,
-         priceResolution   |-> priceResolution.value,
-         roundLot          |-> roundLot.value,
-         mpv               |-> mpv.value,
-         unitOfTrade       |-> unitOfTrade.value,
-         lateCloseEligible |-> lateCloseEligible.value,
-         ethEligible       |-> ethEligible.value ], ethEligible.rest)
+    Ok([ symbolIndex          |-> symbolIndex.value,
+         symbol               |-> symbol.value,
+         reserved1            |-> reserved1.value,
+         marketId             |-> marketId.value,
+         systemId             |-> systemId.value,
+         exchangeCode         |-> exchangeCode.value,
+         symbolPriceScaleCode |-> symbolPriceScaleCode.value,
+         securityType         |-> securityType.value,
+         lotSize              |-> lotSize.value,
+         prevClosePrice       |-> prevClosePrice.value,
+         prevCloseVolume      |-> prevCloseVolume.value,
+         priceResolution      |-> priceResolution.value,
+         roundLot             |-> roundLot.value,
+         mpv                  |-> mpv.value,
+         unitOfTrade          |-> unitOfTrade.value,
+         lateCloseEligible    |-> lateCloseEligible.value,
+         ethEligible          |-> ethEligible.value ], ethEligible.rest)
 
 ZeroSymbolIndexMappingMessage ==
-    [ symbolIndex       |-> [i \in 1 .. 4 |-> 0],
-      symbol            |-> [i \in 1 .. 11 |-> 0],
-      reserved1         |-> [i \in 1 .. 1 |-> 0],
-      marketId          |-> [i \in 1 .. 2 |-> 0],
-      systemId          |-> [i \in 1 .. 1 |-> 0],
-      exchangeCode      |-> [i \in 1 .. 1 |-> 0],
-      priceScaleCode    |-> [i \in 1 .. 1 |-> 0],
-      securityType      |-> [i \in 1 .. 1 |-> 0],
-      lotSize           |-> [i \in 1 .. 2 |-> 0],
-      prevClosePrice    |-> [i \in 1 .. 4 |-> 0],
-      prevCloseVolume   |-> [i \in 1 .. 4 |-> 0],
-      priceResolution   |-> [i \in 1 .. 1 |-> 0],
-      roundLot          |-> [i \in 1 .. 1 |-> 0],
-      mpv               |-> [i \in 1 .. 2 |-> 0],
-      unitOfTrade       |-> [i \in 1 .. 2 |-> 0],
-      lateCloseEligible |-> [i \in 1 .. 1 |-> 0],
-      ethEligible       |-> [i \in 1 .. 1 |-> 0] ]
+    [ symbolIndex          |-> [i \in 1 .. 4 |-> 0],
+      symbol               |-> [i \in 1 .. 11 |-> 0],
+      reserved1            |-> [i \in 1 .. 1 |-> 0],
+      marketId             |-> [i \in 1 .. 2 |-> 0],
+      systemId             |-> [i \in 1 .. 1 |-> 0],
+      exchangeCode         |-> [i \in 1 .. 1 |-> 0],
+      symbolPriceScaleCode |-> [i \in 1 .. 1 |-> 0],
+      securityType         |-> [i \in 1 .. 1 |-> 0],
+      lotSize              |-> [i \in 1 .. 2 |-> 0],
+      prevClosePrice       |-> [i \in 1 .. 4 |-> 0],
+      prevCloseVolume      |-> [i \in 1 .. 4 |-> 0],
+      priceResolution      |-> [i \in 1 .. 1 |-> 0],
+      roundLot             |-> [i \in 1 .. 1 |-> 0],
+      mpv                  |-> [i \in 1 .. 2 |-> 0],
+      unitOfTrade          |-> [i \in 1 .. 2 |-> 0],
+      lateCloseEligible    |-> [i \in 1 .. 1 |-> 0],
+      ethEligible          |-> [i \in 1 .. 1 |-> 0] ]
 
 (* Symbol Index Mapping Message at zero, then each field in turn at the values it is checked at *)
 CheckedSymbolIndexMappingMessage ==
@@ -308,7 +308,7 @@ CheckedSymbolIndexMappingMessage ==
         \cup { [ZeroSymbolIndexMappingMessage EXCEPT !.marketId = one] : one \in Sample(2) }
         \cup { [ZeroSymbolIndexMappingMessage EXCEPT !.systemId = one] : one \in Sample(1) }
         \cup { [ZeroSymbolIndexMappingMessage EXCEPT !.exchangeCode = one] : one \in Sample(1) }
-        \cup { [ZeroSymbolIndexMappingMessage EXCEPT !.priceScaleCode = one] : one \in Sample(1) }
+        \cup { [ZeroSymbolIndexMappingMessage EXCEPT !.symbolPriceScaleCode = one] : one \in Sample(1) }
         \cup { [ZeroSymbolIndexMappingMessage EXCEPT !.securityType = one] : one \in Sample(1) }
         \cup { [ZeroSymbolIndexMappingMessage EXCEPT !.lotSize = one] : one \in Sample(2) }
         \cup { [ZeroSymbolIndexMappingMessage EXCEPT !.prevClosePrice = one] : one \in Sample(4) }

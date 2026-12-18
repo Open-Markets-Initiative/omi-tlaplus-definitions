@@ -535,37 +535,37 @@ CheckedMessageUnavailableMessage ==
 (***************************************************************************)
 
 ConsolidatedSymbolClearMessage ==
-    [ sourceTime       : Sample(4),
-      sourceTimeNs     : Sample(4),
-      symbolIndex      : Sample(4),
-      nextSourceSeqNum : Sample(4),
-      marketId         : Sample(2) ]
+    [ sourceTime          : Sample(4),
+      sourceTimeNs        : Sample(4),
+      symbolIndex         : Sample(4),
+      nextSourceSeqNumber : Sample(4),
+      marketId            : Sample(2) ]
 
 EncodeConsolidatedSymbolClearMessage(message) ==
     message.sourceTime
         \o message.sourceTimeNs
         \o message.symbolIndex
-        \o message.nextSourceSeqNum
+        \o message.nextSourceSeqNumber
         \o message.marketId
 
 DecodeConsolidatedSymbolClearMessage(bytes) ==
     LET sourceTime == ReadBytes(bytes, 4) IN IF ~sourceTime.ok THEN Fail ELSE
     LET sourceTimeNs == ReadBytes(sourceTime.rest, 4) IN IF ~sourceTimeNs.ok THEN Fail ELSE
     LET symbolIndex == ReadBytes(sourceTimeNs.rest, 4) IN IF ~symbolIndex.ok THEN Fail ELSE
-    LET nextSourceSeqNum == ReadBytes(symbolIndex.rest, 4) IN IF ~nextSourceSeqNum.ok THEN Fail ELSE
-    LET marketId == ReadBytes(nextSourceSeqNum.rest, 2) IN IF ~marketId.ok THEN Fail ELSE
-    Ok([ sourceTime       |-> sourceTime.value,
-         sourceTimeNs     |-> sourceTimeNs.value,
-         symbolIndex      |-> symbolIndex.value,
-         nextSourceSeqNum |-> nextSourceSeqNum.value,
-         marketId         |-> marketId.value ], marketId.rest)
+    LET nextSourceSeqNumber == ReadBytes(symbolIndex.rest, 4) IN IF ~nextSourceSeqNumber.ok THEN Fail ELSE
+    LET marketId == ReadBytes(nextSourceSeqNumber.rest, 2) IN IF ~marketId.ok THEN Fail ELSE
+    Ok([ sourceTime          |-> sourceTime.value,
+         sourceTimeNs        |-> sourceTimeNs.value,
+         symbolIndex         |-> symbolIndex.value,
+         nextSourceSeqNumber |-> nextSourceSeqNumber.value,
+         marketId            |-> marketId.value ], marketId.rest)
 
 ZeroConsolidatedSymbolClearMessage ==
-    [ sourceTime       |-> [i \in 1 .. 4 |-> 0],
-      sourceTimeNs     |-> [i \in 1 .. 4 |-> 0],
-      symbolIndex      |-> [i \in 1 .. 4 |-> 0],
-      nextSourceSeqNum |-> [i \in 1 .. 4 |-> 0],
-      marketId         |-> [i \in 1 .. 2 |-> 0] ]
+    [ sourceTime          |-> [i \in 1 .. 4 |-> 0],
+      sourceTimeNs        |-> [i \in 1 .. 4 |-> 0],
+      symbolIndex         |-> [i \in 1 .. 4 |-> 0],
+      nextSourceSeqNumber |-> [i \in 1 .. 4 |-> 0],
+      marketId            |-> [i \in 1 .. 2 |-> 0] ]
 
 (* Consolidated Symbol Clear Message at zero, then each field in turn at the values it is checked at *)
 CheckedConsolidatedSymbolClearMessage ==
@@ -573,7 +573,7 @@ CheckedConsolidatedSymbolClearMessage ==
         \cup { [ZeroConsolidatedSymbolClearMessage EXCEPT !.sourceTime = one] : one \in Sample(4) }
         \cup { [ZeroConsolidatedSymbolClearMessage EXCEPT !.sourceTimeNs = one] : one \in Sample(4) }
         \cup { [ZeroConsolidatedSymbolClearMessage EXCEPT !.symbolIndex = one] : one \in Sample(4) }
-        \cup { [ZeroConsolidatedSymbolClearMessage EXCEPT !.nextSourceSeqNum = one] : one \in Sample(4) }
+        \cup { [ZeroConsolidatedSymbolClearMessage EXCEPT !.nextSourceSeqNumber = one] : one \in Sample(4) }
         \cup { [ZeroConsolidatedSymbolClearMessage EXCEPT !.marketId = one] : one \in Sample(2) }
 
 (***************************************************************************)
@@ -581,18 +581,18 @@ CheckedConsolidatedSymbolClearMessage ==
 (***************************************************************************)
 
 ConsolidatedTradingSessionChangeMessage ==
-    [ sourceTime   : Sample(4),
-      sourceTimeNs : Sample(4),
-      symbolIndex  : Sample(4),
-      symbolSeqNum : Sample(4),
-      tradeSession : Sample(1),
-      marketId     : Sample(2) ]
+    [ sourceTime      : Sample(4),
+      sourceTimeNs    : Sample(4),
+      symbolIndex     : Sample(4),
+      symbolSeqNumber : Sample(4),
+      tradeSession    : Sample(1),
+      marketId        : Sample(2) ]
 
 EncodeConsolidatedTradingSessionChangeMessage(message) ==
     message.sourceTime
         \o message.sourceTimeNs
         \o message.symbolIndex
-        \o message.symbolSeqNum
+        \o message.symbolSeqNumber
         \o message.tradeSession
         \o message.marketId
 
@@ -600,23 +600,23 @@ DecodeConsolidatedTradingSessionChangeMessage(bytes) ==
     LET sourceTime == ReadBytes(bytes, 4) IN IF ~sourceTime.ok THEN Fail ELSE
     LET sourceTimeNs == ReadBytes(sourceTime.rest, 4) IN IF ~sourceTimeNs.ok THEN Fail ELSE
     LET symbolIndex == ReadBytes(sourceTimeNs.rest, 4) IN IF ~symbolIndex.ok THEN Fail ELSE
-    LET symbolSeqNum == ReadBytes(symbolIndex.rest, 4) IN IF ~symbolSeqNum.ok THEN Fail ELSE
-    LET tradeSession == ReadBytes(symbolSeqNum.rest, 1) IN IF ~tradeSession.ok THEN Fail ELSE
+    LET symbolSeqNumber == ReadBytes(symbolIndex.rest, 4) IN IF ~symbolSeqNumber.ok THEN Fail ELSE
+    LET tradeSession == ReadBytes(symbolSeqNumber.rest, 1) IN IF ~tradeSession.ok THEN Fail ELSE
     LET marketId == ReadBytes(tradeSession.rest, 2) IN IF ~marketId.ok THEN Fail ELSE
-    Ok([ sourceTime   |-> sourceTime.value,
-         sourceTimeNs |-> sourceTimeNs.value,
-         symbolIndex  |-> symbolIndex.value,
-         symbolSeqNum |-> symbolSeqNum.value,
-         tradeSession |-> tradeSession.value,
-         marketId     |-> marketId.value ], marketId.rest)
+    Ok([ sourceTime      |-> sourceTime.value,
+         sourceTimeNs    |-> sourceTimeNs.value,
+         symbolIndex     |-> symbolIndex.value,
+         symbolSeqNumber |-> symbolSeqNumber.value,
+         tradeSession    |-> tradeSession.value,
+         marketId        |-> marketId.value ], marketId.rest)
 
 ZeroConsolidatedTradingSessionChangeMessage ==
-    [ sourceTime   |-> [i \in 1 .. 4 |-> 0],
-      sourceTimeNs |-> [i \in 1 .. 4 |-> 0],
-      symbolIndex  |-> [i \in 1 .. 4 |-> 0],
-      symbolSeqNum |-> [i \in 1 .. 4 |-> 0],
-      tradeSession |-> [i \in 1 .. 1 |-> 0],
-      marketId     |-> [i \in 1 .. 2 |-> 0] ]
+    [ sourceTime      |-> [i \in 1 .. 4 |-> 0],
+      sourceTimeNs    |-> [i \in 1 .. 4 |-> 0],
+      symbolIndex     |-> [i \in 1 .. 4 |-> 0],
+      symbolSeqNumber |-> [i \in 1 .. 4 |-> 0],
+      tradeSession    |-> [i \in 1 .. 1 |-> 0],
+      marketId        |-> [i \in 1 .. 2 |-> 0] ]
 
 (* Consolidated Trading Session Change Message at zero, then each field in turn at the values it is checked at *)
 CheckedConsolidatedTradingSessionChangeMessage ==
@@ -624,7 +624,7 @@ CheckedConsolidatedTradingSessionChangeMessage ==
         \cup { [ZeroConsolidatedTradingSessionChangeMessage EXCEPT !.sourceTime = one] : one \in Sample(4) }
         \cup { [ZeroConsolidatedTradingSessionChangeMessage EXCEPT !.sourceTimeNs = one] : one \in Sample(4) }
         \cup { [ZeroConsolidatedTradingSessionChangeMessage EXCEPT !.symbolIndex = one] : one \in Sample(4) }
-        \cup { [ZeroConsolidatedTradingSessionChangeMessage EXCEPT !.symbolSeqNum = one] : one \in Sample(4) }
+        \cup { [ZeroConsolidatedTradingSessionChangeMessage EXCEPT !.symbolSeqNumber = one] : one \in Sample(4) }
         \cup { [ZeroConsolidatedTradingSessionChangeMessage EXCEPT !.tradeSession = one] : one \in Sample(1) }
         \cup { [ZeroConsolidatedTradingSessionChangeMessage EXCEPT !.marketId = one] : one \in Sample(2) }
 
@@ -636,7 +636,7 @@ ConsolidatedSecurityStatusMessage ==
     [ sourceTime              : Sample(4),
       sourceTimeNs            : Sample(4),
       symbolIndex             : Sample(4),
-      symbolSeqNum            : Sample(4),
+      symbolSeqNumber         : Sample(4),
       securityStatus          : Sample(1),
       haltCondition           : Sample(1),
       marketId                : Sample(2),
@@ -654,7 +654,7 @@ EncodeConsolidatedSecurityStatusMessage(message) ==
     message.sourceTime
         \o message.sourceTimeNs
         \o message.symbolIndex
-        \o message.symbolSeqNum
+        \o message.symbolSeqNumber
         \o message.securityStatus
         \o message.haltCondition
         \o message.marketId
@@ -672,8 +672,8 @@ DecodeConsolidatedSecurityStatusMessage(bytes) ==
     LET sourceTime == ReadBytes(bytes, 4) IN IF ~sourceTime.ok THEN Fail ELSE
     LET sourceTimeNs == ReadBytes(sourceTime.rest, 4) IN IF ~sourceTimeNs.ok THEN Fail ELSE
     LET symbolIndex == ReadBytes(sourceTimeNs.rest, 4) IN IF ~symbolIndex.ok THEN Fail ELSE
-    LET symbolSeqNum == ReadBytes(symbolIndex.rest, 4) IN IF ~symbolSeqNum.ok THEN Fail ELSE
-    LET securityStatus == ReadBytes(symbolSeqNum.rest, 1) IN IF ~securityStatus.ok THEN Fail ELSE
+    LET symbolSeqNumber == ReadBytes(symbolIndex.rest, 4) IN IF ~symbolSeqNumber.ok THEN Fail ELSE
+    LET securityStatus == ReadBytes(symbolSeqNumber.rest, 1) IN IF ~securityStatus.ok THEN Fail ELSE
     LET haltCondition == ReadBytes(securityStatus.rest, 1) IN IF ~haltCondition.ok THEN Fail ELSE
     LET marketId == ReadBytes(haltCondition.rest, 2) IN IF ~marketId.ok THEN Fail ELSE
     LET reserved2 == ReadBytes(marketId.rest, 2) IN IF ~reserved2.ok THEN Fail ELSE
@@ -688,7 +688,7 @@ DecodeConsolidatedSecurityStatusMessage(bytes) ==
     Ok([ sourceTime              |-> sourceTime.value,
          sourceTimeNs            |-> sourceTimeNs.value,
          symbolIndex             |-> symbolIndex.value,
-         symbolSeqNum            |-> symbolSeqNum.value,
+         symbolSeqNumber         |-> symbolSeqNumber.value,
          securityStatus          |-> securityStatus.value,
          haltCondition           |-> haltCondition.value,
          marketId                |-> marketId.value,
@@ -706,7 +706,7 @@ ZeroConsolidatedSecurityStatusMessage ==
     [ sourceTime              |-> [i \in 1 .. 4 |-> 0],
       sourceTimeNs            |-> [i \in 1 .. 4 |-> 0],
       symbolIndex             |-> [i \in 1 .. 4 |-> 0],
-      symbolSeqNum            |-> [i \in 1 .. 4 |-> 0],
+      symbolSeqNumber         |-> [i \in 1 .. 4 |-> 0],
       securityStatus          |-> [i \in 1 .. 1 |-> 0],
       haltCondition           |-> [i \in 1 .. 1 |-> 0],
       marketId                |-> [i \in 1 .. 2 |-> 0],
@@ -726,7 +726,7 @@ CheckedConsolidatedSecurityStatusMessage ==
         \cup { [ZeroConsolidatedSecurityStatusMessage EXCEPT !.sourceTime = one] : one \in Sample(4) }
         \cup { [ZeroConsolidatedSecurityStatusMessage EXCEPT !.sourceTimeNs = one] : one \in Sample(4) }
         \cup { [ZeroConsolidatedSecurityStatusMessage EXCEPT !.symbolIndex = one] : one \in Sample(4) }
-        \cup { [ZeroConsolidatedSecurityStatusMessage EXCEPT !.symbolSeqNum = one] : one \in Sample(4) }
+        \cup { [ZeroConsolidatedSecurityStatusMessage EXCEPT !.symbolSeqNumber = one] : one \in Sample(4) }
         \cup { [ZeroConsolidatedSecurityStatusMessage EXCEPT !.securityStatus = one] : one \in Sample(1) }
         \cup { [ZeroConsolidatedSecurityStatusMessage EXCEPT !.haltCondition = one] : one \in Sample(1) }
         \cup { [ZeroConsolidatedSecurityStatusMessage EXCEPT !.marketId = one] : one \in Sample(2) }
@@ -913,14 +913,14 @@ CheckedBqtMessage ==
 (***************************************************************************)
 
 ConsolidatedSingleSidedQuoteMessage ==
-    [ symbolIndex     : Sample(4),
-      symbolSeqNumber : Sample(4),
-      side            : Sample(1),
-      price           : Sample(4),
-      volume          : Sample(4),
-      quoteCondition  : Sample(1),
-      rpiIndicator    : Sample(1),
-      marketId        : Sample(2) ]
+    [ symbolIndex            : Sample(4),
+      symbolSeqNumber        : Sample(4),
+      side                   : Sample(1),
+      price                  : Sample(4),
+      volume                 : Sample(4),
+      quoteCondition         : Sample(1),
+      retailPricingIndicator : Sample(1),
+      marketId               : Sample(2) ]
 
 EncodeConsolidatedSingleSidedQuoteMessage(message) ==
     message.symbolIndex
@@ -929,7 +929,7 @@ EncodeConsolidatedSingleSidedQuoteMessage(message) ==
         \o message.price
         \o message.volume
         \o message.quoteCondition
-        \o message.rpiIndicator
+        \o message.retailPricingIndicator
         \o message.marketId
 
 DecodeConsolidatedSingleSidedQuoteMessage(bytes) ==
@@ -939,26 +939,26 @@ DecodeConsolidatedSingleSidedQuoteMessage(bytes) ==
     LET price == ReadBytes(side.rest, 4) IN IF ~price.ok THEN Fail ELSE
     LET volume == ReadBytes(price.rest, 4) IN IF ~volume.ok THEN Fail ELSE
     LET quoteCondition == ReadBytes(volume.rest, 1) IN IF ~quoteCondition.ok THEN Fail ELSE
-    LET rpiIndicator == ReadBytes(quoteCondition.rest, 1) IN IF ~rpiIndicator.ok THEN Fail ELSE
-    LET marketId == ReadBytes(rpiIndicator.rest, 2) IN IF ~marketId.ok THEN Fail ELSE
-    Ok([ symbolIndex     |-> symbolIndex.value,
-         symbolSeqNumber |-> symbolSeqNumber.value,
-         side            |-> side.value,
-         price           |-> price.value,
-         volume          |-> volume.value,
-         quoteCondition  |-> quoteCondition.value,
-         rpiIndicator    |-> rpiIndicator.value,
-         marketId        |-> marketId.value ], marketId.rest)
+    LET retailPricingIndicator == ReadBytes(quoteCondition.rest, 1) IN IF ~retailPricingIndicator.ok THEN Fail ELSE
+    LET marketId == ReadBytes(retailPricingIndicator.rest, 2) IN IF ~marketId.ok THEN Fail ELSE
+    Ok([ symbolIndex            |-> symbolIndex.value,
+         symbolSeqNumber        |-> symbolSeqNumber.value,
+         side                   |-> side.value,
+         price                  |-> price.value,
+         volume                 |-> volume.value,
+         quoteCondition         |-> quoteCondition.value,
+         retailPricingIndicator |-> retailPricingIndicator.value,
+         marketId               |-> marketId.value ], marketId.rest)
 
 ZeroConsolidatedSingleSidedQuoteMessage ==
-    [ symbolIndex     |-> [i \in 1 .. 4 |-> 0],
-      symbolSeqNumber |-> [i \in 1 .. 4 |-> 0],
-      side            |-> [i \in 1 .. 1 |-> 0],
-      price           |-> [i \in 1 .. 4 |-> 0],
-      volume          |-> [i \in 1 .. 4 |-> 0],
-      quoteCondition  |-> [i \in 1 .. 1 |-> 0],
-      rpiIndicator    |-> [i \in 1 .. 1 |-> 0],
-      marketId        |-> [i \in 1 .. 2 |-> 0] ]
+    [ symbolIndex            |-> [i \in 1 .. 4 |-> 0],
+      symbolSeqNumber        |-> [i \in 1 .. 4 |-> 0],
+      side                   |-> [i \in 1 .. 1 |-> 0],
+      price                  |-> [i \in 1 .. 4 |-> 0],
+      volume                 |-> [i \in 1 .. 4 |-> 0],
+      quoteCondition         |-> [i \in 1 .. 1 |-> 0],
+      retailPricingIndicator |-> [i \in 1 .. 1 |-> 0],
+      marketId               |-> [i \in 1 .. 2 |-> 0] ]
 
 (* Consolidated Single Sided Quote Message at zero, then each field in turn at the values it is checked at *)
 CheckedConsolidatedSingleSidedQuoteMessage ==
@@ -969,32 +969,38 @@ CheckedConsolidatedSingleSidedQuoteMessage ==
         \cup { [ZeroConsolidatedSingleSidedQuoteMessage EXCEPT !.price = one] : one \in Sample(4) }
         \cup { [ZeroConsolidatedSingleSidedQuoteMessage EXCEPT !.volume = one] : one \in Sample(4) }
         \cup { [ZeroConsolidatedSingleSidedQuoteMessage EXCEPT !.quoteCondition = one] : one \in Sample(1) }
-        \cup { [ZeroConsolidatedSingleSidedQuoteMessage EXCEPT !.rpiIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroConsolidatedSingleSidedQuoteMessage EXCEPT !.retailPricingIndicator = one] : one \in Sample(1) }
         \cup { [ZeroConsolidatedSingleSidedQuoteMessage EXCEPT !.marketId = one] : one \in Sample(2) }
 
 (***************************************************************************)
-(* Consolidated Trade Message: 34 bytes                                    *)
+(* Consolidated Trade Message: 52 bytes                                    *)
 (***************************************************************************)
 
 ConsolidatedTradeMessage ==
-    [ sourceTime      : Sample(4),
-      sourceTimeNs    : Sample(4),
-      symbolIndex     : Sample(4),
-      symbolSeqNum    : Sample(4),
-      tradeId         : Sample(4),
-      price           : Sample(4),
-      volume          : Sample(4),
-      tradeCondition1 : Sample(1),
-      tradeCondition2 : Sample(1),
-      tradeCondition3 : Sample(1),
-      tradeCondition4 : Sample(1),
-      marketId        : Sample(2) ]
+    [ sourceTime         : Sample(4),
+      sourceTimeNs       : Sample(4),
+      symbolIndex        : Sample(4),
+      symbolSeqNumber    : Sample(4),
+      tradeId            : Sample(4),
+      price              : Sample(4),
+      volume             : Sample(4),
+      tradeCondition1    : Sample(1),
+      tradeCondition2    : Sample(1),
+      tradeCondition3    : Sample(1),
+      tradeCondition4    : Sample(1),
+      tradeThroughExempt : Sample(1),
+      liquidityFlag      : Sample(1),
+      askPrice           : Sample(4),
+      askVolume          : Sample(4),
+      bidPrice           : Sample(4),
+      bidVolume          : Sample(4),
+      marketId           : Sample(2) ]
 
 EncodeConsolidatedTradeMessage(message) ==
     message.sourceTime
         \o message.sourceTimeNs
         \o message.symbolIndex
-        \o message.symbolSeqNum
+        \o message.symbolSeqNumber
         \o message.tradeId
         \o message.price
         \o message.volume
@@ -1002,47 +1008,71 @@ EncodeConsolidatedTradeMessage(message) ==
         \o message.tradeCondition2
         \o message.tradeCondition3
         \o message.tradeCondition4
+        \o message.tradeThroughExempt
+        \o message.liquidityFlag
+        \o message.askPrice
+        \o message.askVolume
+        \o message.bidPrice
+        \o message.bidVolume
         \o message.marketId
 
 DecodeConsolidatedTradeMessage(bytes) ==
     LET sourceTime == ReadBytes(bytes, 4) IN IF ~sourceTime.ok THEN Fail ELSE
     LET sourceTimeNs == ReadBytes(sourceTime.rest, 4) IN IF ~sourceTimeNs.ok THEN Fail ELSE
     LET symbolIndex == ReadBytes(sourceTimeNs.rest, 4) IN IF ~symbolIndex.ok THEN Fail ELSE
-    LET symbolSeqNum == ReadBytes(symbolIndex.rest, 4) IN IF ~symbolSeqNum.ok THEN Fail ELSE
-    LET tradeId == ReadBytes(symbolSeqNum.rest, 4) IN IF ~tradeId.ok THEN Fail ELSE
+    LET symbolSeqNumber == ReadBytes(symbolIndex.rest, 4) IN IF ~symbolSeqNumber.ok THEN Fail ELSE
+    LET tradeId == ReadBytes(symbolSeqNumber.rest, 4) IN IF ~tradeId.ok THEN Fail ELSE
     LET price == ReadBytes(tradeId.rest, 4) IN IF ~price.ok THEN Fail ELSE
     LET volume == ReadBytes(price.rest, 4) IN IF ~volume.ok THEN Fail ELSE
     LET tradeCondition1 == ReadBytes(volume.rest, 1) IN IF ~tradeCondition1.ok THEN Fail ELSE
     LET tradeCondition2 == ReadBytes(tradeCondition1.rest, 1) IN IF ~tradeCondition2.ok THEN Fail ELSE
     LET tradeCondition3 == ReadBytes(tradeCondition2.rest, 1) IN IF ~tradeCondition3.ok THEN Fail ELSE
     LET tradeCondition4 == ReadBytes(tradeCondition3.rest, 1) IN IF ~tradeCondition4.ok THEN Fail ELSE
-    LET marketId == ReadBytes(tradeCondition4.rest, 2) IN IF ~marketId.ok THEN Fail ELSE
-    Ok([ sourceTime      |-> sourceTime.value,
-         sourceTimeNs    |-> sourceTimeNs.value,
-         symbolIndex     |-> symbolIndex.value,
-         symbolSeqNum    |-> symbolSeqNum.value,
-         tradeId         |-> tradeId.value,
-         price           |-> price.value,
-         volume          |-> volume.value,
-         tradeCondition1 |-> tradeCondition1.value,
-         tradeCondition2 |-> tradeCondition2.value,
-         tradeCondition3 |-> tradeCondition3.value,
-         tradeCondition4 |-> tradeCondition4.value,
-         marketId        |-> marketId.value ], marketId.rest)
+    LET tradeThroughExempt == ReadBytes(tradeCondition4.rest, 1) IN IF ~tradeThroughExempt.ok THEN Fail ELSE
+    LET liquidityFlag == ReadBytes(tradeThroughExempt.rest, 1) IN IF ~liquidityFlag.ok THEN Fail ELSE
+    LET askPrice == ReadBytes(liquidityFlag.rest, 4) IN IF ~askPrice.ok THEN Fail ELSE
+    LET askVolume == ReadBytes(askPrice.rest, 4) IN IF ~askVolume.ok THEN Fail ELSE
+    LET bidPrice == ReadBytes(askVolume.rest, 4) IN IF ~bidPrice.ok THEN Fail ELSE
+    LET bidVolume == ReadBytes(bidPrice.rest, 4) IN IF ~bidVolume.ok THEN Fail ELSE
+    LET marketId == ReadBytes(bidVolume.rest, 2) IN IF ~marketId.ok THEN Fail ELSE
+    Ok([ sourceTime         |-> sourceTime.value,
+         sourceTimeNs       |-> sourceTimeNs.value,
+         symbolIndex        |-> symbolIndex.value,
+         symbolSeqNumber    |-> symbolSeqNumber.value,
+         tradeId            |-> tradeId.value,
+         price              |-> price.value,
+         volume             |-> volume.value,
+         tradeCondition1    |-> tradeCondition1.value,
+         tradeCondition2    |-> tradeCondition2.value,
+         tradeCondition3    |-> tradeCondition3.value,
+         tradeCondition4    |-> tradeCondition4.value,
+         tradeThroughExempt |-> tradeThroughExempt.value,
+         liquidityFlag      |-> liquidityFlag.value,
+         askPrice           |-> askPrice.value,
+         askVolume          |-> askVolume.value,
+         bidPrice           |-> bidPrice.value,
+         bidVolume          |-> bidVolume.value,
+         marketId           |-> marketId.value ], marketId.rest)
 
 ZeroConsolidatedTradeMessage ==
-    [ sourceTime      |-> [i \in 1 .. 4 |-> 0],
-      sourceTimeNs    |-> [i \in 1 .. 4 |-> 0],
-      symbolIndex     |-> [i \in 1 .. 4 |-> 0],
-      symbolSeqNum    |-> [i \in 1 .. 4 |-> 0],
-      tradeId         |-> [i \in 1 .. 4 |-> 0],
-      price           |-> [i \in 1 .. 4 |-> 0],
-      volume          |-> [i \in 1 .. 4 |-> 0],
-      tradeCondition1 |-> [i \in 1 .. 1 |-> 0],
-      tradeCondition2 |-> [i \in 1 .. 1 |-> 0],
-      tradeCondition3 |-> [i \in 1 .. 1 |-> 0],
-      tradeCondition4 |-> [i \in 1 .. 1 |-> 0],
-      marketId        |-> [i \in 1 .. 2 |-> 0] ]
+    [ sourceTime         |-> [i \in 1 .. 4 |-> 0],
+      sourceTimeNs       |-> [i \in 1 .. 4 |-> 0],
+      symbolIndex        |-> [i \in 1 .. 4 |-> 0],
+      symbolSeqNumber    |-> [i \in 1 .. 4 |-> 0],
+      tradeId            |-> [i \in 1 .. 4 |-> 0],
+      price              |-> [i \in 1 .. 4 |-> 0],
+      volume             |-> [i \in 1 .. 4 |-> 0],
+      tradeCondition1    |-> [i \in 1 .. 1 |-> 0],
+      tradeCondition2    |-> [i \in 1 .. 1 |-> 0],
+      tradeCondition3    |-> [i \in 1 .. 1 |-> 0],
+      tradeCondition4    |-> [i \in 1 .. 1 |-> 0],
+      tradeThroughExempt |-> [i \in 1 .. 1 |-> 0],
+      liquidityFlag      |-> [i \in 1 .. 1 |-> 0],
+      askPrice           |-> [i \in 1 .. 4 |-> 0],
+      askVolume          |-> [i \in 1 .. 4 |-> 0],
+      bidPrice           |-> [i \in 1 .. 4 |-> 0],
+      bidVolume          |-> [i \in 1 .. 4 |-> 0],
+      marketId           |-> [i \in 1 .. 2 |-> 0] ]
 
 (* Consolidated Trade Message at zero, then each field in turn at the values it is checked at *)
 CheckedConsolidatedTradeMessage ==
@@ -1050,7 +1080,7 @@ CheckedConsolidatedTradeMessage ==
         \cup { [ZeroConsolidatedTradeMessage EXCEPT !.sourceTime = one] : one \in Sample(4) }
         \cup { [ZeroConsolidatedTradeMessage EXCEPT !.sourceTimeNs = one] : one \in Sample(4) }
         \cup { [ZeroConsolidatedTradeMessage EXCEPT !.symbolIndex = one] : one \in Sample(4) }
-        \cup { [ZeroConsolidatedTradeMessage EXCEPT !.symbolSeqNum = one] : one \in Sample(4) }
+        \cup { [ZeroConsolidatedTradeMessage EXCEPT !.symbolSeqNumber = one] : one \in Sample(4) }
         \cup { [ZeroConsolidatedTradeMessage EXCEPT !.tradeId = one] : one \in Sample(4) }
         \cup { [ZeroConsolidatedTradeMessage EXCEPT !.price = one] : one \in Sample(4) }
         \cup { [ZeroConsolidatedTradeMessage EXCEPT !.volume = one] : one \in Sample(4) }
@@ -1058,13 +1088,19 @@ CheckedConsolidatedTradeMessage ==
         \cup { [ZeroConsolidatedTradeMessage EXCEPT !.tradeCondition2 = one] : one \in Sample(1) }
         \cup { [ZeroConsolidatedTradeMessage EXCEPT !.tradeCondition3 = one] : one \in Sample(1) }
         \cup { [ZeroConsolidatedTradeMessage EXCEPT !.tradeCondition4 = one] : one \in Sample(1) }
+        \cup { [ZeroConsolidatedTradeMessage EXCEPT !.tradeThroughExempt = one] : one \in Sample(1) }
+        \cup { [ZeroConsolidatedTradeMessage EXCEPT !.liquidityFlag = one] : one \in Sample(1) }
+        \cup { [ZeroConsolidatedTradeMessage EXCEPT !.askPrice = one] : one \in Sample(4) }
+        \cup { [ZeroConsolidatedTradeMessage EXCEPT !.askVolume = one] : one \in Sample(4) }
+        \cup { [ZeroConsolidatedTradeMessage EXCEPT !.bidPrice = one] : one \in Sample(4) }
+        \cup { [ZeroConsolidatedTradeMessage EXCEPT !.bidVolume = one] : one \in Sample(4) }
         \cup { [ZeroConsolidatedTradeMessage EXCEPT !.marketId = one] : one \in Sample(2) }
 
 (***************************************************************************)
-(* Consolidated Trade Cancel Message: 22 bytes                             *)
+(* Consolidated Trade Cancel Bust Message: 22 bytes                        *)
 (***************************************************************************)
 
-ConsolidatedTradeCancelMessage ==
+ConsolidatedTradeCancelBustMessage ==
     [ sourceTime      : Sample(4),
       sourceTimeNs    : Sample(4),
       symbolIndex     : Sample(4),
@@ -1072,7 +1108,7 @@ ConsolidatedTradeCancelMessage ==
       tradeId         : Sample(4),
       marketId        : Sample(2) ]
 
-EncodeConsolidatedTradeCancelMessage(message) ==
+EncodeConsolidatedTradeCancelBustMessage(message) ==
     message.sourceTime
         \o message.sourceTimeNs
         \o message.symbolIndex
@@ -1080,7 +1116,7 @@ EncodeConsolidatedTradeCancelMessage(message) ==
         \o message.tradeId
         \o message.marketId
 
-DecodeConsolidatedTradeCancelMessage(bytes) ==
+DecodeConsolidatedTradeCancelBustMessage(bytes) ==
     LET sourceTime == ReadBytes(bytes, 4) IN IF ~sourceTime.ok THEN Fail ELSE
     LET sourceTimeNs == ReadBytes(sourceTime.rest, 4) IN IF ~sourceTimeNs.ok THEN Fail ELSE
     LET symbolIndex == ReadBytes(sourceTimeNs.rest, 4) IN IF ~symbolIndex.ok THEN Fail ELSE
@@ -1094,7 +1130,7 @@ DecodeConsolidatedTradeCancelMessage(bytes) ==
          tradeId         |-> tradeId.value,
          marketId        |-> marketId.value ], marketId.rest)
 
-ZeroConsolidatedTradeCancelMessage ==
+ZeroConsolidatedTradeCancelBustMessage ==
     [ sourceTime      |-> [i \in 1 .. 4 |-> 0],
       sourceTimeNs    |-> [i \in 1 .. 4 |-> 0],
       symbolIndex     |-> [i \in 1 .. 4 |-> 0],
@@ -1102,34 +1138,35 @@ ZeroConsolidatedTradeCancelMessage ==
       tradeId         |-> [i \in 1 .. 4 |-> 0],
       marketId        |-> [i \in 1 .. 2 |-> 0] ]
 
-(* Consolidated Trade Cancel Message at zero, then each field in turn at the values it is checked at *)
-CheckedConsolidatedTradeCancelMessage ==
-    { ZeroConsolidatedTradeCancelMessage }
-        \cup { [ZeroConsolidatedTradeCancelMessage EXCEPT !.sourceTime = one] : one \in Sample(4) }
-        \cup { [ZeroConsolidatedTradeCancelMessage EXCEPT !.sourceTimeNs = one] : one \in Sample(4) }
-        \cup { [ZeroConsolidatedTradeCancelMessage EXCEPT !.symbolIndex = one] : one \in Sample(4) }
-        \cup { [ZeroConsolidatedTradeCancelMessage EXCEPT !.symbolSeqNumber = one] : one \in Sample(4) }
-        \cup { [ZeroConsolidatedTradeCancelMessage EXCEPT !.tradeId = one] : one \in Sample(4) }
-        \cup { [ZeroConsolidatedTradeCancelMessage EXCEPT !.marketId = one] : one \in Sample(2) }
+(* Consolidated Trade Cancel Bust Message at zero, then each field in turn at the values it is checked at *)
+CheckedConsolidatedTradeCancelBustMessage ==
+    { ZeroConsolidatedTradeCancelBustMessage }
+        \cup { [ZeroConsolidatedTradeCancelBustMessage EXCEPT !.sourceTime = one] : one \in Sample(4) }
+        \cup { [ZeroConsolidatedTradeCancelBustMessage EXCEPT !.sourceTimeNs = one] : one \in Sample(4) }
+        \cup { [ZeroConsolidatedTradeCancelBustMessage EXCEPT !.symbolIndex = one] : one \in Sample(4) }
+        \cup { [ZeroConsolidatedTradeCancelBustMessage EXCEPT !.symbolSeqNumber = one] : one \in Sample(4) }
+        \cup { [ZeroConsolidatedTradeCancelBustMessage EXCEPT !.tradeId = one] : one \in Sample(4) }
+        \cup { [ZeroConsolidatedTradeCancelBustMessage EXCEPT !.marketId = one] : one \in Sample(2) }
 
 (***************************************************************************)
-(* Consolidated Trade Correction Message: 38 bytes                         *)
+(* Consolidated Trade Correction Message: 39 bytes                         *)
 (***************************************************************************)
 
 ConsolidatedTradeCorrectionMessage ==
-    [ sourceTime      : Sample(4),
-      sourceTimeNs    : Sample(4),
-      symbolIndex     : Sample(4),
-      symbolSeqNumber : Sample(4),
-      originalTradeId : Sample(4),
-      tradeId         : Sample(4),
-      price           : Sample(4),
-      volume          : Sample(4),
-      tradeCondition1 : Sample(1),
-      tradeCondition2 : Sample(1),
-      tradeCondition3 : Sample(1),
-      tradeCondition4 : Sample(1),
-      marketId        : Sample(2) ]
+    [ sourceTime         : Sample(4),
+      sourceTimeNs       : Sample(4),
+      symbolIndex        : Sample(4),
+      symbolSeqNumber    : Sample(4),
+      originalTradeId    : Sample(4),
+      tradeId            : Sample(4),
+      price              : Sample(4),
+      volume             : Sample(4),
+      tradeCondition1    : Sample(1),
+      tradeCondition2    : Sample(1),
+      tradeCondition3    : Sample(1),
+      tradeCondition4    : Sample(1),
+      tradeThroughExempt : Sample(1),
+      marketId           : Sample(2) ]
 
 EncodeConsolidatedTradeCorrectionMessage(message) ==
     message.sourceTime
@@ -1144,6 +1181,7 @@ EncodeConsolidatedTradeCorrectionMessage(message) ==
         \o message.tradeCondition2
         \o message.tradeCondition3
         \o message.tradeCondition4
+        \o message.tradeThroughExempt
         \o message.marketId
 
 DecodeConsolidatedTradeCorrectionMessage(bytes) ==
@@ -1159,35 +1197,38 @@ DecodeConsolidatedTradeCorrectionMessage(bytes) ==
     LET tradeCondition2 == ReadBytes(tradeCondition1.rest, 1) IN IF ~tradeCondition2.ok THEN Fail ELSE
     LET tradeCondition3 == ReadBytes(tradeCondition2.rest, 1) IN IF ~tradeCondition3.ok THEN Fail ELSE
     LET tradeCondition4 == ReadBytes(tradeCondition3.rest, 1) IN IF ~tradeCondition4.ok THEN Fail ELSE
-    LET marketId == ReadBytes(tradeCondition4.rest, 2) IN IF ~marketId.ok THEN Fail ELSE
-    Ok([ sourceTime      |-> sourceTime.value,
-         sourceTimeNs    |-> sourceTimeNs.value,
-         symbolIndex     |-> symbolIndex.value,
-         symbolSeqNumber |-> symbolSeqNumber.value,
-         originalTradeId |-> originalTradeId.value,
-         tradeId         |-> tradeId.value,
-         price           |-> price.value,
-         volume          |-> volume.value,
-         tradeCondition1 |-> tradeCondition1.value,
-         tradeCondition2 |-> tradeCondition2.value,
-         tradeCondition3 |-> tradeCondition3.value,
-         tradeCondition4 |-> tradeCondition4.value,
-         marketId        |-> marketId.value ], marketId.rest)
+    LET tradeThroughExempt == ReadBytes(tradeCondition4.rest, 1) IN IF ~tradeThroughExempt.ok THEN Fail ELSE
+    LET marketId == ReadBytes(tradeThroughExempt.rest, 2) IN IF ~marketId.ok THEN Fail ELSE
+    Ok([ sourceTime         |-> sourceTime.value,
+         sourceTimeNs       |-> sourceTimeNs.value,
+         symbolIndex        |-> symbolIndex.value,
+         symbolSeqNumber    |-> symbolSeqNumber.value,
+         originalTradeId    |-> originalTradeId.value,
+         tradeId            |-> tradeId.value,
+         price              |-> price.value,
+         volume             |-> volume.value,
+         tradeCondition1    |-> tradeCondition1.value,
+         tradeCondition2    |-> tradeCondition2.value,
+         tradeCondition3    |-> tradeCondition3.value,
+         tradeCondition4    |-> tradeCondition4.value,
+         tradeThroughExempt |-> tradeThroughExempt.value,
+         marketId           |-> marketId.value ], marketId.rest)
 
 ZeroConsolidatedTradeCorrectionMessage ==
-    [ sourceTime      |-> [i \in 1 .. 4 |-> 0],
-      sourceTimeNs    |-> [i \in 1 .. 4 |-> 0],
-      symbolIndex     |-> [i \in 1 .. 4 |-> 0],
-      symbolSeqNumber |-> [i \in 1 .. 4 |-> 0],
-      originalTradeId |-> [i \in 1 .. 4 |-> 0],
-      tradeId         |-> [i \in 1 .. 4 |-> 0],
-      price           |-> [i \in 1 .. 4 |-> 0],
-      volume          |-> [i \in 1 .. 4 |-> 0],
-      tradeCondition1 |-> [i \in 1 .. 1 |-> 0],
-      tradeCondition2 |-> [i \in 1 .. 1 |-> 0],
-      tradeCondition3 |-> [i \in 1 .. 1 |-> 0],
-      tradeCondition4 |-> [i \in 1 .. 1 |-> 0],
-      marketId        |-> [i \in 1 .. 2 |-> 0] ]
+    [ sourceTime         |-> [i \in 1 .. 4 |-> 0],
+      sourceTimeNs       |-> [i \in 1 .. 4 |-> 0],
+      symbolIndex        |-> [i \in 1 .. 4 |-> 0],
+      symbolSeqNumber    |-> [i \in 1 .. 4 |-> 0],
+      originalTradeId    |-> [i \in 1 .. 4 |-> 0],
+      tradeId            |-> [i \in 1 .. 4 |-> 0],
+      price              |-> [i \in 1 .. 4 |-> 0],
+      volume             |-> [i \in 1 .. 4 |-> 0],
+      tradeCondition1    |-> [i \in 1 .. 1 |-> 0],
+      tradeCondition2    |-> [i \in 1 .. 1 |-> 0],
+      tradeCondition3    |-> [i \in 1 .. 1 |-> 0],
+      tradeCondition4    |-> [i \in 1 .. 1 |-> 0],
+      tradeThroughExempt |-> [i \in 1 .. 1 |-> 0],
+      marketId           |-> [i \in 1 .. 2 |-> 0] ]
 
 (* Consolidated Trade Correction Message at zero, then each field in turn at the values it is checked at *)
 CheckedConsolidatedTradeCorrectionMessage ==
@@ -1204,10 +1245,60 @@ CheckedConsolidatedTradeCorrectionMessage ==
         \cup { [ZeroConsolidatedTradeCorrectionMessage EXCEPT !.tradeCondition2 = one] : one \in Sample(1) }
         \cup { [ZeroConsolidatedTradeCorrectionMessage EXCEPT !.tradeCondition3 = one] : one \in Sample(1) }
         \cup { [ZeroConsolidatedTradeCorrectionMessage EXCEPT !.tradeCondition4 = one] : one \in Sample(1) }
+        \cup { [ZeroConsolidatedTradeCorrectionMessage EXCEPT !.tradeThroughExempt = one] : one \in Sample(1) }
         \cup { [ZeroConsolidatedTradeCorrectionMessage EXCEPT !.marketId = one] : one \in Sample(2) }
 
 (***************************************************************************)
-(* Consolidated Stock Summary Message: 41 bytes                            *)
+(* Close Price: 6 bytes                                                    *)
+(***************************************************************************)
+
+ClosePrice ==
+    [ marketIdOfTheClose : Sample(2),
+      close              : Sample(4) ]
+
+EncodeClosePrice(message) ==
+    message.marketIdOfTheClose
+        \o message.close
+
+DecodeClosePrice(bytes) ==
+    LET marketIdOfTheClose == ReadBytes(bytes, 2) IN IF ~marketIdOfTheClose.ok THEN Fail ELSE
+    LET close == ReadBytes(marketIdOfTheClose.rest, 4) IN IF ~close.ok THEN Fail ELSE
+    Ok([ marketIdOfTheClose |-> marketIdOfTheClose.value,
+         close              |-> close.value ], close.rest)
+
+ZeroClosePrice ==
+    [ marketIdOfTheClose |-> [i \in 1 .. 2 |-> 0],
+      close              |-> [i \in 1 .. 4 |-> 0] ]
+
+(* Close Price at zero, then each field in turn at the values it is checked at *)
+CheckedClosePrice ==
+    { ZeroClosePrice }
+        \cup { [ZeroClosePrice EXCEPT !.marketIdOfTheClose = one] : one \in Sample(2) }
+        \cup { [ZeroClosePrice EXCEPT !.close = one] : one \in Sample(4) }
+
+(* A run of Close Price, written one after another *)
+RECURSIVE EncodeClosePriceList(_)
+EncodeClosePriceList(messages) ==
+    IF messages = << >>
+    THEN << >>
+    ELSE EncodeClosePrice(Head(messages)) \o EncodeClosePriceList(Tail(messages))
+
+(* As many Close Price as the field that counts them says *)
+RECURSIVE ReadClosePriceList(_, _)
+ReadClosePriceList(bytes, count) ==
+    IF count = 0
+    THEN Ok(<< >>, bytes)
+    ELSE LET one == DecodeClosePrice(bytes)
+         IN  IF ~one.ok THEN Fail
+             ELSE LET more == ReadClosePriceList(one.rest, count - 1)
+                  IN  IF ~more.ok THEN Fail
+                      ELSE Ok(<<one.value>> \o more.value, more.rest)
+
+(* One Close Price of each kind, for the lists that carry them *)
+OneClosePrice == { ZeroClosePrice }
+
+(***************************************************************************)
+(* Consolidated Stock Summary Message                                      *)
 (***************************************************************************)
 
 ConsolidatedStockSummaryMessage ==
@@ -1221,9 +1312,7 @@ ConsolidatedStockSummaryMessage ==
       marketIdOfHighPrice : Sample(2),
       marketIdOfLowPrice  : Sample(2),
       marketIdOfOpenPrice : Sample(2),
-      numClosePrices      : Sample(1),
-      marketIdOfTheClose  : Sample(2),
-      close               : Sample(4) ]
+      closePrice          : SampleLists(OneClosePrice) ]
 
 EncodeConsolidatedStockSummaryMessage(message) ==
     message.sourceTime
@@ -1236,9 +1325,8 @@ EncodeConsolidatedStockSummaryMessage(message) ==
         \o message.marketIdOfHighPrice
         \o message.marketIdOfLowPrice
         \o message.marketIdOfOpenPrice
-        \o message.numClosePrices
-        \o message.marketIdOfTheClose
-        \o message.close
+        \o EncodeUIntBE(Len(message.closePrice), 1)
+        \o EncodeClosePriceList(message.closePrice)
 
 DecodeConsolidatedStockSummaryMessage(bytes) ==
     LET sourceTime == ReadBytes(bytes, 4) IN IF ~sourceTime.ok THEN Fail ELSE
@@ -1251,9 +1339,8 @@ DecodeConsolidatedStockSummaryMessage(bytes) ==
     LET marketIdOfHighPrice == ReadBytes(totalVolume.rest, 2) IN IF ~marketIdOfHighPrice.ok THEN Fail ELSE
     LET marketIdOfLowPrice == ReadBytes(marketIdOfHighPrice.rest, 2) IN IF ~marketIdOfLowPrice.ok THEN Fail ELSE
     LET marketIdOfOpenPrice == ReadBytes(marketIdOfLowPrice.rest, 2) IN IF ~marketIdOfOpenPrice.ok THEN Fail ELSE
-    LET numClosePrices == ReadBytes(marketIdOfOpenPrice.rest, 1) IN IF ~numClosePrices.ok THEN Fail ELSE
-    LET marketIdOfTheClose == ReadBytes(numClosePrices.rest, 2) IN IF ~marketIdOfTheClose.ok THEN Fail ELSE
-    LET close == ReadBytes(marketIdOfTheClose.rest, 4) IN IF ~close.ok THEN Fail ELSE
+    LET numClosePrices == ReadUIntBE(marketIdOfOpenPrice.rest, 1) IN IF ~numClosePrices.ok THEN Fail ELSE
+    LET closePrice == ReadClosePriceList(numClosePrices.rest, numClosePrices.value) IN IF ~closePrice.ok THEN Fail ELSE
     Ok([ sourceTime          |-> sourceTime.value,
          sourceTimeNs        |-> sourceTimeNs.value,
          symbolIndex         |-> symbolIndex.value,
@@ -1264,9 +1351,7 @@ DecodeConsolidatedStockSummaryMessage(bytes) ==
          marketIdOfHighPrice |-> marketIdOfHighPrice.value,
          marketIdOfLowPrice  |-> marketIdOfLowPrice.value,
          marketIdOfOpenPrice |-> marketIdOfOpenPrice.value,
-         numClosePrices      |-> numClosePrices.value,
-         marketIdOfTheClose  |-> marketIdOfTheClose.value,
-         close               |-> close.value ], close.rest)
+         closePrice          |-> closePrice.value ], closePrice.rest)
 
 ZeroConsolidatedStockSummaryMessage ==
     [ sourceTime          |-> [i \in 1 .. 4 |-> 0],
@@ -1279,9 +1364,7 @@ ZeroConsolidatedStockSummaryMessage ==
       marketIdOfHighPrice |-> [i \in 1 .. 2 |-> 0],
       marketIdOfLowPrice  |-> [i \in 1 .. 2 |-> 0],
       marketIdOfOpenPrice |-> [i \in 1 .. 2 |-> 0],
-      numClosePrices      |-> [i \in 1 .. 1 |-> 0],
-      marketIdOfTheClose  |-> [i \in 1 .. 2 |-> 0],
-      close               |-> [i \in 1 .. 4 |-> 0] ]
+      closePrice          |-> << >> ]
 
 (* Consolidated Stock Summary Message at zero, then each field in turn at the values it is checked at *)
 CheckedConsolidatedStockSummaryMessage ==
@@ -1296,9 +1379,7 @@ CheckedConsolidatedStockSummaryMessage ==
         \cup { [ZeroConsolidatedStockSummaryMessage EXCEPT !.marketIdOfHighPrice = one] : one \in Sample(2) }
         \cup { [ZeroConsolidatedStockSummaryMessage EXCEPT !.marketIdOfLowPrice = one] : one \in Sample(2) }
         \cup { [ZeroConsolidatedStockSummaryMessage EXCEPT !.marketIdOfOpenPrice = one] : one \in Sample(2) }
-        \cup { [ZeroConsolidatedStockSummaryMessage EXCEPT !.numClosePrices = one] : one \in Sample(1) }
-        \cup { [ZeroConsolidatedStockSummaryMessage EXCEPT !.marketIdOfTheClose = one] : one \in Sample(2) }
-        \cup { [ZeroConsolidatedStockSummaryMessage EXCEPT !.close = one] : one \in Sample(4) }
+        \cup { [ZeroConsolidatedStockSummaryMessage EXCEPT !.closePrice = one] : one \in SampleLists(OneClosePrice) }
 
 (***************************************************************************)
 (* Consolidated Volume Message: 14 bytes                                   *)
@@ -1365,7 +1446,7 @@ RefreshHeaderMessageCode == 35  \* 0x23
 BqtMessageCode == 142  \* 0x8e
 ConsolidatedSingleSidedQuoteMessageCode == 143  \* 0x8f
 ConsolidatedTradeMessageCode == 220  \* 0xdc
-ConsolidatedTradeCancelMessageCode == 221  \* 0xdd
+ConsolidatedTradeCancelBustMessageCode == 221  \* 0xdd
 ConsolidatedTradeCorrectionMessageCode == 222  \* 0xde
 ConsolidatedStockSummaryMessageCode == 229  \* 0xe5
 ConsolidatedVolumeMessageCode == 240  \* 0xf0
@@ -1386,7 +1467,7 @@ Payload ==
         \cup [ tag : {BqtMessageCode}, body : BqtMessage ]
         \cup [ tag : {ConsolidatedSingleSidedQuoteMessageCode}, body : ConsolidatedSingleSidedQuoteMessage ]
         \cup [ tag : {ConsolidatedTradeMessageCode}, body : ConsolidatedTradeMessage ]
-        \cup [ tag : {ConsolidatedTradeCancelMessageCode}, body : ConsolidatedTradeCancelMessage ]
+        \cup [ tag : {ConsolidatedTradeCancelBustMessageCode}, body : ConsolidatedTradeCancelBustMessage ]
         \cup [ tag : {ConsolidatedTradeCorrectionMessageCode}, body : ConsolidatedTradeCorrectionMessage ]
         \cup [ tag : {ConsolidatedStockSummaryMessageCode}, body : ConsolidatedStockSummaryMessage ]
         \cup [ tag : {ConsolidatedVolumeMessageCode}, body : ConsolidatedVolumeMessage ]
@@ -1407,7 +1488,7 @@ EncodePayload(message) ==
       [] message.tag = BqtMessageCode -> EncodeBqtMessage(message.body)
       [] message.tag = ConsolidatedSingleSidedQuoteMessageCode -> EncodeConsolidatedSingleSidedQuoteMessage(message.body)
       [] message.tag = ConsolidatedTradeMessageCode -> EncodeConsolidatedTradeMessage(message.body)
-      [] message.tag = ConsolidatedTradeCancelMessageCode -> EncodeConsolidatedTradeCancelMessage(message.body)
+      [] message.tag = ConsolidatedTradeCancelBustMessageCode -> EncodeConsolidatedTradeCancelBustMessage(message.body)
       [] message.tag = ConsolidatedTradeCorrectionMessageCode -> EncodeConsolidatedTradeCorrectionMessage(message.body)
       [] message.tag = ConsolidatedStockSummaryMessageCode -> EncodeConsolidatedStockSummaryMessage(message.body)
       [] message.tag = ConsolidatedVolumeMessageCode -> EncodeConsolidatedVolumeMessage(message.body)
@@ -1429,7 +1510,7 @@ DecodePayload(tag, bytes) ==
               [] tag = BqtMessageCode -> DecodeBqtMessage(bytes)
               [] tag = ConsolidatedSingleSidedQuoteMessageCode -> DecodeConsolidatedSingleSidedQuoteMessage(bytes)
               [] tag = ConsolidatedTradeMessageCode -> DecodeConsolidatedTradeMessage(bytes)
-              [] tag = ConsolidatedTradeCancelMessageCode -> DecodeConsolidatedTradeCancelMessage(bytes)
+              [] tag = ConsolidatedTradeCancelBustMessageCode -> DecodeConsolidatedTradeCancelBustMessage(bytes)
               [] tag = ConsolidatedTradeCorrectionMessageCode -> DecodeConsolidatedTradeCorrectionMessage(bytes)
               [] tag = ConsolidatedStockSummaryMessageCode -> DecodeConsolidatedStockSummaryMessage(bytes)
               [] tag = ConsolidatedVolumeMessageCode -> DecodeConsolidatedVolumeMessage(bytes)
@@ -1455,7 +1536,7 @@ CheckedPayload ==
         \cup { [tag |-> BqtMessageCode, body |-> one] : one \in CheckedBqtMessage }
         \cup { [tag |-> ConsolidatedSingleSidedQuoteMessageCode, body |-> one] : one \in CheckedConsolidatedSingleSidedQuoteMessage }
         \cup { [tag |-> ConsolidatedTradeMessageCode, body |-> one] : one \in CheckedConsolidatedTradeMessage }
-        \cup { [tag |-> ConsolidatedTradeCancelMessageCode, body |-> one] : one \in CheckedConsolidatedTradeCancelMessage }
+        \cup { [tag |-> ConsolidatedTradeCancelBustMessageCode, body |-> one] : one \in CheckedConsolidatedTradeCancelBustMessage }
         \cup { [tag |-> ConsolidatedTradeCorrectionMessageCode, body |-> one] : one \in CheckedConsolidatedTradeCorrectionMessage }
         \cup { [tag |-> ConsolidatedStockSummaryMessageCode, body |-> one] : one \in CheckedConsolidatedStockSummaryMessage }
         \cup { [tag |-> ConsolidatedVolumeMessageCode, body |-> one] : one \in CheckedConsolidatedVolumeMessage }
@@ -1534,7 +1615,7 @@ OneMessage ==
       [ZeroMessage EXCEPT !.payload = [tag |-> BqtMessageCode, body |-> ZeroBqtMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> ConsolidatedSingleSidedQuoteMessageCode, body |-> ZeroConsolidatedSingleSidedQuoteMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> ConsolidatedTradeMessageCode, body |-> ZeroConsolidatedTradeMessage]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> ConsolidatedTradeCancelMessageCode, body |-> ZeroConsolidatedTradeCancelMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> ConsolidatedTradeCancelBustMessageCode, body |-> ZeroConsolidatedTradeCancelBustMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> ConsolidatedTradeCorrectionMessageCode, body |-> ZeroConsolidatedTradeCorrectionMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> ConsolidatedStockSummaryMessageCode, body |-> ZeroConsolidatedStockSummaryMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> ConsolidatedVolumeMessageCode, body |-> ZeroConsolidatedVolumeMessage]] }
@@ -1739,10 +1820,10 @@ RoundTripConsolidatedTradeMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Consolidated Trade Cancel Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripConsolidatedTradeCancelMessage ==
-    \A message \in CheckedConsolidatedTradeCancelMessage :
-        LET read == DecodeConsolidatedTradeCancelMessage(EncodeConsolidatedTradeCancelMessage(message))
+(* Every Consolidated Trade Cancel Bust Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripConsolidatedTradeCancelBustMessage ==
+    \A message \in CheckedConsolidatedTradeCancelBustMessage :
+        LET read == DecodeConsolidatedTradeCancelBustMessage(EncodeConsolidatedTradeCancelBustMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -1751,6 +1832,14 @@ RoundTripConsolidatedTradeCancelMessage ==
 RoundTripConsolidatedTradeCorrectionMessage ==
     \A message \in CheckedConsolidatedTradeCorrectionMessage :
         LET read == DecodeConsolidatedTradeCorrectionMessage(EncodeConsolidatedTradeCorrectionMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Close Price decodes back to what was encoded, and leaves nothing over *)
+RoundTripClosePrice ==
+    \A message \in CheckedClosePrice :
+        LET read == DecodeClosePrice(EncodeClosePrice(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>

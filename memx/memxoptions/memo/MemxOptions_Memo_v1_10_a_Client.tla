@@ -97,12 +97,12 @@ SampleLists(entries) ==
         \cup { <<one, one>> : one \in entries }
 
 (***************************************************************************)
-(* Login Request Message: 2 bytes                                          *)
+(* Login Request Message                                                   *)
 (***************************************************************************)
 
 LoginRequestMessage ==
     [ tokenType : Sample(1),
-      token     : Sample(1) ]
+      token     : SampleBytes ]
 
 EncodeLoginRequestMessage(message) ==
     message.tokenType
@@ -110,19 +110,19 @@ EncodeLoginRequestMessage(message) ==
 
 DecodeLoginRequestMessage(bytes) ==
     LET tokenType == ReadBytes(bytes, 1) IN IF ~tokenType.ok THEN Fail ELSE
-    LET token == ReadBytes(tokenType.rest, 1) IN IF ~token.ok THEN Fail ELSE
+    LET token == Ok(tokenType.rest, << >>) IN IF ~token.ok THEN Fail ELSE
     Ok([ tokenType |-> tokenType.value,
          token     |-> token.value ], token.rest)
 
 ZeroLoginRequestMessage ==
     [ tokenType |-> [i \in 1 .. 1 |-> 0],
-      token     |-> [i \in 1 .. 1 |-> 0] ]
+      token     |-> << >> ]
 
 (* Login Request Message at zero, then each field in turn at the values it is checked at *)
 CheckedLoginRequestMessage ==
     { ZeroLoginRequestMessage }
         \cup { [ZeroLoginRequestMessage EXCEPT !.tokenType = one] : one \in Sample(1) }
-        \cup { [ZeroLoginRequestMessage EXCEPT !.token = one] : one \in Sample(1) }
+        \cup { [ZeroLoginRequestMessage EXCEPT !.token = one] : one \in SampleBytes }
 
 (***************************************************************************)
 (* Replay Request Message: 20 bytes                                        *)
@@ -2276,6 +2276,7 @@ CheckedUnsequencedMessage ==
 (* Client Data, selected by Message Type                                   *)
 (***************************************************************************)
 
+HeartbeatMessageCode == 0  \* 0x00
 LoginRequestMessageCode == 100  \* 0x64
 ReplayRequestMessageCode == 101  \* 0x65
 ReplayAllRequestMessageCode == 102  \* 0x66
@@ -2283,14 +2284,16 @@ StreamRequestMessageCode == 103  \* 0x67
 UnsequencedMessageCode == 104  \* 0x68
 
 ClientData ==
-    [ tag : {LoginRequestMessageCode}, body : LoginRequestMessage ]
+    [ tag : {HeartbeatMessageCode}, body : {[empty |-> 0]} ]
+        \cup [ tag : {LoginRequestMessageCode}, body : LoginRequestMessage ]
         \cup [ tag : {ReplayRequestMessageCode}, body : ReplayRequestMessage ]
         \cup [ tag : {ReplayAllRequestMessageCode}, body : ReplayAllRequestMessage ]
         \cup [ tag : {StreamRequestMessageCode}, body : StreamRequestMessage ]
         \cup [ tag : {UnsequencedMessageCode}, body : UnsequencedMessage ]
 
 EncodeClientData(message) ==
-    CASE message.tag = LoginRequestMessageCode -> EncodeLoginRequestMessage(message.body)
+    CASE message.tag = HeartbeatMessageCode -> << >>
+      [] message.tag = LoginRequestMessageCode -> EncodeLoginRequestMessage(message.body)
       [] message.tag = ReplayRequestMessageCode -> EncodeReplayRequestMessage(message.body)
       [] message.tag = ReplayAllRequestMessageCode -> EncodeReplayAllRequestMessage(message.body)
       [] message.tag = StreamRequestMessageCode -> EncodeStreamRequestMessage(message.body)
@@ -2298,7 +2301,8 @@ EncodeClientData(message) ==
 
 DecodeClientData(tag, bytes) ==
     LET read ==
-            CASE tag = LoginRequestMessageCode -> DecodeLoginRequestMessage(bytes)
+            CASE tag = HeartbeatMessageCode -> Ok([empty |-> 0], bytes)
+              [] tag = LoginRequestMessageCode -> DecodeLoginRequestMessage(bytes)
               [] tag = ReplayRequestMessageCode -> DecodeReplayRequestMessage(bytes)
               [] tag = ReplayAllRequestMessageCode -> DecodeReplayAllRequestMessage(bytes)
               [] tag = StreamRequestMessageCode -> DecodeStreamRequestMessage(bytes)
@@ -2306,11 +2310,12 @@ DecodeClientData(tag, bytes) ==
               [] OTHER -> Fail
     IN  IF ~read.ok THEN Fail ELSE Ok([tag |-> tag, body |-> read.value], read.rest)
 
-ZeroClientData == [tag |-> LoginRequestMessageCode, body |-> ZeroLoginRequestMessage]
+ZeroClientData == [tag |-> HeartbeatMessageCode, body |-> [empty |-> 0]]
 
 (* Each Client Data in turn, at the values the message it names is checked at *)
 CheckedClientData ==
-    { [tag |-> LoginRequestMessageCode, body |-> one] : one \in CheckedLoginRequestMessage }
+    { [tag |-> HeartbeatMessageCode, body |-> [empty |-> 0]] }
+        \cup { [tag |-> LoginRequestMessageCode, body |-> one] : one \in CheckedLoginRequestMessage }
         \cup { [tag |-> ReplayRequestMessageCode, body |-> one] : one \in CheckedReplayRequestMessage }
         \cup { [tag |-> ReplayAllRequestMessageCode, body |-> one] : one \in CheckedReplayAllRequestMessage }
         \cup { [tag |-> StreamRequestMessageCode, body |-> one] : one \in CheckedStreamRequestMessage }

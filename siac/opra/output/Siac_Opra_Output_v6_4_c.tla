@@ -2088,7 +2088,7 @@ CheckedUnderlyingValueLastSaleMessage ==
         \cup { [ZeroUnderlyingValueLastSaleMessage EXCEPT !.reserved4 = one] : one \in Sample(4) }
 
 (***************************************************************************)
-(* Underlying Value Bid And Offer Message: 28 bytes                        *)
+(* Underlying Value Bid And Offer Message: 24 bytes                        *)
 (***************************************************************************)
 
 UnderlyingValueBidAndOfferMessage ==
@@ -2099,7 +2099,7 @@ UnderlyingValueBidAndOfferMessage ==
       reserved1                  : Sample(1),
       indexValueDenominatorCode  : Sample(1),
       bidIndexValue              : Sample(4),
-      offerIndexValue            : Sample(8) ]
+      offerIndexValue            : Sample(4) ]
 
 EncodeUnderlyingValueBidAndOfferMessage(message) ==
     message.messageIndicator
@@ -2119,7 +2119,7 @@ DecodeUnderlyingValueBidAndOfferMessage(bytes) ==
     LET reserved1 == ReadBytes(securitySymbol.rest, 1) IN IF ~reserved1.ok THEN Fail ELSE
     LET indexValueDenominatorCode == ReadBytes(reserved1.rest, 1) IN IF ~indexValueDenominatorCode.ok THEN Fail ELSE
     LET bidIndexValue == ReadBytes(indexValueDenominatorCode.rest, 4) IN IF ~bidIndexValue.ok THEN Fail ELSE
-    LET offerIndexValue == ReadBytes(bidIndexValue.rest, 8) IN IF ~offerIndexValue.ok THEN Fail ELSE
+    LET offerIndexValue == ReadBytes(bidIndexValue.rest, 4) IN IF ~offerIndexValue.ok THEN Fail ELSE
     Ok([ messageIndicator           |-> messageIndicator.value,
          transactionId              |-> transactionId.value,
          participantReferenceNumber |-> participantReferenceNumber.value,
@@ -2137,7 +2137,7 @@ ZeroUnderlyingValueBidAndOfferMessage ==
       reserved1                  |-> [i \in 1 .. 1 |-> 0],
       indexValueDenominatorCode  |-> [i \in 1 .. 1 |-> 0],
       bidIndexValue              |-> [i \in 1 .. 4 |-> 0],
-      offerIndexValue            |-> [i \in 1 .. 8 |-> 0] ]
+      offerIndexValue            |-> [i \in 1 .. 4 |-> 0] ]
 
 (* Underlying Value Bid And Offer Message at zero, then each field in turn at the values it is checked at *)
 CheckedUnderlyingValueBidAndOfferMessage ==
@@ -2149,7 +2149,7 @@ CheckedUnderlyingValueBidAndOfferMessage ==
         \cup { [ZeroUnderlyingValueBidAndOfferMessage EXCEPT !.reserved1 = one] : one \in Sample(1) }
         \cup { [ZeroUnderlyingValueBidAndOfferMessage EXCEPT !.indexValueDenominatorCode = one] : one \in Sample(1) }
         \cup { [ZeroUnderlyingValueBidAndOfferMessage EXCEPT !.bidIndexValue = one] : one \in Sample(4) }
-        \cup { [ZeroUnderlyingValueBidAndOfferMessage EXCEPT !.offerIndexValue = one] : one \in Sample(8) }
+        \cup { [ZeroUnderlyingValueBidAndOfferMessage EXCEPT !.offerIndexValue = one] : one \in Sample(4) }
 
 (***************************************************************************)
 (* Underlying Value Message Payload, selected by Underlying Value Message  *)

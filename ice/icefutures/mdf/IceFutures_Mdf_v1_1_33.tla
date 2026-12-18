@@ -921,91 +921,91 @@ CheckedIndexPricesMessage ==
 (***************************************************************************)
 
 EndOfDayMarketSummaryMessage ==
-    [ marketId                              : Sample(4),
-      volume                                : Sample(4),
-      blockVolume                           : Sample(4),
-      efsVolume                             : Sample(4),
-      efpVolume                             : Sample(4),
-      openingPrice                          : Sample(8),
-      high                                  : Sample(8),
-      low                                   : Sample(8),
-      vwap                                  : Sample(8),
-      settlementPriceWithDealPricePrecision : Sample(8),
-      openInterest                          : Sample(4),
-      messageDateTime                       : Sample(8),
-      settlementPrice                       : Sample(8) ]
+    [ marketId                                      : Sample(4),
+      endOfDayVolume                                : Sample(4),
+      blockVolume                                   : Sample(4),
+      efsVolume                                     : Sample(4),
+      efpVolume                                     : Sample(4),
+      openingPrice                                  : Sample(8),
+      high                                          : Sample(8),
+      low                                           : Sample(8),
+      endOfDayVwap                                  : Sample(8),
+      endOfDaySettlementPriceWithDealPricePrecision : Sample(8),
+      openInterest                                  : Sample(4),
+      messageDateTime                               : Sample(8),
+      settlementPrice                               : Sample(8) ]
 
 EncodeEndOfDayMarketSummaryMessage(message) ==
     message.marketId
-        \o message.volume
+        \o message.endOfDayVolume
         \o message.blockVolume
         \o message.efsVolume
         \o message.efpVolume
         \o message.openingPrice
         \o message.high
         \o message.low
-        \o message.vwap
-        \o message.settlementPriceWithDealPricePrecision
+        \o message.endOfDayVwap
+        \o message.endOfDaySettlementPriceWithDealPricePrecision
         \o message.openInterest
         \o message.messageDateTime
         \o message.settlementPrice
 
 DecodeEndOfDayMarketSummaryMessage(bytes) ==
     LET marketId == ReadBytes(bytes, 4) IN IF ~marketId.ok THEN Fail ELSE
-    LET volume == ReadBytes(marketId.rest, 4) IN IF ~volume.ok THEN Fail ELSE
-    LET blockVolume == ReadBytes(volume.rest, 4) IN IF ~blockVolume.ok THEN Fail ELSE
+    LET endOfDayVolume == ReadBytes(marketId.rest, 4) IN IF ~endOfDayVolume.ok THEN Fail ELSE
+    LET blockVolume == ReadBytes(endOfDayVolume.rest, 4) IN IF ~blockVolume.ok THEN Fail ELSE
     LET efsVolume == ReadBytes(blockVolume.rest, 4) IN IF ~efsVolume.ok THEN Fail ELSE
     LET efpVolume == ReadBytes(efsVolume.rest, 4) IN IF ~efpVolume.ok THEN Fail ELSE
     LET openingPrice == ReadBytes(efpVolume.rest, 8) IN IF ~openingPrice.ok THEN Fail ELSE
     LET high == ReadBytes(openingPrice.rest, 8) IN IF ~high.ok THEN Fail ELSE
     LET low == ReadBytes(high.rest, 8) IN IF ~low.ok THEN Fail ELSE
-    LET vwap == ReadBytes(low.rest, 8) IN IF ~vwap.ok THEN Fail ELSE
-    LET settlementPriceWithDealPricePrecision == ReadBytes(vwap.rest, 8) IN IF ~settlementPriceWithDealPricePrecision.ok THEN Fail ELSE
-    LET openInterest == ReadBytes(settlementPriceWithDealPricePrecision.rest, 4) IN IF ~openInterest.ok THEN Fail ELSE
+    LET endOfDayVwap == ReadBytes(low.rest, 8) IN IF ~endOfDayVwap.ok THEN Fail ELSE
+    LET endOfDaySettlementPriceWithDealPricePrecision == ReadBytes(endOfDayVwap.rest, 8) IN IF ~endOfDaySettlementPriceWithDealPricePrecision.ok THEN Fail ELSE
+    LET openInterest == ReadBytes(endOfDaySettlementPriceWithDealPricePrecision.rest, 4) IN IF ~openInterest.ok THEN Fail ELSE
     LET messageDateTime == ReadBytes(openInterest.rest, 8) IN IF ~messageDateTime.ok THEN Fail ELSE
     LET settlementPrice == ReadBytes(messageDateTime.rest, 8) IN IF ~settlementPrice.ok THEN Fail ELSE
-    Ok([ marketId                              |-> marketId.value,
-         volume                                |-> volume.value,
-         blockVolume                           |-> blockVolume.value,
-         efsVolume                             |-> efsVolume.value,
-         efpVolume                             |-> efpVolume.value,
-         openingPrice                          |-> openingPrice.value,
-         high                                  |-> high.value,
-         low                                   |-> low.value,
-         vwap                                  |-> vwap.value,
-         settlementPriceWithDealPricePrecision |-> settlementPriceWithDealPricePrecision.value,
-         openInterest                          |-> openInterest.value,
-         messageDateTime                       |-> messageDateTime.value,
-         settlementPrice                       |-> settlementPrice.value ], settlementPrice.rest)
+    Ok([ marketId                                      |-> marketId.value,
+         endOfDayVolume                                |-> endOfDayVolume.value,
+         blockVolume                                   |-> blockVolume.value,
+         efsVolume                                     |-> efsVolume.value,
+         efpVolume                                     |-> efpVolume.value,
+         openingPrice                                  |-> openingPrice.value,
+         high                                          |-> high.value,
+         low                                           |-> low.value,
+         endOfDayVwap                                  |-> endOfDayVwap.value,
+         endOfDaySettlementPriceWithDealPricePrecision |-> endOfDaySettlementPriceWithDealPricePrecision.value,
+         openInterest                                  |-> openInterest.value,
+         messageDateTime                               |-> messageDateTime.value,
+         settlementPrice                               |-> settlementPrice.value ], settlementPrice.rest)
 
 ZeroEndOfDayMarketSummaryMessage ==
-    [ marketId                              |-> [i \in 1 .. 4 |-> 0],
-      volume                                |-> [i \in 1 .. 4 |-> 0],
-      blockVolume                           |-> [i \in 1 .. 4 |-> 0],
-      efsVolume                             |-> [i \in 1 .. 4 |-> 0],
-      efpVolume                             |-> [i \in 1 .. 4 |-> 0],
-      openingPrice                          |-> [i \in 1 .. 8 |-> 0],
-      high                                  |-> [i \in 1 .. 8 |-> 0],
-      low                                   |-> [i \in 1 .. 8 |-> 0],
-      vwap                                  |-> [i \in 1 .. 8 |-> 0],
-      settlementPriceWithDealPricePrecision |-> [i \in 1 .. 8 |-> 0],
-      openInterest                          |-> [i \in 1 .. 4 |-> 0],
-      messageDateTime                       |-> [i \in 1 .. 8 |-> 0],
-      settlementPrice                       |-> [i \in 1 .. 8 |-> 0] ]
+    [ marketId                                      |-> [i \in 1 .. 4 |-> 0],
+      endOfDayVolume                                |-> [i \in 1 .. 4 |-> 0],
+      blockVolume                                   |-> [i \in 1 .. 4 |-> 0],
+      efsVolume                                     |-> [i \in 1 .. 4 |-> 0],
+      efpVolume                                     |-> [i \in 1 .. 4 |-> 0],
+      openingPrice                                  |-> [i \in 1 .. 8 |-> 0],
+      high                                          |-> [i \in 1 .. 8 |-> 0],
+      low                                           |-> [i \in 1 .. 8 |-> 0],
+      endOfDayVwap                                  |-> [i \in 1 .. 8 |-> 0],
+      endOfDaySettlementPriceWithDealPricePrecision |-> [i \in 1 .. 8 |-> 0],
+      openInterest                                  |-> [i \in 1 .. 4 |-> 0],
+      messageDateTime                               |-> [i \in 1 .. 8 |-> 0],
+      settlementPrice                               |-> [i \in 1 .. 8 |-> 0] ]
 
 (* End Of Day Market Summary Message at zero, then each field in turn at the values it is checked at *)
 CheckedEndOfDayMarketSummaryMessage ==
     { ZeroEndOfDayMarketSummaryMessage }
         \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.marketId = one] : one \in Sample(4) }
-        \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.volume = one] : one \in Sample(4) }
+        \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.endOfDayVolume = one] : one \in Sample(4) }
         \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.blockVolume = one] : one \in Sample(4) }
         \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.efsVolume = one] : one \in Sample(4) }
         \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.efpVolume = one] : one \in Sample(4) }
         \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.openingPrice = one] : one \in Sample(8) }
         \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.high = one] : one \in Sample(8) }
         \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.low = one] : one \in Sample(8) }
-        \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.vwap = one] : one \in Sample(8) }
-        \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.settlementPriceWithDealPricePrecision = one] : one \in Sample(8) }
+        \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.endOfDayVwap = one] : one \in Sample(8) }
+        \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.endOfDaySettlementPriceWithDealPricePrecision = one] : one \in Sample(8) }
         \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.openInterest = one] : one \in Sample(4) }
         \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.messageDateTime = one] : one \in Sample(8) }
         \cup { [ZeroEndOfDayMarketSummaryMessage EXCEPT !.settlementPrice = one] : one \in Sample(8) }
@@ -3486,112 +3486,112 @@ CheckedOptionSettlementPriceMessage ==
 (***************************************************************************)
 
 OldStyleOptionsTradeAndMarketStatsMessage ==
-    [ underlyingMarketId      : Sample(4),
-      tradeId                 : Sample(8),
-      price                   : Sample(8),
-      quantity                : Sample(4),
-      offMarketTradeIndicator : Sample(1),
-      transactDateTime        : Sample(8),
-      optionType              : Sample(1),
-      strikePrice             : Sample(8),
-      eventCode               : Sample(1),
-      totalVolume             : Sample(4),
-      blockVolume             : Sample(4),
-      efsVolume               : Sample(4),
-      efpVolume               : Sample(4),
-      high                    : Sample(8),
-      low                     : Sample(8),
-      vwap                    : Sample(8) ]
+    [ oldStyleUnderlyingMarketId : Sample(4),
+      oldStyleTradeId            : Sample(8),
+      oldStylePrice              : Sample(8),
+      quantity                   : Sample(4),
+      oldStyleOffMarketTradeType : Sample(1),
+      transactDateTime           : Sample(8),
+      oldStyleOptionType         : Sample(1),
+      oldStyleStrikePrice        : Sample(8),
+      eventCode                  : Sample(1),
+      totalVolume                : Sample(4),
+      oldStyleBlockVolume        : Sample(4),
+      oldStyleEfsVolume          : Sample(4),
+      oldStyleEfpVolume          : Sample(4),
+      oldStyleHigh               : Sample(8),
+      oldStyleLow                : Sample(8),
+      oldStyleVwap               : Sample(8) ]
 
 EncodeOldStyleOptionsTradeAndMarketStatsMessage(message) ==
-    message.underlyingMarketId
-        \o message.tradeId
-        \o message.price
+    message.oldStyleUnderlyingMarketId
+        \o message.oldStyleTradeId
+        \o message.oldStylePrice
         \o message.quantity
-        \o message.offMarketTradeIndicator
+        \o message.oldStyleOffMarketTradeType
         \o message.transactDateTime
-        \o message.optionType
-        \o message.strikePrice
+        \o message.oldStyleOptionType
+        \o message.oldStyleStrikePrice
         \o message.eventCode
         \o message.totalVolume
-        \o message.blockVolume
-        \o message.efsVolume
-        \o message.efpVolume
-        \o message.high
-        \o message.low
-        \o message.vwap
+        \o message.oldStyleBlockVolume
+        \o message.oldStyleEfsVolume
+        \o message.oldStyleEfpVolume
+        \o message.oldStyleHigh
+        \o message.oldStyleLow
+        \o message.oldStyleVwap
 
 DecodeOldStyleOptionsTradeAndMarketStatsMessage(bytes) ==
-    LET underlyingMarketId == ReadBytes(bytes, 4) IN IF ~underlyingMarketId.ok THEN Fail ELSE
-    LET tradeId == ReadBytes(underlyingMarketId.rest, 8) IN IF ~tradeId.ok THEN Fail ELSE
-    LET price == ReadBytes(tradeId.rest, 8) IN IF ~price.ok THEN Fail ELSE
-    LET quantity == ReadBytes(price.rest, 4) IN IF ~quantity.ok THEN Fail ELSE
-    LET offMarketTradeIndicator == ReadBytes(quantity.rest, 1) IN IF ~offMarketTradeIndicator.ok THEN Fail ELSE
-    LET transactDateTime == ReadBytes(offMarketTradeIndicator.rest, 8) IN IF ~transactDateTime.ok THEN Fail ELSE
-    LET optionType == ReadBytes(transactDateTime.rest, 1) IN IF ~optionType.ok THEN Fail ELSE
-    LET strikePrice == ReadBytes(optionType.rest, 8) IN IF ~strikePrice.ok THEN Fail ELSE
-    LET eventCode == ReadBytes(strikePrice.rest, 1) IN IF ~eventCode.ok THEN Fail ELSE
+    LET oldStyleUnderlyingMarketId == ReadBytes(bytes, 4) IN IF ~oldStyleUnderlyingMarketId.ok THEN Fail ELSE
+    LET oldStyleTradeId == ReadBytes(oldStyleUnderlyingMarketId.rest, 8) IN IF ~oldStyleTradeId.ok THEN Fail ELSE
+    LET oldStylePrice == ReadBytes(oldStyleTradeId.rest, 8) IN IF ~oldStylePrice.ok THEN Fail ELSE
+    LET quantity == ReadBytes(oldStylePrice.rest, 4) IN IF ~quantity.ok THEN Fail ELSE
+    LET oldStyleOffMarketTradeType == ReadBytes(quantity.rest, 1) IN IF ~oldStyleOffMarketTradeType.ok THEN Fail ELSE
+    LET transactDateTime == ReadBytes(oldStyleOffMarketTradeType.rest, 8) IN IF ~transactDateTime.ok THEN Fail ELSE
+    LET oldStyleOptionType == ReadBytes(transactDateTime.rest, 1) IN IF ~oldStyleOptionType.ok THEN Fail ELSE
+    LET oldStyleStrikePrice == ReadBytes(oldStyleOptionType.rest, 8) IN IF ~oldStyleStrikePrice.ok THEN Fail ELSE
+    LET eventCode == ReadBytes(oldStyleStrikePrice.rest, 1) IN IF ~eventCode.ok THEN Fail ELSE
     LET totalVolume == ReadBytes(eventCode.rest, 4) IN IF ~totalVolume.ok THEN Fail ELSE
-    LET blockVolume == ReadBytes(totalVolume.rest, 4) IN IF ~blockVolume.ok THEN Fail ELSE
-    LET efsVolume == ReadBytes(blockVolume.rest, 4) IN IF ~efsVolume.ok THEN Fail ELSE
-    LET efpVolume == ReadBytes(efsVolume.rest, 4) IN IF ~efpVolume.ok THEN Fail ELSE
-    LET high == ReadBytes(efpVolume.rest, 8) IN IF ~high.ok THEN Fail ELSE
-    LET low == ReadBytes(high.rest, 8) IN IF ~low.ok THEN Fail ELSE
-    LET vwap == ReadBytes(low.rest, 8) IN IF ~vwap.ok THEN Fail ELSE
-    Ok([ underlyingMarketId      |-> underlyingMarketId.value,
-         tradeId                 |-> tradeId.value,
-         price                   |-> price.value,
-         quantity                |-> quantity.value,
-         offMarketTradeIndicator |-> offMarketTradeIndicator.value,
-         transactDateTime        |-> transactDateTime.value,
-         optionType              |-> optionType.value,
-         strikePrice             |-> strikePrice.value,
-         eventCode               |-> eventCode.value,
-         totalVolume             |-> totalVolume.value,
-         blockVolume             |-> blockVolume.value,
-         efsVolume               |-> efsVolume.value,
-         efpVolume               |-> efpVolume.value,
-         high                    |-> high.value,
-         low                     |-> low.value,
-         vwap                    |-> vwap.value ], vwap.rest)
+    LET oldStyleBlockVolume == ReadBytes(totalVolume.rest, 4) IN IF ~oldStyleBlockVolume.ok THEN Fail ELSE
+    LET oldStyleEfsVolume == ReadBytes(oldStyleBlockVolume.rest, 4) IN IF ~oldStyleEfsVolume.ok THEN Fail ELSE
+    LET oldStyleEfpVolume == ReadBytes(oldStyleEfsVolume.rest, 4) IN IF ~oldStyleEfpVolume.ok THEN Fail ELSE
+    LET oldStyleHigh == ReadBytes(oldStyleEfpVolume.rest, 8) IN IF ~oldStyleHigh.ok THEN Fail ELSE
+    LET oldStyleLow == ReadBytes(oldStyleHigh.rest, 8) IN IF ~oldStyleLow.ok THEN Fail ELSE
+    LET oldStyleVwap == ReadBytes(oldStyleLow.rest, 8) IN IF ~oldStyleVwap.ok THEN Fail ELSE
+    Ok([ oldStyleUnderlyingMarketId |-> oldStyleUnderlyingMarketId.value,
+         oldStyleTradeId            |-> oldStyleTradeId.value,
+         oldStylePrice              |-> oldStylePrice.value,
+         quantity                   |-> quantity.value,
+         oldStyleOffMarketTradeType |-> oldStyleOffMarketTradeType.value,
+         transactDateTime           |-> transactDateTime.value,
+         oldStyleOptionType         |-> oldStyleOptionType.value,
+         oldStyleStrikePrice        |-> oldStyleStrikePrice.value,
+         eventCode                  |-> eventCode.value,
+         totalVolume                |-> totalVolume.value,
+         oldStyleBlockVolume        |-> oldStyleBlockVolume.value,
+         oldStyleEfsVolume          |-> oldStyleEfsVolume.value,
+         oldStyleEfpVolume          |-> oldStyleEfpVolume.value,
+         oldStyleHigh               |-> oldStyleHigh.value,
+         oldStyleLow                |-> oldStyleLow.value,
+         oldStyleVwap               |-> oldStyleVwap.value ], oldStyleVwap.rest)
 
 ZeroOldStyleOptionsTradeAndMarketStatsMessage ==
-    [ underlyingMarketId      |-> [i \in 1 .. 4 |-> 0],
-      tradeId                 |-> [i \in 1 .. 8 |-> 0],
-      price                   |-> [i \in 1 .. 8 |-> 0],
-      quantity                |-> [i \in 1 .. 4 |-> 0],
-      offMarketTradeIndicator |-> [i \in 1 .. 1 |-> 0],
-      transactDateTime        |-> [i \in 1 .. 8 |-> 0],
-      optionType              |-> [i \in 1 .. 1 |-> 0],
-      strikePrice             |-> [i \in 1 .. 8 |-> 0],
-      eventCode               |-> [i \in 1 .. 1 |-> 0],
-      totalVolume             |-> [i \in 1 .. 4 |-> 0],
-      blockVolume             |-> [i \in 1 .. 4 |-> 0],
-      efsVolume               |-> [i \in 1 .. 4 |-> 0],
-      efpVolume               |-> [i \in 1 .. 4 |-> 0],
-      high                    |-> [i \in 1 .. 8 |-> 0],
-      low                     |-> [i \in 1 .. 8 |-> 0],
-      vwap                    |-> [i \in 1 .. 8 |-> 0] ]
+    [ oldStyleUnderlyingMarketId |-> [i \in 1 .. 4 |-> 0],
+      oldStyleTradeId            |-> [i \in 1 .. 8 |-> 0],
+      oldStylePrice              |-> [i \in 1 .. 8 |-> 0],
+      quantity                   |-> [i \in 1 .. 4 |-> 0],
+      oldStyleOffMarketTradeType |-> [i \in 1 .. 1 |-> 0],
+      transactDateTime           |-> [i \in 1 .. 8 |-> 0],
+      oldStyleOptionType         |-> [i \in 1 .. 1 |-> 0],
+      oldStyleStrikePrice        |-> [i \in 1 .. 8 |-> 0],
+      eventCode                  |-> [i \in 1 .. 1 |-> 0],
+      totalVolume                |-> [i \in 1 .. 4 |-> 0],
+      oldStyleBlockVolume        |-> [i \in 1 .. 4 |-> 0],
+      oldStyleEfsVolume          |-> [i \in 1 .. 4 |-> 0],
+      oldStyleEfpVolume          |-> [i \in 1 .. 4 |-> 0],
+      oldStyleHigh               |-> [i \in 1 .. 8 |-> 0],
+      oldStyleLow                |-> [i \in 1 .. 8 |-> 0],
+      oldStyleVwap               |-> [i \in 1 .. 8 |-> 0] ]
 
 (* Old Style Options Trade And Market Stats Message at zero, then each field in turn at the values it is checked at *)
 CheckedOldStyleOptionsTradeAndMarketStatsMessage ==
     { ZeroOldStyleOptionsTradeAndMarketStatsMessage }
-        \cup { [ZeroOldStyleOptionsTradeAndMarketStatsMessage EXCEPT !.underlyingMarketId = one] : one \in Sample(4) }
-        \cup { [ZeroOldStyleOptionsTradeAndMarketStatsMessage EXCEPT !.tradeId = one] : one \in Sample(8) }
-        \cup { [ZeroOldStyleOptionsTradeAndMarketStatsMessage EXCEPT !.price = one] : one \in Sample(8) }
+        \cup { [ZeroOldStyleOptionsTradeAndMarketStatsMessage EXCEPT !.oldStyleUnderlyingMarketId = one] : one \in Sample(4) }
+        \cup { [ZeroOldStyleOptionsTradeAndMarketStatsMessage EXCEPT !.oldStyleTradeId = one] : one \in Sample(8) }
+        \cup { [ZeroOldStyleOptionsTradeAndMarketStatsMessage EXCEPT !.oldStylePrice = one] : one \in Sample(8) }
         \cup { [ZeroOldStyleOptionsTradeAndMarketStatsMessage EXCEPT !.quantity = one] : one \in Sample(4) }
-        \cup { [ZeroOldStyleOptionsTradeAndMarketStatsMessage EXCEPT !.offMarketTradeIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroOldStyleOptionsTradeAndMarketStatsMessage EXCEPT !.oldStyleOffMarketTradeType = one] : one \in Sample(1) }
         \cup { [ZeroOldStyleOptionsTradeAndMarketStatsMessage EXCEPT !.transactDateTime = one] : one \in Sample(8) }
-        \cup { [ZeroOldStyleOptionsTradeAndMarketStatsMessage EXCEPT !.optionType = one] : one \in Sample(1) }
-        \cup { [ZeroOldStyleOptionsTradeAndMarketStatsMessage EXCEPT !.strikePrice = one] : one \in Sample(8) }
+        \cup { [ZeroOldStyleOptionsTradeAndMarketStatsMessage EXCEPT !.oldStyleOptionType = one] : one \in Sample(1) }
+        \cup { [ZeroOldStyleOptionsTradeAndMarketStatsMessage EXCEPT !.oldStyleStrikePrice = one] : one \in Sample(8) }
         \cup { [ZeroOldStyleOptionsTradeAndMarketStatsMessage EXCEPT !.eventCode = one] : one \in Sample(1) }
         \cup { [ZeroOldStyleOptionsTradeAndMarketStatsMessage EXCEPT !.totalVolume = one] : one \in Sample(4) }
-        \cup { [ZeroOldStyleOptionsTradeAndMarketStatsMessage EXCEPT !.blockVolume = one] : one \in Sample(4) }
-        \cup { [ZeroOldStyleOptionsTradeAndMarketStatsMessage EXCEPT !.efsVolume = one] : one \in Sample(4) }
-        \cup { [ZeroOldStyleOptionsTradeAndMarketStatsMessage EXCEPT !.efpVolume = one] : one \in Sample(4) }
-        \cup { [ZeroOldStyleOptionsTradeAndMarketStatsMessage EXCEPT !.high = one] : one \in Sample(8) }
-        \cup { [ZeroOldStyleOptionsTradeAndMarketStatsMessage EXCEPT !.low = one] : one \in Sample(8) }
-        \cup { [ZeroOldStyleOptionsTradeAndMarketStatsMessage EXCEPT !.vwap = one] : one \in Sample(8) }
+        \cup { [ZeroOldStyleOptionsTradeAndMarketStatsMessage EXCEPT !.oldStyleBlockVolume = one] : one \in Sample(4) }
+        \cup { [ZeroOldStyleOptionsTradeAndMarketStatsMessage EXCEPT !.oldStyleEfsVolume = one] : one \in Sample(4) }
+        \cup { [ZeroOldStyleOptionsTradeAndMarketStatsMessage EXCEPT !.oldStyleEfpVolume = one] : one \in Sample(4) }
+        \cup { [ZeroOldStyleOptionsTradeAndMarketStatsMessage EXCEPT !.oldStyleHigh = one] : one \in Sample(8) }
+        \cup { [ZeroOldStyleOptionsTradeAndMarketStatsMessage EXCEPT !.oldStyleLow = one] : one \in Sample(8) }
+        \cup { [ZeroOldStyleOptionsTradeAndMarketStatsMessage EXCEPT !.oldStyleVwap = one] : one \in Sample(8) }
 
 (***************************************************************************)
 (* Payload, selected by Message Type                                       *)

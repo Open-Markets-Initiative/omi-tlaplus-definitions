@@ -213,26 +213,26 @@ CheckedReplayRejectedMessage ==
         \cup { [ZeroReplayRejectedMessage EXCEPT !.replayRejectCode = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* Replay Complete Message: 8 bytes                                        *)
+(* Replay Complete Message: 4 bytes                                        *)
 (***************************************************************************)
 
 ReplayCompleteMessage ==
-    [ messageCount : Sample(8) ]
+    [ messageCount : Sample(4) ]
 
 EncodeReplayCompleteMessage(message) ==
     message.messageCount
 
 DecodeReplayCompleteMessage(bytes) ==
-    LET messageCount == ReadBytes(bytes, 8) IN IF ~messageCount.ok THEN Fail ELSE
+    LET messageCount == ReadBytes(bytes, 4) IN IF ~messageCount.ok THEN Fail ELSE
     Ok([ messageCount |-> messageCount.value ], messageCount.rest)
 
 ZeroReplayCompleteMessage ==
-    [ messageCount |-> [i \in 1 .. 8 |-> 0] ]
+    [ messageCount |-> [i \in 1 .. 4 |-> 0] ]
 
 (* Replay Complete Message at zero, then each field in turn at the values it is checked at *)
 CheckedReplayCompleteMessage ==
     { ZeroReplayCompleteMessage }
-        \cup { [ZeroReplayCompleteMessage EXCEPT !.messageCount = one] : one \in Sample(8) }
+        \cup { [ZeroReplayCompleteMessage EXCEPT !.messageCount = one] : one \in Sample(4) }
 
 (***************************************************************************)
 (* Stream Begin Message: 16 bytes                                          *)

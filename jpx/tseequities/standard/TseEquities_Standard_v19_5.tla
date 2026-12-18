@@ -17,7 +17,7 @@
 (* License: MIT No Attribution                                             *)
 (*                                                                         *)
 (* Note: a Issue Classification Large Classification of any value but      *)
-(* 12337 or 12338 reads Blank Issue Code.                                  *)
+(* 12337 or 12338 or 8224 reads Other Issue Code.                          *)
 (*                                                                         *)
 (* Note: Tag Information is of no one width: each is read by its own       *)
 (* fields, and since every reading of it takes at least 11 bytes off the   *)
@@ -280,28 +280,54 @@ CheckedBlankIssueCode ==
         \cup { [ZeroBlankIssueCode EXCEPT !.blankIssueCode = one] : one \in Sample(12) }
 
 (***************************************************************************)
+(* Other Issue Code: 12 bytes                                              *)
+(***************************************************************************)
+
+OtherIssueCode ==
+    [ otherIssueCode : Sample(12) ]
+
+EncodeOtherIssueCode(message) ==
+    message.otherIssueCode
+
+DecodeOtherIssueCode(bytes) ==
+    LET otherIssueCode == ReadBytes(bytes, 12) IN IF ~otherIssueCode.ok THEN Fail ELSE
+    Ok([ otherIssueCode |-> otherIssueCode.value ], otherIssueCode.rest)
+
+ZeroOtherIssueCode ==
+    [ otherIssueCode |-> [i \in 1 .. 12 |-> 0] ]
+
+(* Other Issue Code at zero, then each field in turn at the values it is checked at *)
+CheckedOtherIssueCode ==
+    { ZeroOtherIssueCode }
+        \cup { [ZeroOtherIssueCode EXCEPT !.otherIssueCode = one] : one \in Sample(12) }
+
+(***************************************************************************)
 (* Issue Code, selected by Issue Classification Large Classification       *)
 (***************************************************************************)
 
 StockIssueCodeCode == 12337  \* "01"
 CbIssueCodeCode == 12338  \* "02"
-BlankIssueCodeCode == 0  \* stands for every value no other case names
+BlankIssueCodeCode == 8224  \* "  "
+OtherIssueCodeCode == 0  \* stands for every value no other case names
 
 IssueCode ==
     [ tag : {StockIssueCodeCode}, body : StockIssueCode ]
         \cup [ tag : {CbIssueCodeCode}, body : CbIssueCode ]
-        \cup [ tag : (0 .. 255) \ {StockIssueCodeCode, CbIssueCodeCode}, body : BlankIssueCode ]
+        \cup [ tag : {BlankIssueCodeCode}, body : BlankIssueCode ]
+        \cup [ tag : (0 .. 255) \ {StockIssueCodeCode, CbIssueCodeCode, BlankIssueCodeCode}, body : OtherIssueCode ]
 
 EncodeIssueCode(message) ==
     CASE message.tag = StockIssueCodeCode -> EncodeStockIssueCode(message.body)
       [] message.tag = CbIssueCodeCode -> EncodeCbIssueCode(message.body)
-      [] OTHER -> EncodeBlankIssueCode(message.body)
+      [] message.tag = BlankIssueCodeCode -> EncodeBlankIssueCode(message.body)
+      [] OTHER -> EncodeOtherIssueCode(message.body)
 
 DecodeIssueCode(tag, bytes) ==
     LET read ==
             CASE tag = StockIssueCodeCode -> DecodeStockIssueCode(bytes)
               [] tag = CbIssueCodeCode -> DecodeCbIssueCode(bytes)
-              [] OTHER -> DecodeBlankIssueCode(bytes)
+              [] tag = BlankIssueCodeCode -> DecodeBlankIssueCode(bytes)
+              [] OTHER -> DecodeOtherIssueCode(bytes)
     IN  IF ~read.ok THEN Fail ELSE Ok([tag |-> tag, body |-> read.value], read.rest)
 
 ZeroIssueCode == [tag |-> StockIssueCodeCode, body |-> ZeroStockIssueCode]
@@ -310,7 +336,8 @@ ZeroIssueCode == [tag |-> StockIssueCodeCode, body |-> ZeroStockIssueCode]
 CheckedIssueCode ==
     { [tag |-> StockIssueCodeCode, body |-> one] : one \in CheckedStockIssueCode }
         \cup { [tag |-> CbIssueCodeCode, body |-> one] : one \in CheckedCbIssueCode }
-        \cup [ tag : {0, 1, 255} \ {StockIssueCodeCode, CbIssueCodeCode}, body : CheckedBlankIssueCode ]
+        \cup { [tag |-> BlankIssueCodeCode, body |-> one] : one \in CheckedBlankIssueCode }
+        \cup [ tag : {0, 1, 255} \ {StockIssueCodeCode, CbIssueCodeCode, BlankIssueCodeCode}, body : CheckedOtherIssueCode ]
 
 (***************************************************************************)
 (* Service Header                                                          *)
@@ -4573,6 +4600,14 @@ RoundTripCbIssueCode ==
 RoundTripBlankIssueCode ==
     \A message \in CheckedBlankIssueCode :
         LET read == DecodeBlankIssueCode(EncodeBlankIssueCode(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Other Issue Code decodes back to what was encoded, and leaves nothing over *)
+RoundTripOtherIssueCode ==
+    \A message \in CheckedOtherIssueCode :
+        LET read == DecodeOtherIssueCode(EncodeOtherIssueCode(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
