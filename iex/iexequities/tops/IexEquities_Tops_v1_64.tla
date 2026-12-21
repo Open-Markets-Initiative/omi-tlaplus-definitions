@@ -293,40 +293,6 @@ CheckedShortSalePriceTestStatusMessage ==
         \cup { [ZeroShortSalePriceTestStatusMessage EXCEPT !.detail = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* Security Event Message: 17 bytes                                        *)
-(***************************************************************************)
-
-SecurityEventMessage ==
-    [ securityEvent : Sample(1),
-      timestamp     : Sample(8),
-      symbol        : Sample(8) ]
-
-EncodeSecurityEventMessage(message) ==
-    message.securityEvent
-        \o message.timestamp
-        \o message.symbol
-
-DecodeSecurityEventMessage(bytes) ==
-    LET securityEvent == ReadBytes(bytes, 1) IN IF ~securityEvent.ok THEN Fail ELSE
-    LET timestamp == ReadBytes(securityEvent.rest, 8) IN IF ~timestamp.ok THEN Fail ELSE
-    LET symbol == ReadBytes(timestamp.rest, 8) IN IF ~symbol.ok THEN Fail ELSE
-    Ok([ securityEvent |-> securityEvent.value,
-         timestamp     |-> timestamp.value,
-         symbol        |-> symbol.value ], symbol.rest)
-
-ZeroSecurityEventMessage ==
-    [ securityEvent |-> [i \in 1 .. 1 |-> 0],
-      timestamp     |-> [i \in 1 .. 8 |-> 0],
-      symbol        |-> [i \in 1 .. 8 |-> 0] ]
-
-(* Security Event Message at zero, then each field in turn at the values it is checked at *)
-CheckedSecurityEventMessage ==
-    { ZeroSecurityEventMessage }
-        \cup { [ZeroSecurityEventMessage EXCEPT !.securityEvent = one] : one \in Sample(1) }
-        \cup { [ZeroSecurityEventMessage EXCEPT !.timestamp = one] : one \in Sample(8) }
-        \cup { [ZeroSecurityEventMessage EXCEPT !.symbol = one] : one \in Sample(8) }
-
-(***************************************************************************)
 (* Quote Update Message: 41 bytes                                          *)
 (***************************************************************************)
 
@@ -637,7 +603,6 @@ SecurityDirectoryMessageCode == 68  \* "D"
 TradingStatusMessageCode == 72  \* "H"
 OperationalHaltStatusMessageCode == 79  \* "O"
 ShortSalePriceTestStatusMessageCode == 80  \* "P"
-SecurityEventMessageCode == 69  \* "E"
 QuoteUpdateMessageCode == 81  \* "Q"
 TradeReportMessageCode == 84  \* "T"
 OfficialPriceMessageCode == 88  \* "X"
@@ -650,7 +615,6 @@ MessageData ==
         \cup [ tag : {TradingStatusMessageCode}, body : TradingStatusMessage ]
         \cup [ tag : {OperationalHaltStatusMessageCode}, body : OperationalHaltStatusMessage ]
         \cup [ tag : {ShortSalePriceTestStatusMessageCode}, body : ShortSalePriceTestStatusMessage ]
-        \cup [ tag : {SecurityEventMessageCode}, body : SecurityEventMessage ]
         \cup [ tag : {QuoteUpdateMessageCode}, body : QuoteUpdateMessage ]
         \cup [ tag : {TradeReportMessageCode}, body : TradeReportMessage ]
         \cup [ tag : {OfficialPriceMessageCode}, body : OfficialPriceMessage ]
@@ -663,7 +627,6 @@ EncodeMessageData(message) ==
       [] message.tag = TradingStatusMessageCode -> EncodeTradingStatusMessage(message.body)
       [] message.tag = OperationalHaltStatusMessageCode -> EncodeOperationalHaltStatusMessage(message.body)
       [] message.tag = ShortSalePriceTestStatusMessageCode -> EncodeShortSalePriceTestStatusMessage(message.body)
-      [] message.tag = SecurityEventMessageCode -> EncodeSecurityEventMessage(message.body)
       [] message.tag = QuoteUpdateMessageCode -> EncodeQuoteUpdateMessage(message.body)
       [] message.tag = TradeReportMessageCode -> EncodeTradeReportMessage(message.body)
       [] message.tag = OfficialPriceMessageCode -> EncodeOfficialPriceMessage(message.body)
@@ -677,7 +640,6 @@ DecodeMessageData(tag, bytes) ==
               [] tag = TradingStatusMessageCode -> DecodeTradingStatusMessage(bytes)
               [] tag = OperationalHaltStatusMessageCode -> DecodeOperationalHaltStatusMessage(bytes)
               [] tag = ShortSalePriceTestStatusMessageCode -> DecodeShortSalePriceTestStatusMessage(bytes)
-              [] tag = SecurityEventMessageCode -> DecodeSecurityEventMessage(bytes)
               [] tag = QuoteUpdateMessageCode -> DecodeQuoteUpdateMessage(bytes)
               [] tag = TradeReportMessageCode -> DecodeTradeReportMessage(bytes)
               [] tag = OfficialPriceMessageCode -> DecodeOfficialPriceMessage(bytes)
@@ -695,7 +657,6 @@ CheckedMessageData ==
         \cup { [tag |-> TradingStatusMessageCode, body |-> one] : one \in CheckedTradingStatusMessage }
         \cup { [tag |-> OperationalHaltStatusMessageCode, body |-> one] : one \in CheckedOperationalHaltStatusMessage }
         \cup { [tag |-> ShortSalePriceTestStatusMessageCode, body |-> one] : one \in CheckedShortSalePriceTestStatusMessage }
-        \cup { [tag |-> SecurityEventMessageCode, body |-> one] : one \in CheckedSecurityEventMessage }
         \cup { [tag |-> QuoteUpdateMessageCode, body |-> one] : one \in CheckedQuoteUpdateMessage }
         \cup { [tag |-> TradeReportMessageCode, body |-> one] : one \in CheckedTradeReportMessage }
         \cup { [tag |-> OfficialPriceMessageCode, body |-> one] : one \in CheckedOfficialPriceMessage }
@@ -765,7 +726,6 @@ OneMessage ==
       [ZeroMessage EXCEPT !.messageData = [tag |-> TradingStatusMessageCode, body |-> ZeroTradingStatusMessage]],
       [ZeroMessage EXCEPT !.messageData = [tag |-> OperationalHaltStatusMessageCode, body |-> ZeroOperationalHaltStatusMessage]],
       [ZeroMessage EXCEPT !.messageData = [tag |-> ShortSalePriceTestStatusMessageCode, body |-> ZeroShortSalePriceTestStatusMessage]],
-      [ZeroMessage EXCEPT !.messageData = [tag |-> SecurityEventMessageCode, body |-> ZeroSecurityEventMessage]],
       [ZeroMessage EXCEPT !.messageData = [tag |-> QuoteUpdateMessageCode, body |-> ZeroQuoteUpdateMessage]],
       [ZeroMessage EXCEPT !.messageData = [tag |-> TradeReportMessageCode, body |-> ZeroTradeReportMessage]],
       [ZeroMessage EXCEPT !.messageData = [tag |-> OfficialPriceMessageCode, body |-> ZeroOfficialPriceMessage]],
@@ -903,14 +863,6 @@ RoundTripOperationalHaltStatusMessage ==
 RoundTripShortSalePriceTestStatusMessage ==
     \A message \in CheckedShortSalePriceTestStatusMessage :
         LET read == DecodeShortSalePriceTestStatusMessage(EncodeShortSalePriceTestStatusMessage(message))
-        IN  /\ read.ok
-            /\ read.value = message
-            /\ read.rest = << >>
-
-(* Every Security Event Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripSecurityEventMessage ==
-    \A message \in CheckedSecurityEventMessage :
-        LET read == DecodeSecurityEventMessage(EncodeSecurityEventMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>

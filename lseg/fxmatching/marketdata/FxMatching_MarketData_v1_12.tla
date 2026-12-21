@@ -147,22 +147,22 @@ CheckedBinaryPacketHeader ==
         \cup { [ZeroBinaryPacketHeader EXCEPT !.packetLen = one] : one \in Sample(2) }
 
 (***************************************************************************)
-(* M D Full Refresh No M D Entries Group: 18 bytes                         *)
+(* Full Refresh Group: 18 bytes                                            *)
 (***************************************************************************)
 
-MDFullRefreshNoMDEntriesGroup ==
+FullRefreshGroup ==
     [ mdEntryType    : Sample(1),
       mdEntryPx      : Sample(8),
       mdEntrySize    : Sample(8),
       numberofOrders : Sample(1) ]
 
-EncodeMDFullRefreshNoMDEntriesGroup(message) ==
+EncodeFullRefreshGroup(message) ==
     message.mdEntryType
         \o message.mdEntryPx
         \o message.mdEntrySize
         \o message.numberofOrders
 
-DecodeMDFullRefreshNoMDEntriesGroup(bytes) ==
+DecodeFullRefreshGroup(bytes) ==
     LET mdEntryType == ReadBytes(bytes, 1) IN IF ~mdEntryType.ok THEN Fail ELSE
     LET mdEntryPx == ReadBytes(mdEntryType.rest, 8) IN IF ~mdEntryPx.ok THEN Fail ELSE
     LET mdEntrySize == ReadBytes(mdEntryPx.rest, 8) IN IF ~mdEntrySize.ok THEN Fail ELSE
@@ -172,83 +172,83 @@ DecodeMDFullRefreshNoMDEntriesGroup(bytes) ==
          mdEntrySize    |-> mdEntrySize.value,
          numberofOrders |-> numberofOrders.value ], numberofOrders.rest)
 
-ZeroMDFullRefreshNoMDEntriesGroup ==
+ZeroFullRefreshGroup ==
     [ mdEntryType    |-> [i \in 1 .. 1 |-> 0],
       mdEntryPx      |-> [i \in 1 .. 8 |-> 0],
       mdEntrySize    |-> [i \in 1 .. 8 |-> 0],
       numberofOrders |-> [i \in 1 .. 1 |-> 0] ]
 
-(* M D Full Refresh No M D Entries Group at zero, then each field in turn at the values it is checked at *)
-CheckedMDFullRefreshNoMDEntriesGroup ==
-    { ZeroMDFullRefreshNoMDEntriesGroup }
-        \cup { [ZeroMDFullRefreshNoMDEntriesGroup EXCEPT !.mdEntryType = one] : one \in Sample(1) }
-        \cup { [ZeroMDFullRefreshNoMDEntriesGroup EXCEPT !.mdEntryPx = one] : one \in Sample(8) }
-        \cup { [ZeroMDFullRefreshNoMDEntriesGroup EXCEPT !.mdEntrySize = one] : one \in Sample(8) }
-        \cup { [ZeroMDFullRefreshNoMDEntriesGroup EXCEPT !.numberofOrders = one] : one \in Sample(1) }
+(* Full Refresh Group at zero, then each field in turn at the values it is checked at *)
+CheckedFullRefreshGroup ==
+    { ZeroFullRefreshGroup }
+        \cup { [ZeroFullRefreshGroup EXCEPT !.mdEntryType = one] : one \in Sample(1) }
+        \cup { [ZeroFullRefreshGroup EXCEPT !.mdEntryPx = one] : one \in Sample(8) }
+        \cup { [ZeroFullRefreshGroup EXCEPT !.mdEntrySize = one] : one \in Sample(8) }
+        \cup { [ZeroFullRefreshGroup EXCEPT !.numberofOrders = one] : one \in Sample(1) }
 
-(* A run of M D Full Refresh No M D Entries Group, written one after another *)
-RECURSIVE EncodeMDFullRefreshNoMDEntriesGroupList(_)
-EncodeMDFullRefreshNoMDEntriesGroupList(messages) ==
+(* A run of Full Refresh Group, written one after another *)
+RECURSIVE EncodeFullRefreshGroupList(_)
+EncodeFullRefreshGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeMDFullRefreshNoMDEntriesGroup(Head(messages)) \o EncodeMDFullRefreshNoMDEntriesGroupList(Tail(messages))
+    ELSE EncodeFullRefreshGroup(Head(messages)) \o EncodeFullRefreshGroupList(Tail(messages))
 
-(* As many M D Full Refresh No M D Entries Group as the field that counts them says *)
-RECURSIVE ReadMDFullRefreshNoMDEntriesGroupList(_, _)
-ReadMDFullRefreshNoMDEntriesGroupList(bytes, count) ==
+(* As many Full Refresh Group as the field that counts them says *)
+RECURSIVE ReadFullRefreshGroupList(_, _)
+ReadFullRefreshGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeMDFullRefreshNoMDEntriesGroup(bytes)
+    ELSE LET one == DecodeFullRefreshGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadMDFullRefreshNoMDEntriesGroupList(one.rest, count - 1)
+             ELSE LET more == ReadFullRefreshGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One M D Full Refresh No M D Entries Group of each kind, for the lists that carry them *)
-OneMDFullRefreshNoMDEntriesGroup == { ZeroMDFullRefreshNoMDEntriesGroup }
+(* One Full Refresh Group of each kind, for the lists that carry them *)
+OneFullRefreshGroup == { ZeroFullRefreshGroup }
 
 (***************************************************************************)
-(* M D Full Refresh No M D Entries Groups                                  *)
+(* Full Refresh Groups                                                     *)
 (***************************************************************************)
 
-MDFullRefreshNoMDEntriesGroups ==
-    [ blockLength                   : Sample(2),
-      mDFullRefreshNoMDEntriesGroup : SampleLists(OneMDFullRefreshNoMDEntriesGroup) ]
+FullRefreshGroups ==
+    [ blockLength      : Sample(2),
+      fullRefreshGroup : SampleLists(OneFullRefreshGroup) ]
 
-EncodeMDFullRefreshNoMDEntriesGroups(message) ==
+EncodeFullRefreshGroups(message) ==
     message.blockLength
-        \o EncodeUIntLE(Len(message.mDFullRefreshNoMDEntriesGroup), 2)
-        \o EncodeMDFullRefreshNoMDEntriesGroupList(message.mDFullRefreshNoMDEntriesGroup)
+        \o EncodeUIntLE(Len(message.fullRefreshGroup), 2)
+        \o EncodeFullRefreshGroupList(message.fullRefreshGroup)
 
-DecodeMDFullRefreshNoMDEntriesGroups(bytes) ==
+DecodeFullRefreshGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntLE(blockLength.rest, 2) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET mDFullRefreshNoMDEntriesGroup == ReadMDFullRefreshNoMDEntriesGroupList(numInGroup.rest, numInGroup.value) IN IF ~mDFullRefreshNoMDEntriesGroup.ok THEN Fail ELSE
-    Ok([ blockLength                   |-> blockLength.value,
-         mDFullRefreshNoMDEntriesGroup |-> mDFullRefreshNoMDEntriesGroup.value ], mDFullRefreshNoMDEntriesGroup.rest)
+    LET fullRefreshGroup == ReadFullRefreshGroupList(numInGroup.rest, numInGroup.value) IN IF ~fullRefreshGroup.ok THEN Fail ELSE
+    Ok([ blockLength      |-> blockLength.value,
+         fullRefreshGroup |-> fullRefreshGroup.value ], fullRefreshGroup.rest)
 
-ZeroMDFullRefreshNoMDEntriesGroups ==
-    [ blockLength                   |-> [i \in 1 .. 2 |-> 0],
-      mDFullRefreshNoMDEntriesGroup |-> << >> ]
+ZeroFullRefreshGroups ==
+    [ blockLength      |-> [i \in 1 .. 2 |-> 0],
+      fullRefreshGroup |-> << >> ]
 
-(* M D Full Refresh No M D Entries Groups at zero, then each field in turn at the values it is checked at *)
-CheckedMDFullRefreshNoMDEntriesGroups ==
-    { ZeroMDFullRefreshNoMDEntriesGroups }
-        \cup { [ZeroMDFullRefreshNoMDEntriesGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroMDFullRefreshNoMDEntriesGroups EXCEPT !.mDFullRefreshNoMDEntriesGroup = one] : one \in SampleLists(OneMDFullRefreshNoMDEntriesGroup) }
+(* Full Refresh Groups at zero, then each field in turn at the values it is checked at *)
+CheckedFullRefreshGroups ==
+    { ZeroFullRefreshGroups }
+        \cup { [ZeroFullRefreshGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroFullRefreshGroups EXCEPT !.fullRefreshGroup = one] : one \in SampleLists(OneFullRefreshGroup) }
 
 (***************************************************************************)
 (* Md Full Refresh                                                         *)
 (***************************************************************************)
 
 MdFullRefresh ==
-    [ lastMsgSeqNumProcessed         : Sample(8),
-      securityId                     : Sample(4),
-      sequenceNumber                 : Sample(8),
-      transactTime                   : Sample(8),
-      securityType                   : Sample(1),
-      globalSeqNum                   : Sample(4),
-      mDFullRefreshNoMDEntriesGroups : MDFullRefreshNoMDEntriesGroups ]
+    [ lastMsgSeqNumProcessed : Sample(8),
+      securityId             : Sample(4),
+      sequenceNumber         : Sample(8),
+      transactTime           : Sample(8),
+      securityType           : Sample(1),
+      globalSeqNum           : Sample(4),
+      fullRefreshGroups      : FullRefreshGroups ]
 
 EncodeMdFullRefresh(message) ==
     message.lastMsgSeqNumProcessed
@@ -257,7 +257,7 @@ EncodeMdFullRefresh(message) ==
         \o message.transactTime
         \o message.securityType
         \o message.globalSeqNum
-        \o EncodeMDFullRefreshNoMDEntriesGroups(message.mDFullRefreshNoMDEntriesGroups)
+        \o EncodeFullRefreshGroups(message.fullRefreshGroups)
 
 DecodeMdFullRefresh(bytes) ==
     LET lastMsgSeqNumProcessed == ReadBytes(bytes, 8) IN IF ~lastMsgSeqNumProcessed.ok THEN Fail ELSE
@@ -266,23 +266,23 @@ DecodeMdFullRefresh(bytes) ==
     LET transactTime == ReadBytes(sequenceNumber.rest, 8) IN IF ~transactTime.ok THEN Fail ELSE
     LET securityType == ReadBytes(transactTime.rest, 1) IN IF ~securityType.ok THEN Fail ELSE
     LET globalSeqNum == ReadBytes(securityType.rest, 4) IN IF ~globalSeqNum.ok THEN Fail ELSE
-    LET mDFullRefreshNoMDEntriesGroups == DecodeMDFullRefreshNoMDEntriesGroups(globalSeqNum.rest) IN IF ~mDFullRefreshNoMDEntriesGroups.ok THEN Fail ELSE
-    Ok([ lastMsgSeqNumProcessed         |-> lastMsgSeqNumProcessed.value,
-         securityId                     |-> securityId.value,
-         sequenceNumber                 |-> sequenceNumber.value,
-         transactTime                   |-> transactTime.value,
-         securityType                   |-> securityType.value,
-         globalSeqNum                   |-> globalSeqNum.value,
-         mDFullRefreshNoMDEntriesGroups |-> mDFullRefreshNoMDEntriesGroups.value ], mDFullRefreshNoMDEntriesGroups.rest)
+    LET fullRefreshGroups == DecodeFullRefreshGroups(globalSeqNum.rest) IN IF ~fullRefreshGroups.ok THEN Fail ELSE
+    Ok([ lastMsgSeqNumProcessed |-> lastMsgSeqNumProcessed.value,
+         securityId             |-> securityId.value,
+         sequenceNumber         |-> sequenceNumber.value,
+         transactTime           |-> transactTime.value,
+         securityType           |-> securityType.value,
+         globalSeqNum           |-> globalSeqNum.value,
+         fullRefreshGroups      |-> fullRefreshGroups.value ], fullRefreshGroups.rest)
 
 ZeroMdFullRefresh ==
-    [ lastMsgSeqNumProcessed         |-> [i \in 1 .. 8 |-> 0],
-      securityId                     |-> [i \in 1 .. 4 |-> 0],
-      sequenceNumber                 |-> [i \in 1 .. 8 |-> 0],
-      transactTime                   |-> [i \in 1 .. 8 |-> 0],
-      securityType                   |-> [i \in 1 .. 1 |-> 0],
-      globalSeqNum                   |-> [i \in 1 .. 4 |-> 0],
-      mDFullRefreshNoMDEntriesGroups |-> ZeroMDFullRefreshNoMDEntriesGroups ]
+    [ lastMsgSeqNumProcessed |-> [i \in 1 .. 8 |-> 0],
+      securityId             |-> [i \in 1 .. 4 |-> 0],
+      sequenceNumber         |-> [i \in 1 .. 8 |-> 0],
+      transactTime           |-> [i \in 1 .. 8 |-> 0],
+      securityType           |-> [i \in 1 .. 1 |-> 0],
+      globalSeqNum           |-> [i \in 1 .. 4 |-> 0],
+      fullRefreshGroups      |-> ZeroFullRefreshGroups ]
 
 (* Md Full Refresh at zero, then each field in turn at the values it is checked at *)
 CheckedMdFullRefresh ==
@@ -293,27 +293,27 @@ CheckedMdFullRefresh ==
         \cup { [ZeroMdFullRefresh EXCEPT !.transactTime = one] : one \in Sample(8) }
         \cup { [ZeroMdFullRefresh EXCEPT !.securityType = one] : one \in Sample(1) }
         \cup { [ZeroMdFullRefresh EXCEPT !.globalSeqNum = one] : one \in Sample(4) }
-        \cup { [ZeroMdFullRefresh EXCEPT !.mDFullRefreshNoMDEntriesGroups = one] : one \in CheckedMDFullRefreshNoMDEntriesGroups }
+        \cup { [ZeroMdFullRefresh EXCEPT !.fullRefreshGroups = one] : one \in CheckedFullRefreshGroups }
 
 (***************************************************************************)
-(* M D Incremental Refresh No M D Entries Group: 19 bytes                  *)
+(* Incremental Refresh Group: 19 bytes                                     *)
 (***************************************************************************)
 
-MDIncrementalRefreshNoMDEntriesGroup ==
+IncrementalRefreshGroup ==
     [ mdUpdateAction : Sample(1),
       mdEntryType    : Sample(1),
       mdEntryPx      : Sample(8),
       mdEntrySize    : Sample(8),
       numberofOrders : Sample(1) ]
 
-EncodeMDIncrementalRefreshNoMDEntriesGroup(message) ==
+EncodeIncrementalRefreshGroup(message) ==
     message.mdUpdateAction
         \o message.mdEntryType
         \o message.mdEntryPx
         \o message.mdEntrySize
         \o message.numberofOrders
 
-DecodeMDIncrementalRefreshNoMDEntriesGroup(bytes) ==
+DecodeIncrementalRefreshGroup(bytes) ==
     LET mdUpdateAction == ReadBytes(bytes, 1) IN IF ~mdUpdateAction.ok THEN Fail ELSE
     LET mdEntryType == ReadBytes(mdUpdateAction.rest, 1) IN IF ~mdEntryType.ok THEN Fail ELSE
     LET mdEntryPx == ReadBytes(mdEntryType.rest, 8) IN IF ~mdEntryPx.ok THEN Fail ELSE
@@ -325,109 +325,109 @@ DecodeMDIncrementalRefreshNoMDEntriesGroup(bytes) ==
          mdEntrySize    |-> mdEntrySize.value,
          numberofOrders |-> numberofOrders.value ], numberofOrders.rest)
 
-ZeroMDIncrementalRefreshNoMDEntriesGroup ==
+ZeroIncrementalRefreshGroup ==
     [ mdUpdateAction |-> [i \in 1 .. 1 |-> 0],
       mdEntryType    |-> [i \in 1 .. 1 |-> 0],
       mdEntryPx      |-> [i \in 1 .. 8 |-> 0],
       mdEntrySize    |-> [i \in 1 .. 8 |-> 0],
       numberofOrders |-> [i \in 1 .. 1 |-> 0] ]
 
-(* M D Incremental Refresh No M D Entries Group at zero, then each field in turn at the values it is checked at *)
-CheckedMDIncrementalRefreshNoMDEntriesGroup ==
-    { ZeroMDIncrementalRefreshNoMDEntriesGroup }
-        \cup { [ZeroMDIncrementalRefreshNoMDEntriesGroup EXCEPT !.mdUpdateAction = one] : one \in Sample(1) }
-        \cup { [ZeroMDIncrementalRefreshNoMDEntriesGroup EXCEPT !.mdEntryType = one] : one \in Sample(1) }
-        \cup { [ZeroMDIncrementalRefreshNoMDEntriesGroup EXCEPT !.mdEntryPx = one] : one \in Sample(8) }
-        \cup { [ZeroMDIncrementalRefreshNoMDEntriesGroup EXCEPT !.mdEntrySize = one] : one \in Sample(8) }
-        \cup { [ZeroMDIncrementalRefreshNoMDEntriesGroup EXCEPT !.numberofOrders = one] : one \in Sample(1) }
+(* Incremental Refresh Group at zero, then each field in turn at the values it is checked at *)
+CheckedIncrementalRefreshGroup ==
+    { ZeroIncrementalRefreshGroup }
+        \cup { [ZeroIncrementalRefreshGroup EXCEPT !.mdUpdateAction = one] : one \in Sample(1) }
+        \cup { [ZeroIncrementalRefreshGroup EXCEPT !.mdEntryType = one] : one \in Sample(1) }
+        \cup { [ZeroIncrementalRefreshGroup EXCEPT !.mdEntryPx = one] : one \in Sample(8) }
+        \cup { [ZeroIncrementalRefreshGroup EXCEPT !.mdEntrySize = one] : one \in Sample(8) }
+        \cup { [ZeroIncrementalRefreshGroup EXCEPT !.numberofOrders = one] : one \in Sample(1) }
 
-(* A run of M D Incremental Refresh No M D Entries Group, written one after another *)
-RECURSIVE EncodeMDIncrementalRefreshNoMDEntriesGroupList(_)
-EncodeMDIncrementalRefreshNoMDEntriesGroupList(messages) ==
+(* A run of Incremental Refresh Group, written one after another *)
+RECURSIVE EncodeIncrementalRefreshGroupList(_)
+EncodeIncrementalRefreshGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeMDIncrementalRefreshNoMDEntriesGroup(Head(messages)) \o EncodeMDIncrementalRefreshNoMDEntriesGroupList(Tail(messages))
+    ELSE EncodeIncrementalRefreshGroup(Head(messages)) \o EncodeIncrementalRefreshGroupList(Tail(messages))
 
-(* As many M D Incremental Refresh No M D Entries Group as the field that counts them says *)
-RECURSIVE ReadMDIncrementalRefreshNoMDEntriesGroupList(_, _)
-ReadMDIncrementalRefreshNoMDEntriesGroupList(bytes, count) ==
+(* As many Incremental Refresh Group as the field that counts them says *)
+RECURSIVE ReadIncrementalRefreshGroupList(_, _)
+ReadIncrementalRefreshGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeMDIncrementalRefreshNoMDEntriesGroup(bytes)
+    ELSE LET one == DecodeIncrementalRefreshGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadMDIncrementalRefreshNoMDEntriesGroupList(one.rest, count - 1)
+             ELSE LET more == ReadIncrementalRefreshGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One M D Incremental Refresh No M D Entries Group of each kind, for the lists that carry them *)
-OneMDIncrementalRefreshNoMDEntriesGroup == { ZeroMDIncrementalRefreshNoMDEntriesGroup }
+(* One Incremental Refresh Group of each kind, for the lists that carry them *)
+OneIncrementalRefreshGroup == { ZeroIncrementalRefreshGroup }
 
 (***************************************************************************)
-(* M D Incremental Refresh No M D Entries Groups                           *)
+(* Incremental Refresh Groups                                              *)
 (***************************************************************************)
 
-MDIncrementalRefreshNoMDEntriesGroups ==
-    [ blockLength                          : Sample(2),
-      mDIncrementalRefreshNoMDEntriesGroup : SampleLists(OneMDIncrementalRefreshNoMDEntriesGroup) ]
+IncrementalRefreshGroups ==
+    [ blockLength             : Sample(2),
+      incrementalRefreshGroup : SampleLists(OneIncrementalRefreshGroup) ]
 
-EncodeMDIncrementalRefreshNoMDEntriesGroups(message) ==
+EncodeIncrementalRefreshGroups(message) ==
     message.blockLength
-        \o EncodeUIntLE(Len(message.mDIncrementalRefreshNoMDEntriesGroup), 2)
-        \o EncodeMDIncrementalRefreshNoMDEntriesGroupList(message.mDIncrementalRefreshNoMDEntriesGroup)
+        \o EncodeUIntLE(Len(message.incrementalRefreshGroup), 2)
+        \o EncodeIncrementalRefreshGroupList(message.incrementalRefreshGroup)
 
-DecodeMDIncrementalRefreshNoMDEntriesGroups(bytes) ==
+DecodeIncrementalRefreshGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntLE(blockLength.rest, 2) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET mDIncrementalRefreshNoMDEntriesGroup == ReadMDIncrementalRefreshNoMDEntriesGroupList(numInGroup.rest, numInGroup.value) IN IF ~mDIncrementalRefreshNoMDEntriesGroup.ok THEN Fail ELSE
-    Ok([ blockLength                          |-> blockLength.value,
-         mDIncrementalRefreshNoMDEntriesGroup |-> mDIncrementalRefreshNoMDEntriesGroup.value ], mDIncrementalRefreshNoMDEntriesGroup.rest)
+    LET incrementalRefreshGroup == ReadIncrementalRefreshGroupList(numInGroup.rest, numInGroup.value) IN IF ~incrementalRefreshGroup.ok THEN Fail ELSE
+    Ok([ blockLength             |-> blockLength.value,
+         incrementalRefreshGroup |-> incrementalRefreshGroup.value ], incrementalRefreshGroup.rest)
 
-ZeroMDIncrementalRefreshNoMDEntriesGroups ==
-    [ blockLength                          |-> [i \in 1 .. 2 |-> 0],
-      mDIncrementalRefreshNoMDEntriesGroup |-> << >> ]
+ZeroIncrementalRefreshGroups ==
+    [ blockLength             |-> [i \in 1 .. 2 |-> 0],
+      incrementalRefreshGroup |-> << >> ]
 
-(* M D Incremental Refresh No M D Entries Groups at zero, then each field in turn at the values it is checked at *)
-CheckedMDIncrementalRefreshNoMDEntriesGroups ==
-    { ZeroMDIncrementalRefreshNoMDEntriesGroups }
-        \cup { [ZeroMDIncrementalRefreshNoMDEntriesGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroMDIncrementalRefreshNoMDEntriesGroups EXCEPT !.mDIncrementalRefreshNoMDEntriesGroup = one] : one \in SampleLists(OneMDIncrementalRefreshNoMDEntriesGroup) }
+(* Incremental Refresh Groups at zero, then each field in turn at the values it is checked at *)
+CheckedIncrementalRefreshGroups ==
+    { ZeroIncrementalRefreshGroups }
+        \cup { [ZeroIncrementalRefreshGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroIncrementalRefreshGroups EXCEPT !.incrementalRefreshGroup = one] : one \in SampleLists(OneIncrementalRefreshGroup) }
 
 (***************************************************************************)
 (* Md Incremental Refresh                                                  *)
 (***************************************************************************)
 
 MdIncrementalRefresh ==
-    [ securityId                            : Sample(4),
-      sequenceNumber                        : Sample(8),
-      transactTime                          : Sample(8),
-      globalSeqNum                          : Sample(4),
-      mDIncrementalRefreshNoMDEntriesGroups : MDIncrementalRefreshNoMDEntriesGroups ]
+    [ securityId               : Sample(4),
+      sequenceNumber           : Sample(8),
+      transactTime             : Sample(8),
+      globalSeqNum             : Sample(4),
+      incrementalRefreshGroups : IncrementalRefreshGroups ]
 
 EncodeMdIncrementalRefresh(message) ==
     message.securityId
         \o message.sequenceNumber
         \o message.transactTime
         \o message.globalSeqNum
-        \o EncodeMDIncrementalRefreshNoMDEntriesGroups(message.mDIncrementalRefreshNoMDEntriesGroups)
+        \o EncodeIncrementalRefreshGroups(message.incrementalRefreshGroups)
 
 DecodeMdIncrementalRefresh(bytes) ==
     LET securityId == ReadBytes(bytes, 4) IN IF ~securityId.ok THEN Fail ELSE
     LET sequenceNumber == ReadBytes(securityId.rest, 8) IN IF ~sequenceNumber.ok THEN Fail ELSE
     LET transactTime == ReadBytes(sequenceNumber.rest, 8) IN IF ~transactTime.ok THEN Fail ELSE
     LET globalSeqNum == ReadBytes(transactTime.rest, 4) IN IF ~globalSeqNum.ok THEN Fail ELSE
-    LET mDIncrementalRefreshNoMDEntriesGroups == DecodeMDIncrementalRefreshNoMDEntriesGroups(globalSeqNum.rest) IN IF ~mDIncrementalRefreshNoMDEntriesGroups.ok THEN Fail ELSE
-    Ok([ securityId                            |-> securityId.value,
-         sequenceNumber                        |-> sequenceNumber.value,
-         transactTime                          |-> transactTime.value,
-         globalSeqNum                          |-> globalSeqNum.value,
-         mDIncrementalRefreshNoMDEntriesGroups |-> mDIncrementalRefreshNoMDEntriesGroups.value ], mDIncrementalRefreshNoMDEntriesGroups.rest)
+    LET incrementalRefreshGroups == DecodeIncrementalRefreshGroups(globalSeqNum.rest) IN IF ~incrementalRefreshGroups.ok THEN Fail ELSE
+    Ok([ securityId               |-> securityId.value,
+         sequenceNumber           |-> sequenceNumber.value,
+         transactTime             |-> transactTime.value,
+         globalSeqNum             |-> globalSeqNum.value,
+         incrementalRefreshGroups |-> incrementalRefreshGroups.value ], incrementalRefreshGroups.rest)
 
 ZeroMdIncrementalRefresh ==
-    [ securityId                            |-> [i \in 1 .. 4 |-> 0],
-      sequenceNumber                        |-> [i \in 1 .. 8 |-> 0],
-      transactTime                          |-> [i \in 1 .. 8 |-> 0],
-      globalSeqNum                          |-> [i \in 1 .. 4 |-> 0],
-      mDIncrementalRefreshNoMDEntriesGroups |-> ZeroMDIncrementalRefreshNoMDEntriesGroups ]
+    [ securityId               |-> [i \in 1 .. 4 |-> 0],
+      sequenceNumber           |-> [i \in 1 .. 8 |-> 0],
+      transactTime             |-> [i \in 1 .. 8 |-> 0],
+      globalSeqNum             |-> [i \in 1 .. 4 |-> 0],
+      incrementalRefreshGroups |-> ZeroIncrementalRefreshGroups ]
 
 (* Md Incremental Refresh at zero, then each field in turn at the values it is checked at *)
 CheckedMdIncrementalRefresh ==
@@ -436,7 +436,7 @@ CheckedMdIncrementalRefresh ==
         \cup { [ZeroMdIncrementalRefresh EXCEPT !.sequenceNumber = one] : one \in Sample(8) }
         \cup { [ZeroMdIncrementalRefresh EXCEPT !.transactTime = one] : one \in Sample(8) }
         \cup { [ZeroMdIncrementalRefresh EXCEPT !.globalSeqNum = one] : one \in Sample(4) }
-        \cup { [ZeroMdIncrementalRefresh EXCEPT !.mDIncrementalRefreshNoMDEntriesGroups = one] : one \in CheckedMDIncrementalRefreshNoMDEntriesGroups }
+        \cup { [ZeroMdIncrementalRefresh EXCEPT !.incrementalRefreshGroups = one] : one \in CheckedIncrementalRefreshGroups }
 
 (***************************************************************************)
 (* Trade Date: 4 bytes                                                     *)
@@ -507,24 +507,24 @@ CheckedSettlDate ==
         \cup { [ZeroSettlDate EXCEPT !.day = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* M D Incremental Refresh Trades No M D Entries Group: 29 bytes           *)
+(* Incremental Refresh Trades Group: 29 bytes                              *)
 (***************************************************************************)
 
-MDIncrementalRefreshTradesNoMDEntriesGroup ==
+IncrementalRefreshTradesGroup ==
     [ transactTime  : Sample(8),
       settlDate     : SettlDate,
       mdEntryPx     : Sample(8),
       mdEntrySize   : Sample(8),
       aggressorSide : Sample(1) ]
 
-EncodeMDIncrementalRefreshTradesNoMDEntriesGroup(message) ==
+EncodeIncrementalRefreshTradesGroup(message) ==
     message.transactTime
         \o EncodeSettlDate(message.settlDate)
         \o message.mdEntryPx
         \o message.mdEntrySize
         \o message.aggressorSide
 
-DecodeMDIncrementalRefreshTradesNoMDEntriesGroup(bytes) ==
+DecodeIncrementalRefreshTradesGroup(bytes) ==
     LET transactTime == ReadBytes(bytes, 8) IN IF ~transactTime.ok THEN Fail ELSE
     LET settlDate == DecodeSettlDate(transactTime.rest) IN IF ~settlDate.ok THEN Fail ELSE
     LET mdEntryPx == ReadBytes(settlDate.rest, 8) IN IF ~mdEntryPx.ok THEN Fail ELSE
@@ -536,104 +536,104 @@ DecodeMDIncrementalRefreshTradesNoMDEntriesGroup(bytes) ==
          mdEntrySize   |-> mdEntrySize.value,
          aggressorSide |-> aggressorSide.value ], aggressorSide.rest)
 
-ZeroMDIncrementalRefreshTradesNoMDEntriesGroup ==
+ZeroIncrementalRefreshTradesGroup ==
     [ transactTime  |-> [i \in 1 .. 8 |-> 0],
       settlDate     |-> ZeroSettlDate,
       mdEntryPx     |-> [i \in 1 .. 8 |-> 0],
       mdEntrySize   |-> [i \in 1 .. 8 |-> 0],
       aggressorSide |-> [i \in 1 .. 1 |-> 0] ]
 
-(* M D Incremental Refresh Trades No M D Entries Group at zero, then each field in turn at the values it is checked at *)
-CheckedMDIncrementalRefreshTradesNoMDEntriesGroup ==
-    { ZeroMDIncrementalRefreshTradesNoMDEntriesGroup }
-        \cup { [ZeroMDIncrementalRefreshTradesNoMDEntriesGroup EXCEPT !.transactTime = one] : one \in Sample(8) }
-        \cup { [ZeroMDIncrementalRefreshTradesNoMDEntriesGroup EXCEPT !.settlDate = one] : one \in CheckedSettlDate }
-        \cup { [ZeroMDIncrementalRefreshTradesNoMDEntriesGroup EXCEPT !.mdEntryPx = one] : one \in Sample(8) }
-        \cup { [ZeroMDIncrementalRefreshTradesNoMDEntriesGroup EXCEPT !.mdEntrySize = one] : one \in Sample(8) }
-        \cup { [ZeroMDIncrementalRefreshTradesNoMDEntriesGroup EXCEPT !.aggressorSide = one] : one \in Sample(1) }
+(* Incremental Refresh Trades Group at zero, then each field in turn at the values it is checked at *)
+CheckedIncrementalRefreshTradesGroup ==
+    { ZeroIncrementalRefreshTradesGroup }
+        \cup { [ZeroIncrementalRefreshTradesGroup EXCEPT !.transactTime = one] : one \in Sample(8) }
+        \cup { [ZeroIncrementalRefreshTradesGroup EXCEPT !.settlDate = one] : one \in CheckedSettlDate }
+        \cup { [ZeroIncrementalRefreshTradesGroup EXCEPT !.mdEntryPx = one] : one \in Sample(8) }
+        \cup { [ZeroIncrementalRefreshTradesGroup EXCEPT !.mdEntrySize = one] : one \in Sample(8) }
+        \cup { [ZeroIncrementalRefreshTradesGroup EXCEPT !.aggressorSide = one] : one \in Sample(1) }
 
-(* A run of M D Incremental Refresh Trades No M D Entries Group, written one after another *)
-RECURSIVE EncodeMDIncrementalRefreshTradesNoMDEntriesGroupList(_)
-EncodeMDIncrementalRefreshTradesNoMDEntriesGroupList(messages) ==
+(* A run of Incremental Refresh Trades Group, written one after another *)
+RECURSIVE EncodeIncrementalRefreshTradesGroupList(_)
+EncodeIncrementalRefreshTradesGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeMDIncrementalRefreshTradesNoMDEntriesGroup(Head(messages)) \o EncodeMDIncrementalRefreshTradesNoMDEntriesGroupList(Tail(messages))
+    ELSE EncodeIncrementalRefreshTradesGroup(Head(messages)) \o EncodeIncrementalRefreshTradesGroupList(Tail(messages))
 
-(* As many M D Incremental Refresh Trades No M D Entries Group as the field that counts them says *)
-RECURSIVE ReadMDIncrementalRefreshTradesNoMDEntriesGroupList(_, _)
-ReadMDIncrementalRefreshTradesNoMDEntriesGroupList(bytes, count) ==
+(* As many Incremental Refresh Trades Group as the field that counts them says *)
+RECURSIVE ReadIncrementalRefreshTradesGroupList(_, _)
+ReadIncrementalRefreshTradesGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeMDIncrementalRefreshTradesNoMDEntriesGroup(bytes)
+    ELSE LET one == DecodeIncrementalRefreshTradesGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadMDIncrementalRefreshTradesNoMDEntriesGroupList(one.rest, count - 1)
+             ELSE LET more == ReadIncrementalRefreshTradesGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One M D Incremental Refresh Trades No M D Entries Group of each kind, for the lists that carry them *)
-OneMDIncrementalRefreshTradesNoMDEntriesGroup == { ZeroMDIncrementalRefreshTradesNoMDEntriesGroup }
+(* One Incremental Refresh Trades Group of each kind, for the lists that carry them *)
+OneIncrementalRefreshTradesGroup == { ZeroIncrementalRefreshTradesGroup }
 
 (***************************************************************************)
-(* M D Incremental Refresh Trades No M D Entries Groups                    *)
+(* Incremental Refresh Trades Groups                                       *)
 (***************************************************************************)
 
-MDIncrementalRefreshTradesNoMDEntriesGroups ==
-    [ blockLength                                : Sample(2),
-      mDIncrementalRefreshTradesNoMDEntriesGroup : SampleLists(OneMDIncrementalRefreshTradesNoMDEntriesGroup) ]
+IncrementalRefreshTradesGroups ==
+    [ blockLength                   : Sample(2),
+      incrementalRefreshTradesGroup : SampleLists(OneIncrementalRefreshTradesGroup) ]
 
-EncodeMDIncrementalRefreshTradesNoMDEntriesGroups(message) ==
+EncodeIncrementalRefreshTradesGroups(message) ==
     message.blockLength
-        \o EncodeUIntLE(Len(message.mDIncrementalRefreshTradesNoMDEntriesGroup), 2)
-        \o EncodeMDIncrementalRefreshTradesNoMDEntriesGroupList(message.mDIncrementalRefreshTradesNoMDEntriesGroup)
+        \o EncodeUIntLE(Len(message.incrementalRefreshTradesGroup), 2)
+        \o EncodeIncrementalRefreshTradesGroupList(message.incrementalRefreshTradesGroup)
 
-DecodeMDIncrementalRefreshTradesNoMDEntriesGroups(bytes) ==
+DecodeIncrementalRefreshTradesGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntLE(blockLength.rest, 2) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET mDIncrementalRefreshTradesNoMDEntriesGroup == ReadMDIncrementalRefreshTradesNoMDEntriesGroupList(numInGroup.rest, numInGroup.value) IN IF ~mDIncrementalRefreshTradesNoMDEntriesGroup.ok THEN Fail ELSE
-    Ok([ blockLength                                |-> blockLength.value,
-         mDIncrementalRefreshTradesNoMDEntriesGroup |-> mDIncrementalRefreshTradesNoMDEntriesGroup.value ], mDIncrementalRefreshTradesNoMDEntriesGroup.rest)
+    LET incrementalRefreshTradesGroup == ReadIncrementalRefreshTradesGroupList(numInGroup.rest, numInGroup.value) IN IF ~incrementalRefreshTradesGroup.ok THEN Fail ELSE
+    Ok([ blockLength                   |-> blockLength.value,
+         incrementalRefreshTradesGroup |-> incrementalRefreshTradesGroup.value ], incrementalRefreshTradesGroup.rest)
 
-ZeroMDIncrementalRefreshTradesNoMDEntriesGroups ==
-    [ blockLength                                |-> [i \in 1 .. 2 |-> 0],
-      mDIncrementalRefreshTradesNoMDEntriesGroup |-> << >> ]
+ZeroIncrementalRefreshTradesGroups ==
+    [ blockLength                   |-> [i \in 1 .. 2 |-> 0],
+      incrementalRefreshTradesGroup |-> << >> ]
 
-(* M D Incremental Refresh Trades No M D Entries Groups at zero, then each field in turn at the values it is checked at *)
-CheckedMDIncrementalRefreshTradesNoMDEntriesGroups ==
-    { ZeroMDIncrementalRefreshTradesNoMDEntriesGroups }
-        \cup { [ZeroMDIncrementalRefreshTradesNoMDEntriesGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroMDIncrementalRefreshTradesNoMDEntriesGroups EXCEPT !.mDIncrementalRefreshTradesNoMDEntriesGroup = one] : one \in SampleLists(OneMDIncrementalRefreshTradesNoMDEntriesGroup) }
+(* Incremental Refresh Trades Groups at zero, then each field in turn at the values it is checked at *)
+CheckedIncrementalRefreshTradesGroups ==
+    { ZeroIncrementalRefreshTradesGroups }
+        \cup { [ZeroIncrementalRefreshTradesGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroIncrementalRefreshTradesGroups EXCEPT !.incrementalRefreshTradesGroup = one] : one \in SampleLists(OneIncrementalRefreshTradesGroup) }
 
 (***************************************************************************)
 (* Md Incremental Refresh Trades                                           *)
 (***************************************************************************)
 
 MdIncrementalRefreshTrades ==
-    [ securityId                                  : Sample(4),
-      tradeDate                                   : TradeDate,
-      globalSeqNum                                : Sample(4),
-      mDIncrementalRefreshTradesNoMDEntriesGroups : MDIncrementalRefreshTradesNoMDEntriesGroups ]
+    [ securityId                     : Sample(4),
+      tradeDate                      : TradeDate,
+      globalSeqNum                   : Sample(4),
+      incrementalRefreshTradesGroups : IncrementalRefreshTradesGroups ]
 
 EncodeMdIncrementalRefreshTrades(message) ==
     message.securityId
         \o EncodeTradeDate(message.tradeDate)
         \o message.globalSeqNum
-        \o EncodeMDIncrementalRefreshTradesNoMDEntriesGroups(message.mDIncrementalRefreshTradesNoMDEntriesGroups)
+        \o EncodeIncrementalRefreshTradesGroups(message.incrementalRefreshTradesGroups)
 
 DecodeMdIncrementalRefreshTrades(bytes) ==
     LET securityId == ReadBytes(bytes, 4) IN IF ~securityId.ok THEN Fail ELSE
     LET tradeDate == DecodeTradeDate(securityId.rest) IN IF ~tradeDate.ok THEN Fail ELSE
     LET globalSeqNum == ReadBytes(tradeDate.rest, 4) IN IF ~globalSeqNum.ok THEN Fail ELSE
-    LET mDIncrementalRefreshTradesNoMDEntriesGroups == DecodeMDIncrementalRefreshTradesNoMDEntriesGroups(globalSeqNum.rest) IN IF ~mDIncrementalRefreshTradesNoMDEntriesGroups.ok THEN Fail ELSE
-    Ok([ securityId                                  |-> securityId.value,
-         tradeDate                                   |-> tradeDate.value,
-         globalSeqNum                                |-> globalSeqNum.value,
-         mDIncrementalRefreshTradesNoMDEntriesGroups |-> mDIncrementalRefreshTradesNoMDEntriesGroups.value ], mDIncrementalRefreshTradesNoMDEntriesGroups.rest)
+    LET incrementalRefreshTradesGroups == DecodeIncrementalRefreshTradesGroups(globalSeqNum.rest) IN IF ~incrementalRefreshTradesGroups.ok THEN Fail ELSE
+    Ok([ securityId                     |-> securityId.value,
+         tradeDate                      |-> tradeDate.value,
+         globalSeqNum                   |-> globalSeqNum.value,
+         incrementalRefreshTradesGroups |-> incrementalRefreshTradesGroups.value ], incrementalRefreshTradesGroups.rest)
 
 ZeroMdIncrementalRefreshTrades ==
-    [ securityId                                  |-> [i \in 1 .. 4 |-> 0],
-      tradeDate                                   |-> ZeroTradeDate,
-      globalSeqNum                                |-> [i \in 1 .. 4 |-> 0],
-      mDIncrementalRefreshTradesNoMDEntriesGroups |-> ZeroMDIncrementalRefreshTradesNoMDEntriesGroups ]
+    [ securityId                     |-> [i \in 1 .. 4 |-> 0],
+      tradeDate                      |-> ZeroTradeDate,
+      globalSeqNum                   |-> [i \in 1 .. 4 |-> 0],
+      incrementalRefreshTradesGroups |-> ZeroIncrementalRefreshTradesGroups ]
 
 (* Md Incremental Refresh Trades at zero, then each field in turn at the values it is checked at *)
 CheckedMdIncrementalRefreshTrades ==
@@ -641,7 +641,7 @@ CheckedMdIncrementalRefreshTrades ==
         \cup { [ZeroMdIncrementalRefreshTrades EXCEPT !.securityId = one] : one \in Sample(4) }
         \cup { [ZeroMdIncrementalRefreshTrades EXCEPT !.tradeDate = one] : one \in CheckedTradeDate }
         \cup { [ZeroMdIncrementalRefreshTrades EXCEPT !.globalSeqNum = one] : one \in Sample(4) }
-        \cup { [ZeroMdIncrementalRefreshTrades EXCEPT !.mDIncrementalRefreshTradesNoMDEntriesGroups = one] : one \in CheckedMDIncrementalRefreshTradesNoMDEntriesGroups }
+        \cup { [ZeroMdIncrementalRefreshTrades EXCEPT !.incrementalRefreshTradesGroups = one] : one \in CheckedIncrementalRefreshTradesGroups }
 
 (***************************************************************************)
 (* Settl Date: 4 bytes                                                     *)
@@ -1002,24 +1002,24 @@ CheckedSettlDate3 ==
         \cup { [ZeroSettlDate3 EXCEPT !.day = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* M D Statistic No M D Entries Group: 29 bytes                            *)
+(* Statistic Group: 29 bytes                                               *)
 (***************************************************************************)
 
-MDStatisticNoMDEntriesGroup ==
+StatisticGroup ==
     [ mdEntryType  : Sample(1),
       transactTime : Sample(8),
       mdEntryPx    : Sample(8),
       mdEntrySize  : Sample(8),
       noTrades     : Sample(4) ]
 
-EncodeMDStatisticNoMDEntriesGroup(message) ==
+EncodeStatisticGroup(message) ==
     message.mdEntryType
         \o message.transactTime
         \o message.mdEntryPx
         \o message.mdEntrySize
         \o message.noTrades
 
-DecodeMDStatisticNoMDEntriesGroup(bytes) ==
+DecodeStatisticGroup(bytes) ==
     LET mdEntryType == ReadBytes(bytes, 1) IN IF ~mdEntryType.ok THEN Fail ELSE
     LET transactTime == ReadBytes(mdEntryType.rest, 8) IN IF ~transactTime.ok THEN Fail ELSE
     LET mdEntryPx == ReadBytes(transactTime.rest, 8) IN IF ~mdEntryPx.ok THEN Fail ELSE
@@ -1031,85 +1031,85 @@ DecodeMDStatisticNoMDEntriesGroup(bytes) ==
          mdEntrySize  |-> mdEntrySize.value,
          noTrades     |-> noTrades.value ], noTrades.rest)
 
-ZeroMDStatisticNoMDEntriesGroup ==
+ZeroStatisticGroup ==
     [ mdEntryType  |-> [i \in 1 .. 1 |-> 0],
       transactTime |-> [i \in 1 .. 8 |-> 0],
       mdEntryPx    |-> [i \in 1 .. 8 |-> 0],
       mdEntrySize  |-> [i \in 1 .. 8 |-> 0],
       noTrades     |-> [i \in 1 .. 4 |-> 0] ]
 
-(* M D Statistic No M D Entries Group at zero, then each field in turn at the values it is checked at *)
-CheckedMDStatisticNoMDEntriesGroup ==
-    { ZeroMDStatisticNoMDEntriesGroup }
-        \cup { [ZeroMDStatisticNoMDEntriesGroup EXCEPT !.mdEntryType = one] : one \in Sample(1) }
-        \cup { [ZeroMDStatisticNoMDEntriesGroup EXCEPT !.transactTime = one] : one \in Sample(8) }
-        \cup { [ZeroMDStatisticNoMDEntriesGroup EXCEPT !.mdEntryPx = one] : one \in Sample(8) }
-        \cup { [ZeroMDStatisticNoMDEntriesGroup EXCEPT !.mdEntrySize = one] : one \in Sample(8) }
-        \cup { [ZeroMDStatisticNoMDEntriesGroup EXCEPT !.noTrades = one] : one \in Sample(4) }
+(* Statistic Group at zero, then each field in turn at the values it is checked at *)
+CheckedStatisticGroup ==
+    { ZeroStatisticGroup }
+        \cup { [ZeroStatisticGroup EXCEPT !.mdEntryType = one] : one \in Sample(1) }
+        \cup { [ZeroStatisticGroup EXCEPT !.transactTime = one] : one \in Sample(8) }
+        \cup { [ZeroStatisticGroup EXCEPT !.mdEntryPx = one] : one \in Sample(8) }
+        \cup { [ZeroStatisticGroup EXCEPT !.mdEntrySize = one] : one \in Sample(8) }
+        \cup { [ZeroStatisticGroup EXCEPT !.noTrades = one] : one \in Sample(4) }
 
-(* A run of M D Statistic No M D Entries Group, written one after another *)
-RECURSIVE EncodeMDStatisticNoMDEntriesGroupList(_)
-EncodeMDStatisticNoMDEntriesGroupList(messages) ==
+(* A run of Statistic Group, written one after another *)
+RECURSIVE EncodeStatisticGroupList(_)
+EncodeStatisticGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeMDStatisticNoMDEntriesGroup(Head(messages)) \o EncodeMDStatisticNoMDEntriesGroupList(Tail(messages))
+    ELSE EncodeStatisticGroup(Head(messages)) \o EncodeStatisticGroupList(Tail(messages))
 
-(* As many M D Statistic No M D Entries Group as the field that counts them says *)
-RECURSIVE ReadMDStatisticNoMDEntriesGroupList(_, _)
-ReadMDStatisticNoMDEntriesGroupList(bytes, count) ==
+(* As many Statistic Group as the field that counts them says *)
+RECURSIVE ReadStatisticGroupList(_, _)
+ReadStatisticGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeMDStatisticNoMDEntriesGroup(bytes)
+    ELSE LET one == DecodeStatisticGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadMDStatisticNoMDEntriesGroupList(one.rest, count - 1)
+             ELSE LET more == ReadStatisticGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One M D Statistic No M D Entries Group of each kind, for the lists that carry them *)
-OneMDStatisticNoMDEntriesGroup == { ZeroMDStatisticNoMDEntriesGroup }
+(* One Statistic Group of each kind, for the lists that carry them *)
+OneStatisticGroup == { ZeroStatisticGroup }
 
 (***************************************************************************)
-(* M D Statistic No M D Entries Groups                                     *)
+(* Statistic Groups                                                        *)
 (***************************************************************************)
 
-MDStatisticNoMDEntriesGroups ==
-    [ blockLength                 : Sample(2),
-      mDStatisticNoMDEntriesGroup : SampleLists(OneMDStatisticNoMDEntriesGroup) ]
+StatisticGroups ==
+    [ blockLength    : Sample(2),
+      statisticGroup : SampleLists(OneStatisticGroup) ]
 
-EncodeMDStatisticNoMDEntriesGroups(message) ==
+EncodeStatisticGroups(message) ==
     message.blockLength
-        \o EncodeUIntLE(Len(message.mDStatisticNoMDEntriesGroup), 2)
-        \o EncodeMDStatisticNoMDEntriesGroupList(message.mDStatisticNoMDEntriesGroup)
+        \o EncodeUIntLE(Len(message.statisticGroup), 2)
+        \o EncodeStatisticGroupList(message.statisticGroup)
 
-DecodeMDStatisticNoMDEntriesGroups(bytes) ==
+DecodeStatisticGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntLE(blockLength.rest, 2) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET mDStatisticNoMDEntriesGroup == ReadMDStatisticNoMDEntriesGroupList(numInGroup.rest, numInGroup.value) IN IF ~mDStatisticNoMDEntriesGroup.ok THEN Fail ELSE
-    Ok([ blockLength                 |-> blockLength.value,
-         mDStatisticNoMDEntriesGroup |-> mDStatisticNoMDEntriesGroup.value ], mDStatisticNoMDEntriesGroup.rest)
+    LET statisticGroup == ReadStatisticGroupList(numInGroup.rest, numInGroup.value) IN IF ~statisticGroup.ok THEN Fail ELSE
+    Ok([ blockLength    |-> blockLength.value,
+         statisticGroup |-> statisticGroup.value ], statisticGroup.rest)
 
-ZeroMDStatisticNoMDEntriesGroups ==
-    [ blockLength                 |-> [i \in 1 .. 2 |-> 0],
-      mDStatisticNoMDEntriesGroup |-> << >> ]
+ZeroStatisticGroups ==
+    [ blockLength    |-> [i \in 1 .. 2 |-> 0],
+      statisticGroup |-> << >> ]
 
-(* M D Statistic No M D Entries Groups at zero, then each field in turn at the values it is checked at *)
-CheckedMDStatisticNoMDEntriesGroups ==
-    { ZeroMDStatisticNoMDEntriesGroups }
-        \cup { [ZeroMDStatisticNoMDEntriesGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroMDStatisticNoMDEntriesGroups EXCEPT !.mDStatisticNoMDEntriesGroup = one] : one \in SampleLists(OneMDStatisticNoMDEntriesGroup) }
+(* Statistic Groups at zero, then each field in turn at the values it is checked at *)
+CheckedStatisticGroups ==
+    { ZeroStatisticGroups }
+        \cup { [ZeroStatisticGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroStatisticGroups EXCEPT !.statisticGroup = one] : one \in SampleLists(OneStatisticGroup) }
 
 (***************************************************************************)
 (* Md Statistic                                                            *)
 (***************************************************************************)
 
 MdStatistic ==
-    [ securityId                   : Sample(4),
-      lastUpdateTime               : Sample(8),
-      globalSeqNum                 : Sample(4),
-      settlDate                    : SettlDate3,
-      mdStatisticStartDate         : Sample(8),
-      mdStatisticEndDate           : Sample(8),
-      mDStatisticNoMDEntriesGroups : MDStatisticNoMDEntriesGroups ]
+    [ securityId           : Sample(4),
+      lastUpdateTime       : Sample(8),
+      globalSeqNum         : Sample(4),
+      settlDate            : SettlDate3,
+      mdStatisticStartDate : Sample(8),
+      mdStatisticEndDate   : Sample(8),
+      statisticGroups      : StatisticGroups ]
 
 EncodeMdStatistic(message) ==
     message.securityId
@@ -1118,7 +1118,7 @@ EncodeMdStatistic(message) ==
         \o EncodeSettlDate3(message.settlDate)
         \o message.mdStatisticStartDate
         \o message.mdStatisticEndDate
-        \o EncodeMDStatisticNoMDEntriesGroups(message.mDStatisticNoMDEntriesGroups)
+        \o EncodeStatisticGroups(message.statisticGroups)
 
 DecodeMdStatistic(bytes) ==
     LET securityId == ReadBytes(bytes, 4) IN IF ~securityId.ok THEN Fail ELSE
@@ -1127,23 +1127,23 @@ DecodeMdStatistic(bytes) ==
     LET settlDate == DecodeSettlDate3(globalSeqNum.rest) IN IF ~settlDate.ok THEN Fail ELSE
     LET mdStatisticStartDate == ReadBytes(settlDate.rest, 8) IN IF ~mdStatisticStartDate.ok THEN Fail ELSE
     LET mdStatisticEndDate == ReadBytes(mdStatisticStartDate.rest, 8) IN IF ~mdStatisticEndDate.ok THEN Fail ELSE
-    LET mDStatisticNoMDEntriesGroups == DecodeMDStatisticNoMDEntriesGroups(mdStatisticEndDate.rest) IN IF ~mDStatisticNoMDEntriesGroups.ok THEN Fail ELSE
-    Ok([ securityId                   |-> securityId.value,
-         lastUpdateTime               |-> lastUpdateTime.value,
-         globalSeqNum                 |-> globalSeqNum.value,
-         settlDate                    |-> settlDate.value,
-         mdStatisticStartDate         |-> mdStatisticStartDate.value,
-         mdStatisticEndDate           |-> mdStatisticEndDate.value,
-         mDStatisticNoMDEntriesGroups |-> mDStatisticNoMDEntriesGroups.value ], mDStatisticNoMDEntriesGroups.rest)
+    LET statisticGroups == DecodeStatisticGroups(mdStatisticEndDate.rest) IN IF ~statisticGroups.ok THEN Fail ELSE
+    Ok([ securityId           |-> securityId.value,
+         lastUpdateTime       |-> lastUpdateTime.value,
+         globalSeqNum         |-> globalSeqNum.value,
+         settlDate            |-> settlDate.value,
+         mdStatisticStartDate |-> mdStatisticStartDate.value,
+         mdStatisticEndDate   |-> mdStatisticEndDate.value,
+         statisticGroups      |-> statisticGroups.value ], statisticGroups.rest)
 
 ZeroMdStatistic ==
-    [ securityId                   |-> [i \in 1 .. 4 |-> 0],
-      lastUpdateTime               |-> [i \in 1 .. 8 |-> 0],
-      globalSeqNum                 |-> [i \in 1 .. 4 |-> 0],
-      settlDate                    |-> ZeroSettlDate3,
-      mdStatisticStartDate         |-> [i \in 1 .. 8 |-> 0],
-      mdStatisticEndDate           |-> [i \in 1 .. 8 |-> 0],
-      mDStatisticNoMDEntriesGroups |-> ZeroMDStatisticNoMDEntriesGroups ]
+    [ securityId           |-> [i \in 1 .. 4 |-> 0],
+      lastUpdateTime       |-> [i \in 1 .. 8 |-> 0],
+      globalSeqNum         |-> [i \in 1 .. 4 |-> 0],
+      settlDate            |-> ZeroSettlDate3,
+      mdStatisticStartDate |-> [i \in 1 .. 8 |-> 0],
+      mdStatisticEndDate   |-> [i \in 1 .. 8 |-> 0],
+      statisticGroups      |-> ZeroStatisticGroups ]
 
 (* Md Statistic at zero, then each field in turn at the values it is checked at *)
 CheckedMdStatistic ==
@@ -1154,7 +1154,7 @@ CheckedMdStatistic ==
         \cup { [ZeroMdStatistic EXCEPT !.settlDate = one] : one \in CheckedSettlDate3 }
         \cup { [ZeroMdStatistic EXCEPT !.mdStatisticStartDate = one] : one \in Sample(8) }
         \cup { [ZeroMdStatistic EXCEPT !.mdStatisticEndDate = one] : one \in Sample(8) }
-        \cup { [ZeroMdStatistic EXCEPT !.mDStatisticNoMDEntriesGroups = one] : one \in CheckedMDStatisticNoMDEntriesGroups }
+        \cup { [ZeroMdStatistic EXCEPT !.statisticGroups = one] : one \in CheckedStatisticGroups }
 
 (***************************************************************************)
 (* Payload, selected by Template Id                                        *)
@@ -1333,18 +1333,18 @@ RoundTripBinaryPacketHeader ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every M D Full Refresh No M D Entries Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripMDFullRefreshNoMDEntriesGroup ==
-    \A message \in CheckedMDFullRefreshNoMDEntriesGroup :
-        LET read == DecodeMDFullRefreshNoMDEntriesGroup(EncodeMDFullRefreshNoMDEntriesGroup(message))
+(* Every Full Refresh Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripFullRefreshGroup ==
+    \A message \in CheckedFullRefreshGroup :
+        LET read == DecodeFullRefreshGroup(EncodeFullRefreshGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every M D Full Refresh No M D Entries Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripMDFullRefreshNoMDEntriesGroups ==
-    \A message \in CheckedMDFullRefreshNoMDEntriesGroups :
-        LET read == DecodeMDFullRefreshNoMDEntriesGroups(EncodeMDFullRefreshNoMDEntriesGroups(message))
+(* Every Full Refresh Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripFullRefreshGroups ==
+    \A message \in CheckedFullRefreshGroups :
+        LET read == DecodeFullRefreshGroups(EncodeFullRefreshGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -1357,18 +1357,18 @@ RoundTripMdFullRefresh ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every M D Incremental Refresh No M D Entries Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripMDIncrementalRefreshNoMDEntriesGroup ==
-    \A message \in CheckedMDIncrementalRefreshNoMDEntriesGroup :
-        LET read == DecodeMDIncrementalRefreshNoMDEntriesGroup(EncodeMDIncrementalRefreshNoMDEntriesGroup(message))
+(* Every Incremental Refresh Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripIncrementalRefreshGroup ==
+    \A message \in CheckedIncrementalRefreshGroup :
+        LET read == DecodeIncrementalRefreshGroup(EncodeIncrementalRefreshGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every M D Incremental Refresh No M D Entries Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripMDIncrementalRefreshNoMDEntriesGroups ==
-    \A message \in CheckedMDIncrementalRefreshNoMDEntriesGroups :
-        LET read == DecodeMDIncrementalRefreshNoMDEntriesGroups(EncodeMDIncrementalRefreshNoMDEntriesGroups(message))
+(* Every Incremental Refresh Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripIncrementalRefreshGroups ==
+    \A message \in CheckedIncrementalRefreshGroups :
+        LET read == DecodeIncrementalRefreshGroups(EncodeIncrementalRefreshGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -1397,18 +1397,18 @@ RoundTripSettlDate ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every M D Incremental Refresh Trades No M D Entries Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripMDIncrementalRefreshTradesNoMDEntriesGroup ==
-    \A message \in CheckedMDIncrementalRefreshTradesNoMDEntriesGroup :
-        LET read == DecodeMDIncrementalRefreshTradesNoMDEntriesGroup(EncodeMDIncrementalRefreshTradesNoMDEntriesGroup(message))
+(* Every Incremental Refresh Trades Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripIncrementalRefreshTradesGroup ==
+    \A message \in CheckedIncrementalRefreshTradesGroup :
+        LET read == DecodeIncrementalRefreshTradesGroup(EncodeIncrementalRefreshTradesGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every M D Incremental Refresh Trades No M D Entries Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripMDIncrementalRefreshTradesNoMDEntriesGroups ==
-    \A message \in CheckedMDIncrementalRefreshTradesNoMDEntriesGroups :
-        LET read == DecodeMDIncrementalRefreshTradesNoMDEntriesGroups(EncodeMDIncrementalRefreshTradesNoMDEntriesGroups(message))
+(* Every Incremental Refresh Trades Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripIncrementalRefreshTradesGroups ==
+    \A message \in CheckedIncrementalRefreshTradesGroups :
+        LET read == DecodeIncrementalRefreshTradesGroups(EncodeIncrementalRefreshTradesGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -1477,18 +1477,18 @@ RoundTripSettlDate3 ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every M D Statistic No M D Entries Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripMDStatisticNoMDEntriesGroup ==
-    \A message \in CheckedMDStatisticNoMDEntriesGroup :
-        LET read == DecodeMDStatisticNoMDEntriesGroup(EncodeMDStatisticNoMDEntriesGroup(message))
+(* Every Statistic Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripStatisticGroup ==
+    \A message \in CheckedStatisticGroup :
+        LET read == DecodeStatisticGroup(EncodeStatisticGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every M D Statistic No M D Entries Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripMDStatisticNoMDEntriesGroups ==
-    \A message \in CheckedMDStatisticNoMDEntriesGroups :
-        LET read == DecodeMDStatisticNoMDEntriesGroups(EncodeMDStatisticNoMDEntriesGroups(message))
+(* Every Statistic Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripStatisticGroups ==
+    \A message \in CheckedStatisticGroups :
+        LET read == DecodeStatisticGroups(EncodeStatisticGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>

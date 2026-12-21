@@ -185,20 +185,20 @@ CheckedBboTbtChannelEventMessage ==
         \cup { [ZeroBboTbtChannelEventMessage EXCEPT !.szExponent = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* Books L 2 Tbt Channel Event Message Asks Group: 20 bytes                *)
+(* Asks Group: 20 bytes                                                    *)
 (***************************************************************************)
 
-BooksL2TbtChannelEventMessageAsksGroup ==
+AsksGroup ==
     [ pxMantissa : Sample(8),
       szMantissa : Sample(8),
       ordCount   : Sample(4) ]
 
-EncodeBooksL2TbtChannelEventMessageAsksGroup(message) ==
+EncodeAsksGroup(message) ==
     message.pxMantissa
         \o message.szMantissa
         \o message.ordCount
 
-DecodeBooksL2TbtChannelEventMessageAsksGroup(bytes) ==
+DecodeAsksGroup(bytes) ==
     LET pxMantissa == ReadBytes(bytes, 8) IN IF ~pxMantissa.ok THEN Fail ELSE
     LET szMantissa == ReadBytes(pxMantissa.rest, 8) IN IF ~szMantissa.ok THEN Fail ELSE
     LET ordCount == ReadBytes(szMantissa.rest, 4) IN IF ~ordCount.ok THEN Fail ELSE
@@ -206,84 +206,84 @@ DecodeBooksL2TbtChannelEventMessageAsksGroup(bytes) ==
          szMantissa |-> szMantissa.value,
          ordCount   |-> ordCount.value ], ordCount.rest)
 
-ZeroBooksL2TbtChannelEventMessageAsksGroup ==
+ZeroAsksGroup ==
     [ pxMantissa |-> [i \in 1 .. 8 |-> 0],
       szMantissa |-> [i \in 1 .. 8 |-> 0],
       ordCount   |-> [i \in 1 .. 4 |-> 0] ]
 
-(* Books L 2 Tbt Channel Event Message Asks Group at zero, then each field in turn at the values it is checked at *)
-CheckedBooksL2TbtChannelEventMessageAsksGroup ==
-    { ZeroBooksL2TbtChannelEventMessageAsksGroup }
-        \cup { [ZeroBooksL2TbtChannelEventMessageAsksGroup EXCEPT !.pxMantissa = one] : one \in Sample(8) }
-        \cup { [ZeroBooksL2TbtChannelEventMessageAsksGroup EXCEPT !.szMantissa = one] : one \in Sample(8) }
-        \cup { [ZeroBooksL2TbtChannelEventMessageAsksGroup EXCEPT !.ordCount = one] : one \in Sample(4) }
+(* Asks Group at zero, then each field in turn at the values it is checked at *)
+CheckedAsksGroup ==
+    { ZeroAsksGroup }
+        \cup { [ZeroAsksGroup EXCEPT !.pxMantissa = one] : one \in Sample(8) }
+        \cup { [ZeroAsksGroup EXCEPT !.szMantissa = one] : one \in Sample(8) }
+        \cup { [ZeroAsksGroup EXCEPT !.ordCount = one] : one \in Sample(4) }
 
-(* A run of Books L 2 Tbt Channel Event Message Asks Group, written one after another *)
-RECURSIVE EncodeBooksL2TbtChannelEventMessageAsksGroupList(_)
-EncodeBooksL2TbtChannelEventMessageAsksGroupList(messages) ==
+(* A run of Asks Group, written one after another *)
+RECURSIVE EncodeAsksGroupList(_)
+EncodeAsksGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeBooksL2TbtChannelEventMessageAsksGroup(Head(messages)) \o EncodeBooksL2TbtChannelEventMessageAsksGroupList(Tail(messages))
+    ELSE EncodeAsksGroup(Head(messages)) \o EncodeAsksGroupList(Tail(messages))
 
-(* As many Books L 2 Tbt Channel Event Message Asks Group as the field that counts them says *)
-RECURSIVE ReadBooksL2TbtChannelEventMessageAsksGroupList(_, _)
-ReadBooksL2TbtChannelEventMessageAsksGroupList(bytes, count) ==
+(* As many Asks Group as the field that counts them says *)
+RECURSIVE ReadAsksGroupList(_, _)
+ReadAsksGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeBooksL2TbtChannelEventMessageAsksGroup(bytes)
+    ELSE LET one == DecodeAsksGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadBooksL2TbtChannelEventMessageAsksGroupList(one.rest, count - 1)
+             ELSE LET more == ReadAsksGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Books L 2 Tbt Channel Event Message Asks Group of each kind, for the lists that carry them *)
-OneBooksL2TbtChannelEventMessageAsksGroup == { ZeroBooksL2TbtChannelEventMessageAsksGroup }
+(* One Asks Group of each kind, for the lists that carry them *)
+OneAsksGroup == { ZeroAsksGroup }
 
 (***************************************************************************)
-(* Books L 2 Tbt Channel Event Message Asks Groups                         *)
+(* Asks Groups                                                             *)
 (***************************************************************************)
 
-BooksL2TbtChannelEventMessageAsksGroups ==
-    [ blockLength                            : Sample(2),
-      booksL2TbtChannelEventMessageAsksGroup : SampleLists(OneBooksL2TbtChannelEventMessageAsksGroup) ]
+AsksGroups ==
+    [ blockLength : Sample(2),
+      asksGroup   : SampleLists(OneAsksGroup) ]
 
-EncodeBooksL2TbtChannelEventMessageAsksGroups(message) ==
+EncodeAsksGroups(message) ==
     message.blockLength
-        \o EncodeUIntLE(Len(message.booksL2TbtChannelEventMessageAsksGroup), 2)
-        \o EncodeBooksL2TbtChannelEventMessageAsksGroupList(message.booksL2TbtChannelEventMessageAsksGroup)
+        \o EncodeUIntLE(Len(message.asksGroup), 2)
+        \o EncodeAsksGroupList(message.asksGroup)
 
-DecodeBooksL2TbtChannelEventMessageAsksGroups(bytes) ==
+DecodeAsksGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntLE(blockLength.rest, 2) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET booksL2TbtChannelEventMessageAsksGroup == ReadBooksL2TbtChannelEventMessageAsksGroupList(numInGroup.rest, numInGroup.value) IN IF ~booksL2TbtChannelEventMessageAsksGroup.ok THEN Fail ELSE
-    Ok([ blockLength                            |-> blockLength.value,
-         booksL2TbtChannelEventMessageAsksGroup |-> booksL2TbtChannelEventMessageAsksGroup.value ], booksL2TbtChannelEventMessageAsksGroup.rest)
+    LET asksGroup == ReadAsksGroupList(numInGroup.rest, numInGroup.value) IN IF ~asksGroup.ok THEN Fail ELSE
+    Ok([ blockLength |-> blockLength.value,
+         asksGroup   |-> asksGroup.value ], asksGroup.rest)
 
-ZeroBooksL2TbtChannelEventMessageAsksGroups ==
-    [ blockLength                            |-> [i \in 1 .. 2 |-> 0],
-      booksL2TbtChannelEventMessageAsksGroup |-> << >> ]
+ZeroAsksGroups ==
+    [ blockLength |-> [i \in 1 .. 2 |-> 0],
+      asksGroup   |-> << >> ]
 
-(* Books L 2 Tbt Channel Event Message Asks Groups at zero, then each field in turn at the values it is checked at *)
-CheckedBooksL2TbtChannelEventMessageAsksGroups ==
-    { ZeroBooksL2TbtChannelEventMessageAsksGroups }
-        \cup { [ZeroBooksL2TbtChannelEventMessageAsksGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroBooksL2TbtChannelEventMessageAsksGroups EXCEPT !.booksL2TbtChannelEventMessageAsksGroup = one] : one \in SampleLists(OneBooksL2TbtChannelEventMessageAsksGroup) }
+(* Asks Groups at zero, then each field in turn at the values it is checked at *)
+CheckedAsksGroups ==
+    { ZeroAsksGroups }
+        \cup { [ZeroAsksGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroAsksGroups EXCEPT !.asksGroup = one] : one \in SampleLists(OneAsksGroup) }
 
 (***************************************************************************)
-(* Books L 2 Tbt Channel Event Message Bids Group: 20 bytes                *)
+(* Bids Group: 20 bytes                                                    *)
 (***************************************************************************)
 
-BooksL2TbtChannelEventMessageBidsGroup ==
+BidsGroup ==
     [ pxMantissa : Sample(8),
       szMantissa : Sample(8),
       ordCount   : Sample(4) ]
 
-EncodeBooksL2TbtChannelEventMessageBidsGroup(message) ==
+EncodeBidsGroup(message) ==
     message.pxMantissa
         \o message.szMantissa
         \o message.ordCount
 
-DecodeBooksL2TbtChannelEventMessageBidsGroup(bytes) ==
+DecodeBidsGroup(bytes) ==
     LET pxMantissa == ReadBytes(bytes, 8) IN IF ~pxMantissa.ok THEN Fail ELSE
     LET szMantissa == ReadBytes(pxMantissa.rest, 8) IN IF ~szMantissa.ok THEN Fail ELSE
     LET ordCount == ReadBytes(szMantissa.rest, 4) IN IF ~ordCount.ok THEN Fail ELSE
@@ -291,83 +291,83 @@ DecodeBooksL2TbtChannelEventMessageBidsGroup(bytes) ==
          szMantissa |-> szMantissa.value,
          ordCount   |-> ordCount.value ], ordCount.rest)
 
-ZeroBooksL2TbtChannelEventMessageBidsGroup ==
+ZeroBidsGroup ==
     [ pxMantissa |-> [i \in 1 .. 8 |-> 0],
       szMantissa |-> [i \in 1 .. 8 |-> 0],
       ordCount   |-> [i \in 1 .. 4 |-> 0] ]
 
-(* Books L 2 Tbt Channel Event Message Bids Group at zero, then each field in turn at the values it is checked at *)
-CheckedBooksL2TbtChannelEventMessageBidsGroup ==
-    { ZeroBooksL2TbtChannelEventMessageBidsGroup }
-        \cup { [ZeroBooksL2TbtChannelEventMessageBidsGroup EXCEPT !.pxMantissa = one] : one \in Sample(8) }
-        \cup { [ZeroBooksL2TbtChannelEventMessageBidsGroup EXCEPT !.szMantissa = one] : one \in Sample(8) }
-        \cup { [ZeroBooksL2TbtChannelEventMessageBidsGroup EXCEPT !.ordCount = one] : one \in Sample(4) }
+(* Bids Group at zero, then each field in turn at the values it is checked at *)
+CheckedBidsGroup ==
+    { ZeroBidsGroup }
+        \cup { [ZeroBidsGroup EXCEPT !.pxMantissa = one] : one \in Sample(8) }
+        \cup { [ZeroBidsGroup EXCEPT !.szMantissa = one] : one \in Sample(8) }
+        \cup { [ZeroBidsGroup EXCEPT !.ordCount = one] : one \in Sample(4) }
 
-(* A run of Books L 2 Tbt Channel Event Message Bids Group, written one after another *)
-RECURSIVE EncodeBooksL2TbtChannelEventMessageBidsGroupList(_)
-EncodeBooksL2TbtChannelEventMessageBidsGroupList(messages) ==
+(* A run of Bids Group, written one after another *)
+RECURSIVE EncodeBidsGroupList(_)
+EncodeBidsGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeBooksL2TbtChannelEventMessageBidsGroup(Head(messages)) \o EncodeBooksL2TbtChannelEventMessageBidsGroupList(Tail(messages))
+    ELSE EncodeBidsGroup(Head(messages)) \o EncodeBidsGroupList(Tail(messages))
 
-(* As many Books L 2 Tbt Channel Event Message Bids Group as the field that counts them says *)
-RECURSIVE ReadBooksL2TbtChannelEventMessageBidsGroupList(_, _)
-ReadBooksL2TbtChannelEventMessageBidsGroupList(bytes, count) ==
+(* As many Bids Group as the field that counts them says *)
+RECURSIVE ReadBidsGroupList(_, _)
+ReadBidsGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeBooksL2TbtChannelEventMessageBidsGroup(bytes)
+    ELSE LET one == DecodeBidsGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadBooksL2TbtChannelEventMessageBidsGroupList(one.rest, count - 1)
+             ELSE LET more == ReadBidsGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Books L 2 Tbt Channel Event Message Bids Group of each kind, for the lists that carry them *)
-OneBooksL2TbtChannelEventMessageBidsGroup == { ZeroBooksL2TbtChannelEventMessageBidsGroup }
+(* One Bids Group of each kind, for the lists that carry them *)
+OneBidsGroup == { ZeroBidsGroup }
 
 (***************************************************************************)
-(* Books L 2 Tbt Channel Event Message Bids Groups                         *)
+(* Bids Groups                                                             *)
 (***************************************************************************)
 
-BooksL2TbtChannelEventMessageBidsGroups ==
-    [ blockLength                            : Sample(2),
-      booksL2TbtChannelEventMessageBidsGroup : SampleLists(OneBooksL2TbtChannelEventMessageBidsGroup) ]
+BidsGroups ==
+    [ blockLength : Sample(2),
+      bidsGroup   : SampleLists(OneBidsGroup) ]
 
-EncodeBooksL2TbtChannelEventMessageBidsGroups(message) ==
+EncodeBidsGroups(message) ==
     message.blockLength
-        \o EncodeUIntLE(Len(message.booksL2TbtChannelEventMessageBidsGroup), 2)
-        \o EncodeBooksL2TbtChannelEventMessageBidsGroupList(message.booksL2TbtChannelEventMessageBidsGroup)
+        \o EncodeUIntLE(Len(message.bidsGroup), 2)
+        \o EncodeBidsGroupList(message.bidsGroup)
 
-DecodeBooksL2TbtChannelEventMessageBidsGroups(bytes) ==
+DecodeBidsGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntLE(blockLength.rest, 2) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET booksL2TbtChannelEventMessageBidsGroup == ReadBooksL2TbtChannelEventMessageBidsGroupList(numInGroup.rest, numInGroup.value) IN IF ~booksL2TbtChannelEventMessageBidsGroup.ok THEN Fail ELSE
-    Ok([ blockLength                            |-> blockLength.value,
-         booksL2TbtChannelEventMessageBidsGroup |-> booksL2TbtChannelEventMessageBidsGroup.value ], booksL2TbtChannelEventMessageBidsGroup.rest)
+    LET bidsGroup == ReadBidsGroupList(numInGroup.rest, numInGroup.value) IN IF ~bidsGroup.ok THEN Fail ELSE
+    Ok([ blockLength |-> blockLength.value,
+         bidsGroup   |-> bidsGroup.value ], bidsGroup.rest)
 
-ZeroBooksL2TbtChannelEventMessageBidsGroups ==
-    [ blockLength                            |-> [i \in 1 .. 2 |-> 0],
-      booksL2TbtChannelEventMessageBidsGroup |-> << >> ]
+ZeroBidsGroups ==
+    [ blockLength |-> [i \in 1 .. 2 |-> 0],
+      bidsGroup   |-> << >> ]
 
-(* Books L 2 Tbt Channel Event Message Bids Groups at zero, then each field in turn at the values it is checked at *)
-CheckedBooksL2TbtChannelEventMessageBidsGroups ==
-    { ZeroBooksL2TbtChannelEventMessageBidsGroups }
-        \cup { [ZeroBooksL2TbtChannelEventMessageBidsGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroBooksL2TbtChannelEventMessageBidsGroups EXCEPT !.booksL2TbtChannelEventMessageBidsGroup = one] : one \in SampleLists(OneBooksL2TbtChannelEventMessageBidsGroup) }
+(* Bids Groups at zero, then each field in turn at the values it is checked at *)
+CheckedBidsGroups ==
+    { ZeroBidsGroups }
+        \cup { [ZeroBidsGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroBidsGroups EXCEPT !.bidsGroup = one] : one \in SampleLists(OneBidsGroup) }
 
 (***************************************************************************)
 (* Books L 2 Tbt Channel Event Message                                     *)
 (***************************************************************************)
 
 BooksL2TbtChannelEventMessage ==
-    [ instIdCode                              : Sample(8),
-      tsUs                                    : Sample(8),
-      outTime                                 : Sample(8),
-      seqId                                   : Sample(8),
-      prevSeqId                               : Sample(8),
-      pxExponent                              : Sample(1),
-      szExponent                              : Sample(1),
-      booksL2TbtChannelEventMessageAsksGroups : BooksL2TbtChannelEventMessageAsksGroups,
-      booksL2TbtChannelEventMessageBidsGroups : BooksL2TbtChannelEventMessageBidsGroups ]
+    [ instIdCode : Sample(8),
+      tsUs       : Sample(8),
+      outTime    : Sample(8),
+      seqId      : Sample(8),
+      prevSeqId  : Sample(8),
+      pxExponent : Sample(1),
+      szExponent : Sample(1),
+      asksGroups : AsksGroups,
+      bidsGroups : BidsGroups ]
 
 EncodeBooksL2TbtChannelEventMessage(message) ==
     message.instIdCode
@@ -377,8 +377,8 @@ EncodeBooksL2TbtChannelEventMessage(message) ==
         \o message.prevSeqId
         \o message.pxExponent
         \o message.szExponent
-        \o EncodeBooksL2TbtChannelEventMessageAsksGroups(message.booksL2TbtChannelEventMessageAsksGroups)
-        \o EncodeBooksL2TbtChannelEventMessageBidsGroups(message.booksL2TbtChannelEventMessageBidsGroups)
+        \o EncodeAsksGroups(message.asksGroups)
+        \o EncodeBidsGroups(message.bidsGroups)
 
 DecodeBooksL2TbtChannelEventMessage(bytes) ==
     LET instIdCode == ReadBytes(bytes, 8) IN IF ~instIdCode.ok THEN Fail ELSE
@@ -388,28 +388,28 @@ DecodeBooksL2TbtChannelEventMessage(bytes) ==
     LET prevSeqId == ReadBytes(seqId.rest, 8) IN IF ~prevSeqId.ok THEN Fail ELSE
     LET pxExponent == ReadBytes(prevSeqId.rest, 1) IN IF ~pxExponent.ok THEN Fail ELSE
     LET szExponent == ReadBytes(pxExponent.rest, 1) IN IF ~szExponent.ok THEN Fail ELSE
-    LET booksL2TbtChannelEventMessageAsksGroups == DecodeBooksL2TbtChannelEventMessageAsksGroups(szExponent.rest) IN IF ~booksL2TbtChannelEventMessageAsksGroups.ok THEN Fail ELSE
-    LET booksL2TbtChannelEventMessageBidsGroups == DecodeBooksL2TbtChannelEventMessageBidsGroups(booksL2TbtChannelEventMessageAsksGroups.rest) IN IF ~booksL2TbtChannelEventMessageBidsGroups.ok THEN Fail ELSE
-    Ok([ instIdCode                              |-> instIdCode.value,
-         tsUs                                    |-> tsUs.value,
-         outTime                                 |-> outTime.value,
-         seqId                                   |-> seqId.value,
-         prevSeqId                               |-> prevSeqId.value,
-         pxExponent                              |-> pxExponent.value,
-         szExponent                              |-> szExponent.value,
-         booksL2TbtChannelEventMessageAsksGroups |-> booksL2TbtChannelEventMessageAsksGroups.value,
-         booksL2TbtChannelEventMessageBidsGroups |-> booksL2TbtChannelEventMessageBidsGroups.value ], booksL2TbtChannelEventMessageBidsGroups.rest)
+    LET asksGroups == DecodeAsksGroups(szExponent.rest) IN IF ~asksGroups.ok THEN Fail ELSE
+    LET bidsGroups == DecodeBidsGroups(asksGroups.rest) IN IF ~bidsGroups.ok THEN Fail ELSE
+    Ok([ instIdCode |-> instIdCode.value,
+         tsUs       |-> tsUs.value,
+         outTime    |-> outTime.value,
+         seqId      |-> seqId.value,
+         prevSeqId  |-> prevSeqId.value,
+         pxExponent |-> pxExponent.value,
+         szExponent |-> szExponent.value,
+         asksGroups |-> asksGroups.value,
+         bidsGroups |-> bidsGroups.value ], bidsGroups.rest)
 
 ZeroBooksL2TbtChannelEventMessage ==
-    [ instIdCode                              |-> [i \in 1 .. 8 |-> 0],
-      tsUs                                    |-> [i \in 1 .. 8 |-> 0],
-      outTime                                 |-> [i \in 1 .. 8 |-> 0],
-      seqId                                   |-> [i \in 1 .. 8 |-> 0],
-      prevSeqId                               |-> [i \in 1 .. 8 |-> 0],
-      pxExponent                              |-> [i \in 1 .. 1 |-> 0],
-      szExponent                              |-> [i \in 1 .. 1 |-> 0],
-      booksL2TbtChannelEventMessageAsksGroups |-> ZeroBooksL2TbtChannelEventMessageAsksGroups,
-      booksL2TbtChannelEventMessageBidsGroups |-> ZeroBooksL2TbtChannelEventMessageBidsGroups ]
+    [ instIdCode |-> [i \in 1 .. 8 |-> 0],
+      tsUs       |-> [i \in 1 .. 8 |-> 0],
+      outTime    |-> [i \in 1 .. 8 |-> 0],
+      seqId      |-> [i \in 1 .. 8 |-> 0],
+      prevSeqId  |-> [i \in 1 .. 8 |-> 0],
+      pxExponent |-> [i \in 1 .. 1 |-> 0],
+      szExponent |-> [i \in 1 .. 1 |-> 0],
+      asksGroups |-> ZeroAsksGroups,
+      bidsGroups |-> ZeroBidsGroups ]
 
 (* Books L 2 Tbt Channel Event Message at zero, then each field in turn at the values it is checked at *)
 CheckedBooksL2TbtChannelEventMessage ==
@@ -421,8 +421,8 @@ CheckedBooksL2TbtChannelEventMessage ==
         \cup { [ZeroBooksL2TbtChannelEventMessage EXCEPT !.prevSeqId = one] : one \in Sample(8) }
         \cup { [ZeroBooksL2TbtChannelEventMessage EXCEPT !.pxExponent = one] : one \in Sample(1) }
         \cup { [ZeroBooksL2TbtChannelEventMessage EXCEPT !.szExponent = one] : one \in Sample(1) }
-        \cup { [ZeroBooksL2TbtChannelEventMessage EXCEPT !.booksL2TbtChannelEventMessageAsksGroups = one] : one \in CheckedBooksL2TbtChannelEventMessageAsksGroups }
-        \cup { [ZeroBooksL2TbtChannelEventMessage EXCEPT !.booksL2TbtChannelEventMessageBidsGroups = one] : one \in CheckedBooksL2TbtChannelEventMessageBidsGroups }
+        \cup { [ZeroBooksL2TbtChannelEventMessage EXCEPT !.asksGroups = one] : one \in CheckedAsksGroups }
+        \cup { [ZeroBooksL2TbtChannelEventMessage EXCEPT !.bidsGroups = one] : one \in CheckedBidsGroups }
 
 (***************************************************************************)
 (* Books L 2 Tbt Exponent Update Event Message: 42 bytes                   *)
@@ -483,20 +483,20 @@ CheckedBooksL2TbtExponentUpdateEventMessage ==
         \cup { [ZeroBooksL2TbtExponentUpdateEventMessage EXCEPT !.szExponent = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* Books L 2 Tbt Elp Channel Event Message Asks Group: 20 bytes            *)
+(* Asks Group: 20 bytes                                                    *)
 (***************************************************************************)
 
-BooksL2TbtElpChannelEventMessageAsksGroup ==
+AsksGroup2 ==
     [ pxMantissa : Sample(8),
       szMantissa : Sample(8),
       ordCount   : Sample(4) ]
 
-EncodeBooksL2TbtElpChannelEventMessageAsksGroup(message) ==
+EncodeAsksGroup2(message) ==
     message.pxMantissa
         \o message.szMantissa
         \o message.ordCount
 
-DecodeBooksL2TbtElpChannelEventMessageAsksGroup(bytes) ==
+DecodeAsksGroup2(bytes) ==
     LET pxMantissa == ReadBytes(bytes, 8) IN IF ~pxMantissa.ok THEN Fail ELSE
     LET szMantissa == ReadBytes(pxMantissa.rest, 8) IN IF ~szMantissa.ok THEN Fail ELSE
     LET ordCount == ReadBytes(szMantissa.rest, 4) IN IF ~ordCount.ok THEN Fail ELSE
@@ -504,84 +504,84 @@ DecodeBooksL2TbtElpChannelEventMessageAsksGroup(bytes) ==
          szMantissa |-> szMantissa.value,
          ordCount   |-> ordCount.value ], ordCount.rest)
 
-ZeroBooksL2TbtElpChannelEventMessageAsksGroup ==
+ZeroAsksGroup2 ==
     [ pxMantissa |-> [i \in 1 .. 8 |-> 0],
       szMantissa |-> [i \in 1 .. 8 |-> 0],
       ordCount   |-> [i \in 1 .. 4 |-> 0] ]
 
-(* Books L 2 Tbt Elp Channel Event Message Asks Group at zero, then each field in turn at the values it is checked at *)
-CheckedBooksL2TbtElpChannelEventMessageAsksGroup ==
-    { ZeroBooksL2TbtElpChannelEventMessageAsksGroup }
-        \cup { [ZeroBooksL2TbtElpChannelEventMessageAsksGroup EXCEPT !.pxMantissa = one] : one \in Sample(8) }
-        \cup { [ZeroBooksL2TbtElpChannelEventMessageAsksGroup EXCEPT !.szMantissa = one] : one \in Sample(8) }
-        \cup { [ZeroBooksL2TbtElpChannelEventMessageAsksGroup EXCEPT !.ordCount = one] : one \in Sample(4) }
+(* Asks Group at zero, then each field in turn at the values it is checked at *)
+CheckedAsksGroup2 ==
+    { ZeroAsksGroup2 }
+        \cup { [ZeroAsksGroup2 EXCEPT !.pxMantissa = one] : one \in Sample(8) }
+        \cup { [ZeroAsksGroup2 EXCEPT !.szMantissa = one] : one \in Sample(8) }
+        \cup { [ZeroAsksGroup2 EXCEPT !.ordCount = one] : one \in Sample(4) }
 
-(* A run of Books L 2 Tbt Elp Channel Event Message Asks Group, written one after another *)
-RECURSIVE EncodeBooksL2TbtElpChannelEventMessageAsksGroupList(_)
-EncodeBooksL2TbtElpChannelEventMessageAsksGroupList(messages) ==
+(* A run of Asks Group, written one after another *)
+RECURSIVE EncodeAsksGroup2List(_)
+EncodeAsksGroup2List(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeBooksL2TbtElpChannelEventMessageAsksGroup(Head(messages)) \o EncodeBooksL2TbtElpChannelEventMessageAsksGroupList(Tail(messages))
+    ELSE EncodeAsksGroup2(Head(messages)) \o EncodeAsksGroup2List(Tail(messages))
 
-(* As many Books L 2 Tbt Elp Channel Event Message Asks Group as the field that counts them says *)
-RECURSIVE ReadBooksL2TbtElpChannelEventMessageAsksGroupList(_, _)
-ReadBooksL2TbtElpChannelEventMessageAsksGroupList(bytes, count) ==
+(* As many Asks Group as the field that counts them says *)
+RECURSIVE ReadAsksGroup2List(_, _)
+ReadAsksGroup2List(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeBooksL2TbtElpChannelEventMessageAsksGroup(bytes)
+    ELSE LET one == DecodeAsksGroup2(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadBooksL2TbtElpChannelEventMessageAsksGroupList(one.rest, count - 1)
+             ELSE LET more == ReadAsksGroup2List(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Books L 2 Tbt Elp Channel Event Message Asks Group of each kind, for the lists that carry them *)
-OneBooksL2TbtElpChannelEventMessageAsksGroup == { ZeroBooksL2TbtElpChannelEventMessageAsksGroup }
+(* One Asks Group of each kind, for the lists that carry them *)
+OneAsksGroup2 == { ZeroAsksGroup2 }
 
 (***************************************************************************)
-(* Books L 2 Tbt Elp Channel Event Message Asks Groups                     *)
+(* Asks Groups                                                             *)
 (***************************************************************************)
 
-BooksL2TbtElpChannelEventMessageAsksGroups ==
-    [ blockLength                               : Sample(2),
-      booksL2TbtElpChannelEventMessageAsksGroup : SampleLists(OneBooksL2TbtElpChannelEventMessageAsksGroup) ]
+AsksGroups2 ==
+    [ blockLength : Sample(2),
+      asksGroup   : SampleLists(OneAsksGroup2) ]
 
-EncodeBooksL2TbtElpChannelEventMessageAsksGroups(message) ==
+EncodeAsksGroups2(message) ==
     message.blockLength
-        \o EncodeUIntLE(Len(message.booksL2TbtElpChannelEventMessageAsksGroup), 2)
-        \o EncodeBooksL2TbtElpChannelEventMessageAsksGroupList(message.booksL2TbtElpChannelEventMessageAsksGroup)
+        \o EncodeUIntLE(Len(message.asksGroup), 2)
+        \o EncodeAsksGroup2List(message.asksGroup)
 
-DecodeBooksL2TbtElpChannelEventMessageAsksGroups(bytes) ==
+DecodeAsksGroups2(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntLE(blockLength.rest, 2) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET booksL2TbtElpChannelEventMessageAsksGroup == ReadBooksL2TbtElpChannelEventMessageAsksGroupList(numInGroup.rest, numInGroup.value) IN IF ~booksL2TbtElpChannelEventMessageAsksGroup.ok THEN Fail ELSE
-    Ok([ blockLength                               |-> blockLength.value,
-         booksL2TbtElpChannelEventMessageAsksGroup |-> booksL2TbtElpChannelEventMessageAsksGroup.value ], booksL2TbtElpChannelEventMessageAsksGroup.rest)
+    LET asksGroup == ReadAsksGroup2List(numInGroup.rest, numInGroup.value) IN IF ~asksGroup.ok THEN Fail ELSE
+    Ok([ blockLength |-> blockLength.value,
+         asksGroup   |-> asksGroup.value ], asksGroup.rest)
 
-ZeroBooksL2TbtElpChannelEventMessageAsksGroups ==
-    [ blockLength                               |-> [i \in 1 .. 2 |-> 0],
-      booksL2TbtElpChannelEventMessageAsksGroup |-> << >> ]
+ZeroAsksGroups2 ==
+    [ blockLength |-> [i \in 1 .. 2 |-> 0],
+      asksGroup   |-> << >> ]
 
-(* Books L 2 Tbt Elp Channel Event Message Asks Groups at zero, then each field in turn at the values it is checked at *)
-CheckedBooksL2TbtElpChannelEventMessageAsksGroups ==
-    { ZeroBooksL2TbtElpChannelEventMessageAsksGroups }
-        \cup { [ZeroBooksL2TbtElpChannelEventMessageAsksGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroBooksL2TbtElpChannelEventMessageAsksGroups EXCEPT !.booksL2TbtElpChannelEventMessageAsksGroup = one] : one \in SampleLists(OneBooksL2TbtElpChannelEventMessageAsksGroup) }
+(* Asks Groups at zero, then each field in turn at the values it is checked at *)
+CheckedAsksGroups2 ==
+    { ZeroAsksGroups2 }
+        \cup { [ZeroAsksGroups2 EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroAsksGroups2 EXCEPT !.asksGroup = one] : one \in SampleLists(OneAsksGroup2) }
 
 (***************************************************************************)
-(* Books L 2 Tbt Elp Channel Event Message Bids Group: 20 bytes            *)
+(* Bids Group: 20 bytes                                                    *)
 (***************************************************************************)
 
-BooksL2TbtElpChannelEventMessageBidsGroup ==
+BidsGroup2 ==
     [ pxMantissa : Sample(8),
       szMantissa : Sample(8),
       ordCount   : Sample(4) ]
 
-EncodeBooksL2TbtElpChannelEventMessageBidsGroup(message) ==
+EncodeBidsGroup2(message) ==
     message.pxMantissa
         \o message.szMantissa
         \o message.ordCount
 
-DecodeBooksL2TbtElpChannelEventMessageBidsGroup(bytes) ==
+DecodeBidsGroup2(bytes) ==
     LET pxMantissa == ReadBytes(bytes, 8) IN IF ~pxMantissa.ok THEN Fail ELSE
     LET szMantissa == ReadBytes(pxMantissa.rest, 8) IN IF ~szMantissa.ok THEN Fail ELSE
     LET ordCount == ReadBytes(szMantissa.rest, 4) IN IF ~ordCount.ok THEN Fail ELSE
@@ -589,83 +589,83 @@ DecodeBooksL2TbtElpChannelEventMessageBidsGroup(bytes) ==
          szMantissa |-> szMantissa.value,
          ordCount   |-> ordCount.value ], ordCount.rest)
 
-ZeroBooksL2TbtElpChannelEventMessageBidsGroup ==
+ZeroBidsGroup2 ==
     [ pxMantissa |-> [i \in 1 .. 8 |-> 0],
       szMantissa |-> [i \in 1 .. 8 |-> 0],
       ordCount   |-> [i \in 1 .. 4 |-> 0] ]
 
-(* Books L 2 Tbt Elp Channel Event Message Bids Group at zero, then each field in turn at the values it is checked at *)
-CheckedBooksL2TbtElpChannelEventMessageBidsGroup ==
-    { ZeroBooksL2TbtElpChannelEventMessageBidsGroup }
-        \cup { [ZeroBooksL2TbtElpChannelEventMessageBidsGroup EXCEPT !.pxMantissa = one] : one \in Sample(8) }
-        \cup { [ZeroBooksL2TbtElpChannelEventMessageBidsGroup EXCEPT !.szMantissa = one] : one \in Sample(8) }
-        \cup { [ZeroBooksL2TbtElpChannelEventMessageBidsGroup EXCEPT !.ordCount = one] : one \in Sample(4) }
+(* Bids Group at zero, then each field in turn at the values it is checked at *)
+CheckedBidsGroup2 ==
+    { ZeroBidsGroup2 }
+        \cup { [ZeroBidsGroup2 EXCEPT !.pxMantissa = one] : one \in Sample(8) }
+        \cup { [ZeroBidsGroup2 EXCEPT !.szMantissa = one] : one \in Sample(8) }
+        \cup { [ZeroBidsGroup2 EXCEPT !.ordCount = one] : one \in Sample(4) }
 
-(* A run of Books L 2 Tbt Elp Channel Event Message Bids Group, written one after another *)
-RECURSIVE EncodeBooksL2TbtElpChannelEventMessageBidsGroupList(_)
-EncodeBooksL2TbtElpChannelEventMessageBidsGroupList(messages) ==
+(* A run of Bids Group, written one after another *)
+RECURSIVE EncodeBidsGroup2List(_)
+EncodeBidsGroup2List(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeBooksL2TbtElpChannelEventMessageBidsGroup(Head(messages)) \o EncodeBooksL2TbtElpChannelEventMessageBidsGroupList(Tail(messages))
+    ELSE EncodeBidsGroup2(Head(messages)) \o EncodeBidsGroup2List(Tail(messages))
 
-(* As many Books L 2 Tbt Elp Channel Event Message Bids Group as the field that counts them says *)
-RECURSIVE ReadBooksL2TbtElpChannelEventMessageBidsGroupList(_, _)
-ReadBooksL2TbtElpChannelEventMessageBidsGroupList(bytes, count) ==
+(* As many Bids Group as the field that counts them says *)
+RECURSIVE ReadBidsGroup2List(_, _)
+ReadBidsGroup2List(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeBooksL2TbtElpChannelEventMessageBidsGroup(bytes)
+    ELSE LET one == DecodeBidsGroup2(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadBooksL2TbtElpChannelEventMessageBidsGroupList(one.rest, count - 1)
+             ELSE LET more == ReadBidsGroup2List(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Books L 2 Tbt Elp Channel Event Message Bids Group of each kind, for the lists that carry them *)
-OneBooksL2TbtElpChannelEventMessageBidsGroup == { ZeroBooksL2TbtElpChannelEventMessageBidsGroup }
+(* One Bids Group of each kind, for the lists that carry them *)
+OneBidsGroup2 == { ZeroBidsGroup2 }
 
 (***************************************************************************)
-(* Books L 2 Tbt Elp Channel Event Message Bids Groups                     *)
+(* Bids Groups                                                             *)
 (***************************************************************************)
 
-BooksL2TbtElpChannelEventMessageBidsGroups ==
-    [ blockLength                               : Sample(2),
-      booksL2TbtElpChannelEventMessageBidsGroup : SampleLists(OneBooksL2TbtElpChannelEventMessageBidsGroup) ]
+BidsGroups2 ==
+    [ blockLength : Sample(2),
+      bidsGroup   : SampleLists(OneBidsGroup2) ]
 
-EncodeBooksL2TbtElpChannelEventMessageBidsGroups(message) ==
+EncodeBidsGroups2(message) ==
     message.blockLength
-        \o EncodeUIntLE(Len(message.booksL2TbtElpChannelEventMessageBidsGroup), 2)
-        \o EncodeBooksL2TbtElpChannelEventMessageBidsGroupList(message.booksL2TbtElpChannelEventMessageBidsGroup)
+        \o EncodeUIntLE(Len(message.bidsGroup), 2)
+        \o EncodeBidsGroup2List(message.bidsGroup)
 
-DecodeBooksL2TbtElpChannelEventMessageBidsGroups(bytes) ==
+DecodeBidsGroups2(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntLE(blockLength.rest, 2) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET booksL2TbtElpChannelEventMessageBidsGroup == ReadBooksL2TbtElpChannelEventMessageBidsGroupList(numInGroup.rest, numInGroup.value) IN IF ~booksL2TbtElpChannelEventMessageBidsGroup.ok THEN Fail ELSE
-    Ok([ blockLength                               |-> blockLength.value,
-         booksL2TbtElpChannelEventMessageBidsGroup |-> booksL2TbtElpChannelEventMessageBidsGroup.value ], booksL2TbtElpChannelEventMessageBidsGroup.rest)
+    LET bidsGroup == ReadBidsGroup2List(numInGroup.rest, numInGroup.value) IN IF ~bidsGroup.ok THEN Fail ELSE
+    Ok([ blockLength |-> blockLength.value,
+         bidsGroup   |-> bidsGroup.value ], bidsGroup.rest)
 
-ZeroBooksL2TbtElpChannelEventMessageBidsGroups ==
-    [ blockLength                               |-> [i \in 1 .. 2 |-> 0],
-      booksL2TbtElpChannelEventMessageBidsGroup |-> << >> ]
+ZeroBidsGroups2 ==
+    [ blockLength |-> [i \in 1 .. 2 |-> 0],
+      bidsGroup   |-> << >> ]
 
-(* Books L 2 Tbt Elp Channel Event Message Bids Groups at zero, then each field in turn at the values it is checked at *)
-CheckedBooksL2TbtElpChannelEventMessageBidsGroups ==
-    { ZeroBooksL2TbtElpChannelEventMessageBidsGroups }
-        \cup { [ZeroBooksL2TbtElpChannelEventMessageBidsGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroBooksL2TbtElpChannelEventMessageBidsGroups EXCEPT !.booksL2TbtElpChannelEventMessageBidsGroup = one] : one \in SampleLists(OneBooksL2TbtElpChannelEventMessageBidsGroup) }
+(* Bids Groups at zero, then each field in turn at the values it is checked at *)
+CheckedBidsGroups2 ==
+    { ZeroBidsGroups2 }
+        \cup { [ZeroBidsGroups2 EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroBidsGroups2 EXCEPT !.bidsGroup = one] : one \in SampleLists(OneBidsGroup2) }
 
 (***************************************************************************)
 (* Books L 2 Tbt Elp Channel Event Message                                 *)
 (***************************************************************************)
 
 BooksL2TbtElpChannelEventMessage ==
-    [ instIdCode                                 : Sample(8),
-      tsUs                                       : Sample(8),
-      outTime                                    : Sample(8),
-      seqId                                      : Sample(8),
-      prevSeqId                                  : Sample(8),
-      pxExponent                                 : Sample(1),
-      szExponent                                 : Sample(1),
-      booksL2TbtElpChannelEventMessageAsksGroups : BooksL2TbtElpChannelEventMessageAsksGroups,
-      booksL2TbtElpChannelEventMessageBidsGroups : BooksL2TbtElpChannelEventMessageBidsGroups ]
+    [ instIdCode : Sample(8),
+      tsUs       : Sample(8),
+      outTime    : Sample(8),
+      seqId      : Sample(8),
+      prevSeqId  : Sample(8),
+      pxExponent : Sample(1),
+      szExponent : Sample(1),
+      asksGroups : AsksGroups2,
+      bidsGroups : BidsGroups2 ]
 
 EncodeBooksL2TbtElpChannelEventMessage(message) ==
     message.instIdCode
@@ -675,8 +675,8 @@ EncodeBooksL2TbtElpChannelEventMessage(message) ==
         \o message.prevSeqId
         \o message.pxExponent
         \o message.szExponent
-        \o EncodeBooksL2TbtElpChannelEventMessageAsksGroups(message.booksL2TbtElpChannelEventMessageAsksGroups)
-        \o EncodeBooksL2TbtElpChannelEventMessageBidsGroups(message.booksL2TbtElpChannelEventMessageBidsGroups)
+        \o EncodeAsksGroups2(message.asksGroups)
+        \o EncodeBidsGroups2(message.bidsGroups)
 
 DecodeBooksL2TbtElpChannelEventMessage(bytes) ==
     LET instIdCode == ReadBytes(bytes, 8) IN IF ~instIdCode.ok THEN Fail ELSE
@@ -686,28 +686,28 @@ DecodeBooksL2TbtElpChannelEventMessage(bytes) ==
     LET prevSeqId == ReadBytes(seqId.rest, 8) IN IF ~prevSeqId.ok THEN Fail ELSE
     LET pxExponent == ReadBytes(prevSeqId.rest, 1) IN IF ~pxExponent.ok THEN Fail ELSE
     LET szExponent == ReadBytes(pxExponent.rest, 1) IN IF ~szExponent.ok THEN Fail ELSE
-    LET booksL2TbtElpChannelEventMessageAsksGroups == DecodeBooksL2TbtElpChannelEventMessageAsksGroups(szExponent.rest) IN IF ~booksL2TbtElpChannelEventMessageAsksGroups.ok THEN Fail ELSE
-    LET booksL2TbtElpChannelEventMessageBidsGroups == DecodeBooksL2TbtElpChannelEventMessageBidsGroups(booksL2TbtElpChannelEventMessageAsksGroups.rest) IN IF ~booksL2TbtElpChannelEventMessageBidsGroups.ok THEN Fail ELSE
-    Ok([ instIdCode                                 |-> instIdCode.value,
-         tsUs                                       |-> tsUs.value,
-         outTime                                    |-> outTime.value,
-         seqId                                      |-> seqId.value,
-         prevSeqId                                  |-> prevSeqId.value,
-         pxExponent                                 |-> pxExponent.value,
-         szExponent                                 |-> szExponent.value,
-         booksL2TbtElpChannelEventMessageAsksGroups |-> booksL2TbtElpChannelEventMessageAsksGroups.value,
-         booksL2TbtElpChannelEventMessageBidsGroups |-> booksL2TbtElpChannelEventMessageBidsGroups.value ], booksL2TbtElpChannelEventMessageBidsGroups.rest)
+    LET asksGroups == DecodeAsksGroups2(szExponent.rest) IN IF ~asksGroups.ok THEN Fail ELSE
+    LET bidsGroups == DecodeBidsGroups2(asksGroups.rest) IN IF ~bidsGroups.ok THEN Fail ELSE
+    Ok([ instIdCode |-> instIdCode.value,
+         tsUs       |-> tsUs.value,
+         outTime    |-> outTime.value,
+         seqId      |-> seqId.value,
+         prevSeqId  |-> prevSeqId.value,
+         pxExponent |-> pxExponent.value,
+         szExponent |-> szExponent.value,
+         asksGroups |-> asksGroups.value,
+         bidsGroups |-> bidsGroups.value ], bidsGroups.rest)
 
 ZeroBooksL2TbtElpChannelEventMessage ==
-    [ instIdCode                                 |-> [i \in 1 .. 8 |-> 0],
-      tsUs                                       |-> [i \in 1 .. 8 |-> 0],
-      outTime                                    |-> [i \in 1 .. 8 |-> 0],
-      seqId                                      |-> [i \in 1 .. 8 |-> 0],
-      prevSeqId                                  |-> [i \in 1 .. 8 |-> 0],
-      pxExponent                                 |-> [i \in 1 .. 1 |-> 0],
-      szExponent                                 |-> [i \in 1 .. 1 |-> 0],
-      booksL2TbtElpChannelEventMessageAsksGroups |-> ZeroBooksL2TbtElpChannelEventMessageAsksGroups,
-      booksL2TbtElpChannelEventMessageBidsGroups |-> ZeroBooksL2TbtElpChannelEventMessageBidsGroups ]
+    [ instIdCode |-> [i \in 1 .. 8 |-> 0],
+      tsUs       |-> [i \in 1 .. 8 |-> 0],
+      outTime    |-> [i \in 1 .. 8 |-> 0],
+      seqId      |-> [i \in 1 .. 8 |-> 0],
+      prevSeqId  |-> [i \in 1 .. 8 |-> 0],
+      pxExponent |-> [i \in 1 .. 1 |-> 0],
+      szExponent |-> [i \in 1 .. 1 |-> 0],
+      asksGroups |-> ZeroAsksGroups2,
+      bidsGroups |-> ZeroBidsGroups2 ]
 
 (* Books L 2 Tbt Elp Channel Event Message at zero, then each field in turn at the values it is checked at *)
 CheckedBooksL2TbtElpChannelEventMessage ==
@@ -719,8 +719,8 @@ CheckedBooksL2TbtElpChannelEventMessage ==
         \cup { [ZeroBooksL2TbtElpChannelEventMessage EXCEPT !.prevSeqId = one] : one \in Sample(8) }
         \cup { [ZeroBooksL2TbtElpChannelEventMessage EXCEPT !.pxExponent = one] : one \in Sample(1) }
         \cup { [ZeroBooksL2TbtElpChannelEventMessage EXCEPT !.szExponent = one] : one \in Sample(1) }
-        \cup { [ZeroBooksL2TbtElpChannelEventMessage EXCEPT !.booksL2TbtElpChannelEventMessageAsksGroups = one] : one \in CheckedBooksL2TbtElpChannelEventMessageAsksGroups }
-        \cup { [ZeroBooksL2TbtElpChannelEventMessage EXCEPT !.booksL2TbtElpChannelEventMessageBidsGroups = one] : one \in CheckedBooksL2TbtElpChannelEventMessageBidsGroups }
+        \cup { [ZeroBooksL2TbtElpChannelEventMessage EXCEPT !.asksGroups = one] : one \in CheckedAsksGroups2 }
+        \cup { [ZeroBooksL2TbtElpChannelEventMessage EXCEPT !.bidsGroups = one] : one \in CheckedBidsGroups2 }
 
 (***************************************************************************)
 (* Books L 2 Tbt Elp Exponent Update Event Message: 42 bytes               *)
@@ -869,20 +869,20 @@ CheckedTradesChannelEventMessage ==
         \cup { [ZeroTradesChannelEventMessage EXCEPT !.source = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* Snapshot Depth Response Event Message Asks Group: 20 bytes              *)
+(* Asks Group: 20 bytes                                                    *)
 (***************************************************************************)
 
-SnapshotDepthResponseEventMessageAsksGroup ==
+AsksGroup3 ==
     [ pxMantissa : Sample(8),
       szMantissa : Sample(8),
       ordCount   : Sample(4) ]
 
-EncodeSnapshotDepthResponseEventMessageAsksGroup(message) ==
+EncodeAsksGroup3(message) ==
     message.pxMantissa
         \o message.szMantissa
         \o message.ordCount
 
-DecodeSnapshotDepthResponseEventMessageAsksGroup(bytes) ==
+DecodeAsksGroup3(bytes) ==
     LET pxMantissa == ReadBytes(bytes, 8) IN IF ~pxMantissa.ok THEN Fail ELSE
     LET szMantissa == ReadBytes(pxMantissa.rest, 8) IN IF ~szMantissa.ok THEN Fail ELSE
     LET ordCount == ReadBytes(szMantissa.rest, 4) IN IF ~ordCount.ok THEN Fail ELSE
@@ -890,84 +890,84 @@ DecodeSnapshotDepthResponseEventMessageAsksGroup(bytes) ==
          szMantissa |-> szMantissa.value,
          ordCount   |-> ordCount.value ], ordCount.rest)
 
-ZeroSnapshotDepthResponseEventMessageAsksGroup ==
+ZeroAsksGroup3 ==
     [ pxMantissa |-> [i \in 1 .. 8 |-> 0],
       szMantissa |-> [i \in 1 .. 8 |-> 0],
       ordCount   |-> [i \in 1 .. 4 |-> 0] ]
 
-(* Snapshot Depth Response Event Message Asks Group at zero, then each field in turn at the values it is checked at *)
-CheckedSnapshotDepthResponseEventMessageAsksGroup ==
-    { ZeroSnapshotDepthResponseEventMessageAsksGroup }
-        \cup { [ZeroSnapshotDepthResponseEventMessageAsksGroup EXCEPT !.pxMantissa = one] : one \in Sample(8) }
-        \cup { [ZeroSnapshotDepthResponseEventMessageAsksGroup EXCEPT !.szMantissa = one] : one \in Sample(8) }
-        \cup { [ZeroSnapshotDepthResponseEventMessageAsksGroup EXCEPT !.ordCount = one] : one \in Sample(4) }
+(* Asks Group at zero, then each field in turn at the values it is checked at *)
+CheckedAsksGroup3 ==
+    { ZeroAsksGroup3 }
+        \cup { [ZeroAsksGroup3 EXCEPT !.pxMantissa = one] : one \in Sample(8) }
+        \cup { [ZeroAsksGroup3 EXCEPT !.szMantissa = one] : one \in Sample(8) }
+        \cup { [ZeroAsksGroup3 EXCEPT !.ordCount = one] : one \in Sample(4) }
 
-(* A run of Snapshot Depth Response Event Message Asks Group, written one after another *)
-RECURSIVE EncodeSnapshotDepthResponseEventMessageAsksGroupList(_)
-EncodeSnapshotDepthResponseEventMessageAsksGroupList(messages) ==
+(* A run of Asks Group, written one after another *)
+RECURSIVE EncodeAsksGroup3List(_)
+EncodeAsksGroup3List(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeSnapshotDepthResponseEventMessageAsksGroup(Head(messages)) \o EncodeSnapshotDepthResponseEventMessageAsksGroupList(Tail(messages))
+    ELSE EncodeAsksGroup3(Head(messages)) \o EncodeAsksGroup3List(Tail(messages))
 
-(* As many Snapshot Depth Response Event Message Asks Group as the field that counts them says *)
-RECURSIVE ReadSnapshotDepthResponseEventMessageAsksGroupList(_, _)
-ReadSnapshotDepthResponseEventMessageAsksGroupList(bytes, count) ==
+(* As many Asks Group as the field that counts them says *)
+RECURSIVE ReadAsksGroup3List(_, _)
+ReadAsksGroup3List(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeSnapshotDepthResponseEventMessageAsksGroup(bytes)
+    ELSE LET one == DecodeAsksGroup3(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadSnapshotDepthResponseEventMessageAsksGroupList(one.rest, count - 1)
+             ELSE LET more == ReadAsksGroup3List(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Snapshot Depth Response Event Message Asks Group of each kind, for the lists that carry them *)
-OneSnapshotDepthResponseEventMessageAsksGroup == { ZeroSnapshotDepthResponseEventMessageAsksGroup }
+(* One Asks Group of each kind, for the lists that carry them *)
+OneAsksGroup3 == { ZeroAsksGroup3 }
 
 (***************************************************************************)
-(* Snapshot Depth Response Event Message Asks Groups                       *)
+(* Asks Groups                                                             *)
 (***************************************************************************)
 
-SnapshotDepthResponseEventMessageAsksGroups ==
-    [ blockLength                                : Sample(2),
-      snapshotDepthResponseEventMessageAsksGroup : SampleLists(OneSnapshotDepthResponseEventMessageAsksGroup) ]
+AsksGroups3 ==
+    [ blockLength : Sample(2),
+      asksGroup   : SampleLists(OneAsksGroup3) ]
 
-EncodeSnapshotDepthResponseEventMessageAsksGroups(message) ==
+EncodeAsksGroups3(message) ==
     message.blockLength
-        \o EncodeUIntLE(Len(message.snapshotDepthResponseEventMessageAsksGroup), 2)
-        \o EncodeSnapshotDepthResponseEventMessageAsksGroupList(message.snapshotDepthResponseEventMessageAsksGroup)
+        \o EncodeUIntLE(Len(message.asksGroup), 2)
+        \o EncodeAsksGroup3List(message.asksGroup)
 
-DecodeSnapshotDepthResponseEventMessageAsksGroups(bytes) ==
+DecodeAsksGroups3(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntLE(blockLength.rest, 2) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET snapshotDepthResponseEventMessageAsksGroup == ReadSnapshotDepthResponseEventMessageAsksGroupList(numInGroup.rest, numInGroup.value) IN IF ~snapshotDepthResponseEventMessageAsksGroup.ok THEN Fail ELSE
-    Ok([ blockLength                                |-> blockLength.value,
-         snapshotDepthResponseEventMessageAsksGroup |-> snapshotDepthResponseEventMessageAsksGroup.value ], snapshotDepthResponseEventMessageAsksGroup.rest)
+    LET asksGroup == ReadAsksGroup3List(numInGroup.rest, numInGroup.value) IN IF ~asksGroup.ok THEN Fail ELSE
+    Ok([ blockLength |-> blockLength.value,
+         asksGroup   |-> asksGroup.value ], asksGroup.rest)
 
-ZeroSnapshotDepthResponseEventMessageAsksGroups ==
-    [ blockLength                                |-> [i \in 1 .. 2 |-> 0],
-      snapshotDepthResponseEventMessageAsksGroup |-> << >> ]
+ZeroAsksGroups3 ==
+    [ blockLength |-> [i \in 1 .. 2 |-> 0],
+      asksGroup   |-> << >> ]
 
-(* Snapshot Depth Response Event Message Asks Groups at zero, then each field in turn at the values it is checked at *)
-CheckedSnapshotDepthResponseEventMessageAsksGroups ==
-    { ZeroSnapshotDepthResponseEventMessageAsksGroups }
-        \cup { [ZeroSnapshotDepthResponseEventMessageAsksGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroSnapshotDepthResponseEventMessageAsksGroups EXCEPT !.snapshotDepthResponseEventMessageAsksGroup = one] : one \in SampleLists(OneSnapshotDepthResponseEventMessageAsksGroup) }
+(* Asks Groups at zero, then each field in turn at the values it is checked at *)
+CheckedAsksGroups3 ==
+    { ZeroAsksGroups3 }
+        \cup { [ZeroAsksGroups3 EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroAsksGroups3 EXCEPT !.asksGroup = one] : one \in SampleLists(OneAsksGroup3) }
 
 (***************************************************************************)
-(* Snapshot Depth Response Event Message Bids Group: 20 bytes              *)
+(* Bids Group: 20 bytes                                                    *)
 (***************************************************************************)
 
-SnapshotDepthResponseEventMessageBidsGroup ==
+BidsGroup3 ==
     [ pxMantissa : Sample(8),
       szMantissa : Sample(8),
       ordCount   : Sample(4) ]
 
-EncodeSnapshotDepthResponseEventMessageBidsGroup(message) ==
+EncodeBidsGroup3(message) ==
     message.pxMantissa
         \o message.szMantissa
         \o message.ordCount
 
-DecodeSnapshotDepthResponseEventMessageBidsGroup(bytes) ==
+DecodeBidsGroup3(bytes) ==
     LET pxMantissa == ReadBytes(bytes, 8) IN IF ~pxMantissa.ok THEN Fail ELSE
     LET szMantissa == ReadBytes(pxMantissa.rest, 8) IN IF ~szMantissa.ok THEN Fail ELSE
     LET ordCount == ReadBytes(szMantissa.rest, 4) IN IF ~ordCount.ok THEN Fail ELSE
@@ -975,81 +975,81 @@ DecodeSnapshotDepthResponseEventMessageBidsGroup(bytes) ==
          szMantissa |-> szMantissa.value,
          ordCount   |-> ordCount.value ], ordCount.rest)
 
-ZeroSnapshotDepthResponseEventMessageBidsGroup ==
+ZeroBidsGroup3 ==
     [ pxMantissa |-> [i \in 1 .. 8 |-> 0],
       szMantissa |-> [i \in 1 .. 8 |-> 0],
       ordCount   |-> [i \in 1 .. 4 |-> 0] ]
 
-(* Snapshot Depth Response Event Message Bids Group at zero, then each field in turn at the values it is checked at *)
-CheckedSnapshotDepthResponseEventMessageBidsGroup ==
-    { ZeroSnapshotDepthResponseEventMessageBidsGroup }
-        \cup { [ZeroSnapshotDepthResponseEventMessageBidsGroup EXCEPT !.pxMantissa = one] : one \in Sample(8) }
-        \cup { [ZeroSnapshotDepthResponseEventMessageBidsGroup EXCEPT !.szMantissa = one] : one \in Sample(8) }
-        \cup { [ZeroSnapshotDepthResponseEventMessageBidsGroup EXCEPT !.ordCount = one] : one \in Sample(4) }
+(* Bids Group at zero, then each field in turn at the values it is checked at *)
+CheckedBidsGroup3 ==
+    { ZeroBidsGroup3 }
+        \cup { [ZeroBidsGroup3 EXCEPT !.pxMantissa = one] : one \in Sample(8) }
+        \cup { [ZeroBidsGroup3 EXCEPT !.szMantissa = one] : one \in Sample(8) }
+        \cup { [ZeroBidsGroup3 EXCEPT !.ordCount = one] : one \in Sample(4) }
 
-(* A run of Snapshot Depth Response Event Message Bids Group, written one after another *)
-RECURSIVE EncodeSnapshotDepthResponseEventMessageBidsGroupList(_)
-EncodeSnapshotDepthResponseEventMessageBidsGroupList(messages) ==
+(* A run of Bids Group, written one after another *)
+RECURSIVE EncodeBidsGroup3List(_)
+EncodeBidsGroup3List(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeSnapshotDepthResponseEventMessageBidsGroup(Head(messages)) \o EncodeSnapshotDepthResponseEventMessageBidsGroupList(Tail(messages))
+    ELSE EncodeBidsGroup3(Head(messages)) \o EncodeBidsGroup3List(Tail(messages))
 
-(* As many Snapshot Depth Response Event Message Bids Group as the field that counts them says *)
-RECURSIVE ReadSnapshotDepthResponseEventMessageBidsGroupList(_, _)
-ReadSnapshotDepthResponseEventMessageBidsGroupList(bytes, count) ==
+(* As many Bids Group as the field that counts them says *)
+RECURSIVE ReadBidsGroup3List(_, _)
+ReadBidsGroup3List(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeSnapshotDepthResponseEventMessageBidsGroup(bytes)
+    ELSE LET one == DecodeBidsGroup3(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadSnapshotDepthResponseEventMessageBidsGroupList(one.rest, count - 1)
+             ELSE LET more == ReadBidsGroup3List(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Snapshot Depth Response Event Message Bids Group of each kind, for the lists that carry them *)
-OneSnapshotDepthResponseEventMessageBidsGroup == { ZeroSnapshotDepthResponseEventMessageBidsGroup }
+(* One Bids Group of each kind, for the lists that carry them *)
+OneBidsGroup3 == { ZeroBidsGroup3 }
 
 (***************************************************************************)
-(* Snapshot Depth Response Event Message Bids Groups                       *)
+(* Bids Groups                                                             *)
 (***************************************************************************)
 
-SnapshotDepthResponseEventMessageBidsGroups ==
-    [ blockLength                                : Sample(2),
-      snapshotDepthResponseEventMessageBidsGroup : SampleLists(OneSnapshotDepthResponseEventMessageBidsGroup) ]
+BidsGroups3 ==
+    [ blockLength : Sample(2),
+      bidsGroup   : SampleLists(OneBidsGroup3) ]
 
-EncodeSnapshotDepthResponseEventMessageBidsGroups(message) ==
+EncodeBidsGroups3(message) ==
     message.blockLength
-        \o EncodeUIntLE(Len(message.snapshotDepthResponseEventMessageBidsGroup), 2)
-        \o EncodeSnapshotDepthResponseEventMessageBidsGroupList(message.snapshotDepthResponseEventMessageBidsGroup)
+        \o EncodeUIntLE(Len(message.bidsGroup), 2)
+        \o EncodeBidsGroup3List(message.bidsGroup)
 
-DecodeSnapshotDepthResponseEventMessageBidsGroups(bytes) ==
+DecodeBidsGroups3(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntLE(blockLength.rest, 2) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET snapshotDepthResponseEventMessageBidsGroup == ReadSnapshotDepthResponseEventMessageBidsGroupList(numInGroup.rest, numInGroup.value) IN IF ~snapshotDepthResponseEventMessageBidsGroup.ok THEN Fail ELSE
-    Ok([ blockLength                                |-> blockLength.value,
-         snapshotDepthResponseEventMessageBidsGroup |-> snapshotDepthResponseEventMessageBidsGroup.value ], snapshotDepthResponseEventMessageBidsGroup.rest)
+    LET bidsGroup == ReadBidsGroup3List(numInGroup.rest, numInGroup.value) IN IF ~bidsGroup.ok THEN Fail ELSE
+    Ok([ blockLength |-> blockLength.value,
+         bidsGroup   |-> bidsGroup.value ], bidsGroup.rest)
 
-ZeroSnapshotDepthResponseEventMessageBidsGroups ==
-    [ blockLength                                |-> [i \in 1 .. 2 |-> 0],
-      snapshotDepthResponseEventMessageBidsGroup |-> << >> ]
+ZeroBidsGroups3 ==
+    [ blockLength |-> [i \in 1 .. 2 |-> 0],
+      bidsGroup   |-> << >> ]
 
-(* Snapshot Depth Response Event Message Bids Groups at zero, then each field in turn at the values it is checked at *)
-CheckedSnapshotDepthResponseEventMessageBidsGroups ==
-    { ZeroSnapshotDepthResponseEventMessageBidsGroups }
-        \cup { [ZeroSnapshotDepthResponseEventMessageBidsGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroSnapshotDepthResponseEventMessageBidsGroups EXCEPT !.snapshotDepthResponseEventMessageBidsGroup = one] : one \in SampleLists(OneSnapshotDepthResponseEventMessageBidsGroup) }
+(* Bids Groups at zero, then each field in turn at the values it is checked at *)
+CheckedBidsGroups3 ==
+    { ZeroBidsGroups3 }
+        \cup { [ZeroBidsGroups3 EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroBidsGroups3 EXCEPT !.bidsGroup = one] : one \in SampleLists(OneBidsGroup3) }
 
 (***************************************************************************)
 (* Snapshot Depth Response Event Message                                   *)
 (***************************************************************************)
 
 SnapshotDepthResponseEventMessage ==
-    [ instIdCode                                  : Sample(8),
-      tsUs                                        : Sample(8),
-      seqId                                       : Sample(8),
-      pxExponent                                  : Sample(1),
-      szExponent                                  : Sample(1),
-      snapshotDepthResponseEventMessageAsksGroups : SnapshotDepthResponseEventMessageAsksGroups,
-      snapshotDepthResponseEventMessageBidsGroups : SnapshotDepthResponseEventMessageBidsGroups ]
+    [ instIdCode : Sample(8),
+      tsUs       : Sample(8),
+      seqId      : Sample(8),
+      pxExponent : Sample(1),
+      szExponent : Sample(1),
+      asksGroups : AsksGroups3,
+      bidsGroups : BidsGroups3 ]
 
 EncodeSnapshotDepthResponseEventMessage(message) ==
     message.instIdCode
@@ -1057,8 +1057,8 @@ EncodeSnapshotDepthResponseEventMessage(message) ==
         \o message.seqId
         \o message.pxExponent
         \o message.szExponent
-        \o EncodeSnapshotDepthResponseEventMessageAsksGroups(message.snapshotDepthResponseEventMessageAsksGroups)
-        \o EncodeSnapshotDepthResponseEventMessageBidsGroups(message.snapshotDepthResponseEventMessageBidsGroups)
+        \o EncodeAsksGroups3(message.asksGroups)
+        \o EncodeBidsGroups3(message.bidsGroups)
 
 DecodeSnapshotDepthResponseEventMessage(bytes) ==
     LET instIdCode == ReadBytes(bytes, 8) IN IF ~instIdCode.ok THEN Fail ELSE
@@ -1066,24 +1066,24 @@ DecodeSnapshotDepthResponseEventMessage(bytes) ==
     LET seqId == ReadBytes(tsUs.rest, 8) IN IF ~seqId.ok THEN Fail ELSE
     LET pxExponent == ReadBytes(seqId.rest, 1) IN IF ~pxExponent.ok THEN Fail ELSE
     LET szExponent == ReadBytes(pxExponent.rest, 1) IN IF ~szExponent.ok THEN Fail ELSE
-    LET snapshotDepthResponseEventMessageAsksGroups == DecodeSnapshotDepthResponseEventMessageAsksGroups(szExponent.rest) IN IF ~snapshotDepthResponseEventMessageAsksGroups.ok THEN Fail ELSE
-    LET snapshotDepthResponseEventMessageBidsGroups == DecodeSnapshotDepthResponseEventMessageBidsGroups(snapshotDepthResponseEventMessageAsksGroups.rest) IN IF ~snapshotDepthResponseEventMessageBidsGroups.ok THEN Fail ELSE
-    Ok([ instIdCode                                  |-> instIdCode.value,
-         tsUs                                        |-> tsUs.value,
-         seqId                                       |-> seqId.value,
-         pxExponent                                  |-> pxExponent.value,
-         szExponent                                  |-> szExponent.value,
-         snapshotDepthResponseEventMessageAsksGroups |-> snapshotDepthResponseEventMessageAsksGroups.value,
-         snapshotDepthResponseEventMessageBidsGroups |-> snapshotDepthResponseEventMessageBidsGroups.value ], snapshotDepthResponseEventMessageBidsGroups.rest)
+    LET asksGroups == DecodeAsksGroups3(szExponent.rest) IN IF ~asksGroups.ok THEN Fail ELSE
+    LET bidsGroups == DecodeBidsGroups3(asksGroups.rest) IN IF ~bidsGroups.ok THEN Fail ELSE
+    Ok([ instIdCode |-> instIdCode.value,
+         tsUs       |-> tsUs.value,
+         seqId      |-> seqId.value,
+         pxExponent |-> pxExponent.value,
+         szExponent |-> szExponent.value,
+         asksGroups |-> asksGroups.value,
+         bidsGroups |-> bidsGroups.value ], bidsGroups.rest)
 
 ZeroSnapshotDepthResponseEventMessage ==
-    [ instIdCode                                  |-> [i \in 1 .. 8 |-> 0],
-      tsUs                                        |-> [i \in 1 .. 8 |-> 0],
-      seqId                                       |-> [i \in 1 .. 8 |-> 0],
-      pxExponent                                  |-> [i \in 1 .. 1 |-> 0],
-      szExponent                                  |-> [i \in 1 .. 1 |-> 0],
-      snapshotDepthResponseEventMessageAsksGroups |-> ZeroSnapshotDepthResponseEventMessageAsksGroups,
-      snapshotDepthResponseEventMessageBidsGroups |-> ZeroSnapshotDepthResponseEventMessageBidsGroups ]
+    [ instIdCode |-> [i \in 1 .. 8 |-> 0],
+      tsUs       |-> [i \in 1 .. 8 |-> 0],
+      seqId      |-> [i \in 1 .. 8 |-> 0],
+      pxExponent |-> [i \in 1 .. 1 |-> 0],
+      szExponent |-> [i \in 1 .. 1 |-> 0],
+      asksGroups |-> ZeroAsksGroups3,
+      bidsGroups |-> ZeroBidsGroups3 ]
 
 (* Snapshot Depth Response Event Message at zero, then each field in turn at the values it is checked at *)
 CheckedSnapshotDepthResponseEventMessage ==
@@ -1093,8 +1093,8 @@ CheckedSnapshotDepthResponseEventMessage ==
         \cup { [ZeroSnapshotDepthResponseEventMessage EXCEPT !.seqId = one] : one \in Sample(8) }
         \cup { [ZeroSnapshotDepthResponseEventMessage EXCEPT !.pxExponent = one] : one \in Sample(1) }
         \cup { [ZeroSnapshotDepthResponseEventMessage EXCEPT !.szExponent = one] : one \in Sample(1) }
-        \cup { [ZeroSnapshotDepthResponseEventMessage EXCEPT !.snapshotDepthResponseEventMessageAsksGroups = one] : one \in CheckedSnapshotDepthResponseEventMessageAsksGroups }
-        \cup { [ZeroSnapshotDepthResponseEventMessage EXCEPT !.snapshotDepthResponseEventMessageBidsGroups = one] : one \in CheckedSnapshotDepthResponseEventMessageBidsGroups }
+        \cup { [ZeroSnapshotDepthResponseEventMessage EXCEPT !.asksGroups = one] : one \in CheckedAsksGroups3 }
+        \cup { [ZeroSnapshotDepthResponseEventMessage EXCEPT !.bidsGroups = one] : one \in CheckedBidsGroups3 }
 
 (***************************************************************************)
 (* Payload, selected by Template Id                                        *)
@@ -1238,34 +1238,34 @@ RoundTripBboTbtChannelEventMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Books L 2 Tbt Channel Event Message Asks Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripBooksL2TbtChannelEventMessageAsksGroup ==
-    \A message \in CheckedBooksL2TbtChannelEventMessageAsksGroup :
-        LET read == DecodeBooksL2TbtChannelEventMessageAsksGroup(EncodeBooksL2TbtChannelEventMessageAsksGroup(message))
+(* Every Asks Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripAsksGroup ==
+    \A message \in CheckedAsksGroup :
+        LET read == DecodeAsksGroup(EncodeAsksGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Books L 2 Tbt Channel Event Message Asks Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripBooksL2TbtChannelEventMessageAsksGroups ==
-    \A message \in CheckedBooksL2TbtChannelEventMessageAsksGroups :
-        LET read == DecodeBooksL2TbtChannelEventMessageAsksGroups(EncodeBooksL2TbtChannelEventMessageAsksGroups(message))
+(* Every Asks Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripAsksGroups ==
+    \A message \in CheckedAsksGroups :
+        LET read == DecodeAsksGroups(EncodeAsksGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Books L 2 Tbt Channel Event Message Bids Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripBooksL2TbtChannelEventMessageBidsGroup ==
-    \A message \in CheckedBooksL2TbtChannelEventMessageBidsGroup :
-        LET read == DecodeBooksL2TbtChannelEventMessageBidsGroup(EncodeBooksL2TbtChannelEventMessageBidsGroup(message))
+(* Every Bids Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripBidsGroup ==
+    \A message \in CheckedBidsGroup :
+        LET read == DecodeBidsGroup(EncodeBidsGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Books L 2 Tbt Channel Event Message Bids Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripBooksL2TbtChannelEventMessageBidsGroups ==
-    \A message \in CheckedBooksL2TbtChannelEventMessageBidsGroups :
-        LET read == DecodeBooksL2TbtChannelEventMessageBidsGroups(EncodeBooksL2TbtChannelEventMessageBidsGroups(message))
+(* Every Bids Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripBidsGroups ==
+    \A message \in CheckedBidsGroups :
+        LET read == DecodeBidsGroups(EncodeBidsGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -1286,34 +1286,34 @@ RoundTripBooksL2TbtExponentUpdateEventMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Books L 2 Tbt Elp Channel Event Message Asks Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripBooksL2TbtElpChannelEventMessageAsksGroup ==
-    \A message \in CheckedBooksL2TbtElpChannelEventMessageAsksGroup :
-        LET read == DecodeBooksL2TbtElpChannelEventMessageAsksGroup(EncodeBooksL2TbtElpChannelEventMessageAsksGroup(message))
+(* Every Asks Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripAsksGroup2 ==
+    \A message \in CheckedAsksGroup2 :
+        LET read == DecodeAsksGroup2(EncodeAsksGroup2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Books L 2 Tbt Elp Channel Event Message Asks Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripBooksL2TbtElpChannelEventMessageAsksGroups ==
-    \A message \in CheckedBooksL2TbtElpChannelEventMessageAsksGroups :
-        LET read == DecodeBooksL2TbtElpChannelEventMessageAsksGroups(EncodeBooksL2TbtElpChannelEventMessageAsksGroups(message))
+(* Every Asks Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripAsksGroups2 ==
+    \A message \in CheckedAsksGroups2 :
+        LET read == DecodeAsksGroups2(EncodeAsksGroups2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Books L 2 Tbt Elp Channel Event Message Bids Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripBooksL2TbtElpChannelEventMessageBidsGroup ==
-    \A message \in CheckedBooksL2TbtElpChannelEventMessageBidsGroup :
-        LET read == DecodeBooksL2TbtElpChannelEventMessageBidsGroup(EncodeBooksL2TbtElpChannelEventMessageBidsGroup(message))
+(* Every Bids Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripBidsGroup2 ==
+    \A message \in CheckedBidsGroup2 :
+        LET read == DecodeBidsGroup2(EncodeBidsGroup2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Books L 2 Tbt Elp Channel Event Message Bids Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripBooksL2TbtElpChannelEventMessageBidsGroups ==
-    \A message \in CheckedBooksL2TbtElpChannelEventMessageBidsGroups :
-        LET read == DecodeBooksL2TbtElpChannelEventMessageBidsGroups(EncodeBooksL2TbtElpChannelEventMessageBidsGroups(message))
+(* Every Bids Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripBidsGroups2 ==
+    \A message \in CheckedBidsGroups2 :
+        LET read == DecodeBidsGroups2(EncodeBidsGroups2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -1342,34 +1342,34 @@ RoundTripTradesChannelEventMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Snapshot Depth Response Event Message Asks Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripSnapshotDepthResponseEventMessageAsksGroup ==
-    \A message \in CheckedSnapshotDepthResponseEventMessageAsksGroup :
-        LET read == DecodeSnapshotDepthResponseEventMessageAsksGroup(EncodeSnapshotDepthResponseEventMessageAsksGroup(message))
+(* Every Asks Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripAsksGroup3 ==
+    \A message \in CheckedAsksGroup3 :
+        LET read == DecodeAsksGroup3(EncodeAsksGroup3(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Snapshot Depth Response Event Message Asks Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripSnapshotDepthResponseEventMessageAsksGroups ==
-    \A message \in CheckedSnapshotDepthResponseEventMessageAsksGroups :
-        LET read == DecodeSnapshotDepthResponseEventMessageAsksGroups(EncodeSnapshotDepthResponseEventMessageAsksGroups(message))
+(* Every Asks Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripAsksGroups3 ==
+    \A message \in CheckedAsksGroups3 :
+        LET read == DecodeAsksGroups3(EncodeAsksGroups3(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Snapshot Depth Response Event Message Bids Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripSnapshotDepthResponseEventMessageBidsGroup ==
-    \A message \in CheckedSnapshotDepthResponseEventMessageBidsGroup :
-        LET read == DecodeSnapshotDepthResponseEventMessageBidsGroup(EncodeSnapshotDepthResponseEventMessageBidsGroup(message))
+(* Every Bids Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripBidsGroup3 ==
+    \A message \in CheckedBidsGroup3 :
+        LET read == DecodeBidsGroup3(EncodeBidsGroup3(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Snapshot Depth Response Event Message Bids Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripSnapshotDepthResponseEventMessageBidsGroups ==
-    \A message \in CheckedSnapshotDepthResponseEventMessageBidsGroups :
-        LET read == DecodeSnapshotDepthResponseEventMessageBidsGroups(EncodeSnapshotDepthResponseEventMessageBidsGroups(message))
+(* Every Bids Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripBidsGroups3 ==
+    \A message \in CheckedBidsGroups3 :
+        LET read == DecodeBidsGroups3(EncodeBidsGroups3(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>

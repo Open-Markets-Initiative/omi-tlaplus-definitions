@@ -1803,22 +1803,22 @@ CheckedNestedPartiesGroups ==
         \cup { [ZeroNestedPartiesGroups EXCEPT !.nestedPartiesGroup = one] : one \in SampleLists(OneNestedPartiesGroup) }
 
 (***************************************************************************)
-(* Allocation Instruction Message Allocations Group                        *)
+(* Requested Allocations Group                                             *)
 (***************************************************************************)
 
-AllocationInstructionMessageAllocationsGroup ==
+RequestedAllocationsGroup ==
     [ allocQty            : Sample(4),
       tradingCapacity     : Sample(1),
       openOrClose         : Sample(1),
       nestedPartiesGroups : NestedPartiesGroups ]
 
-EncodeAllocationInstructionMessageAllocationsGroup(message) ==
+EncodeRequestedAllocationsGroup(message) ==
     message.allocQty
         \o message.tradingCapacity
         \o message.openOrClose
         \o EncodeNestedPartiesGroups(message.nestedPartiesGroups)
 
-DecodeAllocationInstructionMessageAllocationsGroup(bytes) ==
+DecodeRequestedAllocationsGroup(bytes) ==
     LET allocQty == ReadBytes(bytes, 4) IN IF ~allocQty.ok THEN Fail ELSE
     LET tradingCapacity == ReadBytes(allocQty.rest, 1) IN IF ~tradingCapacity.ok THEN Fail ELSE
     LET openOrClose == ReadBytes(tradingCapacity.rest, 1) IN IF ~openOrClose.ok THEN Fail ELSE
@@ -1828,88 +1828,88 @@ DecodeAllocationInstructionMessageAllocationsGroup(bytes) ==
          openOrClose         |-> openOrClose.value,
          nestedPartiesGroups |-> nestedPartiesGroups.value ], nestedPartiesGroups.rest)
 
-ZeroAllocationInstructionMessageAllocationsGroup ==
+ZeroRequestedAllocationsGroup ==
     [ allocQty            |-> [i \in 1 .. 4 |-> 0],
       tradingCapacity     |-> [i \in 1 .. 1 |-> 0],
       openOrClose         |-> [i \in 1 .. 1 |-> 0],
       nestedPartiesGroups |-> ZeroNestedPartiesGroups ]
 
-(* Allocation Instruction Message Allocations Group at zero, then each field in turn at the values it is checked at *)
-CheckedAllocationInstructionMessageAllocationsGroup ==
-    { ZeroAllocationInstructionMessageAllocationsGroup }
-        \cup { [ZeroAllocationInstructionMessageAllocationsGroup EXCEPT !.allocQty = one] : one \in Sample(4) }
-        \cup { [ZeroAllocationInstructionMessageAllocationsGroup EXCEPT !.tradingCapacity = one] : one \in Sample(1) }
-        \cup { [ZeroAllocationInstructionMessageAllocationsGroup EXCEPT !.openOrClose = one] : one \in Sample(1) }
-        \cup { [ZeroAllocationInstructionMessageAllocationsGroup EXCEPT !.nestedPartiesGroups = one] : one \in CheckedNestedPartiesGroups }
+(* Requested Allocations Group at zero, then each field in turn at the values it is checked at *)
+CheckedRequestedAllocationsGroup ==
+    { ZeroRequestedAllocationsGroup }
+        \cup { [ZeroRequestedAllocationsGroup EXCEPT !.allocQty = one] : one \in Sample(4) }
+        \cup { [ZeroRequestedAllocationsGroup EXCEPT !.tradingCapacity = one] : one \in Sample(1) }
+        \cup { [ZeroRequestedAllocationsGroup EXCEPT !.openOrClose = one] : one \in Sample(1) }
+        \cup { [ZeroRequestedAllocationsGroup EXCEPT !.nestedPartiesGroups = one] : one \in CheckedNestedPartiesGroups }
 
-(* A run of Allocation Instruction Message Allocations Group, written one after another *)
-RECURSIVE EncodeAllocationInstructionMessageAllocationsGroupList(_)
-EncodeAllocationInstructionMessageAllocationsGroupList(messages) ==
+(* A run of Requested Allocations Group, written one after another *)
+RECURSIVE EncodeRequestedAllocationsGroupList(_)
+EncodeRequestedAllocationsGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeAllocationInstructionMessageAllocationsGroup(Head(messages)) \o EncodeAllocationInstructionMessageAllocationsGroupList(Tail(messages))
+    ELSE EncodeRequestedAllocationsGroup(Head(messages)) \o EncodeRequestedAllocationsGroupList(Tail(messages))
 
-(* As many Allocation Instruction Message Allocations Group as the field that counts them says *)
-RECURSIVE ReadAllocationInstructionMessageAllocationsGroupList(_, _)
-ReadAllocationInstructionMessageAllocationsGroupList(bytes, count) ==
+(* As many Requested Allocations Group as the field that counts them says *)
+RECURSIVE ReadRequestedAllocationsGroupList(_, _)
+ReadRequestedAllocationsGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeAllocationInstructionMessageAllocationsGroup(bytes)
+    ELSE LET one == DecodeRequestedAllocationsGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadAllocationInstructionMessageAllocationsGroupList(one.rest, count - 1)
+             ELSE LET more == ReadRequestedAllocationsGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Allocation Instruction Message Allocations Group of each kind, for the lists that carry them *)
-OneAllocationInstructionMessageAllocationsGroup == { ZeroAllocationInstructionMessageAllocationsGroup }
+(* One Requested Allocations Group of each kind, for the lists that carry them *)
+OneRequestedAllocationsGroup == { ZeroRequestedAllocationsGroup }
 
 (***************************************************************************)
-(* Allocation Instruction Message Allocations Groups                       *)
+(* Requested Allocations Groups                                            *)
 (***************************************************************************)
 
-AllocationInstructionMessageAllocationsGroups ==
-    [ blockLengthShort                             : Sample(1),
-      allocationInstructionMessageAllocationsGroup : SampleLists(OneAllocationInstructionMessageAllocationsGroup) ]
+RequestedAllocationsGroups ==
+    [ blockLengthShort          : Sample(1),
+      requestedAllocationsGroup : SampleLists(OneRequestedAllocationsGroup) ]
 
-EncodeAllocationInstructionMessageAllocationsGroups(message) ==
+EncodeRequestedAllocationsGroups(message) ==
     message.blockLengthShort
-        \o EncodeUIntBE(Len(message.allocationInstructionMessageAllocationsGroup), 1)
-        \o EncodeAllocationInstructionMessageAllocationsGroupList(message.allocationInstructionMessageAllocationsGroup)
+        \o EncodeUIntBE(Len(message.requestedAllocationsGroup), 1)
+        \o EncodeRequestedAllocationsGroupList(message.requestedAllocationsGroup)
 
-DecodeAllocationInstructionMessageAllocationsGroups(bytes) ==
+DecodeRequestedAllocationsGroups(bytes) ==
     LET blockLengthShort == ReadBytes(bytes, 1) IN IF ~blockLengthShort.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLengthShort.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET allocationInstructionMessageAllocationsGroup == ReadAllocationInstructionMessageAllocationsGroupList(numInGroup.rest, numInGroup.value) IN IF ~allocationInstructionMessageAllocationsGroup.ok THEN Fail ELSE
-    Ok([ blockLengthShort                             |-> blockLengthShort.value,
-         allocationInstructionMessageAllocationsGroup |-> allocationInstructionMessageAllocationsGroup.value ], allocationInstructionMessageAllocationsGroup.rest)
+    LET requestedAllocationsGroup == ReadRequestedAllocationsGroupList(numInGroup.rest, numInGroup.value) IN IF ~requestedAllocationsGroup.ok THEN Fail ELSE
+    Ok([ blockLengthShort          |-> blockLengthShort.value,
+         requestedAllocationsGroup |-> requestedAllocationsGroup.value ], requestedAllocationsGroup.rest)
 
-ZeroAllocationInstructionMessageAllocationsGroups ==
-    [ blockLengthShort                             |-> [i \in 1 .. 1 |-> 0],
-      allocationInstructionMessageAllocationsGroup |-> << >> ]
+ZeroRequestedAllocationsGroups ==
+    [ blockLengthShort          |-> [i \in 1 .. 1 |-> 0],
+      requestedAllocationsGroup |-> << >> ]
 
-(* Allocation Instruction Message Allocations Groups at zero, then each field in turn at the values it is checked at *)
-CheckedAllocationInstructionMessageAllocationsGroups ==
-    { ZeroAllocationInstructionMessageAllocationsGroups }
-        \cup { [ZeroAllocationInstructionMessageAllocationsGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
-        \cup { [ZeroAllocationInstructionMessageAllocationsGroups EXCEPT !.allocationInstructionMessageAllocationsGroup = one] : one \in SampleLists(OneAllocationInstructionMessageAllocationsGroup) }
+(* Requested Allocations Groups at zero, then each field in turn at the values it is checked at *)
+CheckedRequestedAllocationsGroups ==
+    { ZeroRequestedAllocationsGroups }
+        \cup { [ZeroRequestedAllocationsGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
+        \cup { [ZeroRequestedAllocationsGroups EXCEPT !.requestedAllocationsGroup = one] : one \in SampleLists(OneRequestedAllocationsGroup) }
 
 (***************************************************************************)
 (* Allocation Instruction Message                                          *)
 (***************************************************************************)
 
 AllocationInstructionMessage ==
-    [ sendingTime                                   : Sample(8),
-      allocId                                       : Sample(20),
-      allocTransType                                : Sample(1),
-      allocType                                     : Sample(1),
-      refAllocReportId                              : Sample(8),
-      execRefIdOptional                             : Sample(8),
-      trdMatchId                                    : Sample(8),
-      securityId                                    : Sample(8),
-      side                                          : Sample(1),
-      quantityLong                                  : Sample(4),
-      tradeDate                                     : Sample(8),
-      allocationInstructionMessageAllocationsGroups : AllocationInstructionMessageAllocationsGroups ]
+    [ sendingTime                : Sample(8),
+      allocId                    : Sample(20),
+      allocTransType             : Sample(1),
+      allocType                  : Sample(1),
+      refAllocReportId           : Sample(8),
+      execRefIdOptional          : Sample(8),
+      trdMatchId                 : Sample(8),
+      securityId                 : Sample(8),
+      side                       : Sample(1),
+      quantityLong               : Sample(4),
+      tradeDate                  : Sample(8),
+      requestedAllocationsGroups : RequestedAllocationsGroups ]
 
 EncodeAllocationInstructionMessage(message) ==
     message.sendingTime
@@ -1923,7 +1923,7 @@ EncodeAllocationInstructionMessage(message) ==
         \o message.side
         \o message.quantityLong
         \o message.tradeDate
-        \o EncodeAllocationInstructionMessageAllocationsGroups(message.allocationInstructionMessageAllocationsGroups)
+        \o EncodeRequestedAllocationsGroups(message.requestedAllocationsGroups)
 
 DecodeAllocationInstructionMessage(bytes) ==
     LET sendingTime == ReadBytes(bytes, 8) IN IF ~sendingTime.ok THEN Fail ELSE
@@ -1937,33 +1937,33 @@ DecodeAllocationInstructionMessage(bytes) ==
     LET side == ReadBytes(securityId.rest, 1) IN IF ~side.ok THEN Fail ELSE
     LET quantityLong == ReadBytes(side.rest, 4) IN IF ~quantityLong.ok THEN Fail ELSE
     LET tradeDate == ReadBytes(quantityLong.rest, 8) IN IF ~tradeDate.ok THEN Fail ELSE
-    LET allocationInstructionMessageAllocationsGroups == DecodeAllocationInstructionMessageAllocationsGroups(tradeDate.rest) IN IF ~allocationInstructionMessageAllocationsGroups.ok THEN Fail ELSE
-    Ok([ sendingTime                                   |-> sendingTime.value,
-         allocId                                       |-> allocId.value,
-         allocTransType                                |-> allocTransType.value,
-         allocType                                     |-> allocType.value,
-         refAllocReportId                              |-> refAllocReportId.value,
-         execRefIdOptional                             |-> execRefIdOptional.value,
-         trdMatchId                                    |-> trdMatchId.value,
-         securityId                                    |-> securityId.value,
-         side                                          |-> side.value,
-         quantityLong                                  |-> quantityLong.value,
-         tradeDate                                     |-> tradeDate.value,
-         allocationInstructionMessageAllocationsGroups |-> allocationInstructionMessageAllocationsGroups.value ], allocationInstructionMessageAllocationsGroups.rest)
+    LET requestedAllocationsGroups == DecodeRequestedAllocationsGroups(tradeDate.rest) IN IF ~requestedAllocationsGroups.ok THEN Fail ELSE
+    Ok([ sendingTime                |-> sendingTime.value,
+         allocId                    |-> allocId.value,
+         allocTransType             |-> allocTransType.value,
+         allocType                  |-> allocType.value,
+         refAllocReportId           |-> refAllocReportId.value,
+         execRefIdOptional          |-> execRefIdOptional.value,
+         trdMatchId                 |-> trdMatchId.value,
+         securityId                 |-> securityId.value,
+         side                       |-> side.value,
+         quantityLong               |-> quantityLong.value,
+         tradeDate                  |-> tradeDate.value,
+         requestedAllocationsGroups |-> requestedAllocationsGroups.value ], requestedAllocationsGroups.rest)
 
 ZeroAllocationInstructionMessage ==
-    [ sendingTime                                   |-> [i \in 1 .. 8 |-> 0],
-      allocId                                       |-> [i \in 1 .. 20 |-> 0],
-      allocTransType                                |-> [i \in 1 .. 1 |-> 0],
-      allocType                                     |-> [i \in 1 .. 1 |-> 0],
-      refAllocReportId                              |-> [i \in 1 .. 8 |-> 0],
-      execRefIdOptional                             |-> [i \in 1 .. 8 |-> 0],
-      trdMatchId                                    |-> [i \in 1 .. 8 |-> 0],
-      securityId                                    |-> [i \in 1 .. 8 |-> 0],
-      side                                          |-> [i \in 1 .. 1 |-> 0],
-      quantityLong                                  |-> [i \in 1 .. 4 |-> 0],
-      tradeDate                                     |-> [i \in 1 .. 8 |-> 0],
-      allocationInstructionMessageAllocationsGroups |-> ZeroAllocationInstructionMessageAllocationsGroups ]
+    [ sendingTime                |-> [i \in 1 .. 8 |-> 0],
+      allocId                    |-> [i \in 1 .. 20 |-> 0],
+      allocTransType             |-> [i \in 1 .. 1 |-> 0],
+      allocType                  |-> [i \in 1 .. 1 |-> 0],
+      refAllocReportId           |-> [i \in 1 .. 8 |-> 0],
+      execRefIdOptional          |-> [i \in 1 .. 8 |-> 0],
+      trdMatchId                 |-> [i \in 1 .. 8 |-> 0],
+      securityId                 |-> [i \in 1 .. 8 |-> 0],
+      side                       |-> [i \in 1 .. 1 |-> 0],
+      quantityLong               |-> [i \in 1 .. 4 |-> 0],
+      tradeDate                  |-> [i \in 1 .. 8 |-> 0],
+      requestedAllocationsGroups |-> ZeroRequestedAllocationsGroups ]
 
 (* Allocation Instruction Message at zero, then each field in turn at the values it is checked at *)
 CheckedAllocationInstructionMessage ==
@@ -1979,7 +1979,7 @@ CheckedAllocationInstructionMessage ==
         \cup { [ZeroAllocationInstructionMessage EXCEPT !.side = one] : one \in Sample(1) }
         \cup { [ZeroAllocationInstructionMessage EXCEPT !.quantityLong = one] : one \in Sample(4) }
         \cup { [ZeroAllocationInstructionMessage EXCEPT !.tradeDate = one] : one \in Sample(8) }
-        \cup { [ZeroAllocationInstructionMessage EXCEPT !.allocationInstructionMessageAllocationsGroups = one] : one \in CheckedAllocationInstructionMessageAllocationsGroups }
+        \cup { [ZeroAllocationInstructionMessage EXCEPT !.requestedAllocationsGroups = one] : one \in CheckedRequestedAllocationsGroups }
 
 (***************************************************************************)
 (* Client Payload, selected by Template Id                                 *)
@@ -2479,18 +2479,18 @@ RoundTripNestedPartiesGroups ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Allocation Instruction Message Allocations Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripAllocationInstructionMessageAllocationsGroup ==
-    \A message \in CheckedAllocationInstructionMessageAllocationsGroup :
-        LET read == DecodeAllocationInstructionMessageAllocationsGroup(EncodeAllocationInstructionMessageAllocationsGroup(message))
+(* Every Requested Allocations Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripRequestedAllocationsGroup ==
+    \A message \in CheckedRequestedAllocationsGroup :
+        LET read == DecodeRequestedAllocationsGroup(EncodeRequestedAllocationsGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Allocation Instruction Message Allocations Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripAllocationInstructionMessageAllocationsGroups ==
-    \A message \in CheckedAllocationInstructionMessageAllocationsGroups :
-        LET read == DecodeAllocationInstructionMessageAllocationsGroups(EncodeAllocationInstructionMessageAllocationsGroups(message))
+(* Every Requested Allocations Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripRequestedAllocationsGroups ==
+    \A message \in CheckedRequestedAllocationsGroups :
+        LET read == DecodeRequestedAllocationsGroups(EncodeRequestedAllocationsGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>

@@ -349,91 +349,91 @@ CheckedUnderlyingSymbolText ==
         \cup { [ZeroUnderlyingSymbolText EXCEPT !.underlyingSymbolTextData = one] : one \in SampleBytes }
 
 (***************************************************************************)
-(* Discrete Auction Message No Underlyings Group                           *)
+(* Discrete Auction Underlyings Group                                      *)
 (***************************************************************************)
 
-DiscreteAuctionMessageNoUnderlyingsGroup ==
+DiscreteAuctionUnderlyingsGroup ==
     [ underlyingSymbolText : UnderlyingSymbolText ]
 
-EncodeDiscreteAuctionMessageNoUnderlyingsGroup(message) ==
+EncodeDiscreteAuctionUnderlyingsGroup(message) ==
     EncodeUnderlyingSymbolText(message.underlyingSymbolText)
 
-DecodeDiscreteAuctionMessageNoUnderlyingsGroup(bytes) ==
+DecodeDiscreteAuctionUnderlyingsGroup(bytes) ==
     LET underlyingSymbolText == DecodeUnderlyingSymbolText(bytes) IN IF ~underlyingSymbolText.ok THEN Fail ELSE
     Ok([ underlyingSymbolText |-> underlyingSymbolText.value ], underlyingSymbolText.rest)
 
-ZeroDiscreteAuctionMessageNoUnderlyingsGroup ==
+ZeroDiscreteAuctionUnderlyingsGroup ==
     [ underlyingSymbolText |-> ZeroUnderlyingSymbolText ]
 
-(* Discrete Auction Message No Underlyings Group at zero, then each field in turn at the values it is checked at *)
-CheckedDiscreteAuctionMessageNoUnderlyingsGroup ==
-    { ZeroDiscreteAuctionMessageNoUnderlyingsGroup }
-        \cup { [ZeroDiscreteAuctionMessageNoUnderlyingsGroup EXCEPT !.underlyingSymbolText = one] : one \in CheckedUnderlyingSymbolText }
+(* Discrete Auction Underlyings Group at zero, then each field in turn at the values it is checked at *)
+CheckedDiscreteAuctionUnderlyingsGroup ==
+    { ZeroDiscreteAuctionUnderlyingsGroup }
+        \cup { [ZeroDiscreteAuctionUnderlyingsGroup EXCEPT !.underlyingSymbolText = one] : one \in CheckedUnderlyingSymbolText }
 
-(* A run of Discrete Auction Message No Underlyings Group, written one after another *)
-RECURSIVE EncodeDiscreteAuctionMessageNoUnderlyingsGroupList(_)
-EncodeDiscreteAuctionMessageNoUnderlyingsGroupList(messages) ==
+(* A run of Discrete Auction Underlyings Group, written one after another *)
+RECURSIVE EncodeDiscreteAuctionUnderlyingsGroupList(_)
+EncodeDiscreteAuctionUnderlyingsGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeDiscreteAuctionMessageNoUnderlyingsGroup(Head(messages)) \o EncodeDiscreteAuctionMessageNoUnderlyingsGroupList(Tail(messages))
+    ELSE EncodeDiscreteAuctionUnderlyingsGroup(Head(messages)) \o EncodeDiscreteAuctionUnderlyingsGroupList(Tail(messages))
 
-(* As many Discrete Auction Message No Underlyings Group as the field that counts them says *)
-RECURSIVE ReadDiscreteAuctionMessageNoUnderlyingsGroupList(_, _)
-ReadDiscreteAuctionMessageNoUnderlyingsGroupList(bytes, count) ==
+(* As many Discrete Auction Underlyings Group as the field that counts them says *)
+RECURSIVE ReadDiscreteAuctionUnderlyingsGroupList(_, _)
+ReadDiscreteAuctionUnderlyingsGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeDiscreteAuctionMessageNoUnderlyingsGroup(bytes)
+    ELSE LET one == DecodeDiscreteAuctionUnderlyingsGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadDiscreteAuctionMessageNoUnderlyingsGroupList(one.rest, count - 1)
+             ELSE LET more == ReadDiscreteAuctionUnderlyingsGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Discrete Auction Message No Underlyings Group of each kind, for the lists that carry them *)
-OneDiscreteAuctionMessageNoUnderlyingsGroup == { ZeroDiscreteAuctionMessageNoUnderlyingsGroup }
+(* One Discrete Auction Underlyings Group of each kind, for the lists that carry them *)
+OneDiscreteAuctionUnderlyingsGroup == { ZeroDiscreteAuctionUnderlyingsGroup }
 
 (***************************************************************************)
-(* Discrete Auction Message No Underlyings Groups                          *)
+(* Discrete Auction Underlyings Groups                                     *)
 (***************************************************************************)
 
-DiscreteAuctionMessageNoUnderlyingsGroups ==
-    [ blockLength                              : Sample(2),
-      discreteAuctionMessageNoUnderlyingsGroup : SampleLists(OneDiscreteAuctionMessageNoUnderlyingsGroup) ]
+DiscreteAuctionUnderlyingsGroups ==
+    [ blockLength                     : Sample(2),
+      discreteAuctionUnderlyingsGroup : SampleLists(OneDiscreteAuctionUnderlyingsGroup) ]
 
-EncodeDiscreteAuctionMessageNoUnderlyingsGroups(message) ==
+EncodeDiscreteAuctionUnderlyingsGroups(message) ==
     message.blockLength
-        \o EncodeUIntBE(Len(message.discreteAuctionMessageNoUnderlyingsGroup), 1)
-        \o EncodeDiscreteAuctionMessageNoUnderlyingsGroupList(message.discreteAuctionMessageNoUnderlyingsGroup)
+        \o EncodeUIntBE(Len(message.discreteAuctionUnderlyingsGroup), 1)
+        \o EncodeDiscreteAuctionUnderlyingsGroupList(message.discreteAuctionUnderlyingsGroup)
 
-DecodeDiscreteAuctionMessageNoUnderlyingsGroups(bytes) ==
+DecodeDiscreteAuctionUnderlyingsGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLength.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET discreteAuctionMessageNoUnderlyingsGroup == ReadDiscreteAuctionMessageNoUnderlyingsGroupList(numInGroup.rest, numInGroup.value) IN IF ~discreteAuctionMessageNoUnderlyingsGroup.ok THEN Fail ELSE
-    Ok([ blockLength                              |-> blockLength.value,
-         discreteAuctionMessageNoUnderlyingsGroup |-> discreteAuctionMessageNoUnderlyingsGroup.value ], discreteAuctionMessageNoUnderlyingsGroup.rest)
+    LET discreteAuctionUnderlyingsGroup == ReadDiscreteAuctionUnderlyingsGroupList(numInGroup.rest, numInGroup.value) IN IF ~discreteAuctionUnderlyingsGroup.ok THEN Fail ELSE
+    Ok([ blockLength                     |-> blockLength.value,
+         discreteAuctionUnderlyingsGroup |-> discreteAuctionUnderlyingsGroup.value ], discreteAuctionUnderlyingsGroup.rest)
 
-ZeroDiscreteAuctionMessageNoUnderlyingsGroups ==
-    [ blockLength                              |-> [i \in 1 .. 2 |-> 0],
-      discreteAuctionMessageNoUnderlyingsGroup |-> << >> ]
+ZeroDiscreteAuctionUnderlyingsGroups ==
+    [ blockLength                     |-> [i \in 1 .. 2 |-> 0],
+      discreteAuctionUnderlyingsGroup |-> << >> ]
 
-(* Discrete Auction Message No Underlyings Groups at zero, then each field in turn at the values it is checked at *)
-CheckedDiscreteAuctionMessageNoUnderlyingsGroups ==
-    { ZeroDiscreteAuctionMessageNoUnderlyingsGroups }
-        \cup { [ZeroDiscreteAuctionMessageNoUnderlyingsGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroDiscreteAuctionMessageNoUnderlyingsGroups EXCEPT !.discreteAuctionMessageNoUnderlyingsGroup = one] : one \in SampleLists(OneDiscreteAuctionMessageNoUnderlyingsGroup) }
+(* Discrete Auction Underlyings Groups at zero, then each field in turn at the values it is checked at *)
+CheckedDiscreteAuctionUnderlyingsGroups ==
+    { ZeroDiscreteAuctionUnderlyingsGroups }
+        \cup { [ZeroDiscreteAuctionUnderlyingsGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroDiscreteAuctionUnderlyingsGroups EXCEPT !.discreteAuctionUnderlyingsGroup = one] : one \in SampleLists(OneDiscreteAuctionUnderlyingsGroup) }
 
 (***************************************************************************)
 (* Discrete Auction Message                                                *)
 (***************************************************************************)
 
 DiscreteAuctionMessage ==
-    [ tradSesOpenTime                           : Sample(8),
-      tradSesCloseTimeFrom                      : Sample(8),
-      tradSesCloseTimeTill                      : Sample(8),
-      auctionId                                 : Sample(8),
-      exchangeTradingSessionIdInt32             : Sample(4),
-      eventIdOpen                               : Sample(4),
-      eventIdClose                              : Sample(4),
-      discreteAuctionMessageNoUnderlyingsGroups : DiscreteAuctionMessageNoUnderlyingsGroups ]
+    [ tradSesOpenTime                  : Sample(8),
+      tradSesCloseTimeFrom             : Sample(8),
+      tradSesCloseTimeTill             : Sample(8),
+      auctionId                        : Sample(8),
+      exchangeTradingSessionIdInt32    : Sample(4),
+      eventIdOpen                      : Sample(4),
+      eventIdClose                     : Sample(4),
+      discreteAuctionUnderlyingsGroups : DiscreteAuctionUnderlyingsGroups ]
 
 EncodeDiscreteAuctionMessage(message) ==
     message.tradSesOpenTime
@@ -443,7 +443,7 @@ EncodeDiscreteAuctionMessage(message) ==
         \o message.exchangeTradingSessionIdInt32
         \o message.eventIdOpen
         \o message.eventIdClose
-        \o EncodeDiscreteAuctionMessageNoUnderlyingsGroups(message.discreteAuctionMessageNoUnderlyingsGroups)
+        \o EncodeDiscreteAuctionUnderlyingsGroups(message.discreteAuctionUnderlyingsGroups)
 
 DecodeDiscreteAuctionMessage(bytes) ==
     LET tradSesOpenTime == ReadBytes(bytes, 8) IN IF ~tradSesOpenTime.ok THEN Fail ELSE
@@ -453,25 +453,25 @@ DecodeDiscreteAuctionMessage(bytes) ==
     LET exchangeTradingSessionIdInt32 == ReadBytes(auctionId.rest, 4) IN IF ~exchangeTradingSessionIdInt32.ok THEN Fail ELSE
     LET eventIdOpen == ReadBytes(exchangeTradingSessionIdInt32.rest, 4) IN IF ~eventIdOpen.ok THEN Fail ELSE
     LET eventIdClose == ReadBytes(eventIdOpen.rest, 4) IN IF ~eventIdClose.ok THEN Fail ELSE
-    LET discreteAuctionMessageNoUnderlyingsGroups == DecodeDiscreteAuctionMessageNoUnderlyingsGroups(eventIdClose.rest) IN IF ~discreteAuctionMessageNoUnderlyingsGroups.ok THEN Fail ELSE
-    Ok([ tradSesOpenTime                           |-> tradSesOpenTime.value,
-         tradSesCloseTimeFrom                      |-> tradSesCloseTimeFrom.value,
-         tradSesCloseTimeTill                      |-> tradSesCloseTimeTill.value,
-         auctionId                                 |-> auctionId.value,
-         exchangeTradingSessionIdInt32             |-> exchangeTradingSessionIdInt32.value,
-         eventIdOpen                               |-> eventIdOpen.value,
-         eventIdClose                              |-> eventIdClose.value,
-         discreteAuctionMessageNoUnderlyingsGroups |-> discreteAuctionMessageNoUnderlyingsGroups.value ], discreteAuctionMessageNoUnderlyingsGroups.rest)
+    LET discreteAuctionUnderlyingsGroups == DecodeDiscreteAuctionUnderlyingsGroups(eventIdClose.rest) IN IF ~discreteAuctionUnderlyingsGroups.ok THEN Fail ELSE
+    Ok([ tradSesOpenTime                  |-> tradSesOpenTime.value,
+         tradSesCloseTimeFrom             |-> tradSesCloseTimeFrom.value,
+         tradSesCloseTimeTill             |-> tradSesCloseTimeTill.value,
+         auctionId                        |-> auctionId.value,
+         exchangeTradingSessionIdInt32    |-> exchangeTradingSessionIdInt32.value,
+         eventIdOpen                      |-> eventIdOpen.value,
+         eventIdClose                     |-> eventIdClose.value,
+         discreteAuctionUnderlyingsGroups |-> discreteAuctionUnderlyingsGroups.value ], discreteAuctionUnderlyingsGroups.rest)
 
 ZeroDiscreteAuctionMessage ==
-    [ tradSesOpenTime                           |-> [i \in 1 .. 8 |-> 0],
-      tradSesCloseTimeFrom                      |-> [i \in 1 .. 8 |-> 0],
-      tradSesCloseTimeTill                      |-> [i \in 1 .. 8 |-> 0],
-      auctionId                                 |-> [i \in 1 .. 8 |-> 0],
-      exchangeTradingSessionIdInt32             |-> [i \in 1 .. 4 |-> 0],
-      eventIdOpen                               |-> [i \in 1 .. 4 |-> 0],
-      eventIdClose                              |-> [i \in 1 .. 4 |-> 0],
-      discreteAuctionMessageNoUnderlyingsGroups |-> ZeroDiscreteAuctionMessageNoUnderlyingsGroups ]
+    [ tradSesOpenTime                  |-> [i \in 1 .. 8 |-> 0],
+      tradSesCloseTimeFrom             |-> [i \in 1 .. 8 |-> 0],
+      tradSesCloseTimeTill             |-> [i \in 1 .. 8 |-> 0],
+      auctionId                        |-> [i \in 1 .. 8 |-> 0],
+      exchangeTradingSessionIdInt32    |-> [i \in 1 .. 4 |-> 0],
+      eventIdOpen                      |-> [i \in 1 .. 4 |-> 0],
+      eventIdClose                     |-> [i \in 1 .. 4 |-> 0],
+      discreteAuctionUnderlyingsGroups |-> ZeroDiscreteAuctionUnderlyingsGroups ]
 
 (* Discrete Auction Message at zero, then each field in turn at the values it is checked at *)
 CheckedDiscreteAuctionMessage ==
@@ -483,7 +483,7 @@ CheckedDiscreteAuctionMessage ==
         \cup { [ZeroDiscreteAuctionMessage EXCEPT !.exchangeTradingSessionIdInt32 = one] : one \in Sample(4) }
         \cup { [ZeroDiscreteAuctionMessage EXCEPT !.eventIdOpen = one] : one \in Sample(4) }
         \cup { [ZeroDiscreteAuctionMessage EXCEPT !.eventIdClose = one] : one \in Sample(4) }
-        \cup { [ZeroDiscreteAuctionMessage EXCEPT !.discreteAuctionMessageNoUnderlyingsGroups = one] : one \in CheckedDiscreteAuctionMessageNoUnderlyingsGroups }
+        \cup { [ZeroDiscreteAuctionMessage EXCEPT !.discreteAuctionUnderlyingsGroups = one] : one \in CheckedDiscreteAuctionUnderlyingsGroups }
 
 (***************************************************************************)
 (* Payload, selected by Template Id                                        *)
@@ -696,18 +696,18 @@ RoundTripUnderlyingSymbolText ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Discrete Auction Message No Underlyings Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripDiscreteAuctionMessageNoUnderlyingsGroup ==
-    \A message \in CheckedDiscreteAuctionMessageNoUnderlyingsGroup :
-        LET read == DecodeDiscreteAuctionMessageNoUnderlyingsGroup(EncodeDiscreteAuctionMessageNoUnderlyingsGroup(message))
+(* Every Discrete Auction Underlyings Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripDiscreteAuctionUnderlyingsGroup ==
+    \A message \in CheckedDiscreteAuctionUnderlyingsGroup :
+        LET read == DecodeDiscreteAuctionUnderlyingsGroup(EncodeDiscreteAuctionUnderlyingsGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Discrete Auction Message No Underlyings Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripDiscreteAuctionMessageNoUnderlyingsGroups ==
-    \A message \in CheckedDiscreteAuctionMessageNoUnderlyingsGroups :
-        LET read == DecodeDiscreteAuctionMessageNoUnderlyingsGroups(EncodeDiscreteAuctionMessageNoUnderlyingsGroups(message))
+(* Every Discrete Auction Underlyings Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripDiscreteAuctionUnderlyingsGroups ==
+    \A message \in CheckedDiscreteAuctionUnderlyingsGroups :
+        LET read == DecodeDiscreteAuctionUnderlyingsGroups(EncodeDiscreteAuctionUnderlyingsGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>

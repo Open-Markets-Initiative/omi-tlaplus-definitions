@@ -106,184 +106,184 @@ SampleLists(entries) ==
         \cup { <<one, one>> : one \in entries }
 
 (***************************************************************************)
-(* Instrument Definition Message Large Tick Sizes Group: 16 bytes          *)
+(* Large Tick Sizes Group: 16 bytes                                        *)
 (***************************************************************************)
 
-InstrumentDefinitionMessageLargeTickSizesGroup ==
+LargeTickSizesGroup ==
     [ largeTickSize  : Sample(8),
       thresholdPrice : Sample(8) ]
 
-EncodeInstrumentDefinitionMessageLargeTickSizesGroup(message) ==
+EncodeLargeTickSizesGroup(message) ==
     message.largeTickSize
         \o message.thresholdPrice
 
-DecodeInstrumentDefinitionMessageLargeTickSizesGroup(bytes) ==
+DecodeLargeTickSizesGroup(bytes) ==
     LET largeTickSize == ReadBytes(bytes, 8) IN IF ~largeTickSize.ok THEN Fail ELSE
     LET thresholdPrice == ReadBytes(largeTickSize.rest, 8) IN IF ~thresholdPrice.ok THEN Fail ELSE
     Ok([ largeTickSize  |-> largeTickSize.value,
          thresholdPrice |-> thresholdPrice.value ], thresholdPrice.rest)
 
-ZeroInstrumentDefinitionMessageLargeTickSizesGroup ==
+ZeroLargeTickSizesGroup ==
     [ largeTickSize  |-> [i \in 1 .. 8 |-> 0],
       thresholdPrice |-> [i \in 1 .. 8 |-> 0] ]
 
-(* Instrument Definition Message Large Tick Sizes Group at zero, then each field in turn at the values it is checked at *)
-CheckedInstrumentDefinitionMessageLargeTickSizesGroup ==
-    { ZeroInstrumentDefinitionMessageLargeTickSizesGroup }
-        \cup { [ZeroInstrumentDefinitionMessageLargeTickSizesGroup EXCEPT !.largeTickSize = one] : one \in Sample(8) }
-        \cup { [ZeroInstrumentDefinitionMessageLargeTickSizesGroup EXCEPT !.thresholdPrice = one] : one \in Sample(8) }
+(* Large Tick Sizes Group at zero, then each field in turn at the values it is checked at *)
+CheckedLargeTickSizesGroup ==
+    { ZeroLargeTickSizesGroup }
+        \cup { [ZeroLargeTickSizesGroup EXCEPT !.largeTickSize = one] : one \in Sample(8) }
+        \cup { [ZeroLargeTickSizesGroup EXCEPT !.thresholdPrice = one] : one \in Sample(8) }
 
-(* A run of Instrument Definition Message Large Tick Sizes Group, written one after another *)
-RECURSIVE EncodeInstrumentDefinitionMessageLargeTickSizesGroupList(_)
-EncodeInstrumentDefinitionMessageLargeTickSizesGroupList(messages) ==
+(* A run of Large Tick Sizes Group, written one after another *)
+RECURSIVE EncodeLargeTickSizesGroupList(_)
+EncodeLargeTickSizesGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeInstrumentDefinitionMessageLargeTickSizesGroup(Head(messages)) \o EncodeInstrumentDefinitionMessageLargeTickSizesGroupList(Tail(messages))
+    ELSE EncodeLargeTickSizesGroup(Head(messages)) \o EncodeLargeTickSizesGroupList(Tail(messages))
 
-(* As many Instrument Definition Message Large Tick Sizes Group as the field that counts them says *)
-RECURSIVE ReadInstrumentDefinitionMessageLargeTickSizesGroupList(_, _)
-ReadInstrumentDefinitionMessageLargeTickSizesGroupList(bytes, count) ==
+(* As many Large Tick Sizes Group as the field that counts them says *)
+RECURSIVE ReadLargeTickSizesGroupList(_, _)
+ReadLargeTickSizesGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeInstrumentDefinitionMessageLargeTickSizesGroup(bytes)
+    ELSE LET one == DecodeLargeTickSizesGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadInstrumentDefinitionMessageLargeTickSizesGroupList(one.rest, count - 1)
+             ELSE LET more == ReadLargeTickSizesGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Instrument Definition Message Large Tick Sizes Group of each kind, for the lists that carry them *)
-OneInstrumentDefinitionMessageLargeTickSizesGroup == { ZeroInstrumentDefinitionMessageLargeTickSizesGroup }
+(* One Large Tick Sizes Group of each kind, for the lists that carry them *)
+OneLargeTickSizesGroup == { ZeroLargeTickSizesGroup }
 
 (***************************************************************************)
-(* Instrument Definition Message Large Tick Sizes Groups                   *)
+(* Large Tick Sizes Groups                                                 *)
 (***************************************************************************)
 
-InstrumentDefinitionMessageLargeTickSizesGroups ==
-    [ blockLength                                    : Sample(2),
-      instrumentDefinitionMessageLargeTickSizesGroup : SampleLists(OneInstrumentDefinitionMessageLargeTickSizesGroup) ]
+LargeTickSizesGroups ==
+    [ blockLength         : Sample(2),
+      largeTickSizesGroup : SampleLists(OneLargeTickSizesGroup) ]
 
-EncodeInstrumentDefinitionMessageLargeTickSizesGroups(message) ==
+EncodeLargeTickSizesGroups(message) ==
     message.blockLength
-        \o EncodeUIntLE(Len(message.instrumentDefinitionMessageLargeTickSizesGroup), 2)
-        \o EncodeInstrumentDefinitionMessageLargeTickSizesGroupList(message.instrumentDefinitionMessageLargeTickSizesGroup)
+        \o EncodeUIntLE(Len(message.largeTickSizesGroup), 2)
+        \o EncodeLargeTickSizesGroupList(message.largeTickSizesGroup)
 
-DecodeInstrumentDefinitionMessageLargeTickSizesGroups(bytes) ==
+DecodeLargeTickSizesGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntLE(blockLength.rest, 2) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET instrumentDefinitionMessageLargeTickSizesGroup == ReadInstrumentDefinitionMessageLargeTickSizesGroupList(numInGroup.rest, numInGroup.value) IN IF ~instrumentDefinitionMessageLargeTickSizesGroup.ok THEN Fail ELSE
-    Ok([ blockLength                                    |-> blockLength.value,
-         instrumentDefinitionMessageLargeTickSizesGroup |-> instrumentDefinitionMessageLargeTickSizesGroup.value ], instrumentDefinitionMessageLargeTickSizesGroup.rest)
+    LET largeTickSizesGroup == ReadLargeTickSizesGroupList(numInGroup.rest, numInGroup.value) IN IF ~largeTickSizesGroup.ok THEN Fail ELSE
+    Ok([ blockLength         |-> blockLength.value,
+         largeTickSizesGroup |-> largeTickSizesGroup.value ], largeTickSizesGroup.rest)
 
-ZeroInstrumentDefinitionMessageLargeTickSizesGroups ==
-    [ blockLength                                    |-> [i \in 1 .. 2 |-> 0],
-      instrumentDefinitionMessageLargeTickSizesGroup |-> << >> ]
+ZeroLargeTickSizesGroups ==
+    [ blockLength         |-> [i \in 1 .. 2 |-> 0],
+      largeTickSizesGroup |-> << >> ]
 
-(* Instrument Definition Message Large Tick Sizes Groups at zero, then each field in turn at the values it is checked at *)
-CheckedInstrumentDefinitionMessageLargeTickSizesGroups ==
-    { ZeroInstrumentDefinitionMessageLargeTickSizesGroups }
-        \cup { [ZeroInstrumentDefinitionMessageLargeTickSizesGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroInstrumentDefinitionMessageLargeTickSizesGroups EXCEPT !.instrumentDefinitionMessageLargeTickSizesGroup = one] : one \in SampleLists(OneInstrumentDefinitionMessageLargeTickSizesGroup) }
+(* Large Tick Sizes Groups at zero, then each field in turn at the values it is checked at *)
+CheckedLargeTickSizesGroups ==
+    { ZeroLargeTickSizesGroups }
+        \cup { [ZeroLargeTickSizesGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroLargeTickSizesGroups EXCEPT !.largeTickSizesGroup = one] : one \in SampleLists(OneLargeTickSizesGroup) }
 
 (***************************************************************************)
-(* Instrument Definition Message Legs Group: 9 bytes                       *)
+(* Legs Group: 9 bytes                                                     *)
 (***************************************************************************)
 
-InstrumentDefinitionMessageLegsGroup ==
+LegsGroup ==
     [ legInstrumentId : Sample(8),
       ratio           : Sample(1) ]
 
-EncodeInstrumentDefinitionMessageLegsGroup(message) ==
+EncodeLegsGroup(message) ==
     message.legInstrumentId
         \o message.ratio
 
-DecodeInstrumentDefinitionMessageLegsGroup(bytes) ==
+DecodeLegsGroup(bytes) ==
     LET legInstrumentId == ReadBytes(bytes, 8) IN IF ~legInstrumentId.ok THEN Fail ELSE
     LET ratio == ReadBytes(legInstrumentId.rest, 1) IN IF ~ratio.ok THEN Fail ELSE
     Ok([ legInstrumentId |-> legInstrumentId.value,
          ratio           |-> ratio.value ], ratio.rest)
 
-ZeroInstrumentDefinitionMessageLegsGroup ==
+ZeroLegsGroup ==
     [ legInstrumentId |-> [i \in 1 .. 8 |-> 0],
       ratio           |-> [i \in 1 .. 1 |-> 0] ]
 
-(* Instrument Definition Message Legs Group at zero, then each field in turn at the values it is checked at *)
-CheckedInstrumentDefinitionMessageLegsGroup ==
-    { ZeroInstrumentDefinitionMessageLegsGroup }
-        \cup { [ZeroInstrumentDefinitionMessageLegsGroup EXCEPT !.legInstrumentId = one] : one \in Sample(8) }
-        \cup { [ZeroInstrumentDefinitionMessageLegsGroup EXCEPT !.ratio = one] : one \in Sample(1) }
+(* Legs Group at zero, then each field in turn at the values it is checked at *)
+CheckedLegsGroup ==
+    { ZeroLegsGroup }
+        \cup { [ZeroLegsGroup EXCEPT !.legInstrumentId = one] : one \in Sample(8) }
+        \cup { [ZeroLegsGroup EXCEPT !.ratio = one] : one \in Sample(1) }
 
-(* A run of Instrument Definition Message Legs Group, written one after another *)
-RECURSIVE EncodeInstrumentDefinitionMessageLegsGroupList(_)
-EncodeInstrumentDefinitionMessageLegsGroupList(messages) ==
+(* A run of Legs Group, written one after another *)
+RECURSIVE EncodeLegsGroupList(_)
+EncodeLegsGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeInstrumentDefinitionMessageLegsGroup(Head(messages)) \o EncodeInstrumentDefinitionMessageLegsGroupList(Tail(messages))
+    ELSE EncodeLegsGroup(Head(messages)) \o EncodeLegsGroupList(Tail(messages))
 
-(* As many Instrument Definition Message Legs Group as the field that counts them says *)
-RECURSIVE ReadInstrumentDefinitionMessageLegsGroupList(_, _)
-ReadInstrumentDefinitionMessageLegsGroupList(bytes, count) ==
+(* As many Legs Group as the field that counts them says *)
+RECURSIVE ReadLegsGroupList(_, _)
+ReadLegsGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeInstrumentDefinitionMessageLegsGroup(bytes)
+    ELSE LET one == DecodeLegsGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadInstrumentDefinitionMessageLegsGroupList(one.rest, count - 1)
+             ELSE LET more == ReadLegsGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Instrument Definition Message Legs Group of each kind, for the lists that carry them *)
-OneInstrumentDefinitionMessageLegsGroup == { ZeroInstrumentDefinitionMessageLegsGroup }
+(* One Legs Group of each kind, for the lists that carry them *)
+OneLegsGroup == { ZeroLegsGroup }
 
 (***************************************************************************)
-(* Instrument Definition Message Legs Groups                               *)
+(* Legs Groups                                                             *)
 (***************************************************************************)
 
-InstrumentDefinitionMessageLegsGroups ==
-    [ blockLength                          : Sample(2),
-      instrumentDefinitionMessageLegsGroup : SampleLists(OneInstrumentDefinitionMessageLegsGroup) ]
+LegsGroups ==
+    [ blockLength : Sample(2),
+      legsGroup   : SampleLists(OneLegsGroup) ]
 
-EncodeInstrumentDefinitionMessageLegsGroups(message) ==
+EncodeLegsGroups(message) ==
     message.blockLength
-        \o EncodeUIntLE(Len(message.instrumentDefinitionMessageLegsGroup), 2)
-        \o EncodeInstrumentDefinitionMessageLegsGroupList(message.instrumentDefinitionMessageLegsGroup)
+        \o EncodeUIntLE(Len(message.legsGroup), 2)
+        \o EncodeLegsGroupList(message.legsGroup)
 
-DecodeInstrumentDefinitionMessageLegsGroups(bytes) ==
+DecodeLegsGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntLE(blockLength.rest, 2) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET instrumentDefinitionMessageLegsGroup == ReadInstrumentDefinitionMessageLegsGroupList(numInGroup.rest, numInGroup.value) IN IF ~instrumentDefinitionMessageLegsGroup.ok THEN Fail ELSE
-    Ok([ blockLength                          |-> blockLength.value,
-         instrumentDefinitionMessageLegsGroup |-> instrumentDefinitionMessageLegsGroup.value ], instrumentDefinitionMessageLegsGroup.rest)
+    LET legsGroup == ReadLegsGroupList(numInGroup.rest, numInGroup.value) IN IF ~legsGroup.ok THEN Fail ELSE
+    Ok([ blockLength |-> blockLength.value,
+         legsGroup   |-> legsGroup.value ], legsGroup.rest)
 
-ZeroInstrumentDefinitionMessageLegsGroups ==
-    [ blockLength                          |-> [i \in 1 .. 2 |-> 0],
-      instrumentDefinitionMessageLegsGroup |-> << >> ]
+ZeroLegsGroups ==
+    [ blockLength |-> [i \in 1 .. 2 |-> 0],
+      legsGroup   |-> << >> ]
 
-(* Instrument Definition Message Legs Groups at zero, then each field in turn at the values it is checked at *)
-CheckedInstrumentDefinitionMessageLegsGroups ==
-    { ZeroInstrumentDefinitionMessageLegsGroups }
-        \cup { [ZeroInstrumentDefinitionMessageLegsGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroInstrumentDefinitionMessageLegsGroups EXCEPT !.instrumentDefinitionMessageLegsGroup = one] : one \in SampleLists(OneInstrumentDefinitionMessageLegsGroup) }
+(* Legs Groups at zero, then each field in turn at the values it is checked at *)
+CheckedLegsGroups ==
+    { ZeroLegsGroups }
+        \cup { [ZeroLegsGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroLegsGroups EXCEPT !.legsGroup = one] : one \in SampleLists(OneLegsGroup) }
 
 (***************************************************************************)
 (* Instrument Definition Message                                           *)
 (***************************************************************************)
 
 InstrumentDefinitionMessage ==
-    [ instrumentId                                    : Sample(8),
-      name                                            : Sample(128),
-      indexId                                         : Sample(8),
-      underlying                                      : Sample(64),
-      quantityAsset                                   : Sample(8),
-      priceAsset                                      : Sample(8),
-      expiryTime                                      : Sample(8),
-      strikePrice                                     : Sample(8),
-      minOrderQuantity                                : Sample(8),
-      tickSize                                        : Sample(8),
-      quantityExponent                                : Sample(1),
-      type                                            : Sample(1),
-      flags                                           : Sample(1),
-      status                                          : Sample(1),
-      instrumentDefinitionMessageLargeTickSizesGroups : InstrumentDefinitionMessageLargeTickSizesGroups,
-      instrumentDefinitionMessageLegsGroups           : InstrumentDefinitionMessageLegsGroups ]
+    [ instrumentId         : Sample(8),
+      name                 : Sample(128),
+      indexId              : Sample(8),
+      underlying           : Sample(64),
+      quantityAsset        : Sample(8),
+      priceAsset           : Sample(8),
+      expiryTime           : Sample(8),
+      strikePrice          : Sample(8),
+      minOrderQuantity     : Sample(8),
+      tickSize             : Sample(8),
+      quantityExponent     : Sample(1),
+      type                 : Sample(1),
+      flags                : Sample(1),
+      status               : Sample(1),
+      largeTickSizesGroups : LargeTickSizesGroups,
+      legsGroups           : LegsGroups ]
 
 EncodeInstrumentDefinitionMessage(message) ==
     message.instrumentId
@@ -300,8 +300,8 @@ EncodeInstrumentDefinitionMessage(message) ==
         \o message.type
         \o message.flags
         \o message.status
-        \o EncodeInstrumentDefinitionMessageLargeTickSizesGroups(message.instrumentDefinitionMessageLargeTickSizesGroups)
-        \o EncodeInstrumentDefinitionMessageLegsGroups(message.instrumentDefinitionMessageLegsGroups)
+        \o EncodeLargeTickSizesGroups(message.largeTickSizesGroups)
+        \o EncodeLegsGroups(message.legsGroups)
 
 DecodeInstrumentDefinitionMessage(bytes) ==
     LET instrumentId == ReadBytes(bytes, 8) IN IF ~instrumentId.ok THEN Fail ELSE
@@ -318,42 +318,42 @@ DecodeInstrumentDefinitionMessage(bytes) ==
     LET type == ReadBytes(quantityExponent.rest, 1) IN IF ~type.ok THEN Fail ELSE
     LET flags == ReadBytes(type.rest, 1) IN IF ~flags.ok THEN Fail ELSE
     LET status == ReadBytes(flags.rest, 1) IN IF ~status.ok THEN Fail ELSE
-    LET instrumentDefinitionMessageLargeTickSizesGroups == DecodeInstrumentDefinitionMessageLargeTickSizesGroups(status.rest) IN IF ~instrumentDefinitionMessageLargeTickSizesGroups.ok THEN Fail ELSE
-    LET instrumentDefinitionMessageLegsGroups == DecodeInstrumentDefinitionMessageLegsGroups(instrumentDefinitionMessageLargeTickSizesGroups.rest) IN IF ~instrumentDefinitionMessageLegsGroups.ok THEN Fail ELSE
-    Ok([ instrumentId                                    |-> instrumentId.value,
-         name                                            |-> name.value,
-         indexId                                         |-> indexId.value,
-         underlying                                      |-> underlying.value,
-         quantityAsset                                   |-> quantityAsset.value,
-         priceAsset                                      |-> priceAsset.value,
-         expiryTime                                      |-> expiryTime.value,
-         strikePrice                                     |-> strikePrice.value,
-         minOrderQuantity                                |-> minOrderQuantity.value,
-         tickSize                                        |-> tickSize.value,
-         quantityExponent                                |-> quantityExponent.value,
-         type                                            |-> type.value,
-         flags                                           |-> flags.value,
-         status                                          |-> status.value,
-         instrumentDefinitionMessageLargeTickSizesGroups |-> instrumentDefinitionMessageLargeTickSizesGroups.value,
-         instrumentDefinitionMessageLegsGroups           |-> instrumentDefinitionMessageLegsGroups.value ], instrumentDefinitionMessageLegsGroups.rest)
+    LET largeTickSizesGroups == DecodeLargeTickSizesGroups(status.rest) IN IF ~largeTickSizesGroups.ok THEN Fail ELSE
+    LET legsGroups == DecodeLegsGroups(largeTickSizesGroups.rest) IN IF ~legsGroups.ok THEN Fail ELSE
+    Ok([ instrumentId         |-> instrumentId.value,
+         name                 |-> name.value,
+         indexId              |-> indexId.value,
+         underlying           |-> underlying.value,
+         quantityAsset        |-> quantityAsset.value,
+         priceAsset           |-> priceAsset.value,
+         expiryTime           |-> expiryTime.value,
+         strikePrice          |-> strikePrice.value,
+         minOrderQuantity     |-> minOrderQuantity.value,
+         tickSize             |-> tickSize.value,
+         quantityExponent     |-> quantityExponent.value,
+         type                 |-> type.value,
+         flags                |-> flags.value,
+         status               |-> status.value,
+         largeTickSizesGroups |-> largeTickSizesGroups.value,
+         legsGroups           |-> legsGroups.value ], legsGroups.rest)
 
 ZeroInstrumentDefinitionMessage ==
-    [ instrumentId                                    |-> [i \in 1 .. 8 |-> 0],
-      name                                            |-> [i \in 1 .. 128 |-> 0],
-      indexId                                         |-> [i \in 1 .. 8 |-> 0],
-      underlying                                      |-> [i \in 1 .. 64 |-> 0],
-      quantityAsset                                   |-> [i \in 1 .. 8 |-> 0],
-      priceAsset                                      |-> [i \in 1 .. 8 |-> 0],
-      expiryTime                                      |-> [i \in 1 .. 8 |-> 0],
-      strikePrice                                     |-> [i \in 1 .. 8 |-> 0],
-      minOrderQuantity                                |-> [i \in 1 .. 8 |-> 0],
-      tickSize                                        |-> [i \in 1 .. 8 |-> 0],
-      quantityExponent                                |-> [i \in 1 .. 1 |-> 0],
-      type                                            |-> [i \in 1 .. 1 |-> 0],
-      flags                                           |-> [i \in 1 .. 1 |-> 0],
-      status                                          |-> [i \in 1 .. 1 |-> 0],
-      instrumentDefinitionMessageLargeTickSizesGroups |-> ZeroInstrumentDefinitionMessageLargeTickSizesGroups,
-      instrumentDefinitionMessageLegsGroups           |-> ZeroInstrumentDefinitionMessageLegsGroups ]
+    [ instrumentId         |-> [i \in 1 .. 8 |-> 0],
+      name                 |-> [i \in 1 .. 128 |-> 0],
+      indexId              |-> [i \in 1 .. 8 |-> 0],
+      underlying           |-> [i \in 1 .. 64 |-> 0],
+      quantityAsset        |-> [i \in 1 .. 8 |-> 0],
+      priceAsset           |-> [i \in 1 .. 8 |-> 0],
+      expiryTime           |-> [i \in 1 .. 8 |-> 0],
+      strikePrice          |-> [i \in 1 .. 8 |-> 0],
+      minOrderQuantity     |-> [i \in 1 .. 8 |-> 0],
+      tickSize             |-> [i \in 1 .. 8 |-> 0],
+      quantityExponent     |-> [i \in 1 .. 1 |-> 0],
+      type                 |-> [i \in 1 .. 1 |-> 0],
+      flags                |-> [i \in 1 .. 1 |-> 0],
+      status               |-> [i \in 1 .. 1 |-> 0],
+      largeTickSizesGroups |-> ZeroLargeTickSizesGroups,
+      legsGroups           |-> ZeroLegsGroups ]
 
 (* Instrument Definition Message at zero, then each field in turn at the values it is checked at *)
 CheckedInstrumentDefinitionMessage ==
@@ -372,8 +372,8 @@ CheckedInstrumentDefinitionMessage ==
         \cup { [ZeroInstrumentDefinitionMessage EXCEPT !.type = one] : one \in Sample(1) }
         \cup { [ZeroInstrumentDefinitionMessage EXCEPT !.flags = one] : one \in Sample(1) }
         \cup { [ZeroInstrumentDefinitionMessage EXCEPT !.status = one] : one \in Sample(1) }
-        \cup { [ZeroInstrumentDefinitionMessage EXCEPT !.instrumentDefinitionMessageLargeTickSizesGroups = one] : one \in CheckedInstrumentDefinitionMessageLargeTickSizesGroups }
-        \cup { [ZeroInstrumentDefinitionMessage EXCEPT !.instrumentDefinitionMessageLegsGroups = one] : one \in CheckedInstrumentDefinitionMessageLegsGroups }
+        \cup { [ZeroInstrumentDefinitionMessage EXCEPT !.largeTickSizesGroups = one] : one \in CheckedLargeTickSizesGroups }
+        \cup { [ZeroInstrumentDefinitionMessage EXCEPT !.legsGroups = one] : one \in CheckedLegsGroups }
 
 (***************************************************************************)
 (* Index Definition Message: 136 bytes                                     *)
@@ -1492,34 +1492,34 @@ RoundTripUIntLE ==
                 /\ \A i \in 1 .. width : EncodeUIntLE(value, width)[i] \in Byte
                 /\ \A i \in 1 .. width : EncodeUIntBE(value, width)[i] \in Byte
 
-(* Every Instrument Definition Message Large Tick Sizes Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripInstrumentDefinitionMessageLargeTickSizesGroup ==
-    \A message \in CheckedInstrumentDefinitionMessageLargeTickSizesGroup :
-        LET read == DecodeInstrumentDefinitionMessageLargeTickSizesGroup(EncodeInstrumentDefinitionMessageLargeTickSizesGroup(message))
+(* Every Large Tick Sizes Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripLargeTickSizesGroup ==
+    \A message \in CheckedLargeTickSizesGroup :
+        LET read == DecodeLargeTickSizesGroup(EncodeLargeTickSizesGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Instrument Definition Message Large Tick Sizes Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripInstrumentDefinitionMessageLargeTickSizesGroups ==
-    \A message \in CheckedInstrumentDefinitionMessageLargeTickSizesGroups :
-        LET read == DecodeInstrumentDefinitionMessageLargeTickSizesGroups(EncodeInstrumentDefinitionMessageLargeTickSizesGroups(message))
+(* Every Large Tick Sizes Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripLargeTickSizesGroups ==
+    \A message \in CheckedLargeTickSizesGroups :
+        LET read == DecodeLargeTickSizesGroups(EncodeLargeTickSizesGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Instrument Definition Message Legs Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripInstrumentDefinitionMessageLegsGroup ==
-    \A message \in CheckedInstrumentDefinitionMessageLegsGroup :
-        LET read == DecodeInstrumentDefinitionMessageLegsGroup(EncodeInstrumentDefinitionMessageLegsGroup(message))
+(* Every Legs Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripLegsGroup ==
+    \A message \in CheckedLegsGroup :
+        LET read == DecodeLegsGroup(EncodeLegsGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Instrument Definition Message Legs Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripInstrumentDefinitionMessageLegsGroups ==
-    \A message \in CheckedInstrumentDefinitionMessageLegsGroups :
-        LET read == DecodeInstrumentDefinitionMessageLegsGroups(EncodeInstrumentDefinitionMessageLegsGroups(message))
+(* Every Legs Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripLegsGroups ==
+    \A message \in CheckedLegsGroups :
+        LET read == DecodeLegsGroups(EncodeLegsGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>

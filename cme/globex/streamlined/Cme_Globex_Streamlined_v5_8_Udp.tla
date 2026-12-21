@@ -701,60 +701,60 @@ CheckedLegContractMultiplier ==
         \cup { [ZeroLegContractMultiplier EXCEPT !.exponentOptional = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* P V 01: 9 bytes                                                         *)
+(* Pv 01: 9 bytes                                                          *)
 (***************************************************************************)
 
-PV01 ==
+Pv01 ==
     [ mantissa         : Sample(8),
       exponentOptional : Sample(1) ]
 
-EncodePV01(message) ==
+EncodePv01(message) ==
     message.mantissa
         \o message.exponentOptional
 
-DecodePV01(bytes) ==
+DecodePv01(bytes) ==
     LET mantissa == ReadBytes(bytes, 8) IN IF ~mantissa.ok THEN Fail ELSE
     LET exponentOptional == ReadBytes(mantissa.rest, 1) IN IF ~exponentOptional.ok THEN Fail ELSE
     Ok([ mantissa         |-> mantissa.value,
          exponentOptional |-> exponentOptional.value ], exponentOptional.rest)
 
-ZeroPV01 ==
+ZeroPv01 ==
     [ mantissa         |-> [i \in 1 .. 8 |-> 0],
       exponentOptional |-> [i \in 1 .. 1 |-> 0] ]
 
-(* P V 01 at zero, then each field in turn at the values it is checked at *)
-CheckedPV01 ==
-    { ZeroPV01 }
-        \cup { [ZeroPV01 EXCEPT !.mantissa = one] : one \in Sample(8) }
-        \cup { [ZeroPV01 EXCEPT !.exponentOptional = one] : one \in Sample(1) }
+(* Pv 01 at zero, then each field in turn at the values it is checked at *)
+CheckedPv01 ==
+    { ZeroPv01 }
+        \cup { [ZeroPv01 EXCEPT !.mantissa = one] : one \in Sample(8) }
+        \cup { [ZeroPv01 EXCEPT !.exponentOptional = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* D V 01: 9 bytes                                                         *)
+(* Dv 01: 9 bytes                                                          *)
 (***************************************************************************)
 
-DV01 ==
+Dv01 ==
     [ mantissa         : Sample(8),
       exponentOptional : Sample(1) ]
 
-EncodeDV01(message) ==
+EncodeDv01(message) ==
     message.mantissa
         \o message.exponentOptional
 
-DecodeDV01(bytes) ==
+DecodeDv01(bytes) ==
     LET mantissa == ReadBytes(bytes, 8) IN IF ~mantissa.ok THEN Fail ELSE
     LET exponentOptional == ReadBytes(mantissa.rest, 1) IN IF ~exponentOptional.ok THEN Fail ELSE
     Ok([ mantissa         |-> mantissa.value,
          exponentOptional |-> exponentOptional.value ], exponentOptional.rest)
 
-ZeroDV01 ==
+ZeroDv01 ==
     [ mantissa         |-> [i \in 1 .. 8 |-> 0],
       exponentOptional |-> [i \in 1 .. 1 |-> 0] ]
 
-(* D V 01 at zero, then each field in turn at the values it is checked at *)
-CheckedDV01 ==
-    { ZeroDV01 }
-        \cup { [ZeroDV01 EXCEPT !.mantissa = one] : one \in Sample(8) }
-        \cup { [ZeroDV01 EXCEPT !.exponentOptional = one] : one \in Sample(1) }
+(* Dv 01 at zero, then each field in turn at the values it is checked at *)
+CheckedDv01 ==
+    { ZeroDv01 }
+        \cup { [ZeroDv01 EXCEPT !.mantissa = one] : one \in Sample(8) }
+        \cup { [ZeroDv01 EXCEPT !.exponentOptional = one] : one \in Sample(1) }
 
 (***************************************************************************)
 (* Settlement Npv: 9 bytes                                                 *)
@@ -1100,8 +1100,8 @@ ErisReferenceDataGroup ==
       legCreditRating                                : Sample(6),
       legContractMultiplier                          : LegContractMultiplier,
       nextFloatingPaymentDate                        : Sample(2),
-      pV01                                           : PV01,
-      dV01                                           : DV01,
+      pv01                                           : Pv01,
+      dv01                                           : Dv01,
       settlementNpv                                  : SettlementNpv,
       finalSettlementFuturesPrice                    : FinalSettlementFuturesPrice,
       securityDescription                            : Sample(30),
@@ -1150,8 +1150,8 @@ EncodeErisReferenceDataGroup(message) ==
         \o message.legCreditRating
         \o EncodeLegContractMultiplier(message.legContractMultiplier)
         \o message.nextFloatingPaymentDate
-        \o EncodePV01(message.pV01)
-        \o EncodeDV01(message.dV01)
+        \o EncodePv01(message.pv01)
+        \o EncodeDv01(message.dv01)
         \o EncodeSettlementNpv(message.settlementNpv)
         \o EncodeFinalSettlementFuturesPrice(message.finalSettlementFuturesPrice)
         \o message.securityDescription
@@ -1200,9 +1200,9 @@ DecodeErisReferenceDataGroup(bytes) ==
     LET legCreditRating == ReadBytes(nominal.rest, 6) IN IF ~legCreditRating.ok THEN Fail ELSE
     LET legContractMultiplier == DecodeLegContractMultiplier(legCreditRating.rest) IN IF ~legContractMultiplier.ok THEN Fail ELSE
     LET nextFloatingPaymentDate == ReadBytes(legContractMultiplier.rest, 2) IN IF ~nextFloatingPaymentDate.ok THEN Fail ELSE
-    LET pV01 == DecodePV01(nextFloatingPaymentDate.rest) IN IF ~pV01.ok THEN Fail ELSE
-    LET dV01 == DecodeDV01(pV01.rest) IN IF ~dV01.ok THEN Fail ELSE
-    LET settlementNpv == DecodeSettlementNpv(dV01.rest) IN IF ~settlementNpv.ok THEN Fail ELSE
+    LET pv01 == DecodePv01(nextFloatingPaymentDate.rest) IN IF ~pv01.ok THEN Fail ELSE
+    LET dv01 == DecodeDv01(pv01.rest) IN IF ~dv01.ok THEN Fail ELSE
+    LET settlementNpv == DecodeSettlementNpv(dv01.rest) IN IF ~settlementNpv.ok THEN Fail ELSE
     LET finalSettlementFuturesPrice == DecodeFinalSettlementFuturesPrice(settlementNpv.rest) IN IF ~finalSettlementFuturesPrice.ok THEN Fail ELSE
     LET securityDescription == ReadBytes(finalSettlementFuturesPrice.rest, 30) IN IF ~securityDescription.ok THEN Fail ELSE
     LET erisReferenceDataSecurityAltIdGroups == DecodeErisReferenceDataSecurityAltIdGroups(securityDescription.rest) IN IF ~erisReferenceDataSecurityAltIdGroups.ok THEN Fail ELSE
@@ -1248,8 +1248,8 @@ DecodeErisReferenceDataGroup(bytes) ==
          legCreditRating                                |-> legCreditRating.value,
          legContractMultiplier                          |-> legContractMultiplier.value,
          nextFloatingPaymentDate                        |-> nextFloatingPaymentDate.value,
-         pV01                                           |-> pV01.value,
-         dV01                                           |-> dV01.value,
+         pv01                                           |-> pv01.value,
+         dv01                                           |-> dv01.value,
          settlementNpv                                  |-> settlementNpv.value,
          finalSettlementFuturesPrice                    |-> finalSettlementFuturesPrice.value,
          securityDescription                            |-> securityDescription.value,
@@ -1298,8 +1298,8 @@ ZeroErisReferenceDataGroup ==
       legCreditRating                                |-> [i \in 1 .. 6 |-> 0],
       legContractMultiplier                          |-> ZeroLegContractMultiplier,
       nextFloatingPaymentDate                        |-> [i \in 1 .. 2 |-> 0],
-      pV01                                           |-> ZeroPV01,
-      dV01                                           |-> ZeroDV01,
+      pv01                                           |-> ZeroPv01,
+      dv01                                           |-> ZeroDv01,
       settlementNpv                                  |-> ZeroSettlementNpv,
       finalSettlementFuturesPrice                    |-> ZeroFinalSettlementFuturesPrice,
       securityDescription                            |-> [i \in 1 .. 30 |-> 0],
@@ -1350,8 +1350,8 @@ CheckedErisReferenceDataGroup ==
         \cup { [ZeroErisReferenceDataGroup EXCEPT !.legCreditRating = one] : one \in Sample(6) }
         \cup { [ZeroErisReferenceDataGroup EXCEPT !.legContractMultiplier = one] : one \in CheckedLegContractMultiplier }
         \cup { [ZeroErisReferenceDataGroup EXCEPT !.nextFloatingPaymentDate = one] : one \in Sample(2) }
-        \cup { [ZeroErisReferenceDataGroup EXCEPT !.pV01 = one] : one \in CheckedPV01 }
-        \cup { [ZeroErisReferenceDataGroup EXCEPT !.dV01 = one] : one \in CheckedDV01 }
+        \cup { [ZeroErisReferenceDataGroup EXCEPT !.pv01 = one] : one \in CheckedPv01 }
+        \cup { [ZeroErisReferenceDataGroup EXCEPT !.dv01 = one] : one \in CheckedDv01 }
         \cup { [ZeroErisReferenceDataGroup EXCEPT !.settlementNpv = one] : one \in CheckedSettlementNpv }
         \cup { [ZeroErisReferenceDataGroup EXCEPT !.finalSettlementFuturesPrice = one] : one \in CheckedFinalSettlementFuturesPrice }
         \cup { [ZeroErisReferenceDataGroup EXCEPT !.securityDescription = one] : one \in Sample(30) }
@@ -1723,22 +1723,22 @@ CheckedUnderlyingMaturityMonthYear ==
         \cup { [ZeroUnderlyingMaturityMonthYear EXCEPT !.week = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* Trade Blocks Underlyings Group: 68 bytes                                *)
+(* Block Underlyings Group: 68 bytes                                       *)
 (***************************************************************************)
 
-TradeBlocksUnderlyingsGroup ==
+BlockUnderlyingsGroup ==
     [ underlyingSymbol            : Sample(50),
       underlyingMaturityMonthYear : UnderlyingMaturityMonthYear,
       underlyingSecurityType      : Sample(9),
       underlyingSecurityExchange  : Sample(4) ]
 
-EncodeTradeBlocksUnderlyingsGroup(message) ==
+EncodeBlockUnderlyingsGroup(message) ==
     message.underlyingSymbol
         \o EncodeUnderlyingMaturityMonthYear(message.underlyingMaturityMonthYear)
         \o message.underlyingSecurityType
         \o message.underlyingSecurityExchange
 
-DecodeTradeBlocksUnderlyingsGroup(bytes) ==
+DecodeBlockUnderlyingsGroup(bytes) ==
     LET underlyingSymbol == ReadBytes(bytes, 50) IN IF ~underlyingSymbol.ok THEN Fail ELSE
     LET underlyingMaturityMonthYear == DecodeUnderlyingMaturityMonthYear(underlyingSymbol.rest) IN IF ~underlyingMaturityMonthYear.ok THEN Fail ELSE
     LET underlyingSecurityType == ReadBytes(underlyingMaturityMonthYear.rest, 9) IN IF ~underlyingSecurityType.ok THEN Fail ELSE
@@ -1748,70 +1748,70 @@ DecodeTradeBlocksUnderlyingsGroup(bytes) ==
          underlyingSecurityType      |-> underlyingSecurityType.value,
          underlyingSecurityExchange  |-> underlyingSecurityExchange.value ], underlyingSecurityExchange.rest)
 
-ZeroTradeBlocksUnderlyingsGroup ==
+ZeroBlockUnderlyingsGroup ==
     [ underlyingSymbol            |-> [i \in 1 .. 50 |-> 0],
       underlyingMaturityMonthYear |-> ZeroUnderlyingMaturityMonthYear,
       underlyingSecurityType      |-> [i \in 1 .. 9 |-> 0],
       underlyingSecurityExchange  |-> [i \in 1 .. 4 |-> 0] ]
 
-(* Trade Blocks Underlyings Group at zero, then each field in turn at the values it is checked at *)
-CheckedTradeBlocksUnderlyingsGroup ==
-    { ZeroTradeBlocksUnderlyingsGroup }
-        \cup { [ZeroTradeBlocksUnderlyingsGroup EXCEPT !.underlyingSymbol = one] : one \in Sample(50) }
-        \cup { [ZeroTradeBlocksUnderlyingsGroup EXCEPT !.underlyingMaturityMonthYear = one] : one \in CheckedUnderlyingMaturityMonthYear }
-        \cup { [ZeroTradeBlocksUnderlyingsGroup EXCEPT !.underlyingSecurityType = one] : one \in Sample(9) }
-        \cup { [ZeroTradeBlocksUnderlyingsGroup EXCEPT !.underlyingSecurityExchange = one] : one \in Sample(4) }
+(* Block Underlyings Group at zero, then each field in turn at the values it is checked at *)
+CheckedBlockUnderlyingsGroup ==
+    { ZeroBlockUnderlyingsGroup }
+        \cup { [ZeroBlockUnderlyingsGroup EXCEPT !.underlyingSymbol = one] : one \in Sample(50) }
+        \cup { [ZeroBlockUnderlyingsGroup EXCEPT !.underlyingMaturityMonthYear = one] : one \in CheckedUnderlyingMaturityMonthYear }
+        \cup { [ZeroBlockUnderlyingsGroup EXCEPT !.underlyingSecurityType = one] : one \in Sample(9) }
+        \cup { [ZeroBlockUnderlyingsGroup EXCEPT !.underlyingSecurityExchange = one] : one \in Sample(4) }
 
-(* A run of Trade Blocks Underlyings Group, written one after another *)
-RECURSIVE EncodeTradeBlocksUnderlyingsGroupList(_)
-EncodeTradeBlocksUnderlyingsGroupList(messages) ==
+(* A run of Block Underlyings Group, written one after another *)
+RECURSIVE EncodeBlockUnderlyingsGroupList(_)
+EncodeBlockUnderlyingsGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeTradeBlocksUnderlyingsGroup(Head(messages)) \o EncodeTradeBlocksUnderlyingsGroupList(Tail(messages))
+    ELSE EncodeBlockUnderlyingsGroup(Head(messages)) \o EncodeBlockUnderlyingsGroupList(Tail(messages))
 
-(* As many Trade Blocks Underlyings Group as the field that counts them says *)
-RECURSIVE ReadTradeBlocksUnderlyingsGroupList(_, _)
-ReadTradeBlocksUnderlyingsGroupList(bytes, count) ==
+(* As many Block Underlyings Group as the field that counts them says *)
+RECURSIVE ReadBlockUnderlyingsGroupList(_, _)
+ReadBlockUnderlyingsGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeTradeBlocksUnderlyingsGroup(bytes)
+    ELSE LET one == DecodeBlockUnderlyingsGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadTradeBlocksUnderlyingsGroupList(one.rest, count - 1)
+             ELSE LET more == ReadBlockUnderlyingsGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Trade Blocks Underlyings Group of each kind, for the lists that carry them *)
-OneTradeBlocksUnderlyingsGroup == { ZeroTradeBlocksUnderlyingsGroup }
+(* One Block Underlyings Group of each kind, for the lists that carry them *)
+OneBlockUnderlyingsGroup == { ZeroBlockUnderlyingsGroup }
 
 (***************************************************************************)
-(* Trade Blocks Underlyings Groups                                         *)
+(* Block Underlyings Groups                                                *)
 (***************************************************************************)
 
-TradeBlocksUnderlyingsGroups ==
-    [ blockLength                 : Sample(2),
-      tradeBlocksUnderlyingsGroup : SampleLists(OneTradeBlocksUnderlyingsGroup) ]
+BlockUnderlyingsGroups ==
+    [ blockLength           : Sample(2),
+      blockUnderlyingsGroup : SampleLists(OneBlockUnderlyingsGroup) ]
 
-EncodeTradeBlocksUnderlyingsGroups(message) ==
+EncodeBlockUnderlyingsGroups(message) ==
     message.blockLength
-        \o EncodeUIntBE(Len(message.tradeBlocksUnderlyingsGroup), 1)
-        \o EncodeTradeBlocksUnderlyingsGroupList(message.tradeBlocksUnderlyingsGroup)
+        \o EncodeUIntBE(Len(message.blockUnderlyingsGroup), 1)
+        \o EncodeBlockUnderlyingsGroupList(message.blockUnderlyingsGroup)
 
-DecodeTradeBlocksUnderlyingsGroups(bytes) ==
+DecodeBlockUnderlyingsGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup8 == ReadUIntBE(blockLength.rest, 1) IN IF ~numInGroup8.ok THEN Fail ELSE
-    LET tradeBlocksUnderlyingsGroup == ReadTradeBlocksUnderlyingsGroupList(numInGroup8.rest, numInGroup8.value) IN IF ~tradeBlocksUnderlyingsGroup.ok THEN Fail ELSE
-    Ok([ blockLength                 |-> blockLength.value,
-         tradeBlocksUnderlyingsGroup |-> tradeBlocksUnderlyingsGroup.value ], tradeBlocksUnderlyingsGroup.rest)
+    LET blockUnderlyingsGroup == ReadBlockUnderlyingsGroupList(numInGroup8.rest, numInGroup8.value) IN IF ~blockUnderlyingsGroup.ok THEN Fail ELSE
+    Ok([ blockLength           |-> blockLength.value,
+         blockUnderlyingsGroup |-> blockUnderlyingsGroup.value ], blockUnderlyingsGroup.rest)
 
-ZeroTradeBlocksUnderlyingsGroups ==
-    [ blockLength                 |-> [i \in 1 .. 2 |-> 0],
-      tradeBlocksUnderlyingsGroup |-> << >> ]
+ZeroBlockUnderlyingsGroups ==
+    [ blockLength           |-> [i \in 1 .. 2 |-> 0],
+      blockUnderlyingsGroup |-> << >> ]
 
-(* Trade Blocks Underlyings Groups at zero, then each field in turn at the values it is checked at *)
-CheckedTradeBlocksUnderlyingsGroups ==
-    { ZeroTradeBlocksUnderlyingsGroups }
-        \cup { [ZeroTradeBlocksUnderlyingsGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroTradeBlocksUnderlyingsGroups EXCEPT !.tradeBlocksUnderlyingsGroup = one] : one \in SampleLists(OneTradeBlocksUnderlyingsGroup) }
+(* Block Underlyings Groups at zero, then each field in turn at the values it is checked at *)
+CheckedBlockUnderlyingsGroups ==
+    { ZeroBlockUnderlyingsGroups }
+        \cup { [ZeroBlockUnderlyingsGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroBlockUnderlyingsGroups EXCEPT !.blockUnderlyingsGroup = one] : one \in SampleLists(OneBlockUnderlyingsGroup) }
 
 (***************************************************************************)
 (* Trade Blocks Party Ids Group: 52 bytes                                  *)
@@ -2123,7 +2123,7 @@ TradeBlocksOriginalGroup ==
       referenceId100                : Sample(100),
       strategyLinkId                : Sample(26),
       legRefId                      : Sample(17),
-      tradeBlocksUnderlyingsGroups  : TradeBlocksUnderlyingsGroups,
+      blockUnderlyingsGroups        : BlockUnderlyingsGroups,
       tradeBlocksPartyIdsGroups     : TradeBlocksPartyIdsGroups,
       tradeBlocksOriginalLegsGroups : TradeBlocksOriginalLegsGroups ]
 
@@ -2157,7 +2157,7 @@ EncodeTradeBlocksOriginalGroup(message) ==
         \o message.referenceId100
         \o message.strategyLinkId
         \o message.legRefId
-        \o EncodeTradeBlocksUnderlyingsGroups(message.tradeBlocksUnderlyingsGroups)
+        \o EncodeBlockUnderlyingsGroups(message.blockUnderlyingsGroups)
         \o EncodeTradeBlocksPartyIdsGroups(message.tradeBlocksPartyIdsGroups)
         \o EncodeTradeBlocksOriginalLegsGroups(message.tradeBlocksOriginalLegsGroups)
 
@@ -2191,8 +2191,8 @@ DecodeTradeBlocksOriginalGroup(bytes) ==
     LET referenceId100 == ReadBytes(seniority.rest, 100) IN IF ~referenceId100.ok THEN Fail ELSE
     LET strategyLinkId == ReadBytes(referenceId100.rest, 26) IN IF ~strategyLinkId.ok THEN Fail ELSE
     LET legRefId == ReadBytes(strategyLinkId.rest, 17) IN IF ~legRefId.ok THEN Fail ELSE
-    LET tradeBlocksUnderlyingsGroups == DecodeTradeBlocksUnderlyingsGroups(legRefId.rest) IN IF ~tradeBlocksUnderlyingsGroups.ok THEN Fail ELSE
-    LET tradeBlocksPartyIdsGroups == DecodeTradeBlocksPartyIdsGroups(tradeBlocksUnderlyingsGroups.rest) IN IF ~tradeBlocksPartyIdsGroups.ok THEN Fail ELSE
+    LET blockUnderlyingsGroups == DecodeBlockUnderlyingsGroups(legRefId.rest) IN IF ~blockUnderlyingsGroups.ok THEN Fail ELSE
+    LET tradeBlocksPartyIdsGroups == DecodeTradeBlocksPartyIdsGroups(blockUnderlyingsGroups.rest) IN IF ~tradeBlocksPartyIdsGroups.ok THEN Fail ELSE
     LET tradeBlocksOriginalLegsGroups == DecodeTradeBlocksOriginalLegsGroups(tradeBlocksPartyIdsGroups.rest) IN IF ~tradeBlocksOriginalLegsGroups.ok THEN Fail ELSE
     Ok([ mdUpdateAction                |-> mdUpdateAction.value,
          securityId                    |-> securityId.value,
@@ -2223,7 +2223,7 @@ DecodeTradeBlocksOriginalGroup(bytes) ==
          referenceId100                |-> referenceId100.value,
          strategyLinkId                |-> strategyLinkId.value,
          legRefId                      |-> legRefId.value,
-         tradeBlocksUnderlyingsGroups  |-> tradeBlocksUnderlyingsGroups.value,
+         blockUnderlyingsGroups        |-> blockUnderlyingsGroups.value,
          tradeBlocksPartyIdsGroups     |-> tradeBlocksPartyIdsGroups.value,
          tradeBlocksOriginalLegsGroups |-> tradeBlocksOriginalLegsGroups.value ], tradeBlocksOriginalLegsGroups.rest)
 
@@ -2257,7 +2257,7 @@ ZeroTradeBlocksOriginalGroup ==
       referenceId100                |-> [i \in 1 .. 100 |-> 0],
       strategyLinkId                |-> [i \in 1 .. 26 |-> 0],
       legRefId                      |-> [i \in 1 .. 17 |-> 0],
-      tradeBlocksUnderlyingsGroups  |-> ZeroTradeBlocksUnderlyingsGroups,
+      blockUnderlyingsGroups        |-> ZeroBlockUnderlyingsGroups,
       tradeBlocksPartyIdsGroups     |-> ZeroTradeBlocksPartyIdsGroups,
       tradeBlocksOriginalLegsGroups |-> ZeroTradeBlocksOriginalLegsGroups ]
 
@@ -2293,7 +2293,7 @@ CheckedTradeBlocksOriginalGroup ==
         \cup { [ZeroTradeBlocksOriginalGroup EXCEPT !.referenceId100 = one] : one \in Sample(100) }
         \cup { [ZeroTradeBlocksOriginalGroup EXCEPT !.strategyLinkId = one] : one \in Sample(26) }
         \cup { [ZeroTradeBlocksOriginalGroup EXCEPT !.legRefId = one] : one \in Sample(17) }
-        \cup { [ZeroTradeBlocksOriginalGroup EXCEPT !.tradeBlocksUnderlyingsGroups = one] : one \in CheckedTradeBlocksUnderlyingsGroups }
+        \cup { [ZeroTradeBlocksOriginalGroup EXCEPT !.blockUnderlyingsGroups = one] : one \in CheckedBlockUnderlyingsGroups }
         \cup { [ZeroTradeBlocksOriginalGroup EXCEPT !.tradeBlocksPartyIdsGroups = one] : one \in CheckedTradeBlocksPartyIdsGroups }
         \cup { [ZeroTradeBlocksOriginalGroup EXCEPT !.tradeBlocksOriginalLegsGroups = one] : one \in CheckedTradeBlocksOriginalLegsGroups }
 
@@ -2349,22 +2349,22 @@ CheckedTradeBlocksOriginalGroups ==
         \cup { [ZeroTradeBlocksOriginalGroups EXCEPT !.tradeBlocksOriginalGroup = one] : one \in SampleLists(OneTradeBlocksOriginalGroup) }
 
 (***************************************************************************)
-(* Md Incremental Refresh Trade Blocks 340                                 *)
+(* Md Incremental Refresh Trade Blocks Original                            *)
 (***************************************************************************)
 
-MdIncrementalRefreshTradeBlocks340 ==
+MdIncrementalRefreshTradeBlocksOriginal ==
     [ transactTime              : Sample(8),
       matchEventIndicator       : Sample(1),
       batchTotalMessages        : Sample(2),
       tradeBlocksOriginalGroups : TradeBlocksOriginalGroups ]
 
-EncodeMdIncrementalRefreshTradeBlocks340(message) ==
+EncodeMdIncrementalRefreshTradeBlocksOriginal(message) ==
     message.transactTime
         \o message.matchEventIndicator
         \o message.batchTotalMessages
         \o EncodeTradeBlocksOriginalGroups(message.tradeBlocksOriginalGroups)
 
-DecodeMdIncrementalRefreshTradeBlocks340(bytes) ==
+DecodeMdIncrementalRefreshTradeBlocksOriginal(bytes) ==
     LET transactTime == ReadBytes(bytes, 8) IN IF ~transactTime.ok THEN Fail ELSE
     LET matchEventIndicator == ReadBytes(transactTime.rest, 1) IN IF ~matchEventIndicator.ok THEN Fail ELSE
     LET batchTotalMessages == ReadBytes(matchEventIndicator.rest, 2) IN IF ~batchTotalMessages.ok THEN Fail ELSE
@@ -2374,19 +2374,19 @@ DecodeMdIncrementalRefreshTradeBlocks340(bytes) ==
          batchTotalMessages        |-> batchTotalMessages.value,
          tradeBlocksOriginalGroups |-> tradeBlocksOriginalGroups.value ], tradeBlocksOriginalGroups.rest)
 
-ZeroMdIncrementalRefreshTradeBlocks340 ==
+ZeroMdIncrementalRefreshTradeBlocksOriginal ==
     [ transactTime              |-> [i \in 1 .. 8 |-> 0],
       matchEventIndicator       |-> [i \in 1 .. 1 |-> 0],
       batchTotalMessages        |-> [i \in 1 .. 2 |-> 0],
       tradeBlocksOriginalGroups |-> ZeroTradeBlocksOriginalGroups ]
 
-(* Md Incremental Refresh Trade Blocks 340 at zero, then each field in turn at the values it is checked at *)
-CheckedMdIncrementalRefreshTradeBlocks340 ==
-    { ZeroMdIncrementalRefreshTradeBlocks340 }
-        \cup { [ZeroMdIncrementalRefreshTradeBlocks340 EXCEPT !.transactTime = one] : one \in Sample(8) }
-        \cup { [ZeroMdIncrementalRefreshTradeBlocks340 EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroMdIncrementalRefreshTradeBlocks340 EXCEPT !.batchTotalMessages = one] : one \in Sample(2) }
-        \cup { [ZeroMdIncrementalRefreshTradeBlocks340 EXCEPT !.tradeBlocksOriginalGroups = one] : one \in CheckedTradeBlocksOriginalGroups }
+(* Md Incremental Refresh Trade Blocks Original at zero, then each field in turn at the values it is checked at *)
+CheckedMdIncrementalRefreshTradeBlocksOriginal ==
+    { ZeroMdIncrementalRefreshTradeBlocksOriginal }
+        \cup { [ZeroMdIncrementalRefreshTradeBlocksOriginal EXCEPT !.transactTime = one] : one \in Sample(8) }
+        \cup { [ZeroMdIncrementalRefreshTradeBlocksOriginal EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroMdIncrementalRefreshTradeBlocksOriginal EXCEPT !.batchTotalMessages = one] : one \in Sample(2) }
+        \cup { [ZeroMdIncrementalRefreshTradeBlocksOriginal EXCEPT !.tradeBlocksOriginalGroups = one] : one \in CheckedTradeBlocksOriginalGroups }
 
 (***************************************************************************)
 (* Events Group: 9 bytes                                                   *)
@@ -3314,22 +3314,22 @@ CheckedUnderlyingMaturityMonthYear2 ==
         \cup { [ZeroUnderlyingMaturityMonthYear2 EXCEPT !.week = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* Trade Blocks Underlyings Group: 68 bytes                                *)
+(* Block Underlyings Group: 68 bytes                                       *)
 (***************************************************************************)
 
-TradeBlocksUnderlyingsGroup2 ==
+BlockUnderlyingsGroup2 ==
     [ underlyingSymbol            : Sample(50),
       underlyingMaturityMonthYear : UnderlyingMaturityMonthYear2,
       underlyingSecurityType      : Sample(9),
       underlyingSecurityExchange  : Sample(4) ]
 
-EncodeTradeBlocksUnderlyingsGroup2(message) ==
+EncodeBlockUnderlyingsGroup2(message) ==
     message.underlyingSymbol
         \o EncodeUnderlyingMaturityMonthYear2(message.underlyingMaturityMonthYear)
         \o message.underlyingSecurityType
         \o message.underlyingSecurityExchange
 
-DecodeTradeBlocksUnderlyingsGroup2(bytes) ==
+DecodeBlockUnderlyingsGroup2(bytes) ==
     LET underlyingSymbol == ReadBytes(bytes, 50) IN IF ~underlyingSymbol.ok THEN Fail ELSE
     LET underlyingMaturityMonthYear == DecodeUnderlyingMaturityMonthYear2(underlyingSymbol.rest) IN IF ~underlyingMaturityMonthYear.ok THEN Fail ELSE
     LET underlyingSecurityType == ReadBytes(underlyingMaturityMonthYear.rest, 9) IN IF ~underlyingSecurityType.ok THEN Fail ELSE
@@ -3339,70 +3339,70 @@ DecodeTradeBlocksUnderlyingsGroup2(bytes) ==
          underlyingSecurityType      |-> underlyingSecurityType.value,
          underlyingSecurityExchange  |-> underlyingSecurityExchange.value ], underlyingSecurityExchange.rest)
 
-ZeroTradeBlocksUnderlyingsGroup2 ==
+ZeroBlockUnderlyingsGroup2 ==
     [ underlyingSymbol            |-> [i \in 1 .. 50 |-> 0],
       underlyingMaturityMonthYear |-> ZeroUnderlyingMaturityMonthYear2,
       underlyingSecurityType      |-> [i \in 1 .. 9 |-> 0],
       underlyingSecurityExchange  |-> [i \in 1 .. 4 |-> 0] ]
 
-(* Trade Blocks Underlyings Group at zero, then each field in turn at the values it is checked at *)
-CheckedTradeBlocksUnderlyingsGroup2 ==
-    { ZeroTradeBlocksUnderlyingsGroup2 }
-        \cup { [ZeroTradeBlocksUnderlyingsGroup2 EXCEPT !.underlyingSymbol = one] : one \in Sample(50) }
-        \cup { [ZeroTradeBlocksUnderlyingsGroup2 EXCEPT !.underlyingMaturityMonthYear = one] : one \in CheckedUnderlyingMaturityMonthYear2 }
-        \cup { [ZeroTradeBlocksUnderlyingsGroup2 EXCEPT !.underlyingSecurityType = one] : one \in Sample(9) }
-        \cup { [ZeroTradeBlocksUnderlyingsGroup2 EXCEPT !.underlyingSecurityExchange = one] : one \in Sample(4) }
+(* Block Underlyings Group at zero, then each field in turn at the values it is checked at *)
+CheckedBlockUnderlyingsGroup2 ==
+    { ZeroBlockUnderlyingsGroup2 }
+        \cup { [ZeroBlockUnderlyingsGroup2 EXCEPT !.underlyingSymbol = one] : one \in Sample(50) }
+        \cup { [ZeroBlockUnderlyingsGroup2 EXCEPT !.underlyingMaturityMonthYear = one] : one \in CheckedUnderlyingMaturityMonthYear2 }
+        \cup { [ZeroBlockUnderlyingsGroup2 EXCEPT !.underlyingSecurityType = one] : one \in Sample(9) }
+        \cup { [ZeroBlockUnderlyingsGroup2 EXCEPT !.underlyingSecurityExchange = one] : one \in Sample(4) }
 
-(* A run of Trade Blocks Underlyings Group, written one after another *)
-RECURSIVE EncodeTradeBlocksUnderlyingsGroup2List(_)
-EncodeTradeBlocksUnderlyingsGroup2List(messages) ==
+(* A run of Block Underlyings Group, written one after another *)
+RECURSIVE EncodeBlockUnderlyingsGroup2List(_)
+EncodeBlockUnderlyingsGroup2List(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeTradeBlocksUnderlyingsGroup2(Head(messages)) \o EncodeTradeBlocksUnderlyingsGroup2List(Tail(messages))
+    ELSE EncodeBlockUnderlyingsGroup2(Head(messages)) \o EncodeBlockUnderlyingsGroup2List(Tail(messages))
 
-(* As many Trade Blocks Underlyings Group as the field that counts them says *)
-RECURSIVE ReadTradeBlocksUnderlyingsGroup2List(_, _)
-ReadTradeBlocksUnderlyingsGroup2List(bytes, count) ==
+(* As many Block Underlyings Group as the field that counts them says *)
+RECURSIVE ReadBlockUnderlyingsGroup2List(_, _)
+ReadBlockUnderlyingsGroup2List(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeTradeBlocksUnderlyingsGroup2(bytes)
+    ELSE LET one == DecodeBlockUnderlyingsGroup2(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadTradeBlocksUnderlyingsGroup2List(one.rest, count - 1)
+             ELSE LET more == ReadBlockUnderlyingsGroup2List(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Trade Blocks Underlyings Group of each kind, for the lists that carry them *)
-OneTradeBlocksUnderlyingsGroup2 == { ZeroTradeBlocksUnderlyingsGroup2 }
+(* One Block Underlyings Group of each kind, for the lists that carry them *)
+OneBlockUnderlyingsGroup2 == { ZeroBlockUnderlyingsGroup2 }
 
 (***************************************************************************)
-(* Trade Blocks Underlyings Groups                                         *)
+(* Block Underlyings Groups                                                *)
 (***************************************************************************)
 
-TradeBlocksUnderlyingsGroups2 ==
-    [ blockLength                 : Sample(2),
-      tradeBlocksUnderlyingsGroup : SampleLists(OneTradeBlocksUnderlyingsGroup2) ]
+BlockUnderlyingsGroups2 ==
+    [ blockLength           : Sample(2),
+      blockUnderlyingsGroup : SampleLists(OneBlockUnderlyingsGroup2) ]
 
-EncodeTradeBlocksUnderlyingsGroups2(message) ==
+EncodeBlockUnderlyingsGroups2(message) ==
     message.blockLength
-        \o EncodeUIntBE(Len(message.tradeBlocksUnderlyingsGroup), 1)
-        \o EncodeTradeBlocksUnderlyingsGroup2List(message.tradeBlocksUnderlyingsGroup)
+        \o EncodeUIntBE(Len(message.blockUnderlyingsGroup), 1)
+        \o EncodeBlockUnderlyingsGroup2List(message.blockUnderlyingsGroup)
 
-DecodeTradeBlocksUnderlyingsGroups2(bytes) ==
+DecodeBlockUnderlyingsGroups2(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup8 == ReadUIntBE(blockLength.rest, 1) IN IF ~numInGroup8.ok THEN Fail ELSE
-    LET tradeBlocksUnderlyingsGroup == ReadTradeBlocksUnderlyingsGroup2List(numInGroup8.rest, numInGroup8.value) IN IF ~tradeBlocksUnderlyingsGroup.ok THEN Fail ELSE
-    Ok([ blockLength                 |-> blockLength.value,
-         tradeBlocksUnderlyingsGroup |-> tradeBlocksUnderlyingsGroup.value ], tradeBlocksUnderlyingsGroup.rest)
+    LET blockUnderlyingsGroup == ReadBlockUnderlyingsGroup2List(numInGroup8.rest, numInGroup8.value) IN IF ~blockUnderlyingsGroup.ok THEN Fail ELSE
+    Ok([ blockLength           |-> blockLength.value,
+         blockUnderlyingsGroup |-> blockUnderlyingsGroup.value ], blockUnderlyingsGroup.rest)
 
-ZeroTradeBlocksUnderlyingsGroups2 ==
-    [ blockLength                 |-> [i \in 1 .. 2 |-> 0],
-      tradeBlocksUnderlyingsGroup |-> << >> ]
+ZeroBlockUnderlyingsGroups2 ==
+    [ blockLength           |-> [i \in 1 .. 2 |-> 0],
+      blockUnderlyingsGroup |-> << >> ]
 
-(* Trade Blocks Underlyings Groups at zero, then each field in turn at the values it is checked at *)
-CheckedTradeBlocksUnderlyingsGroups2 ==
-    { ZeroTradeBlocksUnderlyingsGroups2 }
-        \cup { [ZeroTradeBlocksUnderlyingsGroups2 EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroTradeBlocksUnderlyingsGroups2 EXCEPT !.tradeBlocksUnderlyingsGroup = one] : one \in SampleLists(OneTradeBlocksUnderlyingsGroup2) }
+(* Block Underlyings Groups at zero, then each field in turn at the values it is checked at *)
+CheckedBlockUnderlyingsGroups2 ==
+    { ZeroBlockUnderlyingsGroups2 }
+        \cup { [ZeroBlockUnderlyingsGroups2 EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroBlockUnderlyingsGroups2 EXCEPT !.blockUnderlyingsGroup = one] : one \in SampleLists(OneBlockUnderlyingsGroup2) }
 
 (***************************************************************************)
 (* Trade Blocks Party Ids Group: 52 bytes                                  *)
@@ -3714,7 +3714,7 @@ TradeBlocksLegacyGroup ==
       referenceId100                : Sample(100),
       strategyLinkId                : Sample(26),
       legRefId                      : Sample(17),
-      tradeBlocksUnderlyingsGroups  : TradeBlocksUnderlyingsGroups2,
+      blockUnderlyingsGroups        : BlockUnderlyingsGroups2,
       tradeBlocksPartyIdsGroups     : TradeBlocksPartyIdsGroups2,
       tradeBlocksOriginalLegsGroups : TradeBlocksOriginalLegsGroups2 ]
 
@@ -3748,7 +3748,7 @@ EncodeTradeBlocksLegacyGroup(message) ==
         \o message.referenceId100
         \o message.strategyLinkId
         \o message.legRefId
-        \o EncodeTradeBlocksUnderlyingsGroups2(message.tradeBlocksUnderlyingsGroups)
+        \o EncodeBlockUnderlyingsGroups2(message.blockUnderlyingsGroups)
         \o EncodeTradeBlocksPartyIdsGroups2(message.tradeBlocksPartyIdsGroups)
         \o EncodeTradeBlocksOriginalLegsGroups2(message.tradeBlocksOriginalLegsGroups)
 
@@ -3782,8 +3782,8 @@ DecodeTradeBlocksLegacyGroup(bytes) ==
     LET referenceId100 == ReadBytes(seniority.rest, 100) IN IF ~referenceId100.ok THEN Fail ELSE
     LET strategyLinkId == ReadBytes(referenceId100.rest, 26) IN IF ~strategyLinkId.ok THEN Fail ELSE
     LET legRefId == ReadBytes(strategyLinkId.rest, 17) IN IF ~legRefId.ok THEN Fail ELSE
-    LET tradeBlocksUnderlyingsGroups == DecodeTradeBlocksUnderlyingsGroups2(legRefId.rest) IN IF ~tradeBlocksUnderlyingsGroups.ok THEN Fail ELSE
-    LET tradeBlocksPartyIdsGroups == DecodeTradeBlocksPartyIdsGroups2(tradeBlocksUnderlyingsGroups.rest) IN IF ~tradeBlocksPartyIdsGroups.ok THEN Fail ELSE
+    LET blockUnderlyingsGroups == DecodeBlockUnderlyingsGroups2(legRefId.rest) IN IF ~blockUnderlyingsGroups.ok THEN Fail ELSE
+    LET tradeBlocksPartyIdsGroups == DecodeTradeBlocksPartyIdsGroups2(blockUnderlyingsGroups.rest) IN IF ~tradeBlocksPartyIdsGroups.ok THEN Fail ELSE
     LET tradeBlocksOriginalLegsGroups == DecodeTradeBlocksOriginalLegsGroups2(tradeBlocksPartyIdsGroups.rest) IN IF ~tradeBlocksOriginalLegsGroups.ok THEN Fail ELSE
     Ok([ mdUpdateAction                |-> mdUpdateAction.value,
          securityId                    |-> securityId.value,
@@ -3814,7 +3814,7 @@ DecodeTradeBlocksLegacyGroup(bytes) ==
          referenceId100                |-> referenceId100.value,
          strategyLinkId                |-> strategyLinkId.value,
          legRefId                      |-> legRefId.value,
-         tradeBlocksUnderlyingsGroups  |-> tradeBlocksUnderlyingsGroups.value,
+         blockUnderlyingsGroups        |-> blockUnderlyingsGroups.value,
          tradeBlocksPartyIdsGroups     |-> tradeBlocksPartyIdsGroups.value,
          tradeBlocksOriginalLegsGroups |-> tradeBlocksOriginalLegsGroups.value ], tradeBlocksOriginalLegsGroups.rest)
 
@@ -3848,7 +3848,7 @@ ZeroTradeBlocksLegacyGroup ==
       referenceId100                |-> [i \in 1 .. 100 |-> 0],
       strategyLinkId                |-> [i \in 1 .. 26 |-> 0],
       legRefId                      |-> [i \in 1 .. 17 |-> 0],
-      tradeBlocksUnderlyingsGroups  |-> ZeroTradeBlocksUnderlyingsGroups2,
+      blockUnderlyingsGroups        |-> ZeroBlockUnderlyingsGroups2,
       tradeBlocksPartyIdsGroups     |-> ZeroTradeBlocksPartyIdsGroups2,
       tradeBlocksOriginalLegsGroups |-> ZeroTradeBlocksOriginalLegsGroups2 ]
 
@@ -3884,7 +3884,7 @@ CheckedTradeBlocksLegacyGroup ==
         \cup { [ZeroTradeBlocksLegacyGroup EXCEPT !.referenceId100 = one] : one \in Sample(100) }
         \cup { [ZeroTradeBlocksLegacyGroup EXCEPT !.strategyLinkId = one] : one \in Sample(26) }
         \cup { [ZeroTradeBlocksLegacyGroup EXCEPT !.legRefId = one] : one \in Sample(17) }
-        \cup { [ZeroTradeBlocksLegacyGroup EXCEPT !.tradeBlocksUnderlyingsGroups = one] : one \in CheckedTradeBlocksUnderlyingsGroups2 }
+        \cup { [ZeroTradeBlocksLegacyGroup EXCEPT !.blockUnderlyingsGroups = one] : one \in CheckedBlockUnderlyingsGroups2 }
         \cup { [ZeroTradeBlocksLegacyGroup EXCEPT !.tradeBlocksPartyIdsGroups = one] : one \in CheckedTradeBlocksPartyIdsGroups2 }
         \cup { [ZeroTradeBlocksLegacyGroup EXCEPT !.tradeBlocksOriginalLegsGroups = one] : one \in CheckedTradeBlocksOriginalLegsGroups2 }
 
@@ -3940,24 +3940,24 @@ CheckedTradeBlocksLegacyGroups ==
         \cup { [ZeroTradeBlocksLegacyGroups EXCEPT !.tradeBlocksLegacyGroup = one] : one \in SampleLists(OneTradeBlocksLegacyGroup) }
 
 (***************************************************************************)
-(* Md Incremental Refresh Trade Blocks 349                                 *)
+(* Md Incremental Refresh Trade Blocks Legacy                              *)
 (***************************************************************************)
 
-MdIncrementalRefreshTradeBlocks349 ==
+MdIncrementalRefreshTradeBlocksLegacy ==
     [ transactTimeOptional    : Sample(8),
       matchEventIndicator     : Sample(1),
       batchTotalMessages      : Sample(2),
       tradeDate               : Sample(2),
       tradeBlocksLegacyGroups : TradeBlocksLegacyGroups ]
 
-EncodeMdIncrementalRefreshTradeBlocks349(message) ==
+EncodeMdIncrementalRefreshTradeBlocksLegacy(message) ==
     message.transactTimeOptional
         \o message.matchEventIndicator
         \o message.batchTotalMessages
         \o message.tradeDate
         \o EncodeTradeBlocksLegacyGroups(message.tradeBlocksLegacyGroups)
 
-DecodeMdIncrementalRefreshTradeBlocks349(bytes) ==
+DecodeMdIncrementalRefreshTradeBlocksLegacy(bytes) ==
     LET transactTimeOptional == ReadBytes(bytes, 8) IN IF ~transactTimeOptional.ok THEN Fail ELSE
     LET matchEventIndicator == ReadBytes(transactTimeOptional.rest, 1) IN IF ~matchEventIndicator.ok THEN Fail ELSE
     LET batchTotalMessages == ReadBytes(matchEventIndicator.rest, 2) IN IF ~batchTotalMessages.ok THEN Fail ELSE
@@ -3969,21 +3969,21 @@ DecodeMdIncrementalRefreshTradeBlocks349(bytes) ==
          tradeDate               |-> tradeDate.value,
          tradeBlocksLegacyGroups |-> tradeBlocksLegacyGroups.value ], tradeBlocksLegacyGroups.rest)
 
-ZeroMdIncrementalRefreshTradeBlocks349 ==
+ZeroMdIncrementalRefreshTradeBlocksLegacy ==
     [ transactTimeOptional    |-> [i \in 1 .. 8 |-> 0],
       matchEventIndicator     |-> [i \in 1 .. 1 |-> 0],
       batchTotalMessages      |-> [i \in 1 .. 2 |-> 0],
       tradeDate               |-> [i \in 1 .. 2 |-> 0],
       tradeBlocksLegacyGroups |-> ZeroTradeBlocksLegacyGroups ]
 
-(* Md Incremental Refresh Trade Blocks 349 at zero, then each field in turn at the values it is checked at *)
-CheckedMdIncrementalRefreshTradeBlocks349 ==
-    { ZeroMdIncrementalRefreshTradeBlocks349 }
-        \cup { [ZeroMdIncrementalRefreshTradeBlocks349 EXCEPT !.transactTimeOptional = one] : one \in Sample(8) }
-        \cup { [ZeroMdIncrementalRefreshTradeBlocks349 EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroMdIncrementalRefreshTradeBlocks349 EXCEPT !.batchTotalMessages = one] : one \in Sample(2) }
-        \cup { [ZeroMdIncrementalRefreshTradeBlocks349 EXCEPT !.tradeDate = one] : one \in Sample(2) }
-        \cup { [ZeroMdIncrementalRefreshTradeBlocks349 EXCEPT !.tradeBlocksLegacyGroups = one] : one \in CheckedTradeBlocksLegacyGroups }
+(* Md Incremental Refresh Trade Blocks Legacy at zero, then each field in turn at the values it is checked at *)
+CheckedMdIncrementalRefreshTradeBlocksLegacy ==
+    { ZeroMdIncrementalRefreshTradeBlocksLegacy }
+        \cup { [ZeroMdIncrementalRefreshTradeBlocksLegacy EXCEPT !.transactTimeOptional = one] : one \in Sample(8) }
+        \cup { [ZeroMdIncrementalRefreshTradeBlocksLegacy EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroMdIncrementalRefreshTradeBlocksLegacy EXCEPT !.batchTotalMessages = one] : one \in Sample(2) }
+        \cup { [ZeroMdIncrementalRefreshTradeBlocksLegacy EXCEPT !.tradeDate = one] : one \in Sample(2) }
+        \cup { [ZeroMdIncrementalRefreshTradeBlocksLegacy EXCEPT !.tradeBlocksLegacyGroups = one] : one \in CheckedTradeBlocksLegacyGroups }
 
 (***************************************************************************)
 (* Md Entry Px Decimal: 9 bytes                                            *)
@@ -4381,22 +4381,22 @@ CheckedErisOriginalGroups ==
         \cup { [ZeroErisOriginalGroups EXCEPT !.erisOriginalGroup = one] : one \in SampleLists(OneErisOriginalGroup) }
 
 (***************************************************************************)
-(* Md Incremental Refresh Eris 351                                         *)
+(* Md Incremental Refresh Eris Original                                    *)
 (***************************************************************************)
 
-MdIncrementalRefreshEris351 ==
+MdIncrementalRefreshErisOriginal ==
     [ transactTime               : Sample(8),
       matchEventIndicator        : Sample(1),
       batchTotalMessagesOptional : Sample(2),
       erisOriginalGroups         : ErisOriginalGroups ]
 
-EncodeMdIncrementalRefreshEris351(message) ==
+EncodeMdIncrementalRefreshErisOriginal(message) ==
     message.transactTime
         \o message.matchEventIndicator
         \o message.batchTotalMessagesOptional
         \o EncodeErisOriginalGroups(message.erisOriginalGroups)
 
-DecodeMdIncrementalRefreshEris351(bytes) ==
+DecodeMdIncrementalRefreshErisOriginal(bytes) ==
     LET transactTime == ReadBytes(bytes, 8) IN IF ~transactTime.ok THEN Fail ELSE
     LET matchEventIndicator == ReadBytes(transactTime.rest, 1) IN IF ~matchEventIndicator.ok THEN Fail ELSE
     LET batchTotalMessagesOptional == ReadBytes(matchEventIndicator.rest, 2) IN IF ~batchTotalMessagesOptional.ok THEN Fail ELSE
@@ -4406,19 +4406,19 @@ DecodeMdIncrementalRefreshEris351(bytes) ==
          batchTotalMessagesOptional |-> batchTotalMessagesOptional.value,
          erisOriginalGroups         |-> erisOriginalGroups.value ], erisOriginalGroups.rest)
 
-ZeroMdIncrementalRefreshEris351 ==
+ZeroMdIncrementalRefreshErisOriginal ==
     [ transactTime               |-> [i \in 1 .. 8 |-> 0],
       matchEventIndicator        |-> [i \in 1 .. 1 |-> 0],
       batchTotalMessagesOptional |-> [i \in 1 .. 2 |-> 0],
       erisOriginalGroups         |-> ZeroErisOriginalGroups ]
 
-(* Md Incremental Refresh Eris 351 at zero, then each field in turn at the values it is checked at *)
-CheckedMdIncrementalRefreshEris351 ==
-    { ZeroMdIncrementalRefreshEris351 }
-        \cup { [ZeroMdIncrementalRefreshEris351 EXCEPT !.transactTime = one] : one \in Sample(8) }
-        \cup { [ZeroMdIncrementalRefreshEris351 EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroMdIncrementalRefreshEris351 EXCEPT !.batchTotalMessagesOptional = one] : one \in Sample(2) }
-        \cup { [ZeroMdIncrementalRefreshEris351 EXCEPT !.erisOriginalGroups = one] : one \in CheckedErisOriginalGroups }
+(* Md Incremental Refresh Eris Original at zero, then each field in turn at the values it is checked at *)
+CheckedMdIncrementalRefreshErisOriginal ==
+    { ZeroMdIncrementalRefreshErisOriginal }
+        \cup { [ZeroMdIncrementalRefreshErisOriginal EXCEPT !.transactTime = one] : one \in Sample(8) }
+        \cup { [ZeroMdIncrementalRefreshErisOriginal EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroMdIncrementalRefreshErisOriginal EXCEPT !.batchTotalMessagesOptional = one] : one \in Sample(2) }
+        \cup { [ZeroMdIncrementalRefreshErisOriginal EXCEPT !.erisOriginalGroups = one] : one \in CheckedErisOriginalGroups }
 
 (***************************************************************************)
 (* Md Entry Px Decimal: 9 bytes                                            *)
@@ -4822,22 +4822,22 @@ CheckedErisGroups ==
         \cup { [ZeroErisGroups EXCEPT !.erisGroup = one] : one \in SampleLists(OneErisGroup) }
 
 (***************************************************************************)
-(* Md Incremental Refresh Eris 353                                         *)
+(* Md Incremental Refresh Eris                                             *)
 (***************************************************************************)
 
-MdIncrementalRefreshEris353 ==
+MdIncrementalRefreshEris ==
     [ transactTime               : Sample(8),
       matchEventIndicator        : Sample(1),
       batchTotalMessagesOptional : Sample(2),
       erisGroups                 : ErisGroups ]
 
-EncodeMdIncrementalRefreshEris353(message) ==
+EncodeMdIncrementalRefreshEris(message) ==
     message.transactTime
         \o message.matchEventIndicator
         \o message.batchTotalMessagesOptional
         \o EncodeErisGroups(message.erisGroups)
 
-DecodeMdIncrementalRefreshEris353(bytes) ==
+DecodeMdIncrementalRefreshEris(bytes) ==
     LET transactTime == ReadBytes(bytes, 8) IN IF ~transactTime.ok THEN Fail ELSE
     LET matchEventIndicator == ReadBytes(transactTime.rest, 1) IN IF ~matchEventIndicator.ok THEN Fail ELSE
     LET batchTotalMessagesOptional == ReadBytes(matchEventIndicator.rest, 2) IN IF ~batchTotalMessagesOptional.ok THEN Fail ELSE
@@ -4847,19 +4847,19 @@ DecodeMdIncrementalRefreshEris353(bytes) ==
          batchTotalMessagesOptional |-> batchTotalMessagesOptional.value,
          erisGroups                 |-> erisGroups.value ], erisGroups.rest)
 
-ZeroMdIncrementalRefreshEris353 ==
+ZeroMdIncrementalRefreshEris ==
     [ transactTime               |-> [i \in 1 .. 8 |-> 0],
       matchEventIndicator        |-> [i \in 1 .. 1 |-> 0],
       batchTotalMessagesOptional |-> [i \in 1 .. 2 |-> 0],
       erisGroups                 |-> ZeroErisGroups ]
 
-(* Md Incremental Refresh Eris 353 at zero, then each field in turn at the values it is checked at *)
-CheckedMdIncrementalRefreshEris353 ==
-    { ZeroMdIncrementalRefreshEris353 }
-        \cup { [ZeroMdIncrementalRefreshEris353 EXCEPT !.transactTime = one] : one \in Sample(8) }
-        \cup { [ZeroMdIncrementalRefreshEris353 EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroMdIncrementalRefreshEris353 EXCEPT !.batchTotalMessagesOptional = one] : one \in Sample(2) }
-        \cup { [ZeroMdIncrementalRefreshEris353 EXCEPT !.erisGroups = one] : one \in CheckedErisGroups }
+(* Md Incremental Refresh Eris at zero, then each field in turn at the values it is checked at *)
+CheckedMdIncrementalRefreshEris ==
+    { ZeroMdIncrementalRefreshEris }
+        \cup { [ZeroMdIncrementalRefreshEris EXCEPT !.transactTime = one] : one \in Sample(8) }
+        \cup { [ZeroMdIncrementalRefreshEris EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroMdIncrementalRefreshEris EXCEPT !.batchTotalMessagesOptional = one] : one \in Sample(2) }
+        \cup { [ZeroMdIncrementalRefreshEris EXCEPT !.erisGroups = one] : one \in CheckedErisGroups }
 
 (***************************************************************************)
 (* Md Entry Size: 9 bytes                                                  *)
@@ -5026,22 +5026,22 @@ CheckedUnderlyingMaturityMonthYear3 ==
         \cup { [ZeroUnderlyingMaturityMonthYear3 EXCEPT !.week = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* Otc Underlyings Group: 68 bytes                                         *)
+(* Block Underlyings Group: 68 bytes                                       *)
 (***************************************************************************)
 
-OtcUnderlyingsGroup ==
+BlockUnderlyingsGroup3 ==
     [ underlyingSymbol            : Sample(50),
       underlyingMaturityMonthYear : UnderlyingMaturityMonthYear3,
       underlyingSecurityType      : Sample(9),
       underlyingSecurityExchange  : Sample(4) ]
 
-EncodeOtcUnderlyingsGroup(message) ==
+EncodeBlockUnderlyingsGroup3(message) ==
     message.underlyingSymbol
         \o EncodeUnderlyingMaturityMonthYear3(message.underlyingMaturityMonthYear)
         \o message.underlyingSecurityType
         \o message.underlyingSecurityExchange
 
-DecodeOtcUnderlyingsGroup(bytes) ==
+DecodeBlockUnderlyingsGroup3(bytes) ==
     LET underlyingSymbol == ReadBytes(bytes, 50) IN IF ~underlyingSymbol.ok THEN Fail ELSE
     LET underlyingMaturityMonthYear == DecodeUnderlyingMaturityMonthYear3(underlyingSymbol.rest) IN IF ~underlyingMaturityMonthYear.ok THEN Fail ELSE
     LET underlyingSecurityType == ReadBytes(underlyingMaturityMonthYear.rest, 9) IN IF ~underlyingSecurityType.ok THEN Fail ELSE
@@ -5051,70 +5051,70 @@ DecodeOtcUnderlyingsGroup(bytes) ==
          underlyingSecurityType      |-> underlyingSecurityType.value,
          underlyingSecurityExchange  |-> underlyingSecurityExchange.value ], underlyingSecurityExchange.rest)
 
-ZeroOtcUnderlyingsGroup ==
+ZeroBlockUnderlyingsGroup3 ==
     [ underlyingSymbol            |-> [i \in 1 .. 50 |-> 0],
       underlyingMaturityMonthYear |-> ZeroUnderlyingMaturityMonthYear3,
       underlyingSecurityType      |-> [i \in 1 .. 9 |-> 0],
       underlyingSecurityExchange  |-> [i \in 1 .. 4 |-> 0] ]
 
-(* Otc Underlyings Group at zero, then each field in turn at the values it is checked at *)
-CheckedOtcUnderlyingsGroup ==
-    { ZeroOtcUnderlyingsGroup }
-        \cup { [ZeroOtcUnderlyingsGroup EXCEPT !.underlyingSymbol = one] : one \in Sample(50) }
-        \cup { [ZeroOtcUnderlyingsGroup EXCEPT !.underlyingMaturityMonthYear = one] : one \in CheckedUnderlyingMaturityMonthYear3 }
-        \cup { [ZeroOtcUnderlyingsGroup EXCEPT !.underlyingSecurityType = one] : one \in Sample(9) }
-        \cup { [ZeroOtcUnderlyingsGroup EXCEPT !.underlyingSecurityExchange = one] : one \in Sample(4) }
+(* Block Underlyings Group at zero, then each field in turn at the values it is checked at *)
+CheckedBlockUnderlyingsGroup3 ==
+    { ZeroBlockUnderlyingsGroup3 }
+        \cup { [ZeroBlockUnderlyingsGroup3 EXCEPT !.underlyingSymbol = one] : one \in Sample(50) }
+        \cup { [ZeroBlockUnderlyingsGroup3 EXCEPT !.underlyingMaturityMonthYear = one] : one \in CheckedUnderlyingMaturityMonthYear3 }
+        \cup { [ZeroBlockUnderlyingsGroup3 EXCEPT !.underlyingSecurityType = one] : one \in Sample(9) }
+        \cup { [ZeroBlockUnderlyingsGroup3 EXCEPT !.underlyingSecurityExchange = one] : one \in Sample(4) }
 
-(* A run of Otc Underlyings Group, written one after another *)
-RECURSIVE EncodeOtcUnderlyingsGroupList(_)
-EncodeOtcUnderlyingsGroupList(messages) ==
+(* A run of Block Underlyings Group, written one after another *)
+RECURSIVE EncodeBlockUnderlyingsGroup3List(_)
+EncodeBlockUnderlyingsGroup3List(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeOtcUnderlyingsGroup(Head(messages)) \o EncodeOtcUnderlyingsGroupList(Tail(messages))
+    ELSE EncodeBlockUnderlyingsGroup3(Head(messages)) \o EncodeBlockUnderlyingsGroup3List(Tail(messages))
 
-(* As many Otc Underlyings Group as the field that counts them says *)
-RECURSIVE ReadOtcUnderlyingsGroupList(_, _)
-ReadOtcUnderlyingsGroupList(bytes, count) ==
+(* As many Block Underlyings Group as the field that counts them says *)
+RECURSIVE ReadBlockUnderlyingsGroup3List(_, _)
+ReadBlockUnderlyingsGroup3List(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeOtcUnderlyingsGroup(bytes)
+    ELSE LET one == DecodeBlockUnderlyingsGroup3(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadOtcUnderlyingsGroupList(one.rest, count - 1)
+             ELSE LET more == ReadBlockUnderlyingsGroup3List(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Otc Underlyings Group of each kind, for the lists that carry them *)
-OneOtcUnderlyingsGroup == { ZeroOtcUnderlyingsGroup }
+(* One Block Underlyings Group of each kind, for the lists that carry them *)
+OneBlockUnderlyingsGroup3 == { ZeroBlockUnderlyingsGroup3 }
 
 (***************************************************************************)
-(* Otc Underlyings Groups                                                  *)
+(* Block Underlyings Groups                                                *)
 (***************************************************************************)
 
-OtcUnderlyingsGroups ==
-    [ blockLength         : Sample(2),
-      otcUnderlyingsGroup : SampleLists(OneOtcUnderlyingsGroup) ]
+BlockUnderlyingsGroups3 ==
+    [ blockLength           : Sample(2),
+      blockUnderlyingsGroup : SampleLists(OneBlockUnderlyingsGroup3) ]
 
-EncodeOtcUnderlyingsGroups(message) ==
+EncodeBlockUnderlyingsGroups3(message) ==
     message.blockLength
-        \o EncodeUIntBE(Len(message.otcUnderlyingsGroup), 1)
-        \o EncodeOtcUnderlyingsGroupList(message.otcUnderlyingsGroup)
+        \o EncodeUIntBE(Len(message.blockUnderlyingsGroup), 1)
+        \o EncodeBlockUnderlyingsGroup3List(message.blockUnderlyingsGroup)
 
-DecodeOtcUnderlyingsGroups(bytes) ==
+DecodeBlockUnderlyingsGroups3(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup8 == ReadUIntBE(blockLength.rest, 1) IN IF ~numInGroup8.ok THEN Fail ELSE
-    LET otcUnderlyingsGroup == ReadOtcUnderlyingsGroupList(numInGroup8.rest, numInGroup8.value) IN IF ~otcUnderlyingsGroup.ok THEN Fail ELSE
-    Ok([ blockLength         |-> blockLength.value,
-         otcUnderlyingsGroup |-> otcUnderlyingsGroup.value ], otcUnderlyingsGroup.rest)
+    LET blockUnderlyingsGroup == ReadBlockUnderlyingsGroup3List(numInGroup8.rest, numInGroup8.value) IN IF ~blockUnderlyingsGroup.ok THEN Fail ELSE
+    Ok([ blockLength           |-> blockLength.value,
+         blockUnderlyingsGroup |-> blockUnderlyingsGroup.value ], blockUnderlyingsGroup.rest)
 
-ZeroOtcUnderlyingsGroups ==
-    [ blockLength         |-> [i \in 1 .. 2 |-> 0],
-      otcUnderlyingsGroup |-> << >> ]
+ZeroBlockUnderlyingsGroups3 ==
+    [ blockLength           |-> [i \in 1 .. 2 |-> 0],
+      blockUnderlyingsGroup |-> << >> ]
 
-(* Otc Underlyings Groups at zero, then each field in turn at the values it is checked at *)
-CheckedOtcUnderlyingsGroups ==
-    { ZeroOtcUnderlyingsGroups }
-        \cup { [ZeroOtcUnderlyingsGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroOtcUnderlyingsGroups EXCEPT !.otcUnderlyingsGroup = one] : one \in SampleLists(OneOtcUnderlyingsGroup) }
+(* Block Underlyings Groups at zero, then each field in turn at the values it is checked at *)
+CheckedBlockUnderlyingsGroups3 ==
+    { ZeroBlockUnderlyingsGroups3 }
+        \cup { [ZeroBlockUnderlyingsGroups3 EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroBlockUnderlyingsGroups3 EXCEPT !.blockUnderlyingsGroup = one] : one \in SampleLists(OneBlockUnderlyingsGroup3) }
 
 (***************************************************************************)
 (* Otc Security Alt Id Group: 51 bytes                                     *)
@@ -5232,7 +5232,7 @@ OtcOriginalGroup ==
       securitySubType               : Sample(2),
       volType                       : Sample(2),
       referenceId100                : Sample(100),
-      otcUnderlyingsGroups          : OtcUnderlyingsGroups,
+      blockUnderlyingsGroups        : BlockUnderlyingsGroups3,
       otcSecurityAltIdGroups        : OtcSecurityAltIdGroups ]
 
 EncodeOtcOriginalGroup(message) ==
@@ -5268,7 +5268,7 @@ EncodeOtcOriginalGroup(message) ==
         \o message.securitySubType
         \o message.volType
         \o message.referenceId100
-        \o EncodeOtcUnderlyingsGroups(message.otcUnderlyingsGroups)
+        \o EncodeBlockUnderlyingsGroups3(message.blockUnderlyingsGroups)
         \o EncodeOtcSecurityAltIdGroups(message.otcSecurityAltIdGroups)
 
 DecodeOtcOriginalGroup(bytes) ==
@@ -5304,8 +5304,8 @@ DecodeOtcOriginalGroup(bytes) ==
     LET securitySubType == ReadBytes(productComplex.rest, 2) IN IF ~securitySubType.ok THEN Fail ELSE
     LET volType == ReadBytes(securitySubType.rest, 2) IN IF ~volType.ok THEN Fail ELSE
     LET referenceId100 == ReadBytes(volType.rest, 100) IN IF ~referenceId100.ok THEN Fail ELSE
-    LET otcUnderlyingsGroups == DecodeOtcUnderlyingsGroups(referenceId100.rest) IN IF ~otcUnderlyingsGroups.ok THEN Fail ELSE
-    LET otcSecurityAltIdGroups == DecodeOtcSecurityAltIdGroups(otcUnderlyingsGroups.rest) IN IF ~otcSecurityAltIdGroups.ok THEN Fail ELSE
+    LET blockUnderlyingsGroups == DecodeBlockUnderlyingsGroups3(referenceId100.rest) IN IF ~blockUnderlyingsGroups.ok THEN Fail ELSE
+    LET otcSecurityAltIdGroups == DecodeOtcSecurityAltIdGroups(blockUnderlyingsGroups.rest) IN IF ~otcSecurityAltIdGroups.ok THEN Fail ELSE
     Ok([ mdEntryType                   |-> mdEntryType.value,
          rptSeq                        |-> rptSeq.value,
          mdEntryPxOptional             |-> mdEntryPxOptional.value,
@@ -5338,7 +5338,7 @@ DecodeOtcOriginalGroup(bytes) ==
          securitySubType               |-> securitySubType.value,
          volType                       |-> volType.value,
          referenceId100                |-> referenceId100.value,
-         otcUnderlyingsGroups          |-> otcUnderlyingsGroups.value,
+         blockUnderlyingsGroups        |-> blockUnderlyingsGroups.value,
          otcSecurityAltIdGroups        |-> otcSecurityAltIdGroups.value ], otcSecurityAltIdGroups.rest)
 
 ZeroOtcOriginalGroup ==
@@ -5374,7 +5374,7 @@ ZeroOtcOriginalGroup ==
       securitySubType               |-> [i \in 1 .. 2 |-> 0],
       volType                       |-> [i \in 1 .. 2 |-> 0],
       referenceId100                |-> [i \in 1 .. 100 |-> 0],
-      otcUnderlyingsGroups          |-> ZeroOtcUnderlyingsGroups,
+      blockUnderlyingsGroups        |-> ZeroBlockUnderlyingsGroups3,
       otcSecurityAltIdGroups        |-> ZeroOtcSecurityAltIdGroups ]
 
 (* Otc Original Group at zero, then each field in turn at the values it is checked at *)
@@ -5412,7 +5412,7 @@ CheckedOtcOriginalGroup ==
         \cup { [ZeroOtcOriginalGroup EXCEPT !.securitySubType = one] : one \in Sample(2) }
         \cup { [ZeroOtcOriginalGroup EXCEPT !.volType = one] : one \in Sample(2) }
         \cup { [ZeroOtcOriginalGroup EXCEPT !.referenceId100 = one] : one \in Sample(100) }
-        \cup { [ZeroOtcOriginalGroup EXCEPT !.otcUnderlyingsGroups = one] : one \in CheckedOtcUnderlyingsGroups }
+        \cup { [ZeroOtcOriginalGroup EXCEPT !.blockUnderlyingsGroups = one] : one \in CheckedBlockUnderlyingsGroups3 }
         \cup { [ZeroOtcOriginalGroup EXCEPT !.otcSecurityAltIdGroups = one] : one \in CheckedOtcSecurityAltIdGroups }
 
 (* A run of Otc Original Group, written one after another *)
@@ -6190,13 +6190,13 @@ AdminLoginCode == 315  \* 0x13b
 AdminLogoutCode == 316  \* 0x13c
 MdIncrementalRefreshErisReferenceDataAndDailyStatisticsCode == 333  \* 0x14d
 MdNewsIndicesCode == 339  \* 0x153
-MdIncrementalRefreshTradeBlocks340Code == 340  \* 0x154
+MdIncrementalRefreshTradeBlocksOriginalCode == 340  \* 0x154
 QuoteRequestCode == 345  \* 0x159
 MdInstrumentDefinitionIndicesCode == 347  \* 0x15b
 MdIncrementalRefreshIndicesCode == 348  \* 0x15c
-MdIncrementalRefreshTradeBlocks349Code == 349  \* 0x15d
-MdIncrementalRefreshEris351Code == 351  \* 0x15f
-MdIncrementalRefreshEris353Code == 353  \* 0x161
+MdIncrementalRefreshTradeBlocksLegacyCode == 349  \* 0x15d
+MdIncrementalRefreshErisOriginalCode == 351  \* 0x15f
+MdIncrementalRefreshErisCode == 353  \* 0x161
 MdIncrementalRefreshOtcCode == 356  \* 0x164
 MdInstrumentDefinitionErisCode == 363  \* 0x16b
 
@@ -6206,13 +6206,13 @@ Payload ==
         \cup [ tag : {AdminLogoutCode}, body : AdminLogout ]
         \cup [ tag : {MdIncrementalRefreshErisReferenceDataAndDailyStatisticsCode}, body : MdIncrementalRefreshErisReferenceDataAndDailyStatistics ]
         \cup [ tag : {MdNewsIndicesCode}, body : MdNewsIndices ]
-        \cup [ tag : {MdIncrementalRefreshTradeBlocks340Code}, body : MdIncrementalRefreshTradeBlocks340 ]
+        \cup [ tag : {MdIncrementalRefreshTradeBlocksOriginalCode}, body : MdIncrementalRefreshTradeBlocksOriginal ]
         \cup [ tag : {QuoteRequestCode}, body : QuoteRequest ]
         \cup [ tag : {MdInstrumentDefinitionIndicesCode}, body : MdInstrumentDefinitionIndices ]
         \cup [ tag : {MdIncrementalRefreshIndicesCode}, body : MdIncrementalRefreshIndices ]
-        \cup [ tag : {MdIncrementalRefreshTradeBlocks349Code}, body : MdIncrementalRefreshTradeBlocks349 ]
-        \cup [ tag : {MdIncrementalRefreshEris351Code}, body : MdIncrementalRefreshEris351 ]
-        \cup [ tag : {MdIncrementalRefreshEris353Code}, body : MdIncrementalRefreshEris353 ]
+        \cup [ tag : {MdIncrementalRefreshTradeBlocksLegacyCode}, body : MdIncrementalRefreshTradeBlocksLegacy ]
+        \cup [ tag : {MdIncrementalRefreshErisOriginalCode}, body : MdIncrementalRefreshErisOriginal ]
+        \cup [ tag : {MdIncrementalRefreshErisCode}, body : MdIncrementalRefreshEris ]
         \cup [ tag : {MdIncrementalRefreshOtcCode}, body : MdIncrementalRefreshOtc ]
         \cup [ tag : {MdInstrumentDefinitionErisCode}, body : MdInstrumentDefinitionEris ]
 
@@ -6222,13 +6222,13 @@ EncodePayload(message) ==
       [] message.tag = AdminLogoutCode -> EncodeAdminLogout(message.body)
       [] message.tag = MdIncrementalRefreshErisReferenceDataAndDailyStatisticsCode -> EncodeMdIncrementalRefreshErisReferenceDataAndDailyStatistics(message.body)
       [] message.tag = MdNewsIndicesCode -> EncodeMdNewsIndices(message.body)
-      [] message.tag = MdIncrementalRefreshTradeBlocks340Code -> EncodeMdIncrementalRefreshTradeBlocks340(message.body)
+      [] message.tag = MdIncrementalRefreshTradeBlocksOriginalCode -> EncodeMdIncrementalRefreshTradeBlocksOriginal(message.body)
       [] message.tag = QuoteRequestCode -> EncodeQuoteRequest(message.body)
       [] message.tag = MdInstrumentDefinitionIndicesCode -> EncodeMdInstrumentDefinitionIndices(message.body)
       [] message.tag = MdIncrementalRefreshIndicesCode -> EncodeMdIncrementalRefreshIndices(message.body)
-      [] message.tag = MdIncrementalRefreshTradeBlocks349Code -> EncodeMdIncrementalRefreshTradeBlocks349(message.body)
-      [] message.tag = MdIncrementalRefreshEris351Code -> EncodeMdIncrementalRefreshEris351(message.body)
-      [] message.tag = MdIncrementalRefreshEris353Code -> EncodeMdIncrementalRefreshEris353(message.body)
+      [] message.tag = MdIncrementalRefreshTradeBlocksLegacyCode -> EncodeMdIncrementalRefreshTradeBlocksLegacy(message.body)
+      [] message.tag = MdIncrementalRefreshErisOriginalCode -> EncodeMdIncrementalRefreshErisOriginal(message.body)
+      [] message.tag = MdIncrementalRefreshErisCode -> EncodeMdIncrementalRefreshEris(message.body)
       [] message.tag = MdIncrementalRefreshOtcCode -> EncodeMdIncrementalRefreshOtc(message.body)
       [] message.tag = MdInstrumentDefinitionErisCode -> EncodeMdInstrumentDefinitionEris(message.body)
 
@@ -6239,13 +6239,13 @@ DecodePayload(tag, bytes) ==
               [] tag = AdminLogoutCode -> DecodeAdminLogout(bytes)
               [] tag = MdIncrementalRefreshErisReferenceDataAndDailyStatisticsCode -> DecodeMdIncrementalRefreshErisReferenceDataAndDailyStatistics(bytes)
               [] tag = MdNewsIndicesCode -> DecodeMdNewsIndices(bytes)
-              [] tag = MdIncrementalRefreshTradeBlocks340Code -> DecodeMdIncrementalRefreshTradeBlocks340(bytes)
+              [] tag = MdIncrementalRefreshTradeBlocksOriginalCode -> DecodeMdIncrementalRefreshTradeBlocksOriginal(bytes)
               [] tag = QuoteRequestCode -> DecodeQuoteRequest(bytes)
               [] tag = MdInstrumentDefinitionIndicesCode -> DecodeMdInstrumentDefinitionIndices(bytes)
               [] tag = MdIncrementalRefreshIndicesCode -> DecodeMdIncrementalRefreshIndices(bytes)
-              [] tag = MdIncrementalRefreshTradeBlocks349Code -> DecodeMdIncrementalRefreshTradeBlocks349(bytes)
-              [] tag = MdIncrementalRefreshEris351Code -> DecodeMdIncrementalRefreshEris351(bytes)
-              [] tag = MdIncrementalRefreshEris353Code -> DecodeMdIncrementalRefreshEris353(bytes)
+              [] tag = MdIncrementalRefreshTradeBlocksLegacyCode -> DecodeMdIncrementalRefreshTradeBlocksLegacy(bytes)
+              [] tag = MdIncrementalRefreshErisOriginalCode -> DecodeMdIncrementalRefreshErisOriginal(bytes)
+              [] tag = MdIncrementalRefreshErisCode -> DecodeMdIncrementalRefreshEris(bytes)
               [] tag = MdIncrementalRefreshOtcCode -> DecodeMdIncrementalRefreshOtc(bytes)
               [] tag = MdInstrumentDefinitionErisCode -> DecodeMdInstrumentDefinitionEris(bytes)
               [] OTHER -> Fail
@@ -6260,13 +6260,13 @@ CheckedPayload ==
         \cup { [tag |-> AdminLogoutCode, body |-> one] : one \in CheckedAdminLogout }
         \cup { [tag |-> MdIncrementalRefreshErisReferenceDataAndDailyStatisticsCode, body |-> one] : one \in CheckedMdIncrementalRefreshErisReferenceDataAndDailyStatistics }
         \cup { [tag |-> MdNewsIndicesCode, body |-> one] : one \in CheckedMdNewsIndices }
-        \cup { [tag |-> MdIncrementalRefreshTradeBlocks340Code, body |-> one] : one \in CheckedMdIncrementalRefreshTradeBlocks340 }
+        \cup { [tag |-> MdIncrementalRefreshTradeBlocksOriginalCode, body |-> one] : one \in CheckedMdIncrementalRefreshTradeBlocksOriginal }
         \cup { [tag |-> QuoteRequestCode, body |-> one] : one \in CheckedQuoteRequest }
         \cup { [tag |-> MdInstrumentDefinitionIndicesCode, body |-> one] : one \in CheckedMdInstrumentDefinitionIndices }
         \cup { [tag |-> MdIncrementalRefreshIndicesCode, body |-> one] : one \in CheckedMdIncrementalRefreshIndices }
-        \cup { [tag |-> MdIncrementalRefreshTradeBlocks349Code, body |-> one] : one \in CheckedMdIncrementalRefreshTradeBlocks349 }
-        \cup { [tag |-> MdIncrementalRefreshEris351Code, body |-> one] : one \in CheckedMdIncrementalRefreshEris351 }
-        \cup { [tag |-> MdIncrementalRefreshEris353Code, body |-> one] : one \in CheckedMdIncrementalRefreshEris353 }
+        \cup { [tag |-> MdIncrementalRefreshTradeBlocksLegacyCode, body |-> one] : one \in CheckedMdIncrementalRefreshTradeBlocksLegacy }
+        \cup { [tag |-> MdIncrementalRefreshErisOriginalCode, body |-> one] : one \in CheckedMdIncrementalRefreshErisOriginal }
+        \cup { [tag |-> MdIncrementalRefreshErisCode, body |-> one] : one \in CheckedMdIncrementalRefreshEris }
         \cup { [tag |-> MdIncrementalRefreshOtcCode, body |-> one] : one \in CheckedMdIncrementalRefreshOtc }
         \cup { [tag |-> MdInstrumentDefinitionErisCode, body |-> one] : one \in CheckedMdInstrumentDefinitionEris }
 
@@ -6353,13 +6353,13 @@ OneMdp3Message ==
       [ZeroMdp3Message EXCEPT !.payload = [tag |-> AdminLogoutCode, body |-> ZeroAdminLogout]],
       [ZeroMdp3Message EXCEPT !.payload = [tag |-> MdIncrementalRefreshErisReferenceDataAndDailyStatisticsCode, body |-> ZeroMdIncrementalRefreshErisReferenceDataAndDailyStatistics]],
       [ZeroMdp3Message EXCEPT !.payload = [tag |-> MdNewsIndicesCode, body |-> ZeroMdNewsIndices]],
-      [ZeroMdp3Message EXCEPT !.payload = [tag |-> MdIncrementalRefreshTradeBlocks340Code, body |-> ZeroMdIncrementalRefreshTradeBlocks340]],
+      [ZeroMdp3Message EXCEPT !.payload = [tag |-> MdIncrementalRefreshTradeBlocksOriginalCode, body |-> ZeroMdIncrementalRefreshTradeBlocksOriginal]],
       [ZeroMdp3Message EXCEPT !.payload = [tag |-> QuoteRequestCode, body |-> ZeroQuoteRequest]],
       [ZeroMdp3Message EXCEPT !.payload = [tag |-> MdInstrumentDefinitionIndicesCode, body |-> ZeroMdInstrumentDefinitionIndices]],
       [ZeroMdp3Message EXCEPT !.payload = [tag |-> MdIncrementalRefreshIndicesCode, body |-> ZeroMdIncrementalRefreshIndices]],
-      [ZeroMdp3Message EXCEPT !.payload = [tag |-> MdIncrementalRefreshTradeBlocks349Code, body |-> ZeroMdIncrementalRefreshTradeBlocks349]],
-      [ZeroMdp3Message EXCEPT !.payload = [tag |-> MdIncrementalRefreshEris351Code, body |-> ZeroMdIncrementalRefreshEris351]],
-      [ZeroMdp3Message EXCEPT !.payload = [tag |-> MdIncrementalRefreshEris353Code, body |-> ZeroMdIncrementalRefreshEris353]],
+      [ZeroMdp3Message EXCEPT !.payload = [tag |-> MdIncrementalRefreshTradeBlocksLegacyCode, body |-> ZeroMdIncrementalRefreshTradeBlocksLegacy]],
+      [ZeroMdp3Message EXCEPT !.payload = [tag |-> MdIncrementalRefreshErisOriginalCode, body |-> ZeroMdIncrementalRefreshErisOriginal]],
+      [ZeroMdp3Message EXCEPT !.payload = [tag |-> MdIncrementalRefreshErisCode, body |-> ZeroMdIncrementalRefreshEris]],
       [ZeroMdp3Message EXCEPT !.payload = [tag |-> MdIncrementalRefreshOtcCode, body |-> ZeroMdIncrementalRefreshOtc]],
       [ZeroMdp3Message EXCEPT !.payload = [tag |-> MdInstrumentDefinitionErisCode, body |-> ZeroMdInstrumentDefinitionEris]] }
 
@@ -6583,18 +6583,18 @@ RoundTripLegContractMultiplier ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every P V 01 decodes back to what was encoded, and leaves nothing over *)
-RoundTripPV01 ==
-    \A message \in CheckedPV01 :
-        LET read == DecodePV01(EncodePV01(message))
+(* Every Pv 01 decodes back to what was encoded, and leaves nothing over *)
+RoundTripPv01 ==
+    \A message \in CheckedPv01 :
+        LET read == DecodePv01(EncodePv01(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every D V 01 decodes back to what was encoded, and leaves nothing over *)
-RoundTripDV01 ==
-    \A message \in CheckedDV01 :
-        LET read == DecodeDV01(EncodeDV01(message))
+(* Every Dv 01 decodes back to what was encoded, and leaves nothing over *)
+RoundTripDv01 ==
+    \A message \in CheckedDv01 :
+        LET read == DecodeDv01(EncodeDv01(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -6743,18 +6743,18 @@ RoundTripUnderlyingMaturityMonthYear ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Trade Blocks Underlyings Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripTradeBlocksUnderlyingsGroup ==
-    \A message \in CheckedTradeBlocksUnderlyingsGroup :
-        LET read == DecodeTradeBlocksUnderlyingsGroup(EncodeTradeBlocksUnderlyingsGroup(message))
+(* Every Block Underlyings Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripBlockUnderlyingsGroup ==
+    \A message \in CheckedBlockUnderlyingsGroup :
+        LET read == DecodeBlockUnderlyingsGroup(EncodeBlockUnderlyingsGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Trade Blocks Underlyings Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripTradeBlocksUnderlyingsGroups ==
-    \A message \in CheckedTradeBlocksUnderlyingsGroups :
-        LET read == DecodeTradeBlocksUnderlyingsGroups(EncodeTradeBlocksUnderlyingsGroups(message))
+(* Every Block Underlyings Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripBlockUnderlyingsGroups ==
+    \A message \in CheckedBlockUnderlyingsGroups :
+        LET read == DecodeBlockUnderlyingsGroups(EncodeBlockUnderlyingsGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -6815,10 +6815,10 @@ RoundTripTradeBlocksOriginalGroups ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Md Incremental Refresh Trade Blocks 340 decodes back to what was encoded, and leaves nothing over *)
-RoundTripMdIncrementalRefreshTradeBlocks340 ==
-    \A message \in CheckedMdIncrementalRefreshTradeBlocks340 :
-        LET read == DecodeMdIncrementalRefreshTradeBlocks340(EncodeMdIncrementalRefreshTradeBlocks340(message))
+(* Every Md Incremental Refresh Trade Blocks Original decodes back to what was encoded, and leaves nothing over *)
+RoundTripMdIncrementalRefreshTradeBlocksOriginal ==
+    \A message \in CheckedMdIncrementalRefreshTradeBlocksOriginal :
+        LET read == DecodeMdIncrementalRefreshTradeBlocksOriginal(EncodeMdIncrementalRefreshTradeBlocksOriginal(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -6991,18 +6991,18 @@ RoundTripUnderlyingMaturityMonthYear2 ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Trade Blocks Underlyings Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripTradeBlocksUnderlyingsGroup2 ==
-    \A message \in CheckedTradeBlocksUnderlyingsGroup2 :
-        LET read == DecodeTradeBlocksUnderlyingsGroup2(EncodeTradeBlocksUnderlyingsGroup2(message))
+(* Every Block Underlyings Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripBlockUnderlyingsGroup2 ==
+    \A message \in CheckedBlockUnderlyingsGroup2 :
+        LET read == DecodeBlockUnderlyingsGroup2(EncodeBlockUnderlyingsGroup2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Trade Blocks Underlyings Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripTradeBlocksUnderlyingsGroups2 ==
-    \A message \in CheckedTradeBlocksUnderlyingsGroups2 :
-        LET read == DecodeTradeBlocksUnderlyingsGroups2(EncodeTradeBlocksUnderlyingsGroups2(message))
+(* Every Block Underlyings Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripBlockUnderlyingsGroups2 ==
+    \A message \in CheckedBlockUnderlyingsGroups2 :
+        LET read == DecodeBlockUnderlyingsGroups2(EncodeBlockUnderlyingsGroups2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -7063,10 +7063,10 @@ RoundTripTradeBlocksLegacyGroups ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Md Incremental Refresh Trade Blocks 349 decodes back to what was encoded, and leaves nothing over *)
-RoundTripMdIncrementalRefreshTradeBlocks349 ==
-    \A message \in CheckedMdIncrementalRefreshTradeBlocks349 :
-        LET read == DecodeMdIncrementalRefreshTradeBlocks349(EncodeMdIncrementalRefreshTradeBlocks349(message))
+(* Every Md Incremental Refresh Trade Blocks Legacy decodes back to what was encoded, and leaves nothing over *)
+RoundTripMdIncrementalRefreshTradeBlocksLegacy ==
+    \A message \in CheckedMdIncrementalRefreshTradeBlocksLegacy :
+        LET read == DecodeMdIncrementalRefreshTradeBlocksLegacy(EncodeMdIncrementalRefreshTradeBlocksLegacy(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -7135,10 +7135,10 @@ RoundTripErisOriginalGroups ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Md Incremental Refresh Eris 351 decodes back to what was encoded, and leaves nothing over *)
-RoundTripMdIncrementalRefreshEris351 ==
-    \A message \in CheckedMdIncrementalRefreshEris351 :
-        LET read == DecodeMdIncrementalRefreshEris351(EncodeMdIncrementalRefreshEris351(message))
+(* Every Md Incremental Refresh Eris Original decodes back to what was encoded, and leaves nothing over *)
+RoundTripMdIncrementalRefreshErisOriginal ==
+    \A message \in CheckedMdIncrementalRefreshErisOriginal :
+        LET read == DecodeMdIncrementalRefreshErisOriginal(EncodeMdIncrementalRefreshErisOriginal(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -7207,10 +7207,10 @@ RoundTripErisGroups ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Md Incremental Refresh Eris 353 decodes back to what was encoded, and leaves nothing over *)
-RoundTripMdIncrementalRefreshEris353 ==
-    \A message \in CheckedMdIncrementalRefreshEris353 :
-        LET read == DecodeMdIncrementalRefreshEris353(EncodeMdIncrementalRefreshEris353(message))
+(* Every Md Incremental Refresh Eris decodes back to what was encoded, and leaves nothing over *)
+RoundTripMdIncrementalRefreshEris ==
+    \A message \in CheckedMdIncrementalRefreshEris :
+        LET read == DecodeMdIncrementalRefreshEris(EncodeMdIncrementalRefreshEris(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -7255,18 +7255,18 @@ RoundTripUnderlyingMaturityMonthYear3 ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Otc Underlyings Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripOtcUnderlyingsGroup ==
-    \A message \in CheckedOtcUnderlyingsGroup :
-        LET read == DecodeOtcUnderlyingsGroup(EncodeOtcUnderlyingsGroup(message))
+(* Every Block Underlyings Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripBlockUnderlyingsGroup3 ==
+    \A message \in CheckedBlockUnderlyingsGroup3 :
+        LET read == DecodeBlockUnderlyingsGroup3(EncodeBlockUnderlyingsGroup3(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Otc Underlyings Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripOtcUnderlyingsGroups ==
-    \A message \in CheckedOtcUnderlyingsGroups :
-        LET read == DecodeOtcUnderlyingsGroups(EncodeOtcUnderlyingsGroups(message))
+(* Every Block Underlyings Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripBlockUnderlyingsGroups3 ==
+    \A message \in CheckedBlockUnderlyingsGroups3 :
+        LET read == DecodeBlockUnderlyingsGroups3(EncodeBlockUnderlyingsGroups3(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>

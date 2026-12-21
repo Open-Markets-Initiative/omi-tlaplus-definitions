@@ -810,10 +810,10 @@ CheckedMassCancelAckMessage ==
         \cup { [ZeroMassCancelAckMessage EXCEPT !.throttleIndicator = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* Bulk Quote Ack Message Quote Acks Group: 23 bytes                       *)
+(* Quote Acks Group: 23 bytes                                              *)
 (***************************************************************************)
 
-BulkQuoteAckMessageQuoteAcksGroup ==
+QuoteAcksGroup ==
     [ instrumentId        : Sample(4),
       side                : Sample(1),
       orderIdOptional     : Sample(8),
@@ -822,7 +822,7 @@ BulkQuoteAckMessageQuoteAcksGroup ==
       orderQtyOptional    : Sample(4),
       reasonCodeOptional  : Sample(1) ]
 
-EncodeBulkQuoteAckMessageQuoteAcksGroup(message) ==
+EncodeQuoteAcksGroup(message) ==
     message.instrumentId
         \o message.side
         \o message.orderIdOptional
@@ -831,7 +831,7 @@ EncodeBulkQuoteAckMessageQuoteAcksGroup(message) ==
         \o message.orderQtyOptional
         \o message.reasonCodeOptional
 
-DecodeBulkQuoteAckMessageQuoteAcksGroup(bytes) ==
+DecodeQuoteAcksGroup(bytes) ==
     LET instrumentId == ReadBytes(bytes, 4) IN IF ~instrumentId.ok THEN Fail ELSE
     LET side == ReadBytes(instrumentId.rest, 1) IN IF ~side.ok THEN Fail ELSE
     LET orderIdOptional == ReadBytes(side.rest, 8) IN IF ~orderIdOptional.ok THEN Fail ELSE
@@ -847,7 +847,7 @@ DecodeBulkQuoteAckMessageQuoteAcksGroup(bytes) ==
          orderQtyOptional    |-> orderQtyOptional.value,
          reasonCodeOptional  |-> reasonCodeOptional.value ], reasonCodeOptional.rest)
 
-ZeroBulkQuoteAckMessageQuoteAcksGroup ==
+ZeroQuoteAcksGroup ==
     [ instrumentId        |-> [i \in 1 .. 4 |-> 0],
       side                |-> [i \in 1 .. 1 |-> 0],
       orderIdOptional     |-> [i \in 1 .. 8 |-> 0],
@@ -856,81 +856,81 @@ ZeroBulkQuoteAckMessageQuoteAcksGroup ==
       orderQtyOptional    |-> [i \in 1 .. 4 |-> 0],
       reasonCodeOptional  |-> [i \in 1 .. 1 |-> 0] ]
 
-(* Bulk Quote Ack Message Quote Acks Group at zero, then each field in turn at the values it is checked at *)
-CheckedBulkQuoteAckMessageQuoteAcksGroup ==
-    { ZeroBulkQuoteAckMessageQuoteAcksGroup }
-        \cup { [ZeroBulkQuoteAckMessageQuoteAcksGroup EXCEPT !.instrumentId = one] : one \in Sample(4) }
-        \cup { [ZeroBulkQuoteAckMessageQuoteAcksGroup EXCEPT !.side = one] : one \in Sample(1) }
-        \cup { [ZeroBulkQuoteAckMessageQuoteAcksGroup EXCEPT !.orderIdOptional = one] : one \in Sample(8) }
-        \cup { [ZeroBulkQuoteAckMessageQuoteAcksGroup EXCEPT !.ackType = one] : one \in Sample(1) }
-        \cup { [ZeroBulkQuoteAckMessageQuoteAcksGroup EXCEPT !.pricePrice4Optional = one] : one \in Sample(4) }
-        \cup { [ZeroBulkQuoteAckMessageQuoteAcksGroup EXCEPT !.orderQtyOptional = one] : one \in Sample(4) }
-        \cup { [ZeroBulkQuoteAckMessageQuoteAcksGroup EXCEPT !.reasonCodeOptional = one] : one \in Sample(1) }
+(* Quote Acks Group at zero, then each field in turn at the values it is checked at *)
+CheckedQuoteAcksGroup ==
+    { ZeroQuoteAcksGroup }
+        \cup { [ZeroQuoteAcksGroup EXCEPT !.instrumentId = one] : one \in Sample(4) }
+        \cup { [ZeroQuoteAcksGroup EXCEPT !.side = one] : one \in Sample(1) }
+        \cup { [ZeroQuoteAcksGroup EXCEPT !.orderIdOptional = one] : one \in Sample(8) }
+        \cup { [ZeroQuoteAcksGroup EXCEPT !.ackType = one] : one \in Sample(1) }
+        \cup { [ZeroQuoteAcksGroup EXCEPT !.pricePrice4Optional = one] : one \in Sample(4) }
+        \cup { [ZeroQuoteAcksGroup EXCEPT !.orderQtyOptional = one] : one \in Sample(4) }
+        \cup { [ZeroQuoteAcksGroup EXCEPT !.reasonCodeOptional = one] : one \in Sample(1) }
 
-(* A run of Bulk Quote Ack Message Quote Acks Group, written one after another *)
-RECURSIVE EncodeBulkQuoteAckMessageQuoteAcksGroupList(_)
-EncodeBulkQuoteAckMessageQuoteAcksGroupList(messages) ==
+(* A run of Quote Acks Group, written one after another *)
+RECURSIVE EncodeQuoteAcksGroupList(_)
+EncodeQuoteAcksGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeBulkQuoteAckMessageQuoteAcksGroup(Head(messages)) \o EncodeBulkQuoteAckMessageQuoteAcksGroupList(Tail(messages))
+    ELSE EncodeQuoteAcksGroup(Head(messages)) \o EncodeQuoteAcksGroupList(Tail(messages))
 
-(* As many Bulk Quote Ack Message Quote Acks Group as the field that counts them says *)
-RECURSIVE ReadBulkQuoteAckMessageQuoteAcksGroupList(_, _)
-ReadBulkQuoteAckMessageQuoteAcksGroupList(bytes, count) ==
+(* As many Quote Acks Group as the field that counts them says *)
+RECURSIVE ReadQuoteAcksGroupList(_, _)
+ReadQuoteAcksGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeBulkQuoteAckMessageQuoteAcksGroup(bytes)
+    ELSE LET one == DecodeQuoteAcksGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadBulkQuoteAckMessageQuoteAcksGroupList(one.rest, count - 1)
+             ELSE LET more == ReadQuoteAcksGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Bulk Quote Ack Message Quote Acks Group of each kind, for the lists that carry them *)
-OneBulkQuoteAckMessageQuoteAcksGroup == { ZeroBulkQuoteAckMessageQuoteAcksGroup }
+(* One Quote Acks Group of each kind, for the lists that carry them *)
+OneQuoteAcksGroup == { ZeroQuoteAcksGroup }
 
 (***************************************************************************)
-(* Bulk Quote Ack Message Quote Acks Groups                                *)
+(* Quote Acks Groups                                                       *)
 (***************************************************************************)
 
-BulkQuoteAckMessageQuoteAcksGroups ==
-    [ blockLengthShort                  : Sample(1),
-      bulkQuoteAckMessageQuoteAcksGroup : SampleLists(OneBulkQuoteAckMessageQuoteAcksGroup) ]
+QuoteAcksGroups ==
+    [ blockLengthShort : Sample(1),
+      quoteAcksGroup   : SampleLists(OneQuoteAcksGroup) ]
 
-EncodeBulkQuoteAckMessageQuoteAcksGroups(message) ==
+EncodeQuoteAcksGroups(message) ==
     message.blockLengthShort
-        \o EncodeUIntBE(Len(message.bulkQuoteAckMessageQuoteAcksGroup), 1)
-        \o EncodeBulkQuoteAckMessageQuoteAcksGroupList(message.bulkQuoteAckMessageQuoteAcksGroup)
+        \o EncodeUIntBE(Len(message.quoteAcksGroup), 1)
+        \o EncodeQuoteAcksGroupList(message.quoteAcksGroup)
 
-DecodeBulkQuoteAckMessageQuoteAcksGroups(bytes) ==
+DecodeQuoteAcksGroups(bytes) ==
     LET blockLengthShort == ReadBytes(bytes, 1) IN IF ~blockLengthShort.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLengthShort.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET bulkQuoteAckMessageQuoteAcksGroup == ReadBulkQuoteAckMessageQuoteAcksGroupList(numInGroup.rest, numInGroup.value) IN IF ~bulkQuoteAckMessageQuoteAcksGroup.ok THEN Fail ELSE
-    Ok([ blockLengthShort                  |-> blockLengthShort.value,
-         bulkQuoteAckMessageQuoteAcksGroup |-> bulkQuoteAckMessageQuoteAcksGroup.value ], bulkQuoteAckMessageQuoteAcksGroup.rest)
+    LET quoteAcksGroup == ReadQuoteAcksGroupList(numInGroup.rest, numInGroup.value) IN IF ~quoteAcksGroup.ok THEN Fail ELSE
+    Ok([ blockLengthShort |-> blockLengthShort.value,
+         quoteAcksGroup   |-> quoteAcksGroup.value ], quoteAcksGroup.rest)
 
-ZeroBulkQuoteAckMessageQuoteAcksGroups ==
-    [ blockLengthShort                  |-> [i \in 1 .. 1 |-> 0],
-      bulkQuoteAckMessageQuoteAcksGroup |-> << >> ]
+ZeroQuoteAcksGroups ==
+    [ blockLengthShort |-> [i \in 1 .. 1 |-> 0],
+      quoteAcksGroup   |-> << >> ]
 
-(* Bulk Quote Ack Message Quote Acks Groups at zero, then each field in turn at the values it is checked at *)
-CheckedBulkQuoteAckMessageQuoteAcksGroups ==
-    { ZeroBulkQuoteAckMessageQuoteAcksGroups }
-        \cup { [ZeroBulkQuoteAckMessageQuoteAcksGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
-        \cup { [ZeroBulkQuoteAckMessageQuoteAcksGroups EXCEPT !.bulkQuoteAckMessageQuoteAcksGroup = one] : one \in SampleLists(OneBulkQuoteAckMessageQuoteAcksGroup) }
+(* Quote Acks Groups at zero, then each field in turn at the values it is checked at *)
+CheckedQuoteAcksGroups ==
+    { ZeroQuoteAcksGroups }
+        \cup { [ZeroQuoteAcksGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
+        \cup { [ZeroQuoteAcksGroups EXCEPT !.quoteAcksGroup = one] : one \in SampleLists(OneQuoteAcksGroup) }
 
 (***************************************************************************)
 (* Bulk Quote Ack Message                                                  *)
 (***************************************************************************)
 
 BulkQuoteAckMessage ==
-    [ transactTime                       : Sample(8),
-      marketParticipantId                : Sample(4),
-      customGroupIdOptional              : Sample(2),
-      clOrdId                            : Sample(8),
-      clearingAccount                    : Sample(4),
-      aiq                                : Sample(3),
-      throttleIndicator                  : Sample(1),
-      bulkQuoteAckMessageQuoteAcksGroups : BulkQuoteAckMessageQuoteAcksGroups ]
+    [ transactTime          : Sample(8),
+      marketParticipantId   : Sample(4),
+      customGroupIdOptional : Sample(2),
+      clOrdId               : Sample(8),
+      clearingAccount       : Sample(4),
+      aiq                   : Sample(3),
+      throttleIndicator     : Sample(1),
+      quoteAcksGroups       : QuoteAcksGroups ]
 
 EncodeBulkQuoteAckMessage(message) ==
     message.transactTime
@@ -940,7 +940,7 @@ EncodeBulkQuoteAckMessage(message) ==
         \o message.clearingAccount
         \o message.aiq
         \o message.throttleIndicator
-        \o EncodeBulkQuoteAckMessageQuoteAcksGroups(message.bulkQuoteAckMessageQuoteAcksGroups)
+        \o EncodeQuoteAcksGroups(message.quoteAcksGroups)
 
 DecodeBulkQuoteAckMessage(bytes) ==
     LET transactTime == ReadBytes(bytes, 8) IN IF ~transactTime.ok THEN Fail ELSE
@@ -950,25 +950,25 @@ DecodeBulkQuoteAckMessage(bytes) ==
     LET clearingAccount == ReadBytes(clOrdId.rest, 4) IN IF ~clearingAccount.ok THEN Fail ELSE
     LET aiq == ReadBytes(clearingAccount.rest, 3) IN IF ~aiq.ok THEN Fail ELSE
     LET throttleIndicator == ReadBytes(aiq.rest, 1) IN IF ~throttleIndicator.ok THEN Fail ELSE
-    LET bulkQuoteAckMessageQuoteAcksGroups == DecodeBulkQuoteAckMessageQuoteAcksGroups(throttleIndicator.rest) IN IF ~bulkQuoteAckMessageQuoteAcksGroups.ok THEN Fail ELSE
-    Ok([ transactTime                       |-> transactTime.value,
-         marketParticipantId                |-> marketParticipantId.value,
-         customGroupIdOptional              |-> customGroupIdOptional.value,
-         clOrdId                            |-> clOrdId.value,
-         clearingAccount                    |-> clearingAccount.value,
-         aiq                                |-> aiq.value,
-         throttleIndicator                  |-> throttleIndicator.value,
-         bulkQuoteAckMessageQuoteAcksGroups |-> bulkQuoteAckMessageQuoteAcksGroups.value ], bulkQuoteAckMessageQuoteAcksGroups.rest)
+    LET quoteAcksGroups == DecodeQuoteAcksGroups(throttleIndicator.rest) IN IF ~quoteAcksGroups.ok THEN Fail ELSE
+    Ok([ transactTime          |-> transactTime.value,
+         marketParticipantId   |-> marketParticipantId.value,
+         customGroupIdOptional |-> customGroupIdOptional.value,
+         clOrdId               |-> clOrdId.value,
+         clearingAccount       |-> clearingAccount.value,
+         aiq                   |-> aiq.value,
+         throttleIndicator     |-> throttleIndicator.value,
+         quoteAcksGroups       |-> quoteAcksGroups.value ], quoteAcksGroups.rest)
 
 ZeroBulkQuoteAckMessage ==
-    [ transactTime                       |-> [i \in 1 .. 8 |-> 0],
-      marketParticipantId                |-> [i \in 1 .. 4 |-> 0],
-      customGroupIdOptional              |-> [i \in 1 .. 2 |-> 0],
-      clOrdId                            |-> [i \in 1 .. 8 |-> 0],
-      clearingAccount                    |-> [i \in 1 .. 4 |-> 0],
-      aiq                                |-> [i \in 1 .. 3 |-> 0],
-      throttleIndicator                  |-> [i \in 1 .. 1 |-> 0],
-      bulkQuoteAckMessageQuoteAcksGroups |-> ZeroBulkQuoteAckMessageQuoteAcksGroups ]
+    [ transactTime          |-> [i \in 1 .. 8 |-> 0],
+      marketParticipantId   |-> [i \in 1 .. 4 |-> 0],
+      customGroupIdOptional |-> [i \in 1 .. 2 |-> 0],
+      clOrdId               |-> [i \in 1 .. 8 |-> 0],
+      clearingAccount       |-> [i \in 1 .. 4 |-> 0],
+      aiq                   |-> [i \in 1 .. 3 |-> 0],
+      throttleIndicator     |-> [i \in 1 .. 1 |-> 0],
+      quoteAcksGroups       |-> ZeroQuoteAcksGroups ]
 
 (* Bulk Quote Ack Message at zero, then each field in turn at the values it is checked at *)
 CheckedBulkQuoteAckMessage ==
@@ -980,7 +980,7 @@ CheckedBulkQuoteAckMessage ==
         \cup { [ZeroBulkQuoteAckMessage EXCEPT !.clearingAccount = one] : one \in Sample(4) }
         \cup { [ZeroBulkQuoteAckMessage EXCEPT !.aiq = one] : one \in Sample(3) }
         \cup { [ZeroBulkQuoteAckMessage EXCEPT !.throttleIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroBulkQuoteAckMessage EXCEPT !.bulkQuoteAckMessageQuoteAcksGroups = one] : one \in CheckedBulkQuoteAckMessageQuoteAcksGroups }
+        \cup { [ZeroBulkQuoteAckMessage EXCEPT !.quoteAcksGroups = one] : one \in CheckedQuoteAcksGroups }
 
 (***************************************************************************)
 (* New Ioc Quote Ack Message: 51 bytes                                     *)
@@ -1223,92 +1223,92 @@ CheckedQuoteCanceledMessage ==
         \cup { [ZeroQuoteCanceledMessage EXCEPT !.delta = one] : one \in Sample(4) }
 
 (***************************************************************************)
-(* Purge Ack Message Custom Group Ids Group: 2 bytes                       *)
+(* Custom Group Ids Group: 2 bytes                                         *)
 (***************************************************************************)
 
-PurgeAckMessageCustomGroupIdsGroup ==
+CustomGroupIdsGroup ==
     [ customGroupId : Sample(2) ]
 
-EncodePurgeAckMessageCustomGroupIdsGroup(message) ==
+EncodeCustomGroupIdsGroup(message) ==
     message.customGroupId
 
-DecodePurgeAckMessageCustomGroupIdsGroup(bytes) ==
+DecodeCustomGroupIdsGroup(bytes) ==
     LET customGroupId == ReadBytes(bytes, 2) IN IF ~customGroupId.ok THEN Fail ELSE
     Ok([ customGroupId |-> customGroupId.value ], customGroupId.rest)
 
-ZeroPurgeAckMessageCustomGroupIdsGroup ==
+ZeroCustomGroupIdsGroup ==
     [ customGroupId |-> [i \in 1 .. 2 |-> 0] ]
 
-(* Purge Ack Message Custom Group Ids Group at zero, then each field in turn at the values it is checked at *)
-CheckedPurgeAckMessageCustomGroupIdsGroup ==
-    { ZeroPurgeAckMessageCustomGroupIdsGroup }
-        \cup { [ZeroPurgeAckMessageCustomGroupIdsGroup EXCEPT !.customGroupId = one] : one \in Sample(2) }
+(* Custom Group Ids Group at zero, then each field in turn at the values it is checked at *)
+CheckedCustomGroupIdsGroup ==
+    { ZeroCustomGroupIdsGroup }
+        \cup { [ZeroCustomGroupIdsGroup EXCEPT !.customGroupId = one] : one \in Sample(2) }
 
-(* A run of Purge Ack Message Custom Group Ids Group, written one after another *)
-RECURSIVE EncodePurgeAckMessageCustomGroupIdsGroupList(_)
-EncodePurgeAckMessageCustomGroupIdsGroupList(messages) ==
+(* A run of Custom Group Ids Group, written one after another *)
+RECURSIVE EncodeCustomGroupIdsGroupList(_)
+EncodeCustomGroupIdsGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodePurgeAckMessageCustomGroupIdsGroup(Head(messages)) \o EncodePurgeAckMessageCustomGroupIdsGroupList(Tail(messages))
+    ELSE EncodeCustomGroupIdsGroup(Head(messages)) \o EncodeCustomGroupIdsGroupList(Tail(messages))
 
-(* As many Purge Ack Message Custom Group Ids Group as the field that counts them says *)
-RECURSIVE ReadPurgeAckMessageCustomGroupIdsGroupList(_, _)
-ReadPurgeAckMessageCustomGroupIdsGroupList(bytes, count) ==
+(* As many Custom Group Ids Group as the field that counts them says *)
+RECURSIVE ReadCustomGroupIdsGroupList(_, _)
+ReadCustomGroupIdsGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodePurgeAckMessageCustomGroupIdsGroup(bytes)
+    ELSE LET one == DecodeCustomGroupIdsGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadPurgeAckMessageCustomGroupIdsGroupList(one.rest, count - 1)
+             ELSE LET more == ReadCustomGroupIdsGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Purge Ack Message Custom Group Ids Group of each kind, for the lists that carry them *)
-OnePurgeAckMessageCustomGroupIdsGroup == { ZeroPurgeAckMessageCustomGroupIdsGroup }
+(* One Custom Group Ids Group of each kind, for the lists that carry them *)
+OneCustomGroupIdsGroup == { ZeroCustomGroupIdsGroup }
 
 (***************************************************************************)
-(* Purge Ack Message Custom Group Ids Groups                               *)
+(* Custom Group Ids Groups                                                 *)
 (***************************************************************************)
 
-PurgeAckMessageCustomGroupIdsGroups ==
-    [ blockLengthShort                   : Sample(1),
-      purgeAckMessageCustomGroupIdsGroup : SampleLists(OnePurgeAckMessageCustomGroupIdsGroup) ]
+CustomGroupIdsGroups ==
+    [ blockLengthShort    : Sample(1),
+      customGroupIdsGroup : SampleLists(OneCustomGroupIdsGroup) ]
 
-EncodePurgeAckMessageCustomGroupIdsGroups(message) ==
+EncodeCustomGroupIdsGroups(message) ==
     message.blockLengthShort
-        \o EncodeUIntBE(Len(message.purgeAckMessageCustomGroupIdsGroup), 1)
-        \o EncodePurgeAckMessageCustomGroupIdsGroupList(message.purgeAckMessageCustomGroupIdsGroup)
+        \o EncodeUIntBE(Len(message.customGroupIdsGroup), 1)
+        \o EncodeCustomGroupIdsGroupList(message.customGroupIdsGroup)
 
-DecodePurgeAckMessageCustomGroupIdsGroups(bytes) ==
+DecodeCustomGroupIdsGroups(bytes) ==
     LET blockLengthShort == ReadBytes(bytes, 1) IN IF ~blockLengthShort.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLengthShort.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET purgeAckMessageCustomGroupIdsGroup == ReadPurgeAckMessageCustomGroupIdsGroupList(numInGroup.rest, numInGroup.value) IN IF ~purgeAckMessageCustomGroupIdsGroup.ok THEN Fail ELSE
-    Ok([ blockLengthShort                   |-> blockLengthShort.value,
-         purgeAckMessageCustomGroupIdsGroup |-> purgeAckMessageCustomGroupIdsGroup.value ], purgeAckMessageCustomGroupIdsGroup.rest)
+    LET customGroupIdsGroup == ReadCustomGroupIdsGroupList(numInGroup.rest, numInGroup.value) IN IF ~customGroupIdsGroup.ok THEN Fail ELSE
+    Ok([ blockLengthShort    |-> blockLengthShort.value,
+         customGroupIdsGroup |-> customGroupIdsGroup.value ], customGroupIdsGroup.rest)
 
-ZeroPurgeAckMessageCustomGroupIdsGroups ==
-    [ blockLengthShort                   |-> [i \in 1 .. 1 |-> 0],
-      purgeAckMessageCustomGroupIdsGroup |-> << >> ]
+ZeroCustomGroupIdsGroups ==
+    [ blockLengthShort    |-> [i \in 1 .. 1 |-> 0],
+      customGroupIdsGroup |-> << >> ]
 
-(* Purge Ack Message Custom Group Ids Groups at zero, then each field in turn at the values it is checked at *)
-CheckedPurgeAckMessageCustomGroupIdsGroups ==
-    { ZeroPurgeAckMessageCustomGroupIdsGroups }
-        \cup { [ZeroPurgeAckMessageCustomGroupIdsGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
-        \cup { [ZeroPurgeAckMessageCustomGroupIdsGroups EXCEPT !.purgeAckMessageCustomGroupIdsGroup = one] : one \in SampleLists(OnePurgeAckMessageCustomGroupIdsGroup) }
+(* Custom Group Ids Groups at zero, then each field in turn at the values it is checked at *)
+CheckedCustomGroupIdsGroups ==
+    { ZeroCustomGroupIdsGroups }
+        \cup { [ZeroCustomGroupIdsGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
+        \cup { [ZeroCustomGroupIdsGroups EXCEPT !.customGroupIdsGroup = one] : one \in SampleLists(OneCustomGroupIdsGroup) }
 
 (***************************************************************************)
 (* Purge Ack Message                                                       *)
 (***************************************************************************)
 
 PurgeAckMessage ==
-    [ transactTime                        : Sample(8),
-      underlyingIdOptional                : Sample(4),
-      marketParticipantId                 : Sample(4),
-      clOrdId                             : Sample(8),
-      ackStylePurgeRequestAckStyle        : Sample(1),
-      bulkAction                          : Sample(1),
-      cancelCount                         : Sample(4),
-      throttleIndicator                   : Sample(1),
-      purgeAckMessageCustomGroupIdsGroups : PurgeAckMessageCustomGroupIdsGroups ]
+    [ transactTime                 : Sample(8),
+      underlyingIdOptional         : Sample(4),
+      marketParticipantId          : Sample(4),
+      clOrdId                      : Sample(8),
+      ackStylePurgeRequestAckStyle : Sample(1),
+      bulkAction                   : Sample(1),
+      cancelCount                  : Sample(4),
+      throttleIndicator            : Sample(1),
+      customGroupIdsGroups         : CustomGroupIdsGroups ]
 
 EncodePurgeAckMessage(message) ==
     message.transactTime
@@ -1319,7 +1319,7 @@ EncodePurgeAckMessage(message) ==
         \o message.bulkAction
         \o message.cancelCount
         \o message.throttleIndicator
-        \o EncodePurgeAckMessageCustomGroupIdsGroups(message.purgeAckMessageCustomGroupIdsGroups)
+        \o EncodeCustomGroupIdsGroups(message.customGroupIdsGroups)
 
 DecodePurgeAckMessage(bytes) ==
     LET transactTime == ReadBytes(bytes, 8) IN IF ~transactTime.ok THEN Fail ELSE
@@ -1330,27 +1330,27 @@ DecodePurgeAckMessage(bytes) ==
     LET bulkAction == ReadBytes(ackStylePurgeRequestAckStyle.rest, 1) IN IF ~bulkAction.ok THEN Fail ELSE
     LET cancelCount == ReadBytes(bulkAction.rest, 4) IN IF ~cancelCount.ok THEN Fail ELSE
     LET throttleIndicator == ReadBytes(cancelCount.rest, 1) IN IF ~throttleIndicator.ok THEN Fail ELSE
-    LET purgeAckMessageCustomGroupIdsGroups == DecodePurgeAckMessageCustomGroupIdsGroups(throttleIndicator.rest) IN IF ~purgeAckMessageCustomGroupIdsGroups.ok THEN Fail ELSE
-    Ok([ transactTime                        |-> transactTime.value,
-         underlyingIdOptional                |-> underlyingIdOptional.value,
-         marketParticipantId                 |-> marketParticipantId.value,
-         clOrdId                             |-> clOrdId.value,
-         ackStylePurgeRequestAckStyle        |-> ackStylePurgeRequestAckStyle.value,
-         bulkAction                          |-> bulkAction.value,
-         cancelCount                         |-> cancelCount.value,
-         throttleIndicator                   |-> throttleIndicator.value,
-         purgeAckMessageCustomGroupIdsGroups |-> purgeAckMessageCustomGroupIdsGroups.value ], purgeAckMessageCustomGroupIdsGroups.rest)
+    LET customGroupIdsGroups == DecodeCustomGroupIdsGroups(throttleIndicator.rest) IN IF ~customGroupIdsGroups.ok THEN Fail ELSE
+    Ok([ transactTime                 |-> transactTime.value,
+         underlyingIdOptional         |-> underlyingIdOptional.value,
+         marketParticipantId          |-> marketParticipantId.value,
+         clOrdId                      |-> clOrdId.value,
+         ackStylePurgeRequestAckStyle |-> ackStylePurgeRequestAckStyle.value,
+         bulkAction                   |-> bulkAction.value,
+         cancelCount                  |-> cancelCount.value,
+         throttleIndicator            |-> throttleIndicator.value,
+         customGroupIdsGroups         |-> customGroupIdsGroups.value ], customGroupIdsGroups.rest)
 
 ZeroPurgeAckMessage ==
-    [ transactTime                        |-> [i \in 1 .. 8 |-> 0],
-      underlyingIdOptional                |-> [i \in 1 .. 4 |-> 0],
-      marketParticipantId                 |-> [i \in 1 .. 4 |-> 0],
-      clOrdId                             |-> [i \in 1 .. 8 |-> 0],
-      ackStylePurgeRequestAckStyle        |-> [i \in 1 .. 1 |-> 0],
-      bulkAction                          |-> [i \in 1 .. 1 |-> 0],
-      cancelCount                         |-> [i \in 1 .. 4 |-> 0],
-      throttleIndicator                   |-> [i \in 1 .. 1 |-> 0],
-      purgeAckMessageCustomGroupIdsGroups |-> ZeroPurgeAckMessageCustomGroupIdsGroups ]
+    [ transactTime                 |-> [i \in 1 .. 8 |-> 0],
+      underlyingIdOptional         |-> [i \in 1 .. 4 |-> 0],
+      marketParticipantId          |-> [i \in 1 .. 4 |-> 0],
+      clOrdId                      |-> [i \in 1 .. 8 |-> 0],
+      ackStylePurgeRequestAckStyle |-> [i \in 1 .. 1 |-> 0],
+      bulkAction                   |-> [i \in 1 .. 1 |-> 0],
+      cancelCount                  |-> [i \in 1 .. 4 |-> 0],
+      throttleIndicator            |-> [i \in 1 .. 1 |-> 0],
+      customGroupIdsGroups         |-> ZeroCustomGroupIdsGroups ]
 
 (* Purge Ack Message at zero, then each field in turn at the values it is checked at *)
 CheckedPurgeAckMessage ==
@@ -1363,7 +1363,7 @@ CheckedPurgeAckMessage ==
         \cup { [ZeroPurgeAckMessage EXCEPT !.bulkAction = one] : one \in Sample(1) }
         \cup { [ZeroPurgeAckMessage EXCEPT !.cancelCount = one] : one \in Sample(4) }
         \cup { [ZeroPurgeAckMessage EXCEPT !.throttleIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroPurgeAckMessage EXCEPT !.purgeAckMessageCustomGroupIdsGroups = one] : one \in CheckedPurgeAckMessageCustomGroupIdsGroups }
+        \cup { [ZeroPurgeAckMessage EXCEPT !.customGroupIdsGroups = one] : one \in CheckedCustomGroupIdsGroups }
 
 (***************************************************************************)
 (* Execution Report Message: 154 bytes                                     *)
@@ -2665,18 +2665,18 @@ RoundTripMassCancelAckMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Bulk Quote Ack Message Quote Acks Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripBulkQuoteAckMessageQuoteAcksGroup ==
-    \A message \in CheckedBulkQuoteAckMessageQuoteAcksGroup :
-        LET read == DecodeBulkQuoteAckMessageQuoteAcksGroup(EncodeBulkQuoteAckMessageQuoteAcksGroup(message))
+(* Every Quote Acks Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripQuoteAcksGroup ==
+    \A message \in CheckedQuoteAcksGroup :
+        LET read == DecodeQuoteAcksGroup(EncodeQuoteAcksGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Bulk Quote Ack Message Quote Acks Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripBulkQuoteAckMessageQuoteAcksGroups ==
-    \A message \in CheckedBulkQuoteAckMessageQuoteAcksGroups :
-        LET read == DecodeBulkQuoteAckMessageQuoteAcksGroups(EncodeBulkQuoteAckMessageQuoteAcksGroups(message))
+(* Every Quote Acks Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripQuoteAcksGroups ==
+    \A message \in CheckedQuoteAcksGroups :
+        LET read == DecodeQuoteAcksGroups(EncodeQuoteAcksGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -2713,18 +2713,18 @@ RoundTripQuoteCanceledMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Purge Ack Message Custom Group Ids Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripPurgeAckMessageCustomGroupIdsGroup ==
-    \A message \in CheckedPurgeAckMessageCustomGroupIdsGroup :
-        LET read == DecodePurgeAckMessageCustomGroupIdsGroup(EncodePurgeAckMessageCustomGroupIdsGroup(message))
+(* Every Custom Group Ids Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripCustomGroupIdsGroup ==
+    \A message \in CheckedCustomGroupIdsGroup :
+        LET read == DecodeCustomGroupIdsGroup(EncodeCustomGroupIdsGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Purge Ack Message Custom Group Ids Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripPurgeAckMessageCustomGroupIdsGroups ==
-    \A message \in CheckedPurgeAckMessageCustomGroupIdsGroups :
-        LET read == DecodePurgeAckMessageCustomGroupIdsGroups(EncodePurgeAckMessageCustomGroupIdsGroups(message))
+(* Every Custom Group Ids Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripCustomGroupIdsGroups ==
+    \A message \in CheckedCustomGroupIdsGroups :
+        LET read == DecodeCustomGroupIdsGroups(EncodeCustomGroupIdsGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>

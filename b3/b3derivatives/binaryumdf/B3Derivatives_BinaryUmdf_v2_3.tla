@@ -205,20 +205,20 @@ CheckedEmptyBookMessage ==
         \cup { [ZeroEmptyBookMessage EXCEPT !.mdEntryTimestamp = one] : one \in Sample(8) }
 
 (***************************************************************************)
-(* Channel Reset 11 Message: 12 bytes                                      *)
+(* Channel Reset Message: 12 bytes                                         *)
 (***************************************************************************)
 
-ChannelReset11Message ==
+ChannelResetMessage ==
     [ matchEventIndicator : Sample(1),
       offset1Padding3     : Sample(3),
       mdEntryTimestamp    : Sample(8) ]
 
-EncodeChannelReset11Message(message) ==
+EncodeChannelResetMessage(message) ==
     message.matchEventIndicator
         \o message.offset1Padding3
         \o message.mdEntryTimestamp
 
-DecodeChannelReset11Message(bytes) ==
+DecodeChannelResetMessage(bytes) ==
     LET matchEventIndicator == ReadBytes(bytes, 1) IN IF ~matchEventIndicator.ok THEN Fail ELSE
     LET offset1Padding3 == ReadBytes(matchEventIndicator.rest, 3) IN IF ~offset1Padding3.ok THEN Fail ELSE
     LET mdEntryTimestamp == ReadBytes(offset1Padding3.rest, 8) IN IF ~mdEntryTimestamp.ok THEN Fail ELSE
@@ -226,23 +226,23 @@ DecodeChannelReset11Message(bytes) ==
          offset1Padding3     |-> offset1Padding3.value,
          mdEntryTimestamp    |-> mdEntryTimestamp.value ], mdEntryTimestamp.rest)
 
-ZeroChannelReset11Message ==
+ZeroChannelResetMessage ==
     [ matchEventIndicator |-> [i \in 1 .. 1 |-> 0],
       offset1Padding3     |-> [i \in 1 .. 3 |-> 0],
       mdEntryTimestamp    |-> [i \in 1 .. 8 |-> 0] ]
 
-(* Channel Reset 11 Message at zero, then each field in turn at the values it is checked at *)
-CheckedChannelReset11Message ==
-    { ZeroChannelReset11Message }
-        \cup { [ZeroChannelReset11Message EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroChannelReset11Message EXCEPT !.offset1Padding3 = one] : one \in Sample(3) }
-        \cup { [ZeroChannelReset11Message EXCEPT !.mdEntryTimestamp = one] : one \in Sample(8) }
+(* Channel Reset Message at zero, then each field in turn at the values it is checked at *)
+CheckedChannelResetMessage ==
+    { ZeroChannelResetMessage }
+        \cup { [ZeroChannelResetMessage EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroChannelResetMessage EXCEPT !.offset1Padding3 = one] : one \in Sample(3) }
+        \cup { [ZeroChannelResetMessage EXCEPT !.mdEntryTimestamp = one] : one \in Sample(8) }
 
 (***************************************************************************)
-(* Security Status 3 Message: 36 bytes                                     *)
+(* Security Status Message: 36 bytes                                       *)
 (***************************************************************************)
 
-SecurityStatus3Message ==
+SecurityStatusMessage ==
     [ securityId            : Sample(8),
       matchEventIndicator   : Sample(1),
       tradingSessionId      : Sample(1),
@@ -254,7 +254,7 @@ SecurityStatus3Message ==
       transactTime          : Sample(8),
       rptSeq                : Sample(4) ]
 
-EncodeSecurityStatus3Message(message) ==
+EncodeSecurityStatusMessage(message) ==
     message.securityId
         \o message.matchEventIndicator
         \o message.tradingSessionId
@@ -266,7 +266,7 @@ EncodeSecurityStatus3Message(message) ==
         \o message.transactTime
         \o message.rptSeq
 
-DecodeSecurityStatus3Message(bytes) ==
+DecodeSecurityStatusMessage(bytes) ==
     LET securityId == ReadBytes(bytes, 8) IN IF ~securityId.ok THEN Fail ELSE
     LET matchEventIndicator == ReadBytes(securityId.rest, 1) IN IF ~matchEventIndicator.ok THEN Fail ELSE
     LET tradingSessionId == ReadBytes(matchEventIndicator.rest, 1) IN IF ~tradingSessionId.ok THEN Fail ELSE
@@ -288,7 +288,7 @@ DecodeSecurityStatus3Message(bytes) ==
          transactTime          |-> transactTime.value,
          rptSeq                |-> rptSeq.value ], rptSeq.rest)
 
-ZeroSecurityStatus3Message ==
+ZeroSecurityStatusMessage ==
     [ securityId            |-> [i \in 1 .. 8 |-> 0],
       matchEventIndicator   |-> [i \in 1 .. 1 |-> 0],
       tradingSessionId      |-> [i \in 1 .. 1 |-> 0],
@@ -300,25 +300,25 @@ ZeroSecurityStatus3Message ==
       transactTime          |-> [i \in 1 .. 8 |-> 0],
       rptSeq                |-> [i \in 1 .. 4 |-> 0] ]
 
-(* Security Status 3 Message at zero, then each field in turn at the values it is checked at *)
-CheckedSecurityStatus3Message ==
-    { ZeroSecurityStatus3Message }
-        \cup { [ZeroSecurityStatus3Message EXCEPT !.securityId = one] : one \in Sample(8) }
-        \cup { [ZeroSecurityStatus3Message EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroSecurityStatus3Message EXCEPT !.tradingSessionId = one] : one \in Sample(1) }
-        \cup { [ZeroSecurityStatus3Message EXCEPT !.securityTradingStatus = one] : one \in Sample(1) }
-        \cup { [ZeroSecurityStatus3Message EXCEPT !.securityTradingEvent = one] : one \in Sample(1) }
-        \cup { [ZeroSecurityStatus3Message EXCEPT !.tradeDate = one] : one \in Sample(2) }
-        \cup { [ZeroSecurityStatus3Message EXCEPT !.offset14Padding2 = one] : one \in Sample(2) }
-        \cup { [ZeroSecurityStatus3Message EXCEPT !.tradSesOpenTime = one] : one \in Sample(8) }
-        \cup { [ZeroSecurityStatus3Message EXCEPT !.transactTime = one] : one \in Sample(8) }
-        \cup { [ZeroSecurityStatus3Message EXCEPT !.rptSeq = one] : one \in Sample(4) }
+(* Security Status Message at zero, then each field in turn at the values it is checked at *)
+CheckedSecurityStatusMessage ==
+    { ZeroSecurityStatusMessage }
+        \cup { [ZeroSecurityStatusMessage EXCEPT !.securityId = one] : one \in Sample(8) }
+        \cup { [ZeroSecurityStatusMessage EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroSecurityStatusMessage EXCEPT !.tradingSessionId = one] : one \in Sample(1) }
+        \cup { [ZeroSecurityStatusMessage EXCEPT !.securityTradingStatus = one] : one \in Sample(1) }
+        \cup { [ZeroSecurityStatusMessage EXCEPT !.securityTradingEvent = one] : one \in Sample(1) }
+        \cup { [ZeroSecurityStatusMessage EXCEPT !.tradeDate = one] : one \in Sample(2) }
+        \cup { [ZeroSecurityStatusMessage EXCEPT !.offset14Padding2 = one] : one \in Sample(2) }
+        \cup { [ZeroSecurityStatusMessage EXCEPT !.tradSesOpenTime = one] : one \in Sample(8) }
+        \cup { [ZeroSecurityStatusMessage EXCEPT !.transactTime = one] : one \in Sample(8) }
+        \cup { [ZeroSecurityStatusMessage EXCEPT !.rptSeq = one] : one \in Sample(4) }
 
 (***************************************************************************)
-(* Security Group Phase 10 Message: 32 bytes                               *)
+(* Security Group Phase Message: 32 bytes                                  *)
 (***************************************************************************)
 
-SecurityGroupPhase10Message ==
+SecurityGroupPhaseMessage ==
     [ securityGroup        : Sample(3),
       offset3Padding5      : Sample(5),
       matchEventIndicator  : Sample(1),
@@ -330,7 +330,7 @@ SecurityGroupPhase10Message ==
       tradSesOpenTime      : Sample(8),
       transactTime         : Sample(8) ]
 
-EncodeSecurityGroupPhase10Message(message) ==
+EncodeSecurityGroupPhaseMessage(message) ==
     message.securityGroup
         \o message.offset3Padding5
         \o message.matchEventIndicator
@@ -342,7 +342,7 @@ EncodeSecurityGroupPhase10Message(message) ==
         \o message.tradSesOpenTime
         \o message.transactTime
 
-DecodeSecurityGroupPhase10Message(bytes) ==
+DecodeSecurityGroupPhaseMessage(bytes) ==
     LET securityGroup == ReadBytes(bytes, 3) IN IF ~securityGroup.ok THEN Fail ELSE
     LET offset3Padding5 == ReadBytes(securityGroup.rest, 5) IN IF ~offset3Padding5.ok THEN Fail ELSE
     LET matchEventIndicator == ReadBytes(offset3Padding5.rest, 1) IN IF ~matchEventIndicator.ok THEN Fail ELSE
@@ -364,7 +364,7 @@ DecodeSecurityGroupPhase10Message(bytes) ==
          tradSesOpenTime      |-> tradSesOpenTime.value,
          transactTime         |-> transactTime.value ], transactTime.rest)
 
-ZeroSecurityGroupPhase10Message ==
+ZeroSecurityGroupPhaseMessage ==
     [ securityGroup        |-> [i \in 1 .. 3 |-> 0],
       offset3Padding5      |-> [i \in 1 .. 5 |-> 0],
       matchEventIndicator  |-> [i \in 1 .. 1 |-> 0],
@@ -376,19 +376,19 @@ ZeroSecurityGroupPhase10Message ==
       tradSesOpenTime      |-> [i \in 1 .. 8 |-> 0],
       transactTime         |-> [i \in 1 .. 8 |-> 0] ]
 
-(* Security Group Phase 10 Message at zero, then each field in turn at the values it is checked at *)
-CheckedSecurityGroupPhase10Message ==
-    { ZeroSecurityGroupPhase10Message }
-        \cup { [ZeroSecurityGroupPhase10Message EXCEPT !.securityGroup = one] : one \in Sample(3) }
-        \cup { [ZeroSecurityGroupPhase10Message EXCEPT !.offset3Padding5 = one] : one \in Sample(5) }
-        \cup { [ZeroSecurityGroupPhase10Message EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroSecurityGroupPhase10Message EXCEPT !.tradingSessionId = one] : one \in Sample(1) }
-        \cup { [ZeroSecurityGroupPhase10Message EXCEPT !.tradingSessionSubId = one] : one \in Sample(1) }
-        \cup { [ZeroSecurityGroupPhase10Message EXCEPT !.securityTradingEvent = one] : one \in Sample(1) }
-        \cup { [ZeroSecurityGroupPhase10Message EXCEPT !.tradeDate = one] : one \in Sample(2) }
-        \cup { [ZeroSecurityGroupPhase10Message EXCEPT !.offset14Padding2 = one] : one \in Sample(2) }
-        \cup { [ZeroSecurityGroupPhase10Message EXCEPT !.tradSesOpenTime = one] : one \in Sample(8) }
-        \cup { [ZeroSecurityGroupPhase10Message EXCEPT !.transactTime = one] : one \in Sample(8) }
+(* Security Group Phase Message at zero, then each field in turn at the values it is checked at *)
+CheckedSecurityGroupPhaseMessage ==
+    { ZeroSecurityGroupPhaseMessage }
+        \cup { [ZeroSecurityGroupPhaseMessage EXCEPT !.securityGroup = one] : one \in Sample(3) }
+        \cup { [ZeroSecurityGroupPhaseMessage EXCEPT !.offset3Padding5 = one] : one \in Sample(5) }
+        \cup { [ZeroSecurityGroupPhaseMessage EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroSecurityGroupPhaseMessage EXCEPT !.tradingSessionId = one] : one \in Sample(1) }
+        \cup { [ZeroSecurityGroupPhaseMessage EXCEPT !.tradingSessionSubId = one] : one \in Sample(1) }
+        \cup { [ZeroSecurityGroupPhaseMessage EXCEPT !.securityTradingEvent = one] : one \in Sample(1) }
+        \cup { [ZeroSecurityGroupPhaseMessage EXCEPT !.tradeDate = one] : one \in Sample(2) }
+        \cup { [ZeroSecurityGroupPhaseMessage EXCEPT !.offset14Padding2 = one] : one \in Sample(2) }
+        \cup { [ZeroSecurityGroupPhaseMessage EXCEPT !.tradSesOpenTime = one] : one \in Sample(8) }
+        \cup { [ZeroSecurityGroupPhaseMessage EXCEPT !.transactTime = one] : one \in Sample(8) }
 
 (***************************************************************************)
 (* Maturity Month Year: 5 bytes                                            *)
@@ -1180,10 +1180,10 @@ CheckedUrlLink ==
         \cup { [ZeroUrlLink EXCEPT !.urlLinkData = one] : one \in SampleBytes }
 
 (***************************************************************************)
-(* News 5 Message                                                          *)
+(* News Message                                                            *)
 (***************************************************************************)
 
-News5Message ==
+NewsMessage ==
     [ securityIdOptional  : Sample(8),
       matchEventIndicator : Sample(1),
       newsSource          : Sample(1),
@@ -1197,7 +1197,7 @@ News5Message ==
       text                : Text,
       urlLink             : UrlLink ]
 
-EncodeNews5Message(message) ==
+EncodeNewsMessage(message) ==
     message.securityIdOptional
         \o message.matchEventIndicator
         \o message.newsSource
@@ -1211,7 +1211,7 @@ EncodeNews5Message(message) ==
         \o EncodeText(message.text)
         \o EncodeUrlLink(message.urlLink)
 
-DecodeNews5Message(bytes) ==
+DecodeNewsMessage(bytes) ==
     LET securityIdOptional == ReadBytes(bytes, 8) IN IF ~securityIdOptional.ok THEN Fail ELSE
     LET matchEventIndicator == ReadBytes(securityIdOptional.rest, 1) IN IF ~matchEventIndicator.ok THEN Fail ELSE
     LET newsSource == ReadBytes(matchEventIndicator.rest, 1) IN IF ~newsSource.ok THEN Fail ELSE
@@ -1237,7 +1237,7 @@ DecodeNews5Message(bytes) ==
          text                |-> text.value,
          urlLink             |-> urlLink.value ], urlLink.rest)
 
-ZeroNews5Message ==
+ZeroNewsMessage ==
     [ securityIdOptional  |-> [i \in 1 .. 8 |-> 0],
       matchEventIndicator |-> [i \in 1 .. 1 |-> 0],
       newsSource          |-> [i \in 1 .. 1 |-> 0],
@@ -1251,27 +1251,27 @@ ZeroNews5Message ==
       text                |-> ZeroText,
       urlLink             |-> ZeroUrlLink ]
 
-(* News 5 Message at zero, then each field in turn at the values it is checked at *)
-CheckedNews5Message ==
-    { ZeroNews5Message }
-        \cup { [ZeroNews5Message EXCEPT !.securityIdOptional = one] : one \in Sample(8) }
-        \cup { [ZeroNews5Message EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroNews5Message EXCEPT !.newsSource = one] : one \in Sample(1) }
-        \cup { [ZeroNews5Message EXCEPT !.languageCode = one] : one \in Sample(2) }
-        \cup { [ZeroNews5Message EXCEPT !.partCount = one] : one \in Sample(2) }
-        \cup { [ZeroNews5Message EXCEPT !.partNumber = one] : one \in Sample(2) }
-        \cup { [ZeroNews5Message EXCEPT !.newsId = one] : one \in Sample(8) }
-        \cup { [ZeroNews5Message EXCEPT !.origTime = one] : one \in Sample(8) }
-        \cup { [ZeroNews5Message EXCEPT !.totalTextLength = one] : one \in Sample(4) }
-        \cup { [ZeroNews5Message EXCEPT !.headline = one] : one \in CheckedHeadline }
-        \cup { [ZeroNews5Message EXCEPT !.text = one] : one \in CheckedText }
-        \cup { [ZeroNews5Message EXCEPT !.urlLink = one] : one \in CheckedUrlLink }
+(* News Message at zero, then each field in turn at the values it is checked at *)
+CheckedNewsMessage ==
+    { ZeroNewsMessage }
+        \cup { [ZeroNewsMessage EXCEPT !.securityIdOptional = one] : one \in Sample(8) }
+        \cup { [ZeroNewsMessage EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroNewsMessage EXCEPT !.newsSource = one] : one \in Sample(1) }
+        \cup { [ZeroNewsMessage EXCEPT !.languageCode = one] : one \in Sample(2) }
+        \cup { [ZeroNewsMessage EXCEPT !.partCount = one] : one \in Sample(2) }
+        \cup { [ZeroNewsMessage EXCEPT !.partNumber = one] : one \in Sample(2) }
+        \cup { [ZeroNewsMessage EXCEPT !.newsId = one] : one \in Sample(8) }
+        \cup { [ZeroNewsMessage EXCEPT !.origTime = one] : one \in Sample(8) }
+        \cup { [ZeroNewsMessage EXCEPT !.totalTextLength = one] : one \in Sample(4) }
+        \cup { [ZeroNewsMessage EXCEPT !.headline = one] : one \in CheckedHeadline }
+        \cup { [ZeroNewsMessage EXCEPT !.text = one] : one \in CheckedText }
+        \cup { [ZeroNewsMessage EXCEPT !.urlLink = one] : one \in CheckedUrlLink }
 
 (***************************************************************************)
-(* Opening Price 15 Message: 44 bytes                                      *)
+(* Opening Price Message: 44 bytes                                         *)
 (***************************************************************************)
 
-OpeningPrice15Message ==
+OpeningPriceMessage ==
     [ securityId          : Sample(8),
       matchEventIndicator : Sample(1),
       mdUpdateAction      : Sample(1),
@@ -1284,7 +1284,7 @@ OpeningPrice15Message ==
       rptSeq              : Sample(4),
       padding2            : Sample(2) ]
 
-EncodeOpeningPrice15Message(message) ==
+EncodeOpeningPriceMessage(message) ==
     message.securityId
         \o message.matchEventIndicator
         \o message.mdUpdateAction
@@ -1297,7 +1297,7 @@ EncodeOpeningPrice15Message(message) ==
         \o message.rptSeq
         \o message.padding2
 
-DecodeOpeningPrice15Message(bytes) ==
+DecodeOpeningPriceMessage(bytes) ==
     LET securityId == ReadBytes(bytes, 8) IN IF ~securityId.ok THEN Fail ELSE
     LET matchEventIndicator == ReadBytes(securityId.rest, 1) IN IF ~matchEventIndicator.ok THEN Fail ELSE
     LET mdUpdateAction == ReadBytes(matchEventIndicator.rest, 1) IN IF ~mdUpdateAction.ok THEN Fail ELSE
@@ -1321,7 +1321,7 @@ DecodeOpeningPrice15Message(bytes) ==
          rptSeq              |-> rptSeq.value,
          padding2            |-> padding2.value ], padding2.rest)
 
-ZeroOpeningPrice15Message ==
+ZeroOpeningPriceMessage ==
     [ securityId          |-> [i \in 1 .. 8 |-> 0],
       matchEventIndicator |-> [i \in 1 .. 1 |-> 0],
       mdUpdateAction      |-> [i \in 1 .. 1 |-> 0],
@@ -1334,26 +1334,26 @@ ZeroOpeningPrice15Message ==
       rptSeq              |-> [i \in 1 .. 4 |-> 0],
       padding2            |-> [i \in 1 .. 2 |-> 0] ]
 
-(* Opening Price 15 Message at zero, then each field in turn at the values it is checked at *)
-CheckedOpeningPrice15Message ==
-    { ZeroOpeningPrice15Message }
-        \cup { [ZeroOpeningPrice15Message EXCEPT !.securityId = one] : one \in Sample(8) }
-        \cup { [ZeroOpeningPrice15Message EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroOpeningPrice15Message EXCEPT !.mdUpdateAction = one] : one \in Sample(1) }
-        \cup { [ZeroOpeningPrice15Message EXCEPT !.openCloseSettlFlag = one] : one \in Sample(1) }
-        \cup { [ZeroOpeningPrice15Message EXCEPT !.offset11Padding1 = one] : one \in Sample(1) }
-        \cup { [ZeroOpeningPrice15Message EXCEPT !.mdFuturePrice = one] : one \in Sample(8) }
-        \cup { [ZeroOpeningPrice15Message EXCEPT !.netChgPrevDay = one] : one \in Sample(8) }
-        \cup { [ZeroOpeningPrice15Message EXCEPT !.tradeDate = one] : one \in Sample(2) }
-        \cup { [ZeroOpeningPrice15Message EXCEPT !.mdEntryTimestamp = one] : one \in Sample(8) }
-        \cup { [ZeroOpeningPrice15Message EXCEPT !.rptSeq = one] : one \in Sample(4) }
-        \cup { [ZeroOpeningPrice15Message EXCEPT !.padding2 = one] : one \in Sample(2) }
+(* Opening Price Message at zero, then each field in turn at the values it is checked at *)
+CheckedOpeningPriceMessage ==
+    { ZeroOpeningPriceMessage }
+        \cup { [ZeroOpeningPriceMessage EXCEPT !.securityId = one] : one \in Sample(8) }
+        \cup { [ZeroOpeningPriceMessage EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroOpeningPriceMessage EXCEPT !.mdUpdateAction = one] : one \in Sample(1) }
+        \cup { [ZeroOpeningPriceMessage EXCEPT !.openCloseSettlFlag = one] : one \in Sample(1) }
+        \cup { [ZeroOpeningPriceMessage EXCEPT !.offset11Padding1 = one] : one \in Sample(1) }
+        \cup { [ZeroOpeningPriceMessage EXCEPT !.mdFuturePrice = one] : one \in Sample(8) }
+        \cup { [ZeroOpeningPriceMessage EXCEPT !.netChgPrevDay = one] : one \in Sample(8) }
+        \cup { [ZeroOpeningPriceMessage EXCEPT !.tradeDate = one] : one \in Sample(2) }
+        \cup { [ZeroOpeningPriceMessage EXCEPT !.mdEntryTimestamp = one] : one \in Sample(8) }
+        \cup { [ZeroOpeningPriceMessage EXCEPT !.rptSeq = one] : one \in Sample(4) }
+        \cup { [ZeroOpeningPriceMessage EXCEPT !.padding2 = one] : one \in Sample(2) }
 
 (***************************************************************************)
-(* Theoretical Opening Price 16 Message: 40 bytes                          *)
+(* Theoretical Opening Price Message: 40 bytes                             *)
 (***************************************************************************)
 
-TheoreticalOpeningPrice16Message ==
+TheoreticalOpeningPriceMessage ==
     [ securityId                     : Sample(8),
       matchEventIndicator            : Sample(1),
       mdUpdateAction                 : Sample(1),
@@ -1363,7 +1363,7 @@ TheoreticalOpeningPrice16Message ==
       mdEntryTimestamp               : Sample(8),
       rptSeq                         : Sample(4) ]
 
-EncodeTheoreticalOpeningPrice16Message(message) ==
+EncodeTheoreticalOpeningPriceMessage(message) ==
     message.securityId
         \o message.matchEventIndicator
         \o message.mdUpdateAction
@@ -1373,7 +1373,7 @@ EncodeTheoreticalOpeningPrice16Message(message) ==
         \o message.mdEntryTimestamp
         \o message.rptSeq
 
-DecodeTheoreticalOpeningPrice16Message(bytes) ==
+DecodeTheoreticalOpeningPriceMessage(bytes) ==
     LET securityId == ReadBytes(bytes, 8) IN IF ~securityId.ok THEN Fail ELSE
     LET matchEventIndicator == ReadBytes(securityId.rest, 1) IN IF ~matchEventIndicator.ok THEN Fail ELSE
     LET mdUpdateAction == ReadBytes(matchEventIndicator.rest, 1) IN IF ~mdUpdateAction.ok THEN Fail ELSE
@@ -1391,7 +1391,7 @@ DecodeTheoreticalOpeningPrice16Message(bytes) ==
          mdEntryTimestamp               |-> mdEntryTimestamp.value,
          rptSeq                         |-> rptSeq.value ], rptSeq.rest)
 
-ZeroTheoreticalOpeningPrice16Message ==
+ZeroTheoreticalOpeningPriceMessage ==
     [ securityId                     |-> [i \in 1 .. 8 |-> 0],
       matchEventIndicator            |-> [i \in 1 .. 1 |-> 0],
       mdUpdateAction                 |-> [i \in 1 .. 1 |-> 0],
@@ -1401,23 +1401,23 @@ ZeroTheoreticalOpeningPrice16Message ==
       mdEntryTimestamp               |-> [i \in 1 .. 8 |-> 0],
       rptSeq                         |-> [i \in 1 .. 4 |-> 0] ]
 
-(* Theoretical Opening Price 16 Message at zero, then each field in turn at the values it is checked at *)
-CheckedTheoreticalOpeningPrice16Message ==
-    { ZeroTheoreticalOpeningPrice16Message }
-        \cup { [ZeroTheoreticalOpeningPrice16Message EXCEPT !.securityId = one] : one \in Sample(8) }
-        \cup { [ZeroTheoreticalOpeningPrice16Message EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroTheoreticalOpeningPrice16Message EXCEPT !.mdUpdateAction = one] : one \in Sample(1) }
-        \cup { [ZeroTheoreticalOpeningPrice16Message EXCEPT !.tradeDate = one] : one \in Sample(2) }
-        \cup { [ZeroTheoreticalOpeningPrice16Message EXCEPT !.mdCorporateOffsetPriceOptional = one] : one \in Sample(8) }
-        \cup { [ZeroTheoreticalOpeningPrice16Message EXCEPT !.mdEntrySizeOptional = one] : one \in Sample(8) }
-        \cup { [ZeroTheoreticalOpeningPrice16Message EXCEPT !.mdEntryTimestamp = one] : one \in Sample(8) }
-        \cup { [ZeroTheoreticalOpeningPrice16Message EXCEPT !.rptSeq = one] : one \in Sample(4) }
+(* Theoretical Opening Price Message at zero, then each field in turn at the values it is checked at *)
+CheckedTheoreticalOpeningPriceMessage ==
+    { ZeroTheoreticalOpeningPriceMessage }
+        \cup { [ZeroTheoreticalOpeningPriceMessage EXCEPT !.securityId = one] : one \in Sample(8) }
+        \cup { [ZeroTheoreticalOpeningPriceMessage EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroTheoreticalOpeningPriceMessage EXCEPT !.mdUpdateAction = one] : one \in Sample(1) }
+        \cup { [ZeroTheoreticalOpeningPriceMessage EXCEPT !.tradeDate = one] : one \in Sample(2) }
+        \cup { [ZeroTheoreticalOpeningPriceMessage EXCEPT !.mdCorporateOffsetPriceOptional = one] : one \in Sample(8) }
+        \cup { [ZeroTheoreticalOpeningPriceMessage EXCEPT !.mdEntrySizeOptional = one] : one \in Sample(8) }
+        \cup { [ZeroTheoreticalOpeningPriceMessage EXCEPT !.mdEntryTimestamp = one] : one \in Sample(8) }
+        \cup { [ZeroTheoreticalOpeningPriceMessage EXCEPT !.rptSeq = one] : one \in Sample(4) }
 
 (***************************************************************************)
-(* Closing Price 17 Message: 36 bytes                                      *)
+(* Closing Price Message: 36 bytes                                         *)
 (***************************************************************************)
 
-ClosingPrice17Message ==
+ClosingPriceMessage ==
     [ securityId          : Sample(8),
       matchEventIndicator : Sample(1),
       openCloseSettlFlag  : Sample(1),
@@ -1428,7 +1428,7 @@ ClosingPrice17Message ==
       mdEntryTimestamp    : Sample(8),
       rptSeq              : Sample(4) ]
 
-EncodeClosingPrice17Message(message) ==
+EncodeClosingPriceMessage(message) ==
     message.securityId
         \o message.matchEventIndicator
         \o message.openCloseSettlFlag
@@ -1439,7 +1439,7 @@ EncodeClosingPrice17Message(message) ==
         \o message.mdEntryTimestamp
         \o message.rptSeq
 
-DecodeClosingPrice17Message(bytes) ==
+DecodeClosingPriceMessage(bytes) ==
     LET securityId == ReadBytes(bytes, 8) IN IF ~securityId.ok THEN Fail ELSE
     LET matchEventIndicator == ReadBytes(securityId.rest, 1) IN IF ~matchEventIndicator.ok THEN Fail ELSE
     LET openCloseSettlFlag == ReadBytes(matchEventIndicator.rest, 1) IN IF ~openCloseSettlFlag.ok THEN Fail ELSE
@@ -1459,7 +1459,7 @@ DecodeClosingPrice17Message(bytes) ==
          mdEntryTimestamp    |-> mdEntryTimestamp.value,
          rptSeq              |-> rptSeq.value ], rptSeq.rest)
 
-ZeroClosingPrice17Message ==
+ZeroClosingPriceMessage ==
     [ securityId          |-> [i \in 1 .. 8 |-> 0],
       matchEventIndicator |-> [i \in 1 .. 1 |-> 0],
       openCloseSettlFlag  |-> [i \in 1 .. 1 |-> 0],
@@ -1470,24 +1470,24 @@ ZeroClosingPrice17Message ==
       mdEntryTimestamp    |-> [i \in 1 .. 8 |-> 0],
       rptSeq              |-> [i \in 1 .. 4 |-> 0] ]
 
-(* Closing Price 17 Message at zero, then each field in turn at the values it is checked at *)
-CheckedClosingPrice17Message ==
-    { ZeroClosingPrice17Message }
-        \cup { [ZeroClosingPrice17Message EXCEPT !.securityId = one] : one \in Sample(8) }
-        \cup { [ZeroClosingPrice17Message EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroClosingPrice17Message EXCEPT !.openCloseSettlFlag = one] : one \in Sample(1) }
-        \cup { [ZeroClosingPrice17Message EXCEPT !.offset10Padding2 = one] : one \in Sample(2) }
-        \cup { [ZeroClosingPrice17Message EXCEPT !.mdCorporatePrice = one] : one \in Sample(8) }
-        \cup { [ZeroClosingPrice17Message EXCEPT !.lastTradeDate = one] : one \in Sample(2) }
-        \cup { [ZeroClosingPrice17Message EXCEPT !.tradeDate = one] : one \in Sample(2) }
-        \cup { [ZeroClosingPrice17Message EXCEPT !.mdEntryTimestamp = one] : one \in Sample(8) }
-        \cup { [ZeroClosingPrice17Message EXCEPT !.rptSeq = one] : one \in Sample(4) }
+(* Closing Price Message at zero, then each field in turn at the values it is checked at *)
+CheckedClosingPriceMessage ==
+    { ZeroClosingPriceMessage }
+        \cup { [ZeroClosingPriceMessage EXCEPT !.securityId = one] : one \in Sample(8) }
+        \cup { [ZeroClosingPriceMessage EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroClosingPriceMessage EXCEPT !.openCloseSettlFlag = one] : one \in Sample(1) }
+        \cup { [ZeroClosingPriceMessage EXCEPT !.offset10Padding2 = one] : one \in Sample(2) }
+        \cup { [ZeroClosingPriceMessage EXCEPT !.mdCorporatePrice = one] : one \in Sample(8) }
+        \cup { [ZeroClosingPriceMessage EXCEPT !.lastTradeDate = one] : one \in Sample(2) }
+        \cup { [ZeroClosingPriceMessage EXCEPT !.tradeDate = one] : one \in Sample(2) }
+        \cup { [ZeroClosingPriceMessage EXCEPT !.mdEntryTimestamp = one] : one \in Sample(8) }
+        \cup { [ZeroClosingPriceMessage EXCEPT !.rptSeq = one] : one \in Sample(4) }
 
 (***************************************************************************)
-(* Auction Imbalance 19 Message: 32 bytes                                  *)
+(* Auction Imbalance Message: 32 bytes                                     *)
 (***************************************************************************)
 
-AuctionImbalance19Message ==
+AuctionImbalanceMessage ==
     [ securityId          : Sample(8),
       matchEventIndicator : Sample(1),
       mdUpdateAction      : Sample(1),
@@ -1496,7 +1496,7 @@ AuctionImbalance19Message ==
       mdEntryTimestamp    : Sample(8),
       rptSeq              : Sample(4) ]
 
-EncodeAuctionImbalance19Message(message) ==
+EncodeAuctionImbalanceMessage(message) ==
     message.securityId
         \o message.matchEventIndicator
         \o message.mdUpdateAction
@@ -1505,7 +1505,7 @@ EncodeAuctionImbalance19Message(message) ==
         \o message.mdEntryTimestamp
         \o message.rptSeq
 
-DecodeAuctionImbalance19Message(bytes) ==
+DecodeAuctionImbalanceMessage(bytes) ==
     LET securityId == ReadBytes(bytes, 8) IN IF ~securityId.ok THEN Fail ELSE
     LET matchEventIndicator == ReadBytes(securityId.rest, 1) IN IF ~matchEventIndicator.ok THEN Fail ELSE
     LET mdUpdateAction == ReadBytes(matchEventIndicator.rest, 1) IN IF ~mdUpdateAction.ok THEN Fail ELSE
@@ -1521,7 +1521,7 @@ DecodeAuctionImbalance19Message(bytes) ==
          mdEntryTimestamp    |-> mdEntryTimestamp.value,
          rptSeq              |-> rptSeq.value ], rptSeq.rest)
 
-ZeroAuctionImbalance19Message ==
+ZeroAuctionImbalanceMessage ==
     [ securityId          |-> [i \in 1 .. 8 |-> 0],
       matchEventIndicator |-> [i \in 1 .. 1 |-> 0],
       mdUpdateAction      |-> [i \in 1 .. 1 |-> 0],
@@ -1530,22 +1530,22 @@ ZeroAuctionImbalance19Message ==
       mdEntryTimestamp    |-> [i \in 1 .. 8 |-> 0],
       rptSeq              |-> [i \in 1 .. 4 |-> 0] ]
 
-(* Auction Imbalance 19 Message at zero, then each field in turn at the values it is checked at *)
-CheckedAuctionImbalance19Message ==
-    { ZeroAuctionImbalance19Message }
-        \cup { [ZeroAuctionImbalance19Message EXCEPT !.securityId = one] : one \in Sample(8) }
-        \cup { [ZeroAuctionImbalance19Message EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroAuctionImbalance19Message EXCEPT !.mdUpdateAction = one] : one \in Sample(1) }
-        \cup { [ZeroAuctionImbalance19Message EXCEPT !.imbalanceCondition = one] : one \in Sample(2) }
-        \cup { [ZeroAuctionImbalance19Message EXCEPT !.mdEntrySizeOptional = one] : one \in Sample(8) }
-        \cup { [ZeroAuctionImbalance19Message EXCEPT !.mdEntryTimestamp = one] : one \in Sample(8) }
-        \cup { [ZeroAuctionImbalance19Message EXCEPT !.rptSeq = one] : one \in Sample(4) }
+(* Auction Imbalance Message at zero, then each field in turn at the values it is checked at *)
+CheckedAuctionImbalanceMessage ==
+    { ZeroAuctionImbalanceMessage }
+        \cup { [ZeroAuctionImbalanceMessage EXCEPT !.securityId = one] : one \in Sample(8) }
+        \cup { [ZeroAuctionImbalanceMessage EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroAuctionImbalanceMessage EXCEPT !.mdUpdateAction = one] : one \in Sample(1) }
+        \cup { [ZeroAuctionImbalanceMessage EXCEPT !.imbalanceCondition = one] : one \in Sample(2) }
+        \cup { [ZeroAuctionImbalanceMessage EXCEPT !.mdEntrySizeOptional = one] : one \in Sample(8) }
+        \cup { [ZeroAuctionImbalanceMessage EXCEPT !.mdEntryTimestamp = one] : one \in Sample(8) }
+        \cup { [ZeroAuctionImbalanceMessage EXCEPT !.rptSeq = one] : one \in Sample(4) }
 
 (***************************************************************************)
-(* Quantity Band 21 Message: 40 bytes                                      *)
+(* Quantity Band Message: 40 bytes                                         *)
 (***************************************************************************)
 
-QuantityBand21Message ==
+QuantityBandMessage ==
     [ securityId          : Sample(8),
       matchEventIndicator : Sample(1),
       offset9Padding3     : Sample(3),
@@ -1554,7 +1554,7 @@ QuantityBand21Message ==
       mdEntryTimestamp    : Sample(8),
       rptSeq              : Sample(4) ]
 
-EncodeQuantityBand21Message(message) ==
+EncodeQuantityBandMessage(message) ==
     message.securityId
         \o message.matchEventIndicator
         \o message.offset9Padding3
@@ -1563,7 +1563,7 @@ EncodeQuantityBand21Message(message) ==
         \o message.mdEntryTimestamp
         \o message.rptSeq
 
-DecodeQuantityBand21Message(bytes) ==
+DecodeQuantityBandMessage(bytes) ==
     LET securityId == ReadBytes(bytes, 8) IN IF ~securityId.ok THEN Fail ELSE
     LET matchEventIndicator == ReadBytes(securityId.rest, 1) IN IF ~matchEventIndicator.ok THEN Fail ELSE
     LET offset9Padding3 == ReadBytes(matchEventIndicator.rest, 3) IN IF ~offset9Padding3.ok THEN Fail ELSE
@@ -1579,7 +1579,7 @@ DecodeQuantityBand21Message(bytes) ==
          mdEntryTimestamp    |-> mdEntryTimestamp.value,
          rptSeq              |-> rptSeq.value ], rptSeq.rest)
 
-ZeroQuantityBand21Message ==
+ZeroQuantityBandMessage ==
     [ securityId          |-> [i \in 1 .. 8 |-> 0],
       matchEventIndicator |-> [i \in 1 .. 1 |-> 0],
       offset9Padding3     |-> [i \in 1 .. 3 |-> 0],
@@ -1588,22 +1588,22 @@ ZeroQuantityBand21Message ==
       mdEntryTimestamp    |-> [i \in 1 .. 8 |-> 0],
       rptSeq              |-> [i \in 1 .. 4 |-> 0] ]
 
-(* Quantity Band 21 Message at zero, then each field in turn at the values it is checked at *)
-CheckedQuantityBand21Message ==
-    { ZeroQuantityBand21Message }
-        \cup { [ZeroQuantityBand21Message EXCEPT !.securityId = one] : one \in Sample(8) }
-        \cup { [ZeroQuantityBand21Message EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroQuantityBand21Message EXCEPT !.offset9Padding3 = one] : one \in Sample(3) }
-        \cup { [ZeroQuantityBand21Message EXCEPT !.avgDailyTradedQty = one] : one \in Sample(8) }
-        \cup { [ZeroQuantityBand21Message EXCEPT !.maxTradeVol = one] : one \in Sample(8) }
-        \cup { [ZeroQuantityBand21Message EXCEPT !.mdEntryTimestamp = one] : one \in Sample(8) }
-        \cup { [ZeroQuantityBand21Message EXCEPT !.rptSeq = one] : one \in Sample(4) }
+(* Quantity Band Message at zero, then each field in turn at the values it is checked at *)
+CheckedQuantityBandMessage ==
+    { ZeroQuantityBandMessage }
+        \cup { [ZeroQuantityBandMessage EXCEPT !.securityId = one] : one \in Sample(8) }
+        \cup { [ZeroQuantityBandMessage EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroQuantityBandMessage EXCEPT !.offset9Padding3 = one] : one \in Sample(3) }
+        \cup { [ZeroQuantityBandMessage EXCEPT !.avgDailyTradedQty = one] : one \in Sample(8) }
+        \cup { [ZeroQuantityBandMessage EXCEPT !.maxTradeVol = one] : one \in Sample(8) }
+        \cup { [ZeroQuantityBandMessage EXCEPT !.mdEntryTimestamp = one] : one \in Sample(8) }
+        \cup { [ZeroQuantityBandMessage EXCEPT !.rptSeq = one] : one \in Sample(4) }
 
 (***************************************************************************)
-(* Price Band 22 Message: 48 bytes                                         *)
+(* Price Band Message: 48 bytes                                            *)
 (***************************************************************************)
 
-PriceBand22Message ==
+PriceBandMessage ==
     [ securityId                 : Sample(8),
       matchEventIndicator        : Sample(1),
       priceBandType              : Sample(1),
@@ -1615,7 +1615,7 @@ PriceBand22Message ==
       mdEntryTimestamp           : Sample(8),
       rptSeq                     : Sample(4) ]
 
-EncodePriceBand22Message(message) ==
+EncodePriceBandMessage(message) ==
     message.securityId
         \o message.matchEventIndicator
         \o message.priceBandType
@@ -1627,7 +1627,7 @@ EncodePriceBand22Message(message) ==
         \o message.mdEntryTimestamp
         \o message.rptSeq
 
-DecodePriceBand22Message(bytes) ==
+DecodePriceBandMessage(bytes) ==
     LET securityId == ReadBytes(bytes, 8) IN IF ~securityId.ok THEN Fail ELSE
     LET matchEventIndicator == ReadBytes(securityId.rest, 1) IN IF ~matchEventIndicator.ok THEN Fail ELSE
     LET priceBandType == ReadBytes(matchEventIndicator.rest, 1) IN IF ~priceBandType.ok THEN Fail ELSE
@@ -1649,7 +1649,7 @@ DecodePriceBand22Message(bytes) ==
          mdEntryTimestamp           |-> mdEntryTimestamp.value,
          rptSeq                     |-> rptSeq.value ], rptSeq.rest)
 
-ZeroPriceBand22Message ==
+ZeroPriceBandMessage ==
     [ securityId                 |-> [i \in 1 .. 8 |-> 0],
       matchEventIndicator        |-> [i \in 1 .. 1 |-> 0],
       priceBandType              |-> [i \in 1 .. 1 |-> 0],
@@ -1661,25 +1661,25 @@ ZeroPriceBand22Message ==
       mdEntryTimestamp           |-> [i \in 1 .. 8 |-> 0],
       rptSeq                     |-> [i \in 1 .. 4 |-> 0] ]
 
-(* Price Band 22 Message at zero, then each field in turn at the values it is checked at *)
-CheckedPriceBand22Message ==
-    { ZeroPriceBand22Message }
-        \cup { [ZeroPriceBand22Message EXCEPT !.securityId = one] : one \in Sample(8) }
-        \cup { [ZeroPriceBand22Message EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroPriceBand22Message EXCEPT !.priceBandType = one] : one \in Sample(1) }
-        \cup { [ZeroPriceBand22Message EXCEPT !.priceLimitType = one] : one \in Sample(1) }
-        \cup { [ZeroPriceBand22Message EXCEPT !.priceBandMidpointPriceType = one] : one \in Sample(1) }
-        \cup { [ZeroPriceBand22Message EXCEPT !.lowLimitPrice = one] : one \in Sample(8) }
-        \cup { [ZeroPriceBand22Message EXCEPT !.highLimitPrice = one] : one \in Sample(8) }
-        \cup { [ZeroPriceBand22Message EXCEPT !.tradingReferencePrice = one] : one \in Sample(8) }
-        \cup { [ZeroPriceBand22Message EXCEPT !.mdEntryTimestamp = one] : one \in Sample(8) }
-        \cup { [ZeroPriceBand22Message EXCEPT !.rptSeq = one] : one \in Sample(4) }
+(* Price Band Message at zero, then each field in turn at the values it is checked at *)
+CheckedPriceBandMessage ==
+    { ZeroPriceBandMessage }
+        \cup { [ZeroPriceBandMessage EXCEPT !.securityId = one] : one \in Sample(8) }
+        \cup { [ZeroPriceBandMessage EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroPriceBandMessage EXCEPT !.priceBandType = one] : one \in Sample(1) }
+        \cup { [ZeroPriceBandMessage EXCEPT !.priceLimitType = one] : one \in Sample(1) }
+        \cup { [ZeroPriceBandMessage EXCEPT !.priceBandMidpointPriceType = one] : one \in Sample(1) }
+        \cup { [ZeroPriceBandMessage EXCEPT !.lowLimitPrice = one] : one \in Sample(8) }
+        \cup { [ZeroPriceBandMessage EXCEPT !.highLimitPrice = one] : one \in Sample(8) }
+        \cup { [ZeroPriceBandMessage EXCEPT !.tradingReferencePrice = one] : one \in Sample(8) }
+        \cup { [ZeroPriceBandMessage EXCEPT !.mdEntryTimestamp = one] : one \in Sample(8) }
+        \cup { [ZeroPriceBandMessage EXCEPT !.rptSeq = one] : one \in Sample(4) }
 
 (***************************************************************************)
-(* High Price 24 Message: 32 bytes                                         *)
+(* High Price Message: 32 bytes                                            *)
 (***************************************************************************)
 
-HighPrice24Message ==
+HighPriceMessage ==
     [ securityId          : Sample(8),
       matchEventIndicator : Sample(1),
       mdUpdateAction      : Sample(1),
@@ -1688,7 +1688,7 @@ HighPrice24Message ==
       mdEntryTimestamp    : Sample(8),
       rptSeq              : Sample(4) ]
 
-EncodeHighPrice24Message(message) ==
+EncodeHighPriceMessage(message) ==
     message.securityId
         \o message.matchEventIndicator
         \o message.mdUpdateAction
@@ -1697,7 +1697,7 @@ EncodeHighPrice24Message(message) ==
         \o message.mdEntryTimestamp
         \o message.rptSeq
 
-DecodeHighPrice24Message(bytes) ==
+DecodeHighPriceMessage(bytes) ==
     LET securityId == ReadBytes(bytes, 8) IN IF ~securityId.ok THEN Fail ELSE
     LET matchEventIndicator == ReadBytes(securityId.rest, 1) IN IF ~matchEventIndicator.ok THEN Fail ELSE
     LET mdUpdateAction == ReadBytes(matchEventIndicator.rest, 1) IN IF ~mdUpdateAction.ok THEN Fail ELSE
@@ -1713,7 +1713,7 @@ DecodeHighPrice24Message(bytes) ==
          mdEntryTimestamp    |-> mdEntryTimestamp.value,
          rptSeq              |-> rptSeq.value ], rptSeq.rest)
 
-ZeroHighPrice24Message ==
+ZeroHighPriceMessage ==
     [ securityId          |-> [i \in 1 .. 8 |-> 0],
       matchEventIndicator |-> [i \in 1 .. 1 |-> 0],
       mdUpdateAction      |-> [i \in 1 .. 1 |-> 0],
@@ -1722,22 +1722,22 @@ ZeroHighPrice24Message ==
       mdEntryTimestamp    |-> [i \in 1 .. 8 |-> 0],
       rptSeq              |-> [i \in 1 .. 4 |-> 0] ]
 
-(* High Price 24 Message at zero, then each field in turn at the values it is checked at *)
-CheckedHighPrice24Message ==
-    { ZeroHighPrice24Message }
-        \cup { [ZeroHighPrice24Message EXCEPT !.securityId = one] : one \in Sample(8) }
-        \cup { [ZeroHighPrice24Message EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroHighPrice24Message EXCEPT !.mdUpdateAction = one] : one \in Sample(1) }
-        \cup { [ZeroHighPrice24Message EXCEPT !.tradeDate = one] : one \in Sample(2) }
-        \cup { [ZeroHighPrice24Message EXCEPT !.mdFuturePrice = one] : one \in Sample(8) }
-        \cup { [ZeroHighPrice24Message EXCEPT !.mdEntryTimestamp = one] : one \in Sample(8) }
-        \cup { [ZeroHighPrice24Message EXCEPT !.rptSeq = one] : one \in Sample(4) }
+(* High Price Message at zero, then each field in turn at the values it is checked at *)
+CheckedHighPriceMessage ==
+    { ZeroHighPriceMessage }
+        \cup { [ZeroHighPriceMessage EXCEPT !.securityId = one] : one \in Sample(8) }
+        \cup { [ZeroHighPriceMessage EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroHighPriceMessage EXCEPT !.mdUpdateAction = one] : one \in Sample(1) }
+        \cup { [ZeroHighPriceMessage EXCEPT !.tradeDate = one] : one \in Sample(2) }
+        \cup { [ZeroHighPriceMessage EXCEPT !.mdFuturePrice = one] : one \in Sample(8) }
+        \cup { [ZeroHighPriceMessage EXCEPT !.mdEntryTimestamp = one] : one \in Sample(8) }
+        \cup { [ZeroHighPriceMessage EXCEPT !.rptSeq = one] : one \in Sample(4) }
 
 (***************************************************************************)
-(* Low Price 25 Message: 32 bytes                                          *)
+(* Low Price Message: 32 bytes                                             *)
 (***************************************************************************)
 
-LowPrice25Message ==
+LowPriceMessage ==
     [ securityId          : Sample(8),
       matchEventIndicator : Sample(1),
       mdUpdateAction      : Sample(1),
@@ -1746,7 +1746,7 @@ LowPrice25Message ==
       mdEntryTimestamp    : Sample(8),
       rptSeq              : Sample(4) ]
 
-EncodeLowPrice25Message(message) ==
+EncodeLowPriceMessage(message) ==
     message.securityId
         \o message.matchEventIndicator
         \o message.mdUpdateAction
@@ -1755,7 +1755,7 @@ EncodeLowPrice25Message(message) ==
         \o message.mdEntryTimestamp
         \o message.rptSeq
 
-DecodeLowPrice25Message(bytes) ==
+DecodeLowPriceMessage(bytes) ==
     LET securityId == ReadBytes(bytes, 8) IN IF ~securityId.ok THEN Fail ELSE
     LET matchEventIndicator == ReadBytes(securityId.rest, 1) IN IF ~matchEventIndicator.ok THEN Fail ELSE
     LET mdUpdateAction == ReadBytes(matchEventIndicator.rest, 1) IN IF ~mdUpdateAction.ok THEN Fail ELSE
@@ -1771,7 +1771,7 @@ DecodeLowPrice25Message(bytes) ==
          mdEntryTimestamp    |-> mdEntryTimestamp.value,
          rptSeq              |-> rptSeq.value ], rptSeq.rest)
 
-ZeroLowPrice25Message ==
+ZeroLowPriceMessage ==
     [ securityId          |-> [i \in 1 .. 8 |-> 0],
       matchEventIndicator |-> [i \in 1 .. 1 |-> 0],
       mdUpdateAction      |-> [i \in 1 .. 1 |-> 0],
@@ -1780,22 +1780,22 @@ ZeroLowPrice25Message ==
       mdEntryTimestamp    |-> [i \in 1 .. 8 |-> 0],
       rptSeq              |-> [i \in 1 .. 4 |-> 0] ]
 
-(* Low Price 25 Message at zero, then each field in turn at the values it is checked at *)
-CheckedLowPrice25Message ==
-    { ZeroLowPrice25Message }
-        \cup { [ZeroLowPrice25Message EXCEPT !.securityId = one] : one \in Sample(8) }
-        \cup { [ZeroLowPrice25Message EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroLowPrice25Message EXCEPT !.mdUpdateAction = one] : one \in Sample(1) }
-        \cup { [ZeroLowPrice25Message EXCEPT !.tradeDate = one] : one \in Sample(2) }
-        \cup { [ZeroLowPrice25Message EXCEPT !.mdFuturePrice = one] : one \in Sample(8) }
-        \cup { [ZeroLowPrice25Message EXCEPT !.mdEntryTimestamp = one] : one \in Sample(8) }
-        \cup { [ZeroLowPrice25Message EXCEPT !.rptSeq = one] : one \in Sample(4) }
+(* Low Price Message at zero, then each field in turn at the values it is checked at *)
+CheckedLowPriceMessage ==
+    { ZeroLowPriceMessage }
+        \cup { [ZeroLowPriceMessage EXCEPT !.securityId = one] : one \in Sample(8) }
+        \cup { [ZeroLowPriceMessage EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroLowPriceMessage EXCEPT !.mdUpdateAction = one] : one \in Sample(1) }
+        \cup { [ZeroLowPriceMessage EXCEPT !.tradeDate = one] : one \in Sample(2) }
+        \cup { [ZeroLowPriceMessage EXCEPT !.mdFuturePrice = one] : one \in Sample(8) }
+        \cup { [ZeroLowPriceMessage EXCEPT !.mdEntryTimestamp = one] : one \in Sample(8) }
+        \cup { [ZeroLowPriceMessage EXCEPT !.rptSeq = one] : one \in Sample(4) }
 
 (***************************************************************************)
-(* Last Trade Price 27 Message: 68 bytes                                   *)
+(* Last Trade Price Message: 68 bytes                                      *)
 (***************************************************************************)
 
-LastTradePrice27Message ==
+LastTradePriceMessage ==
     [ securityId          : Sample(8),
       matchEventIndicator : Sample(1),
       tradingSessionId    : Sample(1),
@@ -1813,7 +1813,7 @@ LastTradePrice27Message ==
       trdSubType          : Sample(1),
       padding3            : Sample(3) ]
 
-EncodeLastTradePrice27Message(message) ==
+EncodeLastTradePriceMessage(message) ==
     message.securityId
         \o message.matchEventIndicator
         \o message.tradingSessionId
@@ -1831,7 +1831,7 @@ EncodeLastTradePrice27Message(message) ==
         \o message.trdSubType
         \o message.padding3
 
-DecodeLastTradePrice27Message(bytes) ==
+DecodeLastTradePriceMessage(bytes) ==
     LET securityId == ReadBytes(bytes, 8) IN IF ~securityId.ok THEN Fail ELSE
     LET matchEventIndicator == ReadBytes(securityId.rest, 1) IN IF ~matchEventIndicator.ok THEN Fail ELSE
     LET tradingSessionId == ReadBytes(matchEventIndicator.rest, 1) IN IF ~tradingSessionId.ok THEN Fail ELSE
@@ -1865,7 +1865,7 @@ DecodeLastTradePrice27Message(bytes) ==
          trdSubType          |-> trdSubType.value,
          padding3            |-> padding3.value ], padding3.rest)
 
-ZeroLastTradePrice27Message ==
+ZeroLastTradePriceMessage ==
     [ securityId          |-> [i \in 1 .. 8 |-> 0],
       matchEventIndicator |-> [i \in 1 .. 1 |-> 0],
       tradingSessionId    |-> [i \in 1 .. 1 |-> 0],
@@ -1883,31 +1883,31 @@ ZeroLastTradePrice27Message ==
       trdSubType          |-> [i \in 1 .. 1 |-> 0],
       padding3            |-> [i \in 1 .. 3 |-> 0] ]
 
-(* Last Trade Price 27 Message at zero, then each field in turn at the values it is checked at *)
-CheckedLastTradePrice27Message ==
-    { ZeroLastTradePrice27Message }
-        \cup { [ZeroLastTradePrice27Message EXCEPT !.securityId = one] : one \in Sample(8) }
-        \cup { [ZeroLastTradePrice27Message EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroLastTradePrice27Message EXCEPT !.tradingSessionId = one] : one \in Sample(1) }
-        \cup { [ZeroLastTradePrice27Message EXCEPT !.tradeCondition = one] : one \in Sample(2) }
-        \cup { [ZeroLastTradePrice27Message EXCEPT !.mdFuturePrice = one] : one \in Sample(8) }
-        \cup { [ZeroLastTradePrice27Message EXCEPT !.mdEntrySize = one] : one \in Sample(8) }
-        \cup { [ZeroLastTradePrice27Message EXCEPT !.tradeId = one] : one \in Sample(4) }
-        \cup { [ZeroLastTradePrice27Message EXCEPT !.mdEntryBuyer = one] : one \in Sample(4) }
-        \cup { [ZeroLastTradePrice27Message EXCEPT !.mdEntrySeller = one] : one \in Sample(4) }
-        \cup { [ZeroLastTradePrice27Message EXCEPT !.tradeDate = one] : one \in Sample(2) }
-        \cup { [ZeroLastTradePrice27Message EXCEPT !.mdEntryTimestamp = one] : one \in Sample(8) }
-        \cup { [ZeroLastTradePrice27Message EXCEPT !.rptSeq = one] : one \in Sample(4) }
-        \cup { [ZeroLastTradePrice27Message EXCEPT !.sellerDays = one] : one \in Sample(2) }
-        \cup { [ZeroLastTradePrice27Message EXCEPT !.mdEntryInterestRate = one] : one \in Sample(8) }
-        \cup { [ZeroLastTradePrice27Message EXCEPT !.trdSubType = one] : one \in Sample(1) }
-        \cup { [ZeroLastTradePrice27Message EXCEPT !.padding3 = one] : one \in Sample(3) }
+(* Last Trade Price Message at zero, then each field in turn at the values it is checked at *)
+CheckedLastTradePriceMessage ==
+    { ZeroLastTradePriceMessage }
+        \cup { [ZeroLastTradePriceMessage EXCEPT !.securityId = one] : one \in Sample(8) }
+        \cup { [ZeroLastTradePriceMessage EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroLastTradePriceMessage EXCEPT !.tradingSessionId = one] : one \in Sample(1) }
+        \cup { [ZeroLastTradePriceMessage EXCEPT !.tradeCondition = one] : one \in Sample(2) }
+        \cup { [ZeroLastTradePriceMessage EXCEPT !.mdFuturePrice = one] : one \in Sample(8) }
+        \cup { [ZeroLastTradePriceMessage EXCEPT !.mdEntrySize = one] : one \in Sample(8) }
+        \cup { [ZeroLastTradePriceMessage EXCEPT !.tradeId = one] : one \in Sample(4) }
+        \cup { [ZeroLastTradePriceMessage EXCEPT !.mdEntryBuyer = one] : one \in Sample(4) }
+        \cup { [ZeroLastTradePriceMessage EXCEPT !.mdEntrySeller = one] : one \in Sample(4) }
+        \cup { [ZeroLastTradePriceMessage EXCEPT !.tradeDate = one] : one \in Sample(2) }
+        \cup { [ZeroLastTradePriceMessage EXCEPT !.mdEntryTimestamp = one] : one \in Sample(8) }
+        \cup { [ZeroLastTradePriceMessage EXCEPT !.rptSeq = one] : one \in Sample(4) }
+        \cup { [ZeroLastTradePriceMessage EXCEPT !.sellerDays = one] : one \in Sample(2) }
+        \cup { [ZeroLastTradePriceMessage EXCEPT !.mdEntryInterestRate = one] : one \in Sample(8) }
+        \cup { [ZeroLastTradePriceMessage EXCEPT !.trdSubType = one] : one \in Sample(1) }
+        \cup { [ZeroLastTradePriceMessage EXCEPT !.padding3 = one] : one \in Sample(3) }
 
 (***************************************************************************)
-(* Settlement Price 28 Message: 40 bytes                                   *)
+(* Settlement Price Message: 40 bytes                                      *)
 (***************************************************************************)
 
-SettlementPrice28Message ==
+SettlementPriceMessage ==
     [ securityId                    : Sample(8),
       matchEventIndicator           : Sample(1),
       offset9Padding1               : Sample(1),
@@ -1921,7 +1921,7 @@ SettlementPrice28Message ==
       settlDateLocalMktDateOptional : Sample(2),
       padding3                      : Sample(3) ]
 
-EncodeSettlementPrice28Message(message) ==
+EncodeSettlementPriceMessage(message) ==
     message.securityId
         \o message.matchEventIndicator
         \o message.offset9Padding1
@@ -1935,7 +1935,7 @@ EncodeSettlementPrice28Message(message) ==
         \o message.settlDateLocalMktDateOptional
         \o message.padding3
 
-DecodeSettlementPrice28Message(bytes) ==
+DecodeSettlementPriceMessage(bytes) ==
     LET securityId == ReadBytes(bytes, 8) IN IF ~securityId.ok THEN Fail ELSE
     LET matchEventIndicator == ReadBytes(securityId.rest, 1) IN IF ~matchEventIndicator.ok THEN Fail ELSE
     LET offset9Padding1 == ReadBytes(matchEventIndicator.rest, 1) IN IF ~offset9Padding1.ok THEN Fail ELSE
@@ -1961,7 +1961,7 @@ DecodeSettlementPrice28Message(bytes) ==
          settlDateLocalMktDateOptional |-> settlDateLocalMktDateOptional.value,
          padding3                      |-> padding3.value ], padding3.rest)
 
-ZeroSettlementPrice28Message ==
+ZeroSettlementPriceMessage ==
     [ securityId                    |-> [i \in 1 .. 8 |-> 0],
       matchEventIndicator           |-> [i \in 1 .. 1 |-> 0],
       offset9Padding1               |-> [i \in 1 .. 1 |-> 0],
@@ -1975,27 +1975,27 @@ ZeroSettlementPrice28Message ==
       settlDateLocalMktDateOptional |-> [i \in 1 .. 2 |-> 0],
       padding3                      |-> [i \in 1 .. 3 |-> 0] ]
 
-(* Settlement Price 28 Message at zero, then each field in turn at the values it is checked at *)
-CheckedSettlementPrice28Message ==
-    { ZeroSettlementPrice28Message }
-        \cup { [ZeroSettlementPrice28Message EXCEPT !.securityId = one] : one \in Sample(8) }
-        \cup { [ZeroSettlementPrice28Message EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroSettlementPrice28Message EXCEPT !.offset9Padding1 = one] : one \in Sample(1) }
-        \cup { [ZeroSettlementPrice28Message EXCEPT !.tradeDate = one] : one \in Sample(2) }
-        \cup { [ZeroSettlementPrice28Message EXCEPT !.mdFuturePrice = one] : one \in Sample(8) }
-        \cup { [ZeroSettlementPrice28Message EXCEPT !.mdEntryTimestamp = one] : one \in Sample(8) }
-        \cup { [ZeroSettlementPrice28Message EXCEPT !.openCloseSettlFlagOptional = one] : one \in Sample(1) }
-        \cup { [ZeroSettlementPrice28Message EXCEPT !.priceType = one] : one \in Sample(1) }
-        \cup { [ZeroSettlementPrice28Message EXCEPT !.settlPriceType = one] : one \in Sample(1) }
-        \cup { [ZeroSettlementPrice28Message EXCEPT !.rptSeq = one] : one \in Sample(4) }
-        \cup { [ZeroSettlementPrice28Message EXCEPT !.settlDateLocalMktDateOptional = one] : one \in Sample(2) }
-        \cup { [ZeroSettlementPrice28Message EXCEPT !.padding3 = one] : one \in Sample(3) }
+(* Settlement Price Message at zero, then each field in turn at the values it is checked at *)
+CheckedSettlementPriceMessage ==
+    { ZeroSettlementPriceMessage }
+        \cup { [ZeroSettlementPriceMessage EXCEPT !.securityId = one] : one \in Sample(8) }
+        \cup { [ZeroSettlementPriceMessage EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroSettlementPriceMessage EXCEPT !.offset9Padding1 = one] : one \in Sample(1) }
+        \cup { [ZeroSettlementPriceMessage EXCEPT !.tradeDate = one] : one \in Sample(2) }
+        \cup { [ZeroSettlementPriceMessage EXCEPT !.mdFuturePrice = one] : one \in Sample(8) }
+        \cup { [ZeroSettlementPriceMessage EXCEPT !.mdEntryTimestamp = one] : one \in Sample(8) }
+        \cup { [ZeroSettlementPriceMessage EXCEPT !.openCloseSettlFlagOptional = one] : one \in Sample(1) }
+        \cup { [ZeroSettlementPriceMessage EXCEPT !.priceType = one] : one \in Sample(1) }
+        \cup { [ZeroSettlementPriceMessage EXCEPT !.settlPriceType = one] : one \in Sample(1) }
+        \cup { [ZeroSettlementPriceMessage EXCEPT !.rptSeq = one] : one \in Sample(4) }
+        \cup { [ZeroSettlementPriceMessage EXCEPT !.settlDateLocalMktDateOptional = one] : one \in Sample(2) }
+        \cup { [ZeroSettlementPriceMessage EXCEPT !.padding3 = one] : one \in Sample(3) }
 
 (***************************************************************************)
-(* Open Interest 29 Message: 32 bytes                                      *)
+(* Open Interest Message: 32 bytes                                         *)
 (***************************************************************************)
 
-OpenInterest29Message ==
+OpenInterestMessage ==
     [ securityId          : Sample(8),
       matchEventIndicator : Sample(1),
       offset9Padding1     : Sample(1),
@@ -2004,7 +2004,7 @@ OpenInterest29Message ==
       mdEntryTimestamp    : Sample(8),
       rptSeq              : Sample(4) ]
 
-EncodeOpenInterest29Message(message) ==
+EncodeOpenInterestMessage(message) ==
     message.securityId
         \o message.matchEventIndicator
         \o message.offset9Padding1
@@ -2013,7 +2013,7 @@ EncodeOpenInterest29Message(message) ==
         \o message.mdEntryTimestamp
         \o message.rptSeq
 
-DecodeOpenInterest29Message(bytes) ==
+DecodeOpenInterestMessage(bytes) ==
     LET securityId == ReadBytes(bytes, 8) IN IF ~securityId.ok THEN Fail ELSE
     LET matchEventIndicator == ReadBytes(securityId.rest, 1) IN IF ~matchEventIndicator.ok THEN Fail ELSE
     LET offset9Padding1 == ReadBytes(matchEventIndicator.rest, 1) IN IF ~offset9Padding1.ok THEN Fail ELSE
@@ -2029,7 +2029,7 @@ DecodeOpenInterest29Message(bytes) ==
          mdEntryTimestamp    |-> mdEntryTimestamp.value,
          rptSeq              |-> rptSeq.value ], rptSeq.rest)
 
-ZeroOpenInterest29Message ==
+ZeroOpenInterestMessage ==
     [ securityId          |-> [i \in 1 .. 8 |-> 0],
       matchEventIndicator |-> [i \in 1 .. 1 |-> 0],
       offset9Padding1     |-> [i \in 1 .. 1 |-> 0],
@@ -2038,22 +2038,22 @@ ZeroOpenInterest29Message ==
       mdEntryTimestamp    |-> [i \in 1 .. 8 |-> 0],
       rptSeq              |-> [i \in 1 .. 4 |-> 0] ]
 
-(* Open Interest 29 Message at zero, then each field in turn at the values it is checked at *)
-CheckedOpenInterest29Message ==
-    { ZeroOpenInterest29Message }
-        \cup { [ZeroOpenInterest29Message EXCEPT !.securityId = one] : one \in Sample(8) }
-        \cup { [ZeroOpenInterest29Message EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroOpenInterest29Message EXCEPT !.offset9Padding1 = one] : one \in Sample(1) }
-        \cup { [ZeroOpenInterest29Message EXCEPT !.tradeDate = one] : one \in Sample(2) }
-        \cup { [ZeroOpenInterest29Message EXCEPT !.mdEntrySize = one] : one \in Sample(8) }
-        \cup { [ZeroOpenInterest29Message EXCEPT !.mdEntryTimestamp = one] : one \in Sample(8) }
-        \cup { [ZeroOpenInterest29Message EXCEPT !.rptSeq = one] : one \in Sample(4) }
+(* Open Interest Message at zero, then each field in turn at the values it is checked at *)
+CheckedOpenInterestMessage ==
+    { ZeroOpenInterestMessage }
+        \cup { [ZeroOpenInterestMessage EXCEPT !.securityId = one] : one \in Sample(8) }
+        \cup { [ZeroOpenInterestMessage EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroOpenInterestMessage EXCEPT !.offset9Padding1 = one] : one \in Sample(1) }
+        \cup { [ZeroOpenInterestMessage EXCEPT !.tradeDate = one] : one \in Sample(2) }
+        \cup { [ZeroOpenInterestMessage EXCEPT !.mdEntrySize = one] : one \in Sample(8) }
+        \cup { [ZeroOpenInterestMessage EXCEPT !.mdEntryTimestamp = one] : one \in Sample(8) }
+        \cup { [ZeroOpenInterestMessage EXCEPT !.rptSeq = one] : one \in Sample(4) }
 
 (***************************************************************************)
-(* Snapshot Full Refresh Header 30 Message: 34 bytes                       *)
+(* Snapshot Full Refresh Header Message: 34 bytes                          *)
 (***************************************************************************)
 
-SnapshotFullRefreshHeader30Message ==
+SnapshotFullRefreshHeaderMessage ==
     [ securityId             : Sample(8),
       lastMsgSeqNumProcessed : Sample(4),
       totNumReports          : Sample(4),
@@ -2064,7 +2064,7 @@ SnapshotFullRefreshHeader30Message ==
       lastRptSeq             : Sample(4),
       lastSequenceVersion    : Sample(2) ]
 
-EncodeSnapshotFullRefreshHeader30Message(message) ==
+EncodeSnapshotFullRefreshHeaderMessage(message) ==
     message.securityId
         \o message.lastMsgSeqNumProcessed
         \o message.totNumReports
@@ -2075,7 +2075,7 @@ EncodeSnapshotFullRefreshHeader30Message(message) ==
         \o message.lastRptSeq
         \o message.lastSequenceVersion
 
-DecodeSnapshotFullRefreshHeader30Message(bytes) ==
+DecodeSnapshotFullRefreshHeaderMessage(bytes) ==
     LET securityId == ReadBytes(bytes, 8) IN IF ~securityId.ok THEN Fail ELSE
     LET lastMsgSeqNumProcessed == ReadBytes(securityId.rest, 4) IN IF ~lastMsgSeqNumProcessed.ok THEN Fail ELSE
     LET totNumReports == ReadBytes(lastMsgSeqNumProcessed.rest, 4) IN IF ~totNumReports.ok THEN Fail ELSE
@@ -2095,7 +2095,7 @@ DecodeSnapshotFullRefreshHeader30Message(bytes) ==
          lastRptSeq             |-> lastRptSeq.value,
          lastSequenceVersion    |-> lastSequenceVersion.value ], lastSequenceVersion.rest)
 
-ZeroSnapshotFullRefreshHeader30Message ==
+ZeroSnapshotFullRefreshHeaderMessage ==
     [ securityId             |-> [i \in 1 .. 8 |-> 0],
       lastMsgSeqNumProcessed |-> [i \in 1 .. 4 |-> 0],
       totNumReports          |-> [i \in 1 .. 4 |-> 0],
@@ -2106,24 +2106,24 @@ ZeroSnapshotFullRefreshHeader30Message ==
       lastRptSeq             |-> [i \in 1 .. 4 |-> 0],
       lastSequenceVersion    |-> [i \in 1 .. 2 |-> 0] ]
 
-(* Snapshot Full Refresh Header 30 Message at zero, then each field in turn at the values it is checked at *)
-CheckedSnapshotFullRefreshHeader30Message ==
-    { ZeroSnapshotFullRefreshHeader30Message }
-        \cup { [ZeroSnapshotFullRefreshHeader30Message EXCEPT !.securityId = one] : one \in Sample(8) }
-        \cup { [ZeroSnapshotFullRefreshHeader30Message EXCEPT !.lastMsgSeqNumProcessed = one] : one \in Sample(4) }
-        \cup { [ZeroSnapshotFullRefreshHeader30Message EXCEPT !.totNumReports = one] : one \in Sample(4) }
-        \cup { [ZeroSnapshotFullRefreshHeader30Message EXCEPT !.totNumBids = one] : one \in Sample(4) }
-        \cup { [ZeroSnapshotFullRefreshHeader30Message EXCEPT !.totNumOffers = one] : one \in Sample(4) }
-        \cup { [ZeroSnapshotFullRefreshHeader30Message EXCEPT !.totNumStats = one] : one \in Sample(2) }
-        \cup { [ZeroSnapshotFullRefreshHeader30Message EXCEPT !.offset26Padding2 = one] : one \in Sample(2) }
-        \cup { [ZeroSnapshotFullRefreshHeader30Message EXCEPT !.lastRptSeq = one] : one \in Sample(4) }
-        \cup { [ZeroSnapshotFullRefreshHeader30Message EXCEPT !.lastSequenceVersion = one] : one \in Sample(2) }
+(* Snapshot Full Refresh Header Message at zero, then each field in turn at the values it is checked at *)
+CheckedSnapshotFullRefreshHeaderMessage ==
+    { ZeroSnapshotFullRefreshHeaderMessage }
+        \cup { [ZeroSnapshotFullRefreshHeaderMessage EXCEPT !.securityId = one] : one \in Sample(8) }
+        \cup { [ZeroSnapshotFullRefreshHeaderMessage EXCEPT !.lastMsgSeqNumProcessed = one] : one \in Sample(4) }
+        \cup { [ZeroSnapshotFullRefreshHeaderMessage EXCEPT !.totNumReports = one] : one \in Sample(4) }
+        \cup { [ZeroSnapshotFullRefreshHeaderMessage EXCEPT !.totNumBids = one] : one \in Sample(4) }
+        \cup { [ZeroSnapshotFullRefreshHeaderMessage EXCEPT !.totNumOffers = one] : one \in Sample(4) }
+        \cup { [ZeroSnapshotFullRefreshHeaderMessage EXCEPT !.totNumStats = one] : one \in Sample(2) }
+        \cup { [ZeroSnapshotFullRefreshHeaderMessage EXCEPT !.offset26Padding2 = one] : one \in Sample(2) }
+        \cup { [ZeroSnapshotFullRefreshHeaderMessage EXCEPT !.lastRptSeq = one] : one \in Sample(4) }
+        \cup { [ZeroSnapshotFullRefreshHeaderMessage EXCEPT !.lastSequenceVersion = one] : one \in Sample(2) }
 
 (***************************************************************************)
-(* Order Mb O 50 Message: 72 bytes                                         *)
+(* Order Mbo Message: 72 bytes                                             *)
 (***************************************************************************)
 
-OrderMbO50Message ==
+OrderMboMessage ==
     [ securityId                     : Sample(8),
       matchEventIndicator            : Sample(1),
       mdUpdateAction                 : Sample(1),
@@ -2139,7 +2139,7 @@ OrderMbO50Message ==
       transactTime                   : Sample(8),
       mdEntryPrevSize                : Sample(8) ]
 
-EncodeOrderMbO50Message(message) ==
+EncodeOrderMboMessage(message) ==
     message.securityId
         \o message.matchEventIndicator
         \o message.mdUpdateAction
@@ -2155,7 +2155,7 @@ EncodeOrderMbO50Message(message) ==
         \o message.transactTime
         \o message.mdEntryPrevSize
 
-DecodeOrderMbO50Message(bytes) ==
+DecodeOrderMboMessage(bytes) ==
     LET securityId == ReadBytes(bytes, 8) IN IF ~securityId.ok THEN Fail ELSE
     LET matchEventIndicator == ReadBytes(securityId.rest, 1) IN IF ~matchEventIndicator.ok THEN Fail ELSE
     LET mdUpdateAction == ReadBytes(matchEventIndicator.rest, 1) IN IF ~mdUpdateAction.ok THEN Fail ELSE
@@ -2185,7 +2185,7 @@ DecodeOrderMbO50Message(bytes) ==
          transactTime                   |-> transactTime.value,
          mdEntryPrevSize                |-> mdEntryPrevSize.value ], mdEntryPrevSize.rest)
 
-ZeroOrderMbO50Message ==
+ZeroOrderMboMessage ==
     [ securityId                     |-> [i \in 1 .. 8 |-> 0],
       matchEventIndicator            |-> [i \in 1 .. 1 |-> 0],
       mdUpdateAction                 |-> [i \in 1 .. 1 |-> 0],
@@ -2201,29 +2201,29 @@ ZeroOrderMbO50Message ==
       transactTime                   |-> [i \in 1 .. 8 |-> 0],
       mdEntryPrevSize                |-> [i \in 1 .. 8 |-> 0] ]
 
-(* Order Mb O 50 Message at zero, then each field in turn at the values it is checked at *)
-CheckedOrderMbO50Message ==
-    { ZeroOrderMbO50Message }
-        \cup { [ZeroOrderMbO50Message EXCEPT !.securityId = one] : one \in Sample(8) }
-        \cup { [ZeroOrderMbO50Message EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroOrderMbO50Message EXCEPT !.mdUpdateAction = one] : one \in Sample(1) }
-        \cup { [ZeroOrderMbO50Message EXCEPT !.mdEntryType = one] : one \in Sample(1) }
-        \cup { [ZeroOrderMbO50Message EXCEPT !.offset11Padding1 = one] : one \in Sample(1) }
-        \cup { [ZeroOrderMbO50Message EXCEPT !.mdCorporateOffsetPriceOptional = one] : one \in Sample(8) }
-        \cup { [ZeroOrderMbO50Message EXCEPT !.mdEntrySize = one] : one \in Sample(8) }
-        \cup { [ZeroOrderMbO50Message EXCEPT !.offset28Padding4 = one] : one \in Sample(4) }
-        \cup { [ZeroOrderMbO50Message EXCEPT !.enteringFirm = one] : one \in Sample(4) }
-        \cup { [ZeroOrderMbO50Message EXCEPT !.mdInsertTimestamp = one] : one \in Sample(8) }
-        \cup { [ZeroOrderMbO50Message EXCEPT !.secondaryOrderId = one] : one \in Sample(8) }
-        \cup { [ZeroOrderMbO50Message EXCEPT !.rptSeq = one] : one \in Sample(4) }
-        \cup { [ZeroOrderMbO50Message EXCEPT !.transactTime = one] : one \in Sample(8) }
-        \cup { [ZeroOrderMbO50Message EXCEPT !.mdEntryPrevSize = one] : one \in Sample(8) }
+(* Order Mbo Message at zero, then each field in turn at the values it is checked at *)
+CheckedOrderMboMessage ==
+    { ZeroOrderMboMessage }
+        \cup { [ZeroOrderMboMessage EXCEPT !.securityId = one] : one \in Sample(8) }
+        \cup { [ZeroOrderMboMessage EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroOrderMboMessage EXCEPT !.mdUpdateAction = one] : one \in Sample(1) }
+        \cup { [ZeroOrderMboMessage EXCEPT !.mdEntryType = one] : one \in Sample(1) }
+        \cup { [ZeroOrderMboMessage EXCEPT !.offset11Padding1 = one] : one \in Sample(1) }
+        \cup { [ZeroOrderMboMessage EXCEPT !.mdCorporateOffsetPriceOptional = one] : one \in Sample(8) }
+        \cup { [ZeroOrderMboMessage EXCEPT !.mdEntrySize = one] : one \in Sample(8) }
+        \cup { [ZeroOrderMboMessage EXCEPT !.offset28Padding4 = one] : one \in Sample(4) }
+        \cup { [ZeroOrderMboMessage EXCEPT !.enteringFirm = one] : one \in Sample(4) }
+        \cup { [ZeroOrderMboMessage EXCEPT !.mdInsertTimestamp = one] : one \in Sample(8) }
+        \cup { [ZeroOrderMboMessage EXCEPT !.secondaryOrderId = one] : one \in Sample(8) }
+        \cup { [ZeroOrderMboMessage EXCEPT !.rptSeq = one] : one \in Sample(4) }
+        \cup { [ZeroOrderMboMessage EXCEPT !.transactTime = one] : one \in Sample(8) }
+        \cup { [ZeroOrderMboMessage EXCEPT !.mdEntryPrevSize = one] : one \in Sample(8) }
 
 (***************************************************************************)
-(* Delete Order Mb O 51 Message: 52 bytes                                  *)
+(* Delete Order Mbo Message: 52 bytes                                      *)
 (***************************************************************************)
 
-DeleteOrderMbO51Message ==
+DeleteOrderMboMessage ==
     [ securityId                     : Sample(8),
       matchEventIndicator            : Sample(1),
       offset9Padding1                : Sample(1),
@@ -2235,7 +2235,7 @@ DeleteOrderMbO51Message ==
       rptSeq                         : Sample(4),
       mdCorporateOffsetPriceOptional : Sample(8) ]
 
-EncodeDeleteOrderMbO51Message(message) ==
+EncodeDeleteOrderMboMessage(message) ==
     message.securityId
         \o message.matchEventIndicator
         \o message.offset9Padding1
@@ -2247,7 +2247,7 @@ EncodeDeleteOrderMbO51Message(message) ==
         \o message.rptSeq
         \o message.mdCorporateOffsetPriceOptional
 
-DecodeDeleteOrderMbO51Message(bytes) ==
+DecodeDeleteOrderMboMessage(bytes) ==
     LET securityId == ReadBytes(bytes, 8) IN IF ~securityId.ok THEN Fail ELSE
     LET matchEventIndicator == ReadBytes(securityId.rest, 1) IN IF ~matchEventIndicator.ok THEN Fail ELSE
     LET offset9Padding1 == ReadBytes(matchEventIndicator.rest, 1) IN IF ~offset9Padding1.ok THEN Fail ELSE
@@ -2269,7 +2269,7 @@ DecodeDeleteOrderMbO51Message(bytes) ==
          rptSeq                         |-> rptSeq.value,
          mdCorporateOffsetPriceOptional |-> mdCorporateOffsetPriceOptional.value ], mdCorporateOffsetPriceOptional.rest)
 
-ZeroDeleteOrderMbO51Message ==
+ZeroDeleteOrderMboMessage ==
     [ securityId                     |-> [i \in 1 .. 8 |-> 0],
       matchEventIndicator            |-> [i \in 1 .. 1 |-> 0],
       offset9Padding1                |-> [i \in 1 .. 1 |-> 0],
@@ -2281,25 +2281,25 @@ ZeroDeleteOrderMbO51Message ==
       rptSeq                         |-> [i \in 1 .. 4 |-> 0],
       mdCorporateOffsetPriceOptional |-> [i \in 1 .. 8 |-> 0] ]
 
-(* Delete Order Mb O 51 Message at zero, then each field in turn at the values it is checked at *)
-CheckedDeleteOrderMbO51Message ==
-    { ZeroDeleteOrderMbO51Message }
-        \cup { [ZeroDeleteOrderMbO51Message EXCEPT !.securityId = one] : one \in Sample(8) }
-        \cup { [ZeroDeleteOrderMbO51Message EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroDeleteOrderMbO51Message EXCEPT !.offset9Padding1 = one] : one \in Sample(1) }
-        \cup { [ZeroDeleteOrderMbO51Message EXCEPT !.mdEntryType = one] : one \in Sample(1) }
-        \cup { [ZeroDeleteOrderMbO51Message EXCEPT !.offset11Padding5 = one] : one \in Sample(5) }
-        \cup { [ZeroDeleteOrderMbO51Message EXCEPT !.mdEntrySize = one] : one \in Sample(8) }
-        \cup { [ZeroDeleteOrderMbO51Message EXCEPT !.secondaryOrderId = one] : one \in Sample(8) }
-        \cup { [ZeroDeleteOrderMbO51Message EXCEPT !.transactTime = one] : one \in Sample(8) }
-        \cup { [ZeroDeleteOrderMbO51Message EXCEPT !.rptSeq = one] : one \in Sample(4) }
-        \cup { [ZeroDeleteOrderMbO51Message EXCEPT !.mdCorporateOffsetPriceOptional = one] : one \in Sample(8) }
+(* Delete Order Mbo Message at zero, then each field in turn at the values it is checked at *)
+CheckedDeleteOrderMboMessage ==
+    { ZeroDeleteOrderMboMessage }
+        \cup { [ZeroDeleteOrderMboMessage EXCEPT !.securityId = one] : one \in Sample(8) }
+        \cup { [ZeroDeleteOrderMboMessage EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroDeleteOrderMboMessage EXCEPT !.offset9Padding1 = one] : one \in Sample(1) }
+        \cup { [ZeroDeleteOrderMboMessage EXCEPT !.mdEntryType = one] : one \in Sample(1) }
+        \cup { [ZeroDeleteOrderMboMessage EXCEPT !.offset11Padding5 = one] : one \in Sample(5) }
+        \cup { [ZeroDeleteOrderMboMessage EXCEPT !.mdEntrySize = one] : one \in Sample(8) }
+        \cup { [ZeroDeleteOrderMboMessage EXCEPT !.secondaryOrderId = one] : one \in Sample(8) }
+        \cup { [ZeroDeleteOrderMboMessage EXCEPT !.transactTime = one] : one \in Sample(8) }
+        \cup { [ZeroDeleteOrderMboMessage EXCEPT !.rptSeq = one] : one \in Sample(4) }
+        \cup { [ZeroDeleteOrderMboMessage EXCEPT !.mdCorporateOffsetPriceOptional = one] : one \in Sample(8) }
 
 (***************************************************************************)
-(* Mass Delete Orders Mb O 52 Message: 28 bytes                            *)
+(* Mass Delete Orders Mbo Message: 28 bytes                                *)
 (***************************************************************************)
 
-MassDeleteOrdersMbO52Message ==
+MassDeleteOrdersMboMessage ==
     [ securityId          : Sample(8),
       matchEventIndicator : Sample(1),
       mdUpdateAction      : Sample(1),
@@ -2308,7 +2308,7 @@ MassDeleteOrdersMbO52Message ==
       transactTime        : Sample(8),
       rptSeq              : Sample(4) ]
 
-EncodeMassDeleteOrdersMbO52Message(message) ==
+EncodeMassDeleteOrdersMboMessage(message) ==
     message.securityId
         \o message.matchEventIndicator
         \o message.mdUpdateAction
@@ -2317,7 +2317,7 @@ EncodeMassDeleteOrdersMbO52Message(message) ==
         \o message.transactTime
         \o message.rptSeq
 
-DecodeMassDeleteOrdersMbO52Message(bytes) ==
+DecodeMassDeleteOrdersMboMessage(bytes) ==
     LET securityId == ReadBytes(bytes, 8) IN IF ~securityId.ok THEN Fail ELSE
     LET matchEventIndicator == ReadBytes(securityId.rest, 1) IN IF ~matchEventIndicator.ok THEN Fail ELSE
     LET mdUpdateAction == ReadBytes(matchEventIndicator.rest, 1) IN IF ~mdUpdateAction.ok THEN Fail ELSE
@@ -2333,7 +2333,7 @@ DecodeMassDeleteOrdersMbO52Message(bytes) ==
          transactTime        |-> transactTime.value,
          rptSeq              |-> rptSeq.value ], rptSeq.rest)
 
-ZeroMassDeleteOrdersMbO52Message ==
+ZeroMassDeleteOrdersMboMessage ==
     [ securityId          |-> [i \in 1 .. 8 |-> 0],
       matchEventIndicator |-> [i \in 1 .. 1 |-> 0],
       mdUpdateAction      |-> [i \in 1 .. 1 |-> 0],
@@ -2342,22 +2342,22 @@ ZeroMassDeleteOrdersMbO52Message ==
       transactTime        |-> [i \in 1 .. 8 |-> 0],
       rptSeq              |-> [i \in 1 .. 4 |-> 0] ]
 
-(* Mass Delete Orders Mb O 52 Message at zero, then each field in turn at the values it is checked at *)
-CheckedMassDeleteOrdersMbO52Message ==
-    { ZeroMassDeleteOrdersMbO52Message }
-        \cup { [ZeroMassDeleteOrdersMbO52Message EXCEPT !.securityId = one] : one \in Sample(8) }
-        \cup { [ZeroMassDeleteOrdersMbO52Message EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroMassDeleteOrdersMbO52Message EXCEPT !.mdUpdateAction = one] : one \in Sample(1) }
-        \cup { [ZeroMassDeleteOrdersMbO52Message EXCEPT !.mdEntryType = one] : one \in Sample(1) }
-        \cup { [ZeroMassDeleteOrdersMbO52Message EXCEPT !.offset11Padding5 = one] : one \in Sample(5) }
-        \cup { [ZeroMassDeleteOrdersMbO52Message EXCEPT !.transactTime = one] : one \in Sample(8) }
-        \cup { [ZeroMassDeleteOrdersMbO52Message EXCEPT !.rptSeq = one] : one \in Sample(4) }
+(* Mass Delete Orders Mbo Message at zero, then each field in turn at the values it is checked at *)
+CheckedMassDeleteOrdersMboMessage ==
+    { ZeroMassDeleteOrdersMboMessage }
+        \cup { [ZeroMassDeleteOrdersMboMessage EXCEPT !.securityId = one] : one \in Sample(8) }
+        \cup { [ZeroMassDeleteOrdersMboMessage EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroMassDeleteOrdersMboMessage EXCEPT !.mdUpdateAction = one] : one \in Sample(1) }
+        \cup { [ZeroMassDeleteOrdersMboMessage EXCEPT !.mdEntryType = one] : one \in Sample(1) }
+        \cup { [ZeroMassDeleteOrdersMboMessage EXCEPT !.offset11Padding5 = one] : one \in Sample(5) }
+        \cup { [ZeroMassDeleteOrdersMboMessage EXCEPT !.transactTime = one] : one \in Sample(8) }
+        \cup { [ZeroMassDeleteOrdersMboMessage EXCEPT !.rptSeq = one] : one \in Sample(4) }
 
 (***************************************************************************)
-(* Trade 53 Message: 56 bytes                                              *)
+(* Trade Message: 56 bytes                                                 *)
 (***************************************************************************)
 
-Trade53Message ==
+TradeMessage ==
     [ securityId          : Sample(8),
       matchEventIndicator : Sample(1),
       tradingSessionId    : Sample(1),
@@ -2373,7 +2373,7 @@ Trade53Message ==
       transactTime        : Sample(8),
       rptSeq              : Sample(4) ]
 
-EncodeTrade53Message(message) ==
+EncodeTradeMessage(message) ==
     message.securityId
         \o message.matchEventIndicator
         \o message.tradingSessionId
@@ -2389,7 +2389,7 @@ EncodeTrade53Message(message) ==
         \o message.transactTime
         \o message.rptSeq
 
-DecodeTrade53Message(bytes) ==
+DecodeTradeMessage(bytes) ==
     LET securityId == ReadBytes(bytes, 8) IN IF ~securityId.ok THEN Fail ELSE
     LET matchEventIndicator == ReadBytes(securityId.rest, 1) IN IF ~matchEventIndicator.ok THEN Fail ELSE
     LET tradingSessionId == ReadBytes(matchEventIndicator.rest, 1) IN IF ~tradingSessionId.ok THEN Fail ELSE
@@ -2419,7 +2419,7 @@ DecodeTrade53Message(bytes) ==
          transactTime        |-> transactTime.value,
          rptSeq              |-> rptSeq.value ], rptSeq.rest)
 
-ZeroTrade53Message ==
+ZeroTradeMessage ==
     [ securityId          |-> [i \in 1 .. 8 |-> 0],
       matchEventIndicator |-> [i \in 1 .. 1 |-> 0],
       tradingSessionId    |-> [i \in 1 .. 1 |-> 0],
@@ -2435,29 +2435,29 @@ ZeroTrade53Message ==
       transactTime        |-> [i \in 1 .. 8 |-> 0],
       rptSeq              |-> [i \in 1 .. 4 |-> 0] ]
 
-(* Trade 53 Message at zero, then each field in turn at the values it is checked at *)
-CheckedTrade53Message ==
-    { ZeroTrade53Message }
-        \cup { [ZeroTrade53Message EXCEPT !.securityId = one] : one \in Sample(8) }
-        \cup { [ZeroTrade53Message EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroTrade53Message EXCEPT !.tradingSessionId = one] : one \in Sample(1) }
-        \cup { [ZeroTrade53Message EXCEPT !.tradeCondition = one] : one \in Sample(2) }
-        \cup { [ZeroTrade53Message EXCEPT !.mdFuturePrice = one] : one \in Sample(8) }
-        \cup { [ZeroTrade53Message EXCEPT !.mdEntrySize = one] : one \in Sample(8) }
-        \cup { [ZeroTrade53Message EXCEPT !.tradeId = one] : one \in Sample(4) }
-        \cup { [ZeroTrade53Message EXCEPT !.mdEntryBuyer = one] : one \in Sample(4) }
-        \cup { [ZeroTrade53Message EXCEPT !.mdEntrySeller = one] : one \in Sample(4) }
-        \cup { [ZeroTrade53Message EXCEPT !.tradeDate = one] : one \in Sample(2) }
-        \cup { [ZeroTrade53Message EXCEPT !.trdSubType = one] : one \in Sample(1) }
-        \cup { [ZeroTrade53Message EXCEPT !.offset43Padding1 = one] : one \in Sample(1) }
-        \cup { [ZeroTrade53Message EXCEPT !.transactTime = one] : one \in Sample(8) }
-        \cup { [ZeroTrade53Message EXCEPT !.rptSeq = one] : one \in Sample(4) }
+(* Trade Message at zero, then each field in turn at the values it is checked at *)
+CheckedTradeMessage ==
+    { ZeroTradeMessage }
+        \cup { [ZeroTradeMessage EXCEPT !.securityId = one] : one \in Sample(8) }
+        \cup { [ZeroTradeMessage EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroTradeMessage EXCEPT !.tradingSessionId = one] : one \in Sample(1) }
+        \cup { [ZeroTradeMessage EXCEPT !.tradeCondition = one] : one \in Sample(2) }
+        \cup { [ZeroTradeMessage EXCEPT !.mdFuturePrice = one] : one \in Sample(8) }
+        \cup { [ZeroTradeMessage EXCEPT !.mdEntrySize = one] : one \in Sample(8) }
+        \cup { [ZeroTradeMessage EXCEPT !.tradeId = one] : one \in Sample(4) }
+        \cup { [ZeroTradeMessage EXCEPT !.mdEntryBuyer = one] : one \in Sample(4) }
+        \cup { [ZeroTradeMessage EXCEPT !.mdEntrySeller = one] : one \in Sample(4) }
+        \cup { [ZeroTradeMessage EXCEPT !.tradeDate = one] : one \in Sample(2) }
+        \cup { [ZeroTradeMessage EXCEPT !.trdSubType = one] : one \in Sample(1) }
+        \cup { [ZeroTradeMessage EXCEPT !.offset43Padding1 = one] : one \in Sample(1) }
+        \cup { [ZeroTradeMessage EXCEPT !.transactTime = one] : one \in Sample(8) }
+        \cup { [ZeroTradeMessage EXCEPT !.rptSeq = one] : one \in Sample(4) }
 
 (***************************************************************************)
-(* Forward Trade 54 Message: 68 bytes                                      *)
+(* Forward Trade Message: 68 bytes                                         *)
 (***************************************************************************)
 
-ForwardTrade54Message ==
+ForwardTradeMessage ==
     [ securityId          : Sample(8),
       matchEventIndicator : Sample(1),
       tradingSessionId    : Sample(1),
@@ -2475,7 +2475,7 @@ ForwardTrade54Message ==
       trdSubType          : Sample(1),
       padding3            : Sample(3) ]
 
-EncodeForwardTrade54Message(message) ==
+EncodeForwardTradeMessage(message) ==
     message.securityId
         \o message.matchEventIndicator
         \o message.tradingSessionId
@@ -2493,7 +2493,7 @@ EncodeForwardTrade54Message(message) ==
         \o message.trdSubType
         \o message.padding3
 
-DecodeForwardTrade54Message(bytes) ==
+DecodeForwardTradeMessage(bytes) ==
     LET securityId == ReadBytes(bytes, 8) IN IF ~securityId.ok THEN Fail ELSE
     LET matchEventIndicator == ReadBytes(securityId.rest, 1) IN IF ~matchEventIndicator.ok THEN Fail ELSE
     LET tradingSessionId == ReadBytes(matchEventIndicator.rest, 1) IN IF ~tradingSessionId.ok THEN Fail ELSE
@@ -2527,7 +2527,7 @@ DecodeForwardTrade54Message(bytes) ==
          trdSubType          |-> trdSubType.value,
          padding3            |-> padding3.value ], padding3.rest)
 
-ZeroForwardTrade54Message ==
+ZeroForwardTradeMessage ==
     [ securityId          |-> [i \in 1 .. 8 |-> 0],
       matchEventIndicator |-> [i \in 1 .. 1 |-> 0],
       tradingSessionId    |-> [i \in 1 .. 1 |-> 0],
@@ -2545,31 +2545,31 @@ ZeroForwardTrade54Message ==
       trdSubType          |-> [i \in 1 .. 1 |-> 0],
       padding3            |-> [i \in 1 .. 3 |-> 0] ]
 
-(* Forward Trade 54 Message at zero, then each field in turn at the values it is checked at *)
-CheckedForwardTrade54Message ==
-    { ZeroForwardTrade54Message }
-        \cup { [ZeroForwardTrade54Message EXCEPT !.securityId = one] : one \in Sample(8) }
-        \cup { [ZeroForwardTrade54Message EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroForwardTrade54Message EXCEPT !.tradingSessionId = one] : one \in Sample(1) }
-        \cup { [ZeroForwardTrade54Message EXCEPT !.tradeCondition = one] : one \in Sample(2) }
-        \cup { [ZeroForwardTrade54Message EXCEPT !.mdFuturePrice = one] : one \in Sample(8) }
-        \cup { [ZeroForwardTrade54Message EXCEPT !.mdEntrySize = one] : one \in Sample(8) }
-        \cup { [ZeroForwardTrade54Message EXCEPT !.tradeId = one] : one \in Sample(4) }
-        \cup { [ZeroForwardTrade54Message EXCEPT !.mdEntryBuyer = one] : one \in Sample(4) }
-        \cup { [ZeroForwardTrade54Message EXCEPT !.mdEntrySeller = one] : one \in Sample(4) }
-        \cup { [ZeroForwardTrade54Message EXCEPT !.tradeDate = one] : one \in Sample(2) }
-        \cup { [ZeroForwardTrade54Message EXCEPT !.transactTime = one] : one \in Sample(8) }
-        \cup { [ZeroForwardTrade54Message EXCEPT !.rptSeq = one] : one \in Sample(4) }
-        \cup { [ZeroForwardTrade54Message EXCEPT !.sellerDays = one] : one \in Sample(2) }
-        \cup { [ZeroForwardTrade54Message EXCEPT !.mdEntryInterestRate = one] : one \in Sample(8) }
-        \cup { [ZeroForwardTrade54Message EXCEPT !.trdSubType = one] : one \in Sample(1) }
-        \cup { [ZeroForwardTrade54Message EXCEPT !.padding3 = one] : one \in Sample(3) }
+(* Forward Trade Message at zero, then each field in turn at the values it is checked at *)
+CheckedForwardTradeMessage ==
+    { ZeroForwardTradeMessage }
+        \cup { [ZeroForwardTradeMessage EXCEPT !.securityId = one] : one \in Sample(8) }
+        \cup { [ZeroForwardTradeMessage EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroForwardTradeMessage EXCEPT !.tradingSessionId = one] : one \in Sample(1) }
+        \cup { [ZeroForwardTradeMessage EXCEPT !.tradeCondition = one] : one \in Sample(2) }
+        \cup { [ZeroForwardTradeMessage EXCEPT !.mdFuturePrice = one] : one \in Sample(8) }
+        \cup { [ZeroForwardTradeMessage EXCEPT !.mdEntrySize = one] : one \in Sample(8) }
+        \cup { [ZeroForwardTradeMessage EXCEPT !.tradeId = one] : one \in Sample(4) }
+        \cup { [ZeroForwardTradeMessage EXCEPT !.mdEntryBuyer = one] : one \in Sample(4) }
+        \cup { [ZeroForwardTradeMessage EXCEPT !.mdEntrySeller = one] : one \in Sample(4) }
+        \cup { [ZeroForwardTradeMessage EXCEPT !.tradeDate = one] : one \in Sample(2) }
+        \cup { [ZeroForwardTradeMessage EXCEPT !.transactTime = one] : one \in Sample(8) }
+        \cup { [ZeroForwardTradeMessage EXCEPT !.rptSeq = one] : one \in Sample(4) }
+        \cup { [ZeroForwardTradeMessage EXCEPT !.sellerDays = one] : one \in Sample(2) }
+        \cup { [ZeroForwardTradeMessage EXCEPT !.mdEntryInterestRate = one] : one \in Sample(8) }
+        \cup { [ZeroForwardTradeMessage EXCEPT !.trdSubType = one] : one \in Sample(1) }
+        \cup { [ZeroForwardTradeMessage EXCEPT !.padding3 = one] : one \in Sample(3) }
 
 (***************************************************************************)
-(* Execution Summary 55 Message: 64 bytes                                  *)
+(* Execution Summary Message: 64 bytes                                     *)
 (***************************************************************************)
 
-ExecutionSummary55Message ==
+ExecutionSummaryMessage ==
     [ securityId       : Sample(8),
       offset8Padding2  : Sample(2),
       aggressorSide    : Sample(1),
@@ -2582,7 +2582,7 @@ ExecutionSummary55Message ==
       rptSeq           : Sample(4),
       transactTime     : Sample(8) ]
 
-EncodeExecutionSummary55Message(message) ==
+EncodeExecutionSummaryMessage(message) ==
     message.securityId
         \o message.offset8Padding2
         \o message.aggressorSide
@@ -2595,7 +2595,7 @@ EncodeExecutionSummary55Message(message) ==
         \o message.rptSeq
         \o message.transactTime
 
-DecodeExecutionSummary55Message(bytes) ==
+DecodeExecutionSummaryMessage(bytes) ==
     LET securityId == ReadBytes(bytes, 8) IN IF ~securityId.ok THEN Fail ELSE
     LET offset8Padding2 == ReadBytes(securityId.rest, 2) IN IF ~offset8Padding2.ok THEN Fail ELSE
     LET aggressorSide == ReadBytes(offset8Padding2.rest, 1) IN IF ~aggressorSide.ok THEN Fail ELSE
@@ -2619,7 +2619,7 @@ DecodeExecutionSummary55Message(bytes) ==
          rptSeq           |-> rptSeq.value,
          transactTime     |-> transactTime.value ], transactTime.rest)
 
-ZeroExecutionSummary55Message ==
+ZeroExecutionSummaryMessage ==
     [ securityId       |-> [i \in 1 .. 8 |-> 0],
       offset8Padding2  |-> [i \in 1 .. 2 |-> 0],
       aggressorSide    |-> [i \in 1 .. 1 |-> 0],
@@ -2632,26 +2632,26 @@ ZeroExecutionSummary55Message ==
       rptSeq           |-> [i \in 1 .. 4 |-> 0],
       transactTime     |-> [i \in 1 .. 8 |-> 0] ]
 
-(* Execution Summary 55 Message at zero, then each field in turn at the values it is checked at *)
-CheckedExecutionSummary55Message ==
-    { ZeroExecutionSummary55Message }
-        \cup { [ZeroExecutionSummary55Message EXCEPT !.securityId = one] : one \in Sample(8) }
-        \cup { [ZeroExecutionSummary55Message EXCEPT !.offset8Padding2 = one] : one \in Sample(2) }
-        \cup { [ZeroExecutionSummary55Message EXCEPT !.aggressorSide = one] : one \in Sample(1) }
-        \cup { [ZeroExecutionSummary55Message EXCEPT !.offset11Padding1 = one] : one \in Sample(1) }
-        \cup { [ZeroExecutionSummary55Message EXCEPT !.lastPx = one] : one \in Sample(8) }
-        \cup { [ZeroExecutionSummary55Message EXCEPT !.fillQty = one] : one \in Sample(8) }
-        \cup { [ZeroExecutionSummary55Message EXCEPT !.tradedHiddenQty = one] : one \in Sample(8) }
-        \cup { [ZeroExecutionSummary55Message EXCEPT !.cxlQty = one] : one \in Sample(8) }
-        \cup { [ZeroExecutionSummary55Message EXCEPT !.aggressorTime = one] : one \in Sample(8) }
-        \cup { [ZeroExecutionSummary55Message EXCEPT !.rptSeq = one] : one \in Sample(4) }
-        \cup { [ZeroExecutionSummary55Message EXCEPT !.transactTime = one] : one \in Sample(8) }
+(* Execution Summary Message at zero, then each field in turn at the values it is checked at *)
+CheckedExecutionSummaryMessage ==
+    { ZeroExecutionSummaryMessage }
+        \cup { [ZeroExecutionSummaryMessage EXCEPT !.securityId = one] : one \in Sample(8) }
+        \cup { [ZeroExecutionSummaryMessage EXCEPT !.offset8Padding2 = one] : one \in Sample(2) }
+        \cup { [ZeroExecutionSummaryMessage EXCEPT !.aggressorSide = one] : one \in Sample(1) }
+        \cup { [ZeroExecutionSummaryMessage EXCEPT !.offset11Padding1 = one] : one \in Sample(1) }
+        \cup { [ZeroExecutionSummaryMessage EXCEPT !.lastPx = one] : one \in Sample(8) }
+        \cup { [ZeroExecutionSummaryMessage EXCEPT !.fillQty = one] : one \in Sample(8) }
+        \cup { [ZeroExecutionSummaryMessage EXCEPT !.tradedHiddenQty = one] : one \in Sample(8) }
+        \cup { [ZeroExecutionSummaryMessage EXCEPT !.cxlQty = one] : one \in Sample(8) }
+        \cup { [ZeroExecutionSummaryMessage EXCEPT !.aggressorTime = one] : one \in Sample(8) }
+        \cup { [ZeroExecutionSummaryMessage EXCEPT !.rptSeq = one] : one \in Sample(4) }
+        \cup { [ZeroExecutionSummaryMessage EXCEPT !.transactTime = one] : one \in Sample(8) }
 
 (***************************************************************************)
-(* Execution Statistics 56 Message: 52 bytes                               *)
+(* Execution Statistics Message: 52 bytes                                  *)
 (***************************************************************************)
 
-ExecutionStatistics56Message ==
+ExecutionStatisticsMessage ==
     [ securityId          : Sample(8),
       matchEventIndicator : Sample(1),
       tradingSessionId    : Sample(1),
@@ -2663,7 +2663,7 @@ ExecutionStatistics56Message ==
       mdEntryTimestamp    : Sample(8),
       rptSeq              : Sample(4) ]
 
-EncodeExecutionStatistics56Message(message) ==
+EncodeExecutionStatisticsMessage(message) ==
     message.securityId
         \o message.matchEventIndicator
         \o message.tradingSessionId
@@ -2675,7 +2675,7 @@ EncodeExecutionStatistics56Message(message) ==
         \o message.mdEntryTimestamp
         \o message.rptSeq
 
-DecodeExecutionStatistics56Message(bytes) ==
+DecodeExecutionStatisticsMessage(bytes) ==
     LET securityId == ReadBytes(bytes, 8) IN IF ~securityId.ok THEN Fail ELSE
     LET matchEventIndicator == ReadBytes(securityId.rest, 1) IN IF ~matchEventIndicator.ok THEN Fail ELSE
     LET tradingSessionId == ReadBytes(matchEventIndicator.rest, 1) IN IF ~tradingSessionId.ok THEN Fail ELSE
@@ -2697,7 +2697,7 @@ DecodeExecutionStatistics56Message(bytes) ==
          mdEntryTimestamp    |-> mdEntryTimestamp.value,
          rptSeq              |-> rptSeq.value ], rptSeq.rest)
 
-ZeroExecutionStatistics56Message ==
+ZeroExecutionStatisticsMessage ==
     [ securityId          |-> [i \in 1 .. 8 |-> 0],
       matchEventIndicator |-> [i \in 1 .. 1 |-> 0],
       tradingSessionId    |-> [i \in 1 .. 1 |-> 0],
@@ -2709,25 +2709,25 @@ ZeroExecutionStatistics56Message ==
       mdEntryTimestamp    |-> [i \in 1 .. 8 |-> 0],
       rptSeq              |-> [i \in 1 .. 4 |-> 0] ]
 
-(* Execution Statistics 56 Message at zero, then each field in turn at the values it is checked at *)
-CheckedExecutionStatistics56Message ==
-    { ZeroExecutionStatistics56Message }
-        \cup { [ZeroExecutionStatistics56Message EXCEPT !.securityId = one] : one \in Sample(8) }
-        \cup { [ZeroExecutionStatistics56Message EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroExecutionStatistics56Message EXCEPT !.tradingSessionId = one] : one \in Sample(1) }
-        \cup { [ZeroExecutionStatistics56Message EXCEPT !.tradeDate = one] : one \in Sample(2) }
-        \cup { [ZeroExecutionStatistics56Message EXCEPT !.tradeVolume = one] : one \in Sample(8) }
-        \cup { [ZeroExecutionStatistics56Message EXCEPT !.vwapPx = one] : one \in Sample(8) }
-        \cup { [ZeroExecutionStatistics56Message EXCEPT !.netChgPrevDay = one] : one \in Sample(8) }
-        \cup { [ZeroExecutionStatistics56Message EXCEPT !.numberOfTrades = one] : one \in Sample(4) }
-        \cup { [ZeroExecutionStatistics56Message EXCEPT !.mdEntryTimestamp = one] : one \in Sample(8) }
-        \cup { [ZeroExecutionStatistics56Message EXCEPT !.rptSeq = one] : one \in Sample(4) }
+(* Execution Statistics Message at zero, then each field in turn at the values it is checked at *)
+CheckedExecutionStatisticsMessage ==
+    { ZeroExecutionStatisticsMessage }
+        \cup { [ZeroExecutionStatisticsMessage EXCEPT !.securityId = one] : one \in Sample(8) }
+        \cup { [ZeroExecutionStatisticsMessage EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroExecutionStatisticsMessage EXCEPT !.tradingSessionId = one] : one \in Sample(1) }
+        \cup { [ZeroExecutionStatisticsMessage EXCEPT !.tradeDate = one] : one \in Sample(2) }
+        \cup { [ZeroExecutionStatisticsMessage EXCEPT !.tradeVolume = one] : one \in Sample(8) }
+        \cup { [ZeroExecutionStatisticsMessage EXCEPT !.vwapPx = one] : one \in Sample(8) }
+        \cup { [ZeroExecutionStatisticsMessage EXCEPT !.netChgPrevDay = one] : one \in Sample(8) }
+        \cup { [ZeroExecutionStatisticsMessage EXCEPT !.numberOfTrades = one] : one \in Sample(4) }
+        \cup { [ZeroExecutionStatisticsMessage EXCEPT !.mdEntryTimestamp = one] : one \in Sample(8) }
+        \cup { [ZeroExecutionStatisticsMessage EXCEPT !.rptSeq = one] : one \in Sample(4) }
 
 (***************************************************************************)
-(* Trade Bust 57 Message: 48 bytes                                         *)
+(* Trade Bust Message: 48 bytes                                            *)
 (***************************************************************************)
 
-TradeBust57Message ==
+TradeBustMessage ==
     [ securityId          : Sample(8),
       matchEventIndicator : Sample(1),
       tradingSessionId    : Sample(1),
@@ -2740,7 +2740,7 @@ TradeBust57Message ==
       transactTime        : Sample(8),
       rptSeq              : Sample(4) ]
 
-EncodeTradeBust57Message(message) ==
+EncodeTradeBustMessage(message) ==
     message.securityId
         \o message.matchEventIndicator
         \o message.tradingSessionId
@@ -2753,7 +2753,7 @@ EncodeTradeBust57Message(message) ==
         \o message.transactTime
         \o message.rptSeq
 
-DecodeTradeBust57Message(bytes) ==
+DecodeTradeBustMessage(bytes) ==
     LET securityId == ReadBytes(bytes, 8) IN IF ~securityId.ok THEN Fail ELSE
     LET matchEventIndicator == ReadBytes(securityId.rest, 1) IN IF ~matchEventIndicator.ok THEN Fail ELSE
     LET tradingSessionId == ReadBytes(matchEventIndicator.rest, 1) IN IF ~tradingSessionId.ok THEN Fail ELSE
@@ -2777,7 +2777,7 @@ DecodeTradeBust57Message(bytes) ==
          transactTime        |-> transactTime.value,
          rptSeq              |-> rptSeq.value ], rptSeq.rest)
 
-ZeroTradeBust57Message ==
+ZeroTradeBustMessage ==
     [ securityId          |-> [i \in 1 .. 8 |-> 0],
       matchEventIndicator |-> [i \in 1 .. 1 |-> 0],
       tradingSessionId    |-> [i \in 1 .. 1 |-> 0],
@@ -2790,27 +2790,26 @@ ZeroTradeBust57Message ==
       transactTime        |-> [i \in 1 .. 8 |-> 0],
       rptSeq              |-> [i \in 1 .. 4 |-> 0] ]
 
-(* Trade Bust 57 Message at zero, then each field in turn at the values it is checked at *)
-CheckedTradeBust57Message ==
-    { ZeroTradeBust57Message }
-        \cup { [ZeroTradeBust57Message EXCEPT !.securityId = one] : one \in Sample(8) }
-        \cup { [ZeroTradeBust57Message EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroTradeBust57Message EXCEPT !.tradingSessionId = one] : one \in Sample(1) }
-        \cup { [ZeroTradeBust57Message EXCEPT !.offset10Padding2 = one] : one \in Sample(2) }
-        \cup { [ZeroTradeBust57Message EXCEPT !.mdFuturePrice = one] : one \in Sample(8) }
-        \cup { [ZeroTradeBust57Message EXCEPT !.mdEntrySize = one] : one \in Sample(8) }
-        \cup { [ZeroTradeBust57Message EXCEPT !.tradeId = one] : one \in Sample(4) }
-        \cup { [ZeroTradeBust57Message EXCEPT !.tradeDate = one] : one \in Sample(2) }
-        \cup { [ZeroTradeBust57Message EXCEPT !.offset34Padding2 = one] : one \in Sample(2) }
-        \cup { [ZeroTradeBust57Message EXCEPT !.transactTime = one] : one \in Sample(8) }
-        \cup { [ZeroTradeBust57Message EXCEPT !.rptSeq = one] : one \in Sample(4) }
+(* Trade Bust Message at zero, then each field in turn at the values it is checked at *)
+CheckedTradeBustMessage ==
+    { ZeroTradeBustMessage }
+        \cup { [ZeroTradeBustMessage EXCEPT !.securityId = one] : one \in Sample(8) }
+        \cup { [ZeroTradeBustMessage EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroTradeBustMessage EXCEPT !.tradingSessionId = one] : one \in Sample(1) }
+        \cup { [ZeroTradeBustMessage EXCEPT !.offset10Padding2 = one] : one \in Sample(2) }
+        \cup { [ZeroTradeBustMessage EXCEPT !.mdFuturePrice = one] : one \in Sample(8) }
+        \cup { [ZeroTradeBustMessage EXCEPT !.mdEntrySize = one] : one \in Sample(8) }
+        \cup { [ZeroTradeBustMessage EXCEPT !.tradeId = one] : one \in Sample(4) }
+        \cup { [ZeroTradeBustMessage EXCEPT !.tradeDate = one] : one \in Sample(2) }
+        \cup { [ZeroTradeBustMessage EXCEPT !.offset34Padding2 = one] : one \in Sample(2) }
+        \cup { [ZeroTradeBustMessage EXCEPT !.transactTime = one] : one \in Sample(8) }
+        \cup { [ZeroTradeBustMessage EXCEPT !.rptSeq = one] : one \in Sample(4) }
 
 (***************************************************************************)
-(* Snapshot Full Refresh Orders Mb O 71 Message No M D Entries Group: 42   *)
-(* bytes                                                                   *)
+(* Md Entries Group: 42 bytes                                              *)
 (***************************************************************************)
 
-SnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup ==
+MdEntriesGroup ==
     [ mdCorporateOffsetPriceOptional : Sample(8),
       mdEntrySize                    : Sample(8),
       offset16Padding4               : Sample(4),
@@ -2820,7 +2819,7 @@ SnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup ==
       mdEntryType                    : Sample(1),
       matchEventIndicator            : Sample(1) ]
 
-EncodeSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup(message) ==
+EncodeMdEntriesGroup(message) ==
     message.mdCorporateOffsetPriceOptional
         \o message.mdEntrySize
         \o message.offset16Padding4
@@ -2830,7 +2829,7 @@ EncodeSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup(message) ==
         \o message.mdEntryType
         \o message.matchEventIndicator
 
-DecodeSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup(bytes) ==
+DecodeMdEntriesGroup(bytes) ==
     LET mdCorporateOffsetPriceOptional == ReadBytes(bytes, 8) IN IF ~mdCorporateOffsetPriceOptional.ok THEN Fail ELSE
     LET mdEntrySize == ReadBytes(mdCorporateOffsetPriceOptional.rest, 8) IN IF ~mdEntrySize.ok THEN Fail ELSE
     LET offset16Padding4 == ReadBytes(mdEntrySize.rest, 4) IN IF ~offset16Padding4.ok THEN Fail ELSE
@@ -2848,7 +2847,7 @@ DecodeSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup(bytes) ==
          mdEntryType                    |-> mdEntryType.value,
          matchEventIndicator            |-> matchEventIndicator.value ], matchEventIndicator.rest)
 
-ZeroSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup ==
+ZeroMdEntriesGroup ==
     [ mdCorporateOffsetPriceOptional |-> [i \in 1 .. 8 |-> 0],
       mdEntrySize                    |-> [i \in 1 .. 8 |-> 0],
       offset16Padding4               |-> [i \in 1 .. 4 |-> 0],
@@ -2858,96 +2857,96 @@ ZeroSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup ==
       mdEntryType                    |-> [i \in 1 .. 1 |-> 0],
       matchEventIndicator            |-> [i \in 1 .. 1 |-> 0] ]
 
-(* Snapshot Full Refresh Orders Mb O 71 Message No M D Entries Group at zero, then each field in turn at the values it is checked at *)
-CheckedSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup ==
-    { ZeroSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup }
-        \cup { [ZeroSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup EXCEPT !.mdCorporateOffsetPriceOptional = one] : one \in Sample(8) }
-        \cup { [ZeroSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup EXCEPT !.mdEntrySize = one] : one \in Sample(8) }
-        \cup { [ZeroSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup EXCEPT !.offset16Padding4 = one] : one \in Sample(4) }
-        \cup { [ZeroSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup EXCEPT !.enteringFirm = one] : one \in Sample(4) }
-        \cup { [ZeroSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup EXCEPT !.mdInsertTimestamp = one] : one \in Sample(8) }
-        \cup { [ZeroSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup EXCEPT !.secondaryOrderId = one] : one \in Sample(8) }
-        \cup { [ZeroSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup EXCEPT !.mdEntryType = one] : one \in Sample(1) }
-        \cup { [ZeroSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
+(* Md Entries Group at zero, then each field in turn at the values it is checked at *)
+CheckedMdEntriesGroup ==
+    { ZeroMdEntriesGroup }
+        \cup { [ZeroMdEntriesGroup EXCEPT !.mdCorporateOffsetPriceOptional = one] : one \in Sample(8) }
+        \cup { [ZeroMdEntriesGroup EXCEPT !.mdEntrySize = one] : one \in Sample(8) }
+        \cup { [ZeroMdEntriesGroup EXCEPT !.offset16Padding4 = one] : one \in Sample(4) }
+        \cup { [ZeroMdEntriesGroup EXCEPT !.enteringFirm = one] : one \in Sample(4) }
+        \cup { [ZeroMdEntriesGroup EXCEPT !.mdInsertTimestamp = one] : one \in Sample(8) }
+        \cup { [ZeroMdEntriesGroup EXCEPT !.secondaryOrderId = one] : one \in Sample(8) }
+        \cup { [ZeroMdEntriesGroup EXCEPT !.mdEntryType = one] : one \in Sample(1) }
+        \cup { [ZeroMdEntriesGroup EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
 
-(* A run of Snapshot Full Refresh Orders Mb O 71 Message No M D Entries Group, written one after another *)
-RECURSIVE EncodeSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroupList(_)
-EncodeSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroupList(messages) ==
+(* A run of Md Entries Group, written one after another *)
+RECURSIVE EncodeMdEntriesGroupList(_)
+EncodeMdEntriesGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup(Head(messages)) \o EncodeSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroupList(Tail(messages))
+    ELSE EncodeMdEntriesGroup(Head(messages)) \o EncodeMdEntriesGroupList(Tail(messages))
 
-(* As many Snapshot Full Refresh Orders Mb O 71 Message No M D Entries Group as the field that counts them says *)
-RECURSIVE ReadSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroupList(_, _)
-ReadSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroupList(bytes, count) ==
+(* As many Md Entries Group as the field that counts them says *)
+RECURSIVE ReadMdEntriesGroupList(_, _)
+ReadMdEntriesGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup(bytes)
+    ELSE LET one == DecodeMdEntriesGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroupList(one.rest, count - 1)
+             ELSE LET more == ReadMdEntriesGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Snapshot Full Refresh Orders Mb O 71 Message No M D Entries Group of each kind, for the lists that carry them *)
-OneSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup == { ZeroSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup }
+(* One Md Entries Group of each kind, for the lists that carry them *)
+OneMdEntriesGroup == { ZeroMdEntriesGroup }
 
 (***************************************************************************)
-(* Snapshot Full Refresh Orders Mb O 71 Message No M D Entries Groups      *)
+(* Md Entries Groups                                                       *)
 (***************************************************************************)
 
-SnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroups ==
-    [ blockLength                                           : Sample(2),
-      snapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup : SampleLists(OneSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup) ]
+MdEntriesGroups ==
+    [ blockLength    : Sample(2),
+      mdEntriesGroup : SampleLists(OneMdEntriesGroup) ]
 
-EncodeSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroups(message) ==
+EncodeMdEntriesGroups(message) ==
     message.blockLength
-        \o EncodeUIntBE(Len(message.snapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup), 1)
-        \o EncodeSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroupList(message.snapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup)
+        \o EncodeUIntBE(Len(message.mdEntriesGroup), 1)
+        \o EncodeMdEntriesGroupList(message.mdEntriesGroup)
 
-DecodeSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroups(bytes) ==
+DecodeMdEntriesGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLength.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET snapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup == ReadSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroupList(numInGroup.rest, numInGroup.value) IN IF ~snapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup.ok THEN Fail ELSE
-    Ok([ blockLength                                           |-> blockLength.value,
-         snapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup |-> snapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup.value ], snapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup.rest)
+    LET mdEntriesGroup == ReadMdEntriesGroupList(numInGroup.rest, numInGroup.value) IN IF ~mdEntriesGroup.ok THEN Fail ELSE
+    Ok([ blockLength    |-> blockLength.value,
+         mdEntriesGroup |-> mdEntriesGroup.value ], mdEntriesGroup.rest)
 
-ZeroSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroups ==
-    [ blockLength                                           |-> [i \in 1 .. 2 |-> 0],
-      snapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup |-> << >> ]
+ZeroMdEntriesGroups ==
+    [ blockLength    |-> [i \in 1 .. 2 |-> 0],
+      mdEntriesGroup |-> << >> ]
 
-(* Snapshot Full Refresh Orders Mb O 71 Message No M D Entries Groups at zero, then each field in turn at the values it is checked at *)
-CheckedSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroups ==
-    { ZeroSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroups }
-        \cup { [ZeroSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroups EXCEPT !.snapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup = one] : one \in SampleLists(OneSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup) }
+(* Md Entries Groups at zero, then each field in turn at the values it is checked at *)
+CheckedMdEntriesGroups ==
+    { ZeroMdEntriesGroups }
+        \cup { [ZeroMdEntriesGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroMdEntriesGroups EXCEPT !.mdEntriesGroup = one] : one \in SampleLists(OneMdEntriesGroup) }
 
 (***************************************************************************)
-(* Snapshot Full Refresh Orders Mb O 71 Message                            *)
+(* Snapshot Full Refresh Orders Mbo Message                                *)
 (***************************************************************************)
 
-SnapshotFullRefreshOrdersMbO71Message ==
-    [ securityId                                             : Sample(8),
-      snapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroups : SnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroups ]
+SnapshotFullRefreshOrdersMboMessage ==
+    [ securityId      : Sample(8),
+      mdEntriesGroups : MdEntriesGroups ]
 
-EncodeSnapshotFullRefreshOrdersMbO71Message(message) ==
+EncodeSnapshotFullRefreshOrdersMboMessage(message) ==
     message.securityId
-        \o EncodeSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroups(message.snapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroups)
+        \o EncodeMdEntriesGroups(message.mdEntriesGroups)
 
-DecodeSnapshotFullRefreshOrdersMbO71Message(bytes) ==
+DecodeSnapshotFullRefreshOrdersMboMessage(bytes) ==
     LET securityId == ReadBytes(bytes, 8) IN IF ~securityId.ok THEN Fail ELSE
-    LET snapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroups == DecodeSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroups(securityId.rest) IN IF ~snapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroups.ok THEN Fail ELSE
-    Ok([ securityId                                             |-> securityId.value,
-         snapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroups |-> snapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroups.value ], snapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroups.rest)
+    LET mdEntriesGroups == DecodeMdEntriesGroups(securityId.rest) IN IF ~mdEntriesGroups.ok THEN Fail ELSE
+    Ok([ securityId      |-> securityId.value,
+         mdEntriesGroups |-> mdEntriesGroups.value ], mdEntriesGroups.rest)
 
-ZeroSnapshotFullRefreshOrdersMbO71Message ==
-    [ securityId                                             |-> [i \in 1 .. 8 |-> 0],
-      snapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroups |-> ZeroSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroups ]
+ZeroSnapshotFullRefreshOrdersMboMessage ==
+    [ securityId      |-> [i \in 1 .. 8 |-> 0],
+      mdEntriesGroups |-> ZeroMdEntriesGroups ]
 
-(* Snapshot Full Refresh Orders Mb O 71 Message at zero, then each field in turn at the values it is checked at *)
-CheckedSnapshotFullRefreshOrdersMbO71Message ==
-    { ZeroSnapshotFullRefreshOrdersMbO71Message }
-        \cup { [ZeroSnapshotFullRefreshOrdersMbO71Message EXCEPT !.securityId = one] : one \in Sample(8) }
-        \cup { [ZeroSnapshotFullRefreshOrdersMbO71Message EXCEPT !.snapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroups = one] : one \in CheckedSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroups }
+(* Snapshot Full Refresh Orders Mbo Message at zero, then each field in turn at the values it is checked at *)
+CheckedSnapshotFullRefreshOrdersMboMessage ==
+    { ZeroSnapshotFullRefreshOrdersMboMessage }
+        \cup { [ZeroSnapshotFullRefreshOrdersMboMessage EXCEPT !.securityId = one] : one \in Sample(8) }
+        \cup { [ZeroSnapshotFullRefreshOrdersMboMessage EXCEPT !.mdEntriesGroups = one] : one \in CheckedMdEntriesGroups }
 
 (***************************************************************************)
 (* Payload, selected by Template Id                                        *)
@@ -2956,126 +2955,126 @@ CheckedSnapshotFullRefreshOrdersMbO71Message ==
 SequenceResetMessageCode == 1  \* 0x01
 SequenceMessageCode == 2  \* 0x02
 EmptyBookMessageCode == 9  \* 0x09
-ChannelReset11MessageCode == 11  \* 0x0b
-SecurityStatus3MessageCode == 3  \* 0x03
-SecurityGroupPhase10MessageCode == 10  \* 0x0a
+ChannelResetMessageCode == 11  \* 0x0b
+SecurityStatusMessageCode == 3  \* 0x03
+SecurityGroupPhaseMessageCode == 10  \* 0x0a
 SecurityDefinitionMessageCode == 12  \* 0x0c
-News5MessageCode == 5  \* 0x05
-OpeningPrice15MessageCode == 15  \* 0x0f
-TheoreticalOpeningPrice16MessageCode == 16  \* 0x10
-ClosingPrice17MessageCode == 17  \* 0x11
-AuctionImbalance19MessageCode == 19  \* 0x13
-QuantityBand21MessageCode == 21  \* 0x15
-PriceBand22MessageCode == 22  \* 0x16
-HighPrice24MessageCode == 24  \* 0x18
-LowPrice25MessageCode == 25  \* 0x19
-LastTradePrice27MessageCode == 27  \* 0x1b
-SettlementPrice28MessageCode == 28  \* 0x1c
-OpenInterest29MessageCode == 29  \* 0x1d
-SnapshotFullRefreshHeader30MessageCode == 30  \* 0x1e
-OrderMbO50MessageCode == 50  \* 0x32
-DeleteOrderMbO51MessageCode == 51  \* 0x33
-MassDeleteOrdersMbO52MessageCode == 52  \* 0x34
-Trade53MessageCode == 53  \* 0x35
-ForwardTrade54MessageCode == 54  \* 0x36
-ExecutionSummary55MessageCode == 55  \* 0x37
-ExecutionStatistics56MessageCode == 56  \* 0x38
-TradeBust57MessageCode == 57  \* 0x39
-SnapshotFullRefreshOrdersMbO71MessageCode == 71  \* 0x47
+NewsMessageCode == 5  \* 0x05
+OpeningPriceMessageCode == 15  \* 0x0f
+TheoreticalOpeningPriceMessageCode == 16  \* 0x10
+ClosingPriceMessageCode == 17  \* 0x11
+AuctionImbalanceMessageCode == 19  \* 0x13
+QuantityBandMessageCode == 21  \* 0x15
+PriceBandMessageCode == 22  \* 0x16
+HighPriceMessageCode == 24  \* 0x18
+LowPriceMessageCode == 25  \* 0x19
+LastTradePriceMessageCode == 27  \* 0x1b
+SettlementPriceMessageCode == 28  \* 0x1c
+OpenInterestMessageCode == 29  \* 0x1d
+SnapshotFullRefreshHeaderMessageCode == 30  \* 0x1e
+OrderMboMessageCode == 50  \* 0x32
+DeleteOrderMboMessageCode == 51  \* 0x33
+MassDeleteOrdersMboMessageCode == 52  \* 0x34
+TradeMessageCode == 53  \* 0x35
+ForwardTradeMessageCode == 54  \* 0x36
+ExecutionSummaryMessageCode == 55  \* 0x37
+ExecutionStatisticsMessageCode == 56  \* 0x38
+TradeBustMessageCode == 57  \* 0x39
+SnapshotFullRefreshOrdersMboMessageCode == 71  \* 0x47
 
 Payload ==
     [ tag : {SequenceResetMessageCode}, body : {[empty |-> 0]} ]
         \cup [ tag : {SequenceMessageCode}, body : SequenceMessage ]
         \cup [ tag : {EmptyBookMessageCode}, body : EmptyBookMessage ]
-        \cup [ tag : {ChannelReset11MessageCode}, body : ChannelReset11Message ]
-        \cup [ tag : {SecurityStatus3MessageCode}, body : SecurityStatus3Message ]
-        \cup [ tag : {SecurityGroupPhase10MessageCode}, body : SecurityGroupPhase10Message ]
+        \cup [ tag : {ChannelResetMessageCode}, body : ChannelResetMessage ]
+        \cup [ tag : {SecurityStatusMessageCode}, body : SecurityStatusMessage ]
+        \cup [ tag : {SecurityGroupPhaseMessageCode}, body : SecurityGroupPhaseMessage ]
         \cup [ tag : {SecurityDefinitionMessageCode}, body : SecurityDefinitionMessage ]
-        \cup [ tag : {News5MessageCode}, body : News5Message ]
-        \cup [ tag : {OpeningPrice15MessageCode}, body : OpeningPrice15Message ]
-        \cup [ tag : {TheoreticalOpeningPrice16MessageCode}, body : TheoreticalOpeningPrice16Message ]
-        \cup [ tag : {ClosingPrice17MessageCode}, body : ClosingPrice17Message ]
-        \cup [ tag : {AuctionImbalance19MessageCode}, body : AuctionImbalance19Message ]
-        \cup [ tag : {QuantityBand21MessageCode}, body : QuantityBand21Message ]
-        \cup [ tag : {PriceBand22MessageCode}, body : PriceBand22Message ]
-        \cup [ tag : {HighPrice24MessageCode}, body : HighPrice24Message ]
-        \cup [ tag : {LowPrice25MessageCode}, body : LowPrice25Message ]
-        \cup [ tag : {LastTradePrice27MessageCode}, body : LastTradePrice27Message ]
-        \cup [ tag : {SettlementPrice28MessageCode}, body : SettlementPrice28Message ]
-        \cup [ tag : {OpenInterest29MessageCode}, body : OpenInterest29Message ]
-        \cup [ tag : {SnapshotFullRefreshHeader30MessageCode}, body : SnapshotFullRefreshHeader30Message ]
-        \cup [ tag : {OrderMbO50MessageCode}, body : OrderMbO50Message ]
-        \cup [ tag : {DeleteOrderMbO51MessageCode}, body : DeleteOrderMbO51Message ]
-        \cup [ tag : {MassDeleteOrdersMbO52MessageCode}, body : MassDeleteOrdersMbO52Message ]
-        \cup [ tag : {Trade53MessageCode}, body : Trade53Message ]
-        \cup [ tag : {ForwardTrade54MessageCode}, body : ForwardTrade54Message ]
-        \cup [ tag : {ExecutionSummary55MessageCode}, body : ExecutionSummary55Message ]
-        \cup [ tag : {ExecutionStatistics56MessageCode}, body : ExecutionStatistics56Message ]
-        \cup [ tag : {TradeBust57MessageCode}, body : TradeBust57Message ]
-        \cup [ tag : {SnapshotFullRefreshOrdersMbO71MessageCode}, body : SnapshotFullRefreshOrdersMbO71Message ]
+        \cup [ tag : {NewsMessageCode}, body : NewsMessage ]
+        \cup [ tag : {OpeningPriceMessageCode}, body : OpeningPriceMessage ]
+        \cup [ tag : {TheoreticalOpeningPriceMessageCode}, body : TheoreticalOpeningPriceMessage ]
+        \cup [ tag : {ClosingPriceMessageCode}, body : ClosingPriceMessage ]
+        \cup [ tag : {AuctionImbalanceMessageCode}, body : AuctionImbalanceMessage ]
+        \cup [ tag : {QuantityBandMessageCode}, body : QuantityBandMessage ]
+        \cup [ tag : {PriceBandMessageCode}, body : PriceBandMessage ]
+        \cup [ tag : {HighPriceMessageCode}, body : HighPriceMessage ]
+        \cup [ tag : {LowPriceMessageCode}, body : LowPriceMessage ]
+        \cup [ tag : {LastTradePriceMessageCode}, body : LastTradePriceMessage ]
+        \cup [ tag : {SettlementPriceMessageCode}, body : SettlementPriceMessage ]
+        \cup [ tag : {OpenInterestMessageCode}, body : OpenInterestMessage ]
+        \cup [ tag : {SnapshotFullRefreshHeaderMessageCode}, body : SnapshotFullRefreshHeaderMessage ]
+        \cup [ tag : {OrderMboMessageCode}, body : OrderMboMessage ]
+        \cup [ tag : {DeleteOrderMboMessageCode}, body : DeleteOrderMboMessage ]
+        \cup [ tag : {MassDeleteOrdersMboMessageCode}, body : MassDeleteOrdersMboMessage ]
+        \cup [ tag : {TradeMessageCode}, body : TradeMessage ]
+        \cup [ tag : {ForwardTradeMessageCode}, body : ForwardTradeMessage ]
+        \cup [ tag : {ExecutionSummaryMessageCode}, body : ExecutionSummaryMessage ]
+        \cup [ tag : {ExecutionStatisticsMessageCode}, body : ExecutionStatisticsMessage ]
+        \cup [ tag : {TradeBustMessageCode}, body : TradeBustMessage ]
+        \cup [ tag : {SnapshotFullRefreshOrdersMboMessageCode}, body : SnapshotFullRefreshOrdersMboMessage ]
 
 EncodePayload(message) ==
     CASE message.tag = SequenceResetMessageCode -> << >>
       [] message.tag = SequenceMessageCode -> EncodeSequenceMessage(message.body)
       [] message.tag = EmptyBookMessageCode -> EncodeEmptyBookMessage(message.body)
-      [] message.tag = ChannelReset11MessageCode -> EncodeChannelReset11Message(message.body)
-      [] message.tag = SecurityStatus3MessageCode -> EncodeSecurityStatus3Message(message.body)
-      [] message.tag = SecurityGroupPhase10MessageCode -> EncodeSecurityGroupPhase10Message(message.body)
+      [] message.tag = ChannelResetMessageCode -> EncodeChannelResetMessage(message.body)
+      [] message.tag = SecurityStatusMessageCode -> EncodeSecurityStatusMessage(message.body)
+      [] message.tag = SecurityGroupPhaseMessageCode -> EncodeSecurityGroupPhaseMessage(message.body)
       [] message.tag = SecurityDefinitionMessageCode -> EncodeSecurityDefinitionMessage(message.body)
-      [] message.tag = News5MessageCode -> EncodeNews5Message(message.body)
-      [] message.tag = OpeningPrice15MessageCode -> EncodeOpeningPrice15Message(message.body)
-      [] message.tag = TheoreticalOpeningPrice16MessageCode -> EncodeTheoreticalOpeningPrice16Message(message.body)
-      [] message.tag = ClosingPrice17MessageCode -> EncodeClosingPrice17Message(message.body)
-      [] message.tag = AuctionImbalance19MessageCode -> EncodeAuctionImbalance19Message(message.body)
-      [] message.tag = QuantityBand21MessageCode -> EncodeQuantityBand21Message(message.body)
-      [] message.tag = PriceBand22MessageCode -> EncodePriceBand22Message(message.body)
-      [] message.tag = HighPrice24MessageCode -> EncodeHighPrice24Message(message.body)
-      [] message.tag = LowPrice25MessageCode -> EncodeLowPrice25Message(message.body)
-      [] message.tag = LastTradePrice27MessageCode -> EncodeLastTradePrice27Message(message.body)
-      [] message.tag = SettlementPrice28MessageCode -> EncodeSettlementPrice28Message(message.body)
-      [] message.tag = OpenInterest29MessageCode -> EncodeOpenInterest29Message(message.body)
-      [] message.tag = SnapshotFullRefreshHeader30MessageCode -> EncodeSnapshotFullRefreshHeader30Message(message.body)
-      [] message.tag = OrderMbO50MessageCode -> EncodeOrderMbO50Message(message.body)
-      [] message.tag = DeleteOrderMbO51MessageCode -> EncodeDeleteOrderMbO51Message(message.body)
-      [] message.tag = MassDeleteOrdersMbO52MessageCode -> EncodeMassDeleteOrdersMbO52Message(message.body)
-      [] message.tag = Trade53MessageCode -> EncodeTrade53Message(message.body)
-      [] message.tag = ForwardTrade54MessageCode -> EncodeForwardTrade54Message(message.body)
-      [] message.tag = ExecutionSummary55MessageCode -> EncodeExecutionSummary55Message(message.body)
-      [] message.tag = ExecutionStatistics56MessageCode -> EncodeExecutionStatistics56Message(message.body)
-      [] message.tag = TradeBust57MessageCode -> EncodeTradeBust57Message(message.body)
-      [] message.tag = SnapshotFullRefreshOrdersMbO71MessageCode -> EncodeSnapshotFullRefreshOrdersMbO71Message(message.body)
+      [] message.tag = NewsMessageCode -> EncodeNewsMessage(message.body)
+      [] message.tag = OpeningPriceMessageCode -> EncodeOpeningPriceMessage(message.body)
+      [] message.tag = TheoreticalOpeningPriceMessageCode -> EncodeTheoreticalOpeningPriceMessage(message.body)
+      [] message.tag = ClosingPriceMessageCode -> EncodeClosingPriceMessage(message.body)
+      [] message.tag = AuctionImbalanceMessageCode -> EncodeAuctionImbalanceMessage(message.body)
+      [] message.tag = QuantityBandMessageCode -> EncodeQuantityBandMessage(message.body)
+      [] message.tag = PriceBandMessageCode -> EncodePriceBandMessage(message.body)
+      [] message.tag = HighPriceMessageCode -> EncodeHighPriceMessage(message.body)
+      [] message.tag = LowPriceMessageCode -> EncodeLowPriceMessage(message.body)
+      [] message.tag = LastTradePriceMessageCode -> EncodeLastTradePriceMessage(message.body)
+      [] message.tag = SettlementPriceMessageCode -> EncodeSettlementPriceMessage(message.body)
+      [] message.tag = OpenInterestMessageCode -> EncodeOpenInterestMessage(message.body)
+      [] message.tag = SnapshotFullRefreshHeaderMessageCode -> EncodeSnapshotFullRefreshHeaderMessage(message.body)
+      [] message.tag = OrderMboMessageCode -> EncodeOrderMboMessage(message.body)
+      [] message.tag = DeleteOrderMboMessageCode -> EncodeDeleteOrderMboMessage(message.body)
+      [] message.tag = MassDeleteOrdersMboMessageCode -> EncodeMassDeleteOrdersMboMessage(message.body)
+      [] message.tag = TradeMessageCode -> EncodeTradeMessage(message.body)
+      [] message.tag = ForwardTradeMessageCode -> EncodeForwardTradeMessage(message.body)
+      [] message.tag = ExecutionSummaryMessageCode -> EncodeExecutionSummaryMessage(message.body)
+      [] message.tag = ExecutionStatisticsMessageCode -> EncodeExecutionStatisticsMessage(message.body)
+      [] message.tag = TradeBustMessageCode -> EncodeTradeBustMessage(message.body)
+      [] message.tag = SnapshotFullRefreshOrdersMboMessageCode -> EncodeSnapshotFullRefreshOrdersMboMessage(message.body)
 
 DecodePayload(tag, bytes) ==
     LET read ==
             CASE tag = SequenceResetMessageCode -> Ok([empty |-> 0], bytes)
               [] tag = SequenceMessageCode -> DecodeSequenceMessage(bytes)
               [] tag = EmptyBookMessageCode -> DecodeEmptyBookMessage(bytes)
-              [] tag = ChannelReset11MessageCode -> DecodeChannelReset11Message(bytes)
-              [] tag = SecurityStatus3MessageCode -> DecodeSecurityStatus3Message(bytes)
-              [] tag = SecurityGroupPhase10MessageCode -> DecodeSecurityGroupPhase10Message(bytes)
+              [] tag = ChannelResetMessageCode -> DecodeChannelResetMessage(bytes)
+              [] tag = SecurityStatusMessageCode -> DecodeSecurityStatusMessage(bytes)
+              [] tag = SecurityGroupPhaseMessageCode -> DecodeSecurityGroupPhaseMessage(bytes)
               [] tag = SecurityDefinitionMessageCode -> DecodeSecurityDefinitionMessage(bytes)
-              [] tag = News5MessageCode -> DecodeNews5Message(bytes)
-              [] tag = OpeningPrice15MessageCode -> DecodeOpeningPrice15Message(bytes)
-              [] tag = TheoreticalOpeningPrice16MessageCode -> DecodeTheoreticalOpeningPrice16Message(bytes)
-              [] tag = ClosingPrice17MessageCode -> DecodeClosingPrice17Message(bytes)
-              [] tag = AuctionImbalance19MessageCode -> DecodeAuctionImbalance19Message(bytes)
-              [] tag = QuantityBand21MessageCode -> DecodeQuantityBand21Message(bytes)
-              [] tag = PriceBand22MessageCode -> DecodePriceBand22Message(bytes)
-              [] tag = HighPrice24MessageCode -> DecodeHighPrice24Message(bytes)
-              [] tag = LowPrice25MessageCode -> DecodeLowPrice25Message(bytes)
-              [] tag = LastTradePrice27MessageCode -> DecodeLastTradePrice27Message(bytes)
-              [] tag = SettlementPrice28MessageCode -> DecodeSettlementPrice28Message(bytes)
-              [] tag = OpenInterest29MessageCode -> DecodeOpenInterest29Message(bytes)
-              [] tag = SnapshotFullRefreshHeader30MessageCode -> DecodeSnapshotFullRefreshHeader30Message(bytes)
-              [] tag = OrderMbO50MessageCode -> DecodeOrderMbO50Message(bytes)
-              [] tag = DeleteOrderMbO51MessageCode -> DecodeDeleteOrderMbO51Message(bytes)
-              [] tag = MassDeleteOrdersMbO52MessageCode -> DecodeMassDeleteOrdersMbO52Message(bytes)
-              [] tag = Trade53MessageCode -> DecodeTrade53Message(bytes)
-              [] tag = ForwardTrade54MessageCode -> DecodeForwardTrade54Message(bytes)
-              [] tag = ExecutionSummary55MessageCode -> DecodeExecutionSummary55Message(bytes)
-              [] tag = ExecutionStatistics56MessageCode -> DecodeExecutionStatistics56Message(bytes)
-              [] tag = TradeBust57MessageCode -> DecodeTradeBust57Message(bytes)
-              [] tag = SnapshotFullRefreshOrdersMbO71MessageCode -> DecodeSnapshotFullRefreshOrdersMbO71Message(bytes)
+              [] tag = NewsMessageCode -> DecodeNewsMessage(bytes)
+              [] tag = OpeningPriceMessageCode -> DecodeOpeningPriceMessage(bytes)
+              [] tag = TheoreticalOpeningPriceMessageCode -> DecodeTheoreticalOpeningPriceMessage(bytes)
+              [] tag = ClosingPriceMessageCode -> DecodeClosingPriceMessage(bytes)
+              [] tag = AuctionImbalanceMessageCode -> DecodeAuctionImbalanceMessage(bytes)
+              [] tag = QuantityBandMessageCode -> DecodeQuantityBandMessage(bytes)
+              [] tag = PriceBandMessageCode -> DecodePriceBandMessage(bytes)
+              [] tag = HighPriceMessageCode -> DecodeHighPriceMessage(bytes)
+              [] tag = LowPriceMessageCode -> DecodeLowPriceMessage(bytes)
+              [] tag = LastTradePriceMessageCode -> DecodeLastTradePriceMessage(bytes)
+              [] tag = SettlementPriceMessageCode -> DecodeSettlementPriceMessage(bytes)
+              [] tag = OpenInterestMessageCode -> DecodeOpenInterestMessage(bytes)
+              [] tag = SnapshotFullRefreshHeaderMessageCode -> DecodeSnapshotFullRefreshHeaderMessage(bytes)
+              [] tag = OrderMboMessageCode -> DecodeOrderMboMessage(bytes)
+              [] tag = DeleteOrderMboMessageCode -> DecodeDeleteOrderMboMessage(bytes)
+              [] tag = MassDeleteOrdersMboMessageCode -> DecodeMassDeleteOrdersMboMessage(bytes)
+              [] tag = TradeMessageCode -> DecodeTradeMessage(bytes)
+              [] tag = ForwardTradeMessageCode -> DecodeForwardTradeMessage(bytes)
+              [] tag = ExecutionSummaryMessageCode -> DecodeExecutionSummaryMessage(bytes)
+              [] tag = ExecutionStatisticsMessageCode -> DecodeExecutionStatisticsMessage(bytes)
+              [] tag = TradeBustMessageCode -> DecodeTradeBustMessage(bytes)
+              [] tag = SnapshotFullRefreshOrdersMboMessageCode -> DecodeSnapshotFullRefreshOrdersMboMessage(bytes)
               [] OTHER -> Fail
     IN  IF ~read.ok THEN Fail ELSE Ok([tag |-> tag, body |-> read.value], read.rest)
 
@@ -3086,32 +3085,32 @@ CheckedPayload ==
     { [tag |-> SequenceResetMessageCode, body |-> [empty |-> 0]] }
         \cup { [tag |-> SequenceMessageCode, body |-> one] : one \in CheckedSequenceMessage }
         \cup { [tag |-> EmptyBookMessageCode, body |-> one] : one \in CheckedEmptyBookMessage }
-        \cup { [tag |-> ChannelReset11MessageCode, body |-> one] : one \in CheckedChannelReset11Message }
-        \cup { [tag |-> SecurityStatus3MessageCode, body |-> one] : one \in CheckedSecurityStatus3Message }
-        \cup { [tag |-> SecurityGroupPhase10MessageCode, body |-> one] : one \in CheckedSecurityGroupPhase10Message }
+        \cup { [tag |-> ChannelResetMessageCode, body |-> one] : one \in CheckedChannelResetMessage }
+        \cup { [tag |-> SecurityStatusMessageCode, body |-> one] : one \in CheckedSecurityStatusMessage }
+        \cup { [tag |-> SecurityGroupPhaseMessageCode, body |-> one] : one \in CheckedSecurityGroupPhaseMessage }
         \cup { [tag |-> SecurityDefinitionMessageCode, body |-> one] : one \in CheckedSecurityDefinitionMessage }
-        \cup { [tag |-> News5MessageCode, body |-> one] : one \in CheckedNews5Message }
-        \cup { [tag |-> OpeningPrice15MessageCode, body |-> one] : one \in CheckedOpeningPrice15Message }
-        \cup { [tag |-> TheoreticalOpeningPrice16MessageCode, body |-> one] : one \in CheckedTheoreticalOpeningPrice16Message }
-        \cup { [tag |-> ClosingPrice17MessageCode, body |-> one] : one \in CheckedClosingPrice17Message }
-        \cup { [tag |-> AuctionImbalance19MessageCode, body |-> one] : one \in CheckedAuctionImbalance19Message }
-        \cup { [tag |-> QuantityBand21MessageCode, body |-> one] : one \in CheckedQuantityBand21Message }
-        \cup { [tag |-> PriceBand22MessageCode, body |-> one] : one \in CheckedPriceBand22Message }
-        \cup { [tag |-> HighPrice24MessageCode, body |-> one] : one \in CheckedHighPrice24Message }
-        \cup { [tag |-> LowPrice25MessageCode, body |-> one] : one \in CheckedLowPrice25Message }
-        \cup { [tag |-> LastTradePrice27MessageCode, body |-> one] : one \in CheckedLastTradePrice27Message }
-        \cup { [tag |-> SettlementPrice28MessageCode, body |-> one] : one \in CheckedSettlementPrice28Message }
-        \cup { [tag |-> OpenInterest29MessageCode, body |-> one] : one \in CheckedOpenInterest29Message }
-        \cup { [tag |-> SnapshotFullRefreshHeader30MessageCode, body |-> one] : one \in CheckedSnapshotFullRefreshHeader30Message }
-        \cup { [tag |-> OrderMbO50MessageCode, body |-> one] : one \in CheckedOrderMbO50Message }
-        \cup { [tag |-> DeleteOrderMbO51MessageCode, body |-> one] : one \in CheckedDeleteOrderMbO51Message }
-        \cup { [tag |-> MassDeleteOrdersMbO52MessageCode, body |-> one] : one \in CheckedMassDeleteOrdersMbO52Message }
-        \cup { [tag |-> Trade53MessageCode, body |-> one] : one \in CheckedTrade53Message }
-        \cup { [tag |-> ForwardTrade54MessageCode, body |-> one] : one \in CheckedForwardTrade54Message }
-        \cup { [tag |-> ExecutionSummary55MessageCode, body |-> one] : one \in CheckedExecutionSummary55Message }
-        \cup { [tag |-> ExecutionStatistics56MessageCode, body |-> one] : one \in CheckedExecutionStatistics56Message }
-        \cup { [tag |-> TradeBust57MessageCode, body |-> one] : one \in CheckedTradeBust57Message }
-        \cup { [tag |-> SnapshotFullRefreshOrdersMbO71MessageCode, body |-> one] : one \in CheckedSnapshotFullRefreshOrdersMbO71Message }
+        \cup { [tag |-> NewsMessageCode, body |-> one] : one \in CheckedNewsMessage }
+        \cup { [tag |-> OpeningPriceMessageCode, body |-> one] : one \in CheckedOpeningPriceMessage }
+        \cup { [tag |-> TheoreticalOpeningPriceMessageCode, body |-> one] : one \in CheckedTheoreticalOpeningPriceMessage }
+        \cup { [tag |-> ClosingPriceMessageCode, body |-> one] : one \in CheckedClosingPriceMessage }
+        \cup { [tag |-> AuctionImbalanceMessageCode, body |-> one] : one \in CheckedAuctionImbalanceMessage }
+        \cup { [tag |-> QuantityBandMessageCode, body |-> one] : one \in CheckedQuantityBandMessage }
+        \cup { [tag |-> PriceBandMessageCode, body |-> one] : one \in CheckedPriceBandMessage }
+        \cup { [tag |-> HighPriceMessageCode, body |-> one] : one \in CheckedHighPriceMessage }
+        \cup { [tag |-> LowPriceMessageCode, body |-> one] : one \in CheckedLowPriceMessage }
+        \cup { [tag |-> LastTradePriceMessageCode, body |-> one] : one \in CheckedLastTradePriceMessage }
+        \cup { [tag |-> SettlementPriceMessageCode, body |-> one] : one \in CheckedSettlementPriceMessage }
+        \cup { [tag |-> OpenInterestMessageCode, body |-> one] : one \in CheckedOpenInterestMessage }
+        \cup { [tag |-> SnapshotFullRefreshHeaderMessageCode, body |-> one] : one \in CheckedSnapshotFullRefreshHeaderMessage }
+        \cup { [tag |-> OrderMboMessageCode, body |-> one] : one \in CheckedOrderMboMessage }
+        \cup { [tag |-> DeleteOrderMboMessageCode, body |-> one] : one \in CheckedDeleteOrderMboMessage }
+        \cup { [tag |-> MassDeleteOrdersMboMessageCode, body |-> one] : one \in CheckedMassDeleteOrdersMboMessage }
+        \cup { [tag |-> TradeMessageCode, body |-> one] : one \in CheckedTradeMessage }
+        \cup { [tag |-> ForwardTradeMessageCode, body |-> one] : one \in CheckedForwardTradeMessage }
+        \cup { [tag |-> ExecutionSummaryMessageCode, body |-> one] : one \in CheckedExecutionSummaryMessage }
+        \cup { [tag |-> ExecutionStatisticsMessageCode, body |-> one] : one \in CheckedExecutionStatisticsMessage }
+        \cup { [tag |-> TradeBustMessageCode, body |-> one] : one \in CheckedTradeBustMessage }
+        \cup { [tag |-> SnapshotFullRefreshOrdersMboMessageCode, body |-> one] : one \in CheckedSnapshotFullRefreshOrdersMboMessage }
 
 (***************************************************************************)
 (* Message, framed by Message Length                                       *)
@@ -3200,32 +3199,32 @@ OneMessage ==
     { [ZeroMessage EXCEPT !.payload = [tag |-> SequenceResetMessageCode, body |-> [empty |-> 0]]],
       [ZeroMessage EXCEPT !.payload = [tag |-> SequenceMessageCode, body |-> ZeroSequenceMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> EmptyBookMessageCode, body |-> ZeroEmptyBookMessage]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> ChannelReset11MessageCode, body |-> ZeroChannelReset11Message]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> SecurityStatus3MessageCode, body |-> ZeroSecurityStatus3Message]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> SecurityGroupPhase10MessageCode, body |-> ZeroSecurityGroupPhase10Message]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> ChannelResetMessageCode, body |-> ZeroChannelResetMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> SecurityStatusMessageCode, body |-> ZeroSecurityStatusMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> SecurityGroupPhaseMessageCode, body |-> ZeroSecurityGroupPhaseMessage]],
       [ZeroMessage EXCEPT !.payload = [tag |-> SecurityDefinitionMessageCode, body |-> ZeroSecurityDefinitionMessage]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> News5MessageCode, body |-> ZeroNews5Message]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> OpeningPrice15MessageCode, body |-> ZeroOpeningPrice15Message]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> TheoreticalOpeningPrice16MessageCode, body |-> ZeroTheoreticalOpeningPrice16Message]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> ClosingPrice17MessageCode, body |-> ZeroClosingPrice17Message]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> AuctionImbalance19MessageCode, body |-> ZeroAuctionImbalance19Message]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> QuantityBand21MessageCode, body |-> ZeroQuantityBand21Message]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> PriceBand22MessageCode, body |-> ZeroPriceBand22Message]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> HighPrice24MessageCode, body |-> ZeroHighPrice24Message]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> LowPrice25MessageCode, body |-> ZeroLowPrice25Message]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> LastTradePrice27MessageCode, body |-> ZeroLastTradePrice27Message]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> SettlementPrice28MessageCode, body |-> ZeroSettlementPrice28Message]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> OpenInterest29MessageCode, body |-> ZeroOpenInterest29Message]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> SnapshotFullRefreshHeader30MessageCode, body |-> ZeroSnapshotFullRefreshHeader30Message]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> OrderMbO50MessageCode, body |-> ZeroOrderMbO50Message]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> DeleteOrderMbO51MessageCode, body |-> ZeroDeleteOrderMbO51Message]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> MassDeleteOrdersMbO52MessageCode, body |-> ZeroMassDeleteOrdersMbO52Message]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> Trade53MessageCode, body |-> ZeroTrade53Message]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> ForwardTrade54MessageCode, body |-> ZeroForwardTrade54Message]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> ExecutionSummary55MessageCode, body |-> ZeroExecutionSummary55Message]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> ExecutionStatistics56MessageCode, body |-> ZeroExecutionStatistics56Message]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> TradeBust57MessageCode, body |-> ZeroTradeBust57Message]],
-      [ZeroMessage EXCEPT !.payload = [tag |-> SnapshotFullRefreshOrdersMbO71MessageCode, body |-> ZeroSnapshotFullRefreshOrdersMbO71Message]] }
+      [ZeroMessage EXCEPT !.payload = [tag |-> NewsMessageCode, body |-> ZeroNewsMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> OpeningPriceMessageCode, body |-> ZeroOpeningPriceMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> TheoreticalOpeningPriceMessageCode, body |-> ZeroTheoreticalOpeningPriceMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> ClosingPriceMessageCode, body |-> ZeroClosingPriceMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> AuctionImbalanceMessageCode, body |-> ZeroAuctionImbalanceMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> QuantityBandMessageCode, body |-> ZeroQuantityBandMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> PriceBandMessageCode, body |-> ZeroPriceBandMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> HighPriceMessageCode, body |-> ZeroHighPriceMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> LowPriceMessageCode, body |-> ZeroLowPriceMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> LastTradePriceMessageCode, body |-> ZeroLastTradePriceMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> SettlementPriceMessageCode, body |-> ZeroSettlementPriceMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> OpenInterestMessageCode, body |-> ZeroOpenInterestMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> SnapshotFullRefreshHeaderMessageCode, body |-> ZeroSnapshotFullRefreshHeaderMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> OrderMboMessageCode, body |-> ZeroOrderMboMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> DeleteOrderMboMessageCode, body |-> ZeroDeleteOrderMboMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> MassDeleteOrdersMboMessageCode, body |-> ZeroMassDeleteOrdersMboMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> TradeMessageCode, body |-> ZeroTradeMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> ForwardTradeMessageCode, body |-> ZeroForwardTradeMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> ExecutionSummaryMessageCode, body |-> ZeroExecutionSummaryMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> ExecutionStatisticsMessageCode, body |-> ZeroExecutionStatisticsMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> TradeBustMessageCode, body |-> ZeroTradeBustMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> SnapshotFullRefreshOrdersMboMessageCode, body |-> ZeroSnapshotFullRefreshOrdersMboMessage]] }
 
 (***************************************************************************)
 (* Packet                                                                  *)
@@ -3295,26 +3294,26 @@ RoundTripEmptyBookMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Channel Reset 11 Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripChannelReset11Message ==
-    \A message \in CheckedChannelReset11Message :
-        LET read == DecodeChannelReset11Message(EncodeChannelReset11Message(message))
+(* Every Channel Reset Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripChannelResetMessage ==
+    \A message \in CheckedChannelResetMessage :
+        LET read == DecodeChannelResetMessage(EncodeChannelResetMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Security Status 3 Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripSecurityStatus3Message ==
-    \A message \in CheckedSecurityStatus3Message :
-        LET read == DecodeSecurityStatus3Message(EncodeSecurityStatus3Message(message))
+(* Every Security Status Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripSecurityStatusMessage ==
+    \A message \in CheckedSecurityStatusMessage :
+        LET read == DecodeSecurityStatusMessage(EncodeSecurityStatusMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Security Group Phase 10 Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripSecurityGroupPhase10Message ==
-    \A message \in CheckedSecurityGroupPhase10Message :
-        LET read == DecodeSecurityGroupPhase10Message(EncodeSecurityGroupPhase10Message(message))
+(* Every Security Group Phase Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripSecurityGroupPhaseMessage ==
+    \A message \in CheckedSecurityGroupPhaseMessage :
+        LET read == DecodeSecurityGroupPhaseMessage(EncodeSecurityGroupPhaseMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -3423,194 +3422,194 @@ RoundTripUrlLink ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every News 5 Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripNews5Message ==
-    \A message \in CheckedNews5Message :
-        LET read == DecodeNews5Message(EncodeNews5Message(message))
+(* Every News Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripNewsMessage ==
+    \A message \in CheckedNewsMessage :
+        LET read == DecodeNewsMessage(EncodeNewsMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Opening Price 15 Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripOpeningPrice15Message ==
-    \A message \in CheckedOpeningPrice15Message :
-        LET read == DecodeOpeningPrice15Message(EncodeOpeningPrice15Message(message))
+(* Every Opening Price Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripOpeningPriceMessage ==
+    \A message \in CheckedOpeningPriceMessage :
+        LET read == DecodeOpeningPriceMessage(EncodeOpeningPriceMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Theoretical Opening Price 16 Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripTheoreticalOpeningPrice16Message ==
-    \A message \in CheckedTheoreticalOpeningPrice16Message :
-        LET read == DecodeTheoreticalOpeningPrice16Message(EncodeTheoreticalOpeningPrice16Message(message))
+(* Every Theoretical Opening Price Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripTheoreticalOpeningPriceMessage ==
+    \A message \in CheckedTheoreticalOpeningPriceMessage :
+        LET read == DecodeTheoreticalOpeningPriceMessage(EncodeTheoreticalOpeningPriceMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Closing Price 17 Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripClosingPrice17Message ==
-    \A message \in CheckedClosingPrice17Message :
-        LET read == DecodeClosingPrice17Message(EncodeClosingPrice17Message(message))
+(* Every Closing Price Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripClosingPriceMessage ==
+    \A message \in CheckedClosingPriceMessage :
+        LET read == DecodeClosingPriceMessage(EncodeClosingPriceMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Auction Imbalance 19 Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripAuctionImbalance19Message ==
-    \A message \in CheckedAuctionImbalance19Message :
-        LET read == DecodeAuctionImbalance19Message(EncodeAuctionImbalance19Message(message))
+(* Every Auction Imbalance Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripAuctionImbalanceMessage ==
+    \A message \in CheckedAuctionImbalanceMessage :
+        LET read == DecodeAuctionImbalanceMessage(EncodeAuctionImbalanceMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Quantity Band 21 Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripQuantityBand21Message ==
-    \A message \in CheckedQuantityBand21Message :
-        LET read == DecodeQuantityBand21Message(EncodeQuantityBand21Message(message))
+(* Every Quantity Band Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripQuantityBandMessage ==
+    \A message \in CheckedQuantityBandMessage :
+        LET read == DecodeQuantityBandMessage(EncodeQuantityBandMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Price Band 22 Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripPriceBand22Message ==
-    \A message \in CheckedPriceBand22Message :
-        LET read == DecodePriceBand22Message(EncodePriceBand22Message(message))
+(* Every Price Band Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripPriceBandMessage ==
+    \A message \in CheckedPriceBandMessage :
+        LET read == DecodePriceBandMessage(EncodePriceBandMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every High Price 24 Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripHighPrice24Message ==
-    \A message \in CheckedHighPrice24Message :
-        LET read == DecodeHighPrice24Message(EncodeHighPrice24Message(message))
+(* Every High Price Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripHighPriceMessage ==
+    \A message \in CheckedHighPriceMessage :
+        LET read == DecodeHighPriceMessage(EncodeHighPriceMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Low Price 25 Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripLowPrice25Message ==
-    \A message \in CheckedLowPrice25Message :
-        LET read == DecodeLowPrice25Message(EncodeLowPrice25Message(message))
+(* Every Low Price Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripLowPriceMessage ==
+    \A message \in CheckedLowPriceMessage :
+        LET read == DecodeLowPriceMessage(EncodeLowPriceMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Last Trade Price 27 Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripLastTradePrice27Message ==
-    \A message \in CheckedLastTradePrice27Message :
-        LET read == DecodeLastTradePrice27Message(EncodeLastTradePrice27Message(message))
+(* Every Last Trade Price Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripLastTradePriceMessage ==
+    \A message \in CheckedLastTradePriceMessage :
+        LET read == DecodeLastTradePriceMessage(EncodeLastTradePriceMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Settlement Price 28 Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripSettlementPrice28Message ==
-    \A message \in CheckedSettlementPrice28Message :
-        LET read == DecodeSettlementPrice28Message(EncodeSettlementPrice28Message(message))
+(* Every Settlement Price Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripSettlementPriceMessage ==
+    \A message \in CheckedSettlementPriceMessage :
+        LET read == DecodeSettlementPriceMessage(EncodeSettlementPriceMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Open Interest 29 Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripOpenInterest29Message ==
-    \A message \in CheckedOpenInterest29Message :
-        LET read == DecodeOpenInterest29Message(EncodeOpenInterest29Message(message))
+(* Every Open Interest Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripOpenInterestMessage ==
+    \A message \in CheckedOpenInterestMessage :
+        LET read == DecodeOpenInterestMessage(EncodeOpenInterestMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Snapshot Full Refresh Header 30 Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripSnapshotFullRefreshHeader30Message ==
-    \A message \in CheckedSnapshotFullRefreshHeader30Message :
-        LET read == DecodeSnapshotFullRefreshHeader30Message(EncodeSnapshotFullRefreshHeader30Message(message))
+(* Every Snapshot Full Refresh Header Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripSnapshotFullRefreshHeaderMessage ==
+    \A message \in CheckedSnapshotFullRefreshHeaderMessage :
+        LET read == DecodeSnapshotFullRefreshHeaderMessage(EncodeSnapshotFullRefreshHeaderMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Order Mb O 50 Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripOrderMbO50Message ==
-    \A message \in CheckedOrderMbO50Message :
-        LET read == DecodeOrderMbO50Message(EncodeOrderMbO50Message(message))
+(* Every Order Mbo Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripOrderMboMessage ==
+    \A message \in CheckedOrderMboMessage :
+        LET read == DecodeOrderMboMessage(EncodeOrderMboMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Delete Order Mb O 51 Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripDeleteOrderMbO51Message ==
-    \A message \in CheckedDeleteOrderMbO51Message :
-        LET read == DecodeDeleteOrderMbO51Message(EncodeDeleteOrderMbO51Message(message))
+(* Every Delete Order Mbo Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripDeleteOrderMboMessage ==
+    \A message \in CheckedDeleteOrderMboMessage :
+        LET read == DecodeDeleteOrderMboMessage(EncodeDeleteOrderMboMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Mass Delete Orders Mb O 52 Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripMassDeleteOrdersMbO52Message ==
-    \A message \in CheckedMassDeleteOrdersMbO52Message :
-        LET read == DecodeMassDeleteOrdersMbO52Message(EncodeMassDeleteOrdersMbO52Message(message))
+(* Every Mass Delete Orders Mbo Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripMassDeleteOrdersMboMessage ==
+    \A message \in CheckedMassDeleteOrdersMboMessage :
+        LET read == DecodeMassDeleteOrdersMboMessage(EncodeMassDeleteOrdersMboMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Trade 53 Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripTrade53Message ==
-    \A message \in CheckedTrade53Message :
-        LET read == DecodeTrade53Message(EncodeTrade53Message(message))
+(* Every Trade Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripTradeMessage ==
+    \A message \in CheckedTradeMessage :
+        LET read == DecodeTradeMessage(EncodeTradeMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Forward Trade 54 Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripForwardTrade54Message ==
-    \A message \in CheckedForwardTrade54Message :
-        LET read == DecodeForwardTrade54Message(EncodeForwardTrade54Message(message))
+(* Every Forward Trade Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripForwardTradeMessage ==
+    \A message \in CheckedForwardTradeMessage :
+        LET read == DecodeForwardTradeMessage(EncodeForwardTradeMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Execution Summary 55 Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripExecutionSummary55Message ==
-    \A message \in CheckedExecutionSummary55Message :
-        LET read == DecodeExecutionSummary55Message(EncodeExecutionSummary55Message(message))
+(* Every Execution Summary Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripExecutionSummaryMessage ==
+    \A message \in CheckedExecutionSummaryMessage :
+        LET read == DecodeExecutionSummaryMessage(EncodeExecutionSummaryMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Execution Statistics 56 Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripExecutionStatistics56Message ==
-    \A message \in CheckedExecutionStatistics56Message :
-        LET read == DecodeExecutionStatistics56Message(EncodeExecutionStatistics56Message(message))
+(* Every Execution Statistics Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripExecutionStatisticsMessage ==
+    \A message \in CheckedExecutionStatisticsMessage :
+        LET read == DecodeExecutionStatisticsMessage(EncodeExecutionStatisticsMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Trade Bust 57 Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripTradeBust57Message ==
-    \A message \in CheckedTradeBust57Message :
-        LET read == DecodeTradeBust57Message(EncodeTradeBust57Message(message))
+(* Every Trade Bust Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripTradeBustMessage ==
+    \A message \in CheckedTradeBustMessage :
+        LET read == DecodeTradeBustMessage(EncodeTradeBustMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Snapshot Full Refresh Orders Mb O 71 Message No M D Entries Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup ==
-    \A message \in CheckedSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup :
-        LET read == DecodeSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup(EncodeSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroup(message))
+(* Every Md Entries Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripMdEntriesGroup ==
+    \A message \in CheckedMdEntriesGroup :
+        LET read == DecodeMdEntriesGroup(EncodeMdEntriesGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Snapshot Full Refresh Orders Mb O 71 Message No M D Entries Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroups ==
-    \A message \in CheckedSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroups :
-        LET read == DecodeSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroups(EncodeSnapshotFullRefreshOrdersMbO71MessageNoMDEntriesGroups(message))
+(* Every Md Entries Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripMdEntriesGroups ==
+    \A message \in CheckedMdEntriesGroups :
+        LET read == DecodeMdEntriesGroups(EncodeMdEntriesGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Snapshot Full Refresh Orders Mb O 71 Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripSnapshotFullRefreshOrdersMbO71Message ==
-    \A message \in CheckedSnapshotFullRefreshOrdersMbO71Message :
-        LET read == DecodeSnapshotFullRefreshOrdersMbO71Message(EncodeSnapshotFullRefreshOrdersMbO71Message(message))
+(* Every Snapshot Full Refresh Orders Mbo Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripSnapshotFullRefreshOrdersMboMessage ==
+    \A message \in CheckedSnapshotFullRefreshOrdersMboMessage :
+        LET read == DecodeSnapshotFullRefreshOrdersMboMessage(EncodeSnapshotFullRefreshOrdersMboMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>

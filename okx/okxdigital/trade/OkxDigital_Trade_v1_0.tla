@@ -267,10 +267,10 @@ CheckedPlaceOrderResponseMessage ==
         \cup { [ZeroPlaceOrderResponseMessage EXCEPT !.outTime = one] : one \in Sample(8) }
 
 (***************************************************************************)
-(* Place Orders Message Orders Group: 46 bytes                             *)
+(* Place Orders Group: 46 bytes                                            *)
 (***************************************************************************)
 
-PlaceOrdersMessageOrdersGroup ==
+PlaceOrdersGroup ==
     [ instIdCode     : Sample(8),
       side           : Sample(1),
       ordType        : Sample(1),
@@ -283,7 +283,7 @@ PlaceOrdersMessageOrdersGroup ==
       tag            : Sample(8),
       rpiTakerAccess : Sample(1) ]
 
-EncodePlaceOrdersMessageOrdersGroup(message) ==
+EncodePlaceOrdersGroup(message) ==
     message.instIdCode
         \o message.side
         \o message.ordType
@@ -296,7 +296,7 @@ EncodePlaceOrdersMessageOrdersGroup(message) ==
         \o message.tag
         \o message.rpiTakerAccess
 
-DecodePlaceOrdersMessageOrdersGroup(bytes) ==
+DecodePlaceOrdersGroup(bytes) ==
     LET instIdCode == ReadBytes(bytes, 8) IN IF ~instIdCode.ok THEN Fail ELSE
     LET side == ReadBytes(instIdCode.rest, 1) IN IF ~side.ok THEN Fail ELSE
     LET ordType == ReadBytes(side.rest, 1) IN IF ~ordType.ok THEN Fail ELSE
@@ -320,7 +320,7 @@ DecodePlaceOrdersMessageOrdersGroup(bytes) ==
          tag            |-> tag.value,
          rpiTakerAccess |-> rpiTakerAccess.value ], rpiTakerAccess.rest)
 
-ZeroPlaceOrdersMessageOrdersGroup ==
+ZeroPlaceOrdersGroup ==
     [ instIdCode     |-> [i \in 1 .. 8 |-> 0],
       side           |-> [i \in 1 .. 1 |-> 0],
       ordType        |-> [i \in 1 .. 1 |-> 0],
@@ -333,111 +333,111 @@ ZeroPlaceOrdersMessageOrdersGroup ==
       tag            |-> [i \in 1 .. 8 |-> 0],
       rpiTakerAccess |-> [i \in 1 .. 1 |-> 0] ]
 
-(* Place Orders Message Orders Group at zero, then each field in turn at the values it is checked at *)
-CheckedPlaceOrdersMessageOrdersGroup ==
-    { ZeroPlaceOrdersMessageOrdersGroup }
-        \cup { [ZeroPlaceOrdersMessageOrdersGroup EXCEPT !.instIdCode = one] : one \in Sample(8) }
-        \cup { [ZeroPlaceOrdersMessageOrdersGroup EXCEPT !.side = one] : one \in Sample(1) }
-        \cup { [ZeroPlaceOrdersMessageOrdersGroup EXCEPT !.ordType = one] : one \in Sample(1) }
-        \cup { [ZeroPlaceOrdersMessageOrdersGroup EXCEPT !.tdMode = one] : one \in Sample(1) }
-        \cup { [ZeroPlaceOrdersMessageOrdersGroup EXCEPT !.szExponent = one] : one \in Sample(1) }
-        \cup { [ZeroPlaceOrdersMessageOrdersGroup EXCEPT !.szMantissa = one] : one \in Sample(8) }
-        \cup { [ZeroPlaceOrdersMessageOrdersGroup EXCEPT !.pxExponent = one] : one \in Sample(1) }
-        \cup { [ZeroPlaceOrdersMessageOrdersGroup EXCEPT !.pxMantissa = one] : one \in Sample(8) }
-        \cup { [ZeroPlaceOrdersMessageOrdersGroup EXCEPT !.clOrdId = one] : one \in Sample(8) }
-        \cup { [ZeroPlaceOrdersMessageOrdersGroup EXCEPT !.tag = one] : one \in Sample(8) }
-        \cup { [ZeroPlaceOrdersMessageOrdersGroup EXCEPT !.rpiTakerAccess = one] : one \in Sample(1) }
+(* Place Orders Group at zero, then each field in turn at the values it is checked at *)
+CheckedPlaceOrdersGroup ==
+    { ZeroPlaceOrdersGroup }
+        \cup { [ZeroPlaceOrdersGroup EXCEPT !.instIdCode = one] : one \in Sample(8) }
+        \cup { [ZeroPlaceOrdersGroup EXCEPT !.side = one] : one \in Sample(1) }
+        \cup { [ZeroPlaceOrdersGroup EXCEPT !.ordType = one] : one \in Sample(1) }
+        \cup { [ZeroPlaceOrdersGroup EXCEPT !.tdMode = one] : one \in Sample(1) }
+        \cup { [ZeroPlaceOrdersGroup EXCEPT !.szExponent = one] : one \in Sample(1) }
+        \cup { [ZeroPlaceOrdersGroup EXCEPT !.szMantissa = one] : one \in Sample(8) }
+        \cup { [ZeroPlaceOrdersGroup EXCEPT !.pxExponent = one] : one \in Sample(1) }
+        \cup { [ZeroPlaceOrdersGroup EXCEPT !.pxMantissa = one] : one \in Sample(8) }
+        \cup { [ZeroPlaceOrdersGroup EXCEPT !.clOrdId = one] : one \in Sample(8) }
+        \cup { [ZeroPlaceOrdersGroup EXCEPT !.tag = one] : one \in Sample(8) }
+        \cup { [ZeroPlaceOrdersGroup EXCEPT !.rpiTakerAccess = one] : one \in Sample(1) }
 
-(* A run of Place Orders Message Orders Group, written one after another *)
-RECURSIVE EncodePlaceOrdersMessageOrdersGroupList(_)
-EncodePlaceOrdersMessageOrdersGroupList(messages) ==
+(* A run of Place Orders Group, written one after another *)
+RECURSIVE EncodePlaceOrdersGroupList(_)
+EncodePlaceOrdersGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodePlaceOrdersMessageOrdersGroup(Head(messages)) \o EncodePlaceOrdersMessageOrdersGroupList(Tail(messages))
+    ELSE EncodePlaceOrdersGroup(Head(messages)) \o EncodePlaceOrdersGroupList(Tail(messages))
 
-(* As many Place Orders Message Orders Group as the field that counts them says *)
-RECURSIVE ReadPlaceOrdersMessageOrdersGroupList(_, _)
-ReadPlaceOrdersMessageOrdersGroupList(bytes, count) ==
+(* As many Place Orders Group as the field that counts them says *)
+RECURSIVE ReadPlaceOrdersGroupList(_, _)
+ReadPlaceOrdersGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodePlaceOrdersMessageOrdersGroup(bytes)
+    ELSE LET one == DecodePlaceOrdersGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadPlaceOrdersMessageOrdersGroupList(one.rest, count - 1)
+             ELSE LET more == ReadPlaceOrdersGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Place Orders Message Orders Group of each kind, for the lists that carry them *)
-OnePlaceOrdersMessageOrdersGroup == { ZeroPlaceOrdersMessageOrdersGroup }
+(* One Place Orders Group of each kind, for the lists that carry them *)
+OnePlaceOrdersGroup == { ZeroPlaceOrdersGroup }
 
 (***************************************************************************)
-(* Place Orders Message Orders Groups                                      *)
+(* Place Orders Groups                                                     *)
 (***************************************************************************)
 
-PlaceOrdersMessageOrdersGroups ==
-    [ blockLength                   : Sample(2),
-      placeOrdersMessageOrdersGroup : SampleLists(OnePlaceOrdersMessageOrdersGroup) ]
+PlaceOrdersGroups ==
+    [ blockLength      : Sample(2),
+      placeOrdersGroup : SampleLists(OnePlaceOrdersGroup) ]
 
-EncodePlaceOrdersMessageOrdersGroups(message) ==
+EncodePlaceOrdersGroups(message) ==
     message.blockLength
-        \o EncodeUIntLE(Len(message.placeOrdersMessageOrdersGroup), 2)
-        \o EncodePlaceOrdersMessageOrdersGroupList(message.placeOrdersMessageOrdersGroup)
+        \o EncodeUIntLE(Len(message.placeOrdersGroup), 2)
+        \o EncodePlaceOrdersGroupList(message.placeOrdersGroup)
 
-DecodePlaceOrdersMessageOrdersGroups(bytes) ==
+DecodePlaceOrdersGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntLE(blockLength.rest, 2) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET placeOrdersMessageOrdersGroup == ReadPlaceOrdersMessageOrdersGroupList(numInGroup.rest, numInGroup.value) IN IF ~placeOrdersMessageOrdersGroup.ok THEN Fail ELSE
-    Ok([ blockLength                   |-> blockLength.value,
-         placeOrdersMessageOrdersGroup |-> placeOrdersMessageOrdersGroup.value ], placeOrdersMessageOrdersGroup.rest)
+    LET placeOrdersGroup == ReadPlaceOrdersGroupList(numInGroup.rest, numInGroup.value) IN IF ~placeOrdersGroup.ok THEN Fail ELSE
+    Ok([ blockLength      |-> blockLength.value,
+         placeOrdersGroup |-> placeOrdersGroup.value ], placeOrdersGroup.rest)
 
-ZeroPlaceOrdersMessageOrdersGroups ==
-    [ blockLength                   |-> [i \in 1 .. 2 |-> 0],
-      placeOrdersMessageOrdersGroup |-> << >> ]
+ZeroPlaceOrdersGroups ==
+    [ blockLength      |-> [i \in 1 .. 2 |-> 0],
+      placeOrdersGroup |-> << >> ]
 
-(* Place Orders Message Orders Groups at zero, then each field in turn at the values it is checked at *)
-CheckedPlaceOrdersMessageOrdersGroups ==
-    { ZeroPlaceOrdersMessageOrdersGroups }
-        \cup { [ZeroPlaceOrdersMessageOrdersGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroPlaceOrdersMessageOrdersGroups EXCEPT !.placeOrdersMessageOrdersGroup = one] : one \in SampleLists(OnePlaceOrdersMessageOrdersGroup) }
+(* Place Orders Groups at zero, then each field in turn at the values it is checked at *)
+CheckedPlaceOrdersGroups ==
+    { ZeroPlaceOrdersGroups }
+        \cup { [ZeroPlaceOrdersGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroPlaceOrdersGroups EXCEPT !.placeOrdersGroup = one] : one \in SampleLists(OnePlaceOrdersGroup) }
 
 (***************************************************************************)
 (* Place Orders Message                                                    *)
 (***************************************************************************)
 
 PlaceOrdersMessage ==
-    [ id                             : Sample(8),
-      expTime                        : Sample(8),
-      placeOrdersMessageOrdersGroups : PlaceOrdersMessageOrdersGroups ]
+    [ id                : Sample(8),
+      expTime           : Sample(8),
+      placeOrdersGroups : PlaceOrdersGroups ]
 
 EncodePlaceOrdersMessage(message) ==
     message.id
         \o message.expTime
-        \o EncodePlaceOrdersMessageOrdersGroups(message.placeOrdersMessageOrdersGroups)
+        \o EncodePlaceOrdersGroups(message.placeOrdersGroups)
 
 DecodePlaceOrdersMessage(bytes) ==
     LET id == ReadBytes(bytes, 8) IN IF ~id.ok THEN Fail ELSE
     LET expTime == ReadBytes(id.rest, 8) IN IF ~expTime.ok THEN Fail ELSE
-    LET placeOrdersMessageOrdersGroups == DecodePlaceOrdersMessageOrdersGroups(expTime.rest) IN IF ~placeOrdersMessageOrdersGroups.ok THEN Fail ELSE
-    Ok([ id                             |-> id.value,
-         expTime                        |-> expTime.value,
-         placeOrdersMessageOrdersGroups |-> placeOrdersMessageOrdersGroups.value ], placeOrdersMessageOrdersGroups.rest)
+    LET placeOrdersGroups == DecodePlaceOrdersGroups(expTime.rest) IN IF ~placeOrdersGroups.ok THEN Fail ELSE
+    Ok([ id                |-> id.value,
+         expTime           |-> expTime.value,
+         placeOrdersGroups |-> placeOrdersGroups.value ], placeOrdersGroups.rest)
 
 ZeroPlaceOrdersMessage ==
-    [ id                             |-> [i \in 1 .. 8 |-> 0],
-      expTime                        |-> [i \in 1 .. 8 |-> 0],
-      placeOrdersMessageOrdersGroups |-> ZeroPlaceOrdersMessageOrdersGroups ]
+    [ id                |-> [i \in 1 .. 8 |-> 0],
+      expTime           |-> [i \in 1 .. 8 |-> 0],
+      placeOrdersGroups |-> ZeroPlaceOrdersGroups ]
 
 (* Place Orders Message at zero, then each field in turn at the values it is checked at *)
 CheckedPlaceOrdersMessage ==
     { ZeroPlaceOrdersMessage }
         \cup { [ZeroPlaceOrdersMessage EXCEPT !.id = one] : one \in Sample(8) }
         \cup { [ZeroPlaceOrdersMessage EXCEPT !.expTime = one] : one \in Sample(8) }
-        \cup { [ZeroPlaceOrdersMessage EXCEPT !.placeOrdersMessageOrdersGroups = one] : one \in CheckedPlaceOrdersMessageOrdersGroups }
+        \cup { [ZeroPlaceOrdersMessage EXCEPT !.placeOrdersGroups = one] : one \in CheckedPlaceOrdersGroups }
 
 (***************************************************************************)
-(* Place Orders Response Message Data Group: 64 bytes                      *)
+(* Place Orders Response Group: 64 bytes                                   *)
 (***************************************************************************)
 
-PlaceOrdersResponseMessageDataGroup ==
+PlaceOrdersResponseGroup ==
     [ sCode      : Sample(4),
       subCode    : Sample(4),
       ordId      : Sample(8),
@@ -448,7 +448,7 @@ PlaceOrdersResponseMessageDataGroup ==
       inTime     : Sample(8),
       outTime    : Sample(8) ]
 
-EncodePlaceOrdersResponseMessageDataGroup(message) ==
+EncodePlaceOrdersResponseGroup(message) ==
     message.sCode
         \o message.subCode
         \o message.ordId
@@ -459,7 +459,7 @@ EncodePlaceOrdersResponseMessageDataGroup(message) ==
         \o message.inTime
         \o message.outTime
 
-DecodePlaceOrdersResponseMessageDataGroup(bytes) ==
+DecodePlaceOrdersResponseGroup(bytes) ==
     LET sCode == ReadBytes(bytes, 4) IN IF ~sCode.ok THEN Fail ELSE
     LET subCode == ReadBytes(sCode.rest, 4) IN IF ~subCode.ok THEN Fail ELSE
     LET ordId == ReadBytes(subCode.rest, 8) IN IF ~ordId.ok THEN Fail ELSE
@@ -479,7 +479,7 @@ DecodePlaceOrdersResponseMessageDataGroup(bytes) ==
          inTime     |-> inTime.value,
          outTime    |-> outTime.value ], outTime.rest)
 
-ZeroPlaceOrdersResponseMessageDataGroup ==
+ZeroPlaceOrdersResponseGroup ==
     [ sCode      |-> [i \in 1 .. 4 |-> 0],
       subCode    |-> [i \in 1 .. 4 |-> 0],
       ordId      |-> [i \in 1 .. 8 |-> 0],
@@ -490,103 +490,103 @@ ZeroPlaceOrdersResponseMessageDataGroup ==
       inTime     |-> [i \in 1 .. 8 |-> 0],
       outTime    |-> [i \in 1 .. 8 |-> 0] ]
 
-(* Place Orders Response Message Data Group at zero, then each field in turn at the values it is checked at *)
-CheckedPlaceOrdersResponseMessageDataGroup ==
-    { ZeroPlaceOrdersResponseMessageDataGroup }
-        \cup { [ZeroPlaceOrdersResponseMessageDataGroup EXCEPT !.sCode = one] : one \in Sample(4) }
-        \cup { [ZeroPlaceOrdersResponseMessageDataGroup EXCEPT !.subCode = one] : one \in Sample(4) }
-        \cup { [ZeroPlaceOrdersResponseMessageDataGroup EXCEPT !.ordId = one] : one \in Sample(8) }
-        \cup { [ZeroPlaceOrdersResponseMessageDataGroup EXCEPT !.instIdCode = one] : one \in Sample(8) }
-        \cup { [ZeroPlaceOrdersResponseMessageDataGroup EXCEPT !.tsOptional = one] : one \in Sample(8) }
-        \cup { [ZeroPlaceOrdersResponseMessageDataGroup EXCEPT !.clOrdId = one] : one \in Sample(8) }
-        \cup { [ZeroPlaceOrdersResponseMessageDataGroup EXCEPT !.tag = one] : one \in Sample(8) }
-        \cup { [ZeroPlaceOrdersResponseMessageDataGroup EXCEPT !.inTime = one] : one \in Sample(8) }
-        \cup { [ZeroPlaceOrdersResponseMessageDataGroup EXCEPT !.outTime = one] : one \in Sample(8) }
+(* Place Orders Response Group at zero, then each field in turn at the values it is checked at *)
+CheckedPlaceOrdersResponseGroup ==
+    { ZeroPlaceOrdersResponseGroup }
+        \cup { [ZeroPlaceOrdersResponseGroup EXCEPT !.sCode = one] : one \in Sample(4) }
+        \cup { [ZeroPlaceOrdersResponseGroup EXCEPT !.subCode = one] : one \in Sample(4) }
+        \cup { [ZeroPlaceOrdersResponseGroup EXCEPT !.ordId = one] : one \in Sample(8) }
+        \cup { [ZeroPlaceOrdersResponseGroup EXCEPT !.instIdCode = one] : one \in Sample(8) }
+        \cup { [ZeroPlaceOrdersResponseGroup EXCEPT !.tsOptional = one] : one \in Sample(8) }
+        \cup { [ZeroPlaceOrdersResponseGroup EXCEPT !.clOrdId = one] : one \in Sample(8) }
+        \cup { [ZeroPlaceOrdersResponseGroup EXCEPT !.tag = one] : one \in Sample(8) }
+        \cup { [ZeroPlaceOrdersResponseGroup EXCEPT !.inTime = one] : one \in Sample(8) }
+        \cup { [ZeroPlaceOrdersResponseGroup EXCEPT !.outTime = one] : one \in Sample(8) }
 
-(* A run of Place Orders Response Message Data Group, written one after another *)
-RECURSIVE EncodePlaceOrdersResponseMessageDataGroupList(_)
-EncodePlaceOrdersResponseMessageDataGroupList(messages) ==
+(* A run of Place Orders Response Group, written one after another *)
+RECURSIVE EncodePlaceOrdersResponseGroupList(_)
+EncodePlaceOrdersResponseGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodePlaceOrdersResponseMessageDataGroup(Head(messages)) \o EncodePlaceOrdersResponseMessageDataGroupList(Tail(messages))
+    ELSE EncodePlaceOrdersResponseGroup(Head(messages)) \o EncodePlaceOrdersResponseGroupList(Tail(messages))
 
-(* As many Place Orders Response Message Data Group as the field that counts them says *)
-RECURSIVE ReadPlaceOrdersResponseMessageDataGroupList(_, _)
-ReadPlaceOrdersResponseMessageDataGroupList(bytes, count) ==
+(* As many Place Orders Response Group as the field that counts them says *)
+RECURSIVE ReadPlaceOrdersResponseGroupList(_, _)
+ReadPlaceOrdersResponseGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodePlaceOrdersResponseMessageDataGroup(bytes)
+    ELSE LET one == DecodePlaceOrdersResponseGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadPlaceOrdersResponseMessageDataGroupList(one.rest, count - 1)
+             ELSE LET more == ReadPlaceOrdersResponseGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Place Orders Response Message Data Group of each kind, for the lists that carry them *)
-OnePlaceOrdersResponseMessageDataGroup == { ZeroPlaceOrdersResponseMessageDataGroup }
+(* One Place Orders Response Group of each kind, for the lists that carry them *)
+OnePlaceOrdersResponseGroup == { ZeroPlaceOrdersResponseGroup }
 
 (***************************************************************************)
-(* Place Orders Response Message Data Groups                               *)
+(* Place Orders Response Groups                                            *)
 (***************************************************************************)
 
-PlaceOrdersResponseMessageDataGroups ==
-    [ blockLength                         : Sample(2),
-      placeOrdersResponseMessageDataGroup : SampleLists(OnePlaceOrdersResponseMessageDataGroup) ]
+PlaceOrdersResponseGroups ==
+    [ blockLength              : Sample(2),
+      placeOrdersResponseGroup : SampleLists(OnePlaceOrdersResponseGroup) ]
 
-EncodePlaceOrdersResponseMessageDataGroups(message) ==
+EncodePlaceOrdersResponseGroups(message) ==
     message.blockLength
-        \o EncodeUIntLE(Len(message.placeOrdersResponseMessageDataGroup), 2)
-        \o EncodePlaceOrdersResponseMessageDataGroupList(message.placeOrdersResponseMessageDataGroup)
+        \o EncodeUIntLE(Len(message.placeOrdersResponseGroup), 2)
+        \o EncodePlaceOrdersResponseGroupList(message.placeOrdersResponseGroup)
 
-DecodePlaceOrdersResponseMessageDataGroups(bytes) ==
+DecodePlaceOrdersResponseGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntLE(blockLength.rest, 2) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET placeOrdersResponseMessageDataGroup == ReadPlaceOrdersResponseMessageDataGroupList(numInGroup.rest, numInGroup.value) IN IF ~placeOrdersResponseMessageDataGroup.ok THEN Fail ELSE
-    Ok([ blockLength                         |-> blockLength.value,
-         placeOrdersResponseMessageDataGroup |-> placeOrdersResponseMessageDataGroup.value ], placeOrdersResponseMessageDataGroup.rest)
+    LET placeOrdersResponseGroup == ReadPlaceOrdersResponseGroupList(numInGroup.rest, numInGroup.value) IN IF ~placeOrdersResponseGroup.ok THEN Fail ELSE
+    Ok([ blockLength              |-> blockLength.value,
+         placeOrdersResponseGroup |-> placeOrdersResponseGroup.value ], placeOrdersResponseGroup.rest)
 
-ZeroPlaceOrdersResponseMessageDataGroups ==
-    [ blockLength                         |-> [i \in 1 .. 2 |-> 0],
-      placeOrdersResponseMessageDataGroup |-> << >> ]
+ZeroPlaceOrdersResponseGroups ==
+    [ blockLength              |-> [i \in 1 .. 2 |-> 0],
+      placeOrdersResponseGroup |-> << >> ]
 
-(* Place Orders Response Message Data Groups at zero, then each field in turn at the values it is checked at *)
-CheckedPlaceOrdersResponseMessageDataGroups ==
-    { ZeroPlaceOrdersResponseMessageDataGroups }
-        \cup { [ZeroPlaceOrdersResponseMessageDataGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroPlaceOrdersResponseMessageDataGroups EXCEPT !.placeOrdersResponseMessageDataGroup = one] : one \in SampleLists(OnePlaceOrdersResponseMessageDataGroup) }
+(* Place Orders Response Groups at zero, then each field in turn at the values it is checked at *)
+CheckedPlaceOrdersResponseGroups ==
+    { ZeroPlaceOrdersResponseGroups }
+        \cup { [ZeroPlaceOrdersResponseGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroPlaceOrdersResponseGroups EXCEPT !.placeOrdersResponseGroup = one] : one \in SampleLists(OnePlaceOrdersResponseGroup) }
 
 (***************************************************************************)
 (* Place Orders Response Message                                           *)
 (***************************************************************************)
 
 PlaceOrdersResponseMessage ==
-    [ id                                   : Sample(8),
-      code                                 : Sample(4),
-      placeOrdersResponseMessageDataGroups : PlaceOrdersResponseMessageDataGroups ]
+    [ id                        : Sample(8),
+      code                      : Sample(4),
+      placeOrdersResponseGroups : PlaceOrdersResponseGroups ]
 
 EncodePlaceOrdersResponseMessage(message) ==
     message.id
         \o message.code
-        \o EncodePlaceOrdersResponseMessageDataGroups(message.placeOrdersResponseMessageDataGroups)
+        \o EncodePlaceOrdersResponseGroups(message.placeOrdersResponseGroups)
 
 DecodePlaceOrdersResponseMessage(bytes) ==
     LET id == ReadBytes(bytes, 8) IN IF ~id.ok THEN Fail ELSE
     LET code == ReadBytes(id.rest, 4) IN IF ~code.ok THEN Fail ELSE
-    LET placeOrdersResponseMessageDataGroups == DecodePlaceOrdersResponseMessageDataGroups(code.rest) IN IF ~placeOrdersResponseMessageDataGroups.ok THEN Fail ELSE
-    Ok([ id                                   |-> id.value,
-         code                                 |-> code.value,
-         placeOrdersResponseMessageDataGroups |-> placeOrdersResponseMessageDataGroups.value ], placeOrdersResponseMessageDataGroups.rest)
+    LET placeOrdersResponseGroups == DecodePlaceOrdersResponseGroups(code.rest) IN IF ~placeOrdersResponseGroups.ok THEN Fail ELSE
+    Ok([ id                        |-> id.value,
+         code                      |-> code.value,
+         placeOrdersResponseGroups |-> placeOrdersResponseGroups.value ], placeOrdersResponseGroups.rest)
 
 ZeroPlaceOrdersResponseMessage ==
-    [ id                                   |-> [i \in 1 .. 8 |-> 0],
-      code                                 |-> [i \in 1 .. 4 |-> 0],
-      placeOrdersResponseMessageDataGroups |-> ZeroPlaceOrdersResponseMessageDataGroups ]
+    [ id                        |-> [i \in 1 .. 8 |-> 0],
+      code                      |-> [i \in 1 .. 4 |-> 0],
+      placeOrdersResponseGroups |-> ZeroPlaceOrdersResponseGroups ]
 
 (* Place Orders Response Message at zero, then each field in turn at the values it is checked at *)
 CheckedPlaceOrdersResponseMessage ==
     { ZeroPlaceOrdersResponseMessage }
         \cup { [ZeroPlaceOrdersResponseMessage EXCEPT !.id = one] : one \in Sample(8) }
         \cup { [ZeroPlaceOrdersResponseMessage EXCEPT !.code = one] : one \in Sample(4) }
-        \cup { [ZeroPlaceOrdersResponseMessage EXCEPT !.placeOrdersResponseMessageDataGroups = one] : one \in CheckedPlaceOrdersResponseMessageDataGroups }
+        \cup { [ZeroPlaceOrdersResponseMessage EXCEPT !.placeOrdersResponseGroups = one] : one \in CheckedPlaceOrdersResponseGroups }
 
 (***************************************************************************)
 (* Amend Order Message: 67 bytes                                           *)
@@ -741,10 +741,10 @@ CheckedAmendOrderResponseMessage ==
         \cup { [ZeroAmendOrderResponseMessage EXCEPT !.outTime = one] : one \in Sample(8) }
 
 (***************************************************************************)
-(* Amend Orders Message Orders Group: 51 bytes                             *)
+(* Amend Orders Group: 51 bytes                                            *)
 (***************************************************************************)
 
-AmendOrdersMessageOrdersGroup ==
+AmendOrdersGroup ==
     [ instIdCode     : Sample(8),
       ordId          : Sample(8),
       clOrdId        : Sample(8),
@@ -755,7 +755,7 @@ AmendOrdersMessageOrdersGroup ==
       reqId          : Sample(8),
       rpiTakerAccess : Sample(1) ]
 
-EncodeAmendOrdersMessageOrdersGroup(message) ==
+EncodeAmendOrdersGroup(message) ==
     message.instIdCode
         \o message.ordId
         \o message.clOrdId
@@ -766,7 +766,7 @@ EncodeAmendOrdersMessageOrdersGroup(message) ==
         \o message.reqId
         \o message.rpiTakerAccess
 
-DecodeAmendOrdersMessageOrdersGroup(bytes) ==
+DecodeAmendOrdersGroup(bytes) ==
     LET instIdCode == ReadBytes(bytes, 8) IN IF ~instIdCode.ok THEN Fail ELSE
     LET ordId == ReadBytes(instIdCode.rest, 8) IN IF ~ordId.ok THEN Fail ELSE
     LET clOrdId == ReadBytes(ordId.rest, 8) IN IF ~clOrdId.ok THEN Fail ELSE
@@ -786,7 +786,7 @@ DecodeAmendOrdersMessageOrdersGroup(bytes) ==
          reqId          |-> reqId.value,
          rpiTakerAccess |-> rpiTakerAccess.value ], rpiTakerAccess.rest)
 
-ZeroAmendOrdersMessageOrdersGroup ==
+ZeroAmendOrdersGroup ==
     [ instIdCode     |-> [i \in 1 .. 8 |-> 0],
       ordId          |-> [i \in 1 .. 8 |-> 0],
       clOrdId        |-> [i \in 1 .. 8 |-> 0],
@@ -797,109 +797,109 @@ ZeroAmendOrdersMessageOrdersGroup ==
       reqId          |-> [i \in 1 .. 8 |-> 0],
       rpiTakerAccess |-> [i \in 1 .. 1 |-> 0] ]
 
-(* Amend Orders Message Orders Group at zero, then each field in turn at the values it is checked at *)
-CheckedAmendOrdersMessageOrdersGroup ==
-    { ZeroAmendOrdersMessageOrdersGroup }
-        \cup { [ZeroAmendOrdersMessageOrdersGroup EXCEPT !.instIdCode = one] : one \in Sample(8) }
-        \cup { [ZeroAmendOrdersMessageOrdersGroup EXCEPT !.ordId = one] : one \in Sample(8) }
-        \cup { [ZeroAmendOrdersMessageOrdersGroup EXCEPT !.clOrdId = one] : one \in Sample(8) }
-        \cup { [ZeroAmendOrdersMessageOrdersGroup EXCEPT !.newSzExponent = one] : one \in Sample(1) }
-        \cup { [ZeroAmendOrdersMessageOrdersGroup EXCEPT !.newSzMantissa = one] : one \in Sample(8) }
-        \cup { [ZeroAmendOrdersMessageOrdersGroup EXCEPT !.newPxExponent = one] : one \in Sample(1) }
-        \cup { [ZeroAmendOrdersMessageOrdersGroup EXCEPT !.newPxMantissa = one] : one \in Sample(8) }
-        \cup { [ZeroAmendOrdersMessageOrdersGroup EXCEPT !.reqId = one] : one \in Sample(8) }
-        \cup { [ZeroAmendOrdersMessageOrdersGroup EXCEPT !.rpiTakerAccess = one] : one \in Sample(1) }
+(* Amend Orders Group at zero, then each field in turn at the values it is checked at *)
+CheckedAmendOrdersGroup ==
+    { ZeroAmendOrdersGroup }
+        \cup { [ZeroAmendOrdersGroup EXCEPT !.instIdCode = one] : one \in Sample(8) }
+        \cup { [ZeroAmendOrdersGroup EXCEPT !.ordId = one] : one \in Sample(8) }
+        \cup { [ZeroAmendOrdersGroup EXCEPT !.clOrdId = one] : one \in Sample(8) }
+        \cup { [ZeroAmendOrdersGroup EXCEPT !.newSzExponent = one] : one \in Sample(1) }
+        \cup { [ZeroAmendOrdersGroup EXCEPT !.newSzMantissa = one] : one \in Sample(8) }
+        \cup { [ZeroAmendOrdersGroup EXCEPT !.newPxExponent = one] : one \in Sample(1) }
+        \cup { [ZeroAmendOrdersGroup EXCEPT !.newPxMantissa = one] : one \in Sample(8) }
+        \cup { [ZeroAmendOrdersGroup EXCEPT !.reqId = one] : one \in Sample(8) }
+        \cup { [ZeroAmendOrdersGroup EXCEPT !.rpiTakerAccess = one] : one \in Sample(1) }
 
-(* A run of Amend Orders Message Orders Group, written one after another *)
-RECURSIVE EncodeAmendOrdersMessageOrdersGroupList(_)
-EncodeAmendOrdersMessageOrdersGroupList(messages) ==
+(* A run of Amend Orders Group, written one after another *)
+RECURSIVE EncodeAmendOrdersGroupList(_)
+EncodeAmendOrdersGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeAmendOrdersMessageOrdersGroup(Head(messages)) \o EncodeAmendOrdersMessageOrdersGroupList(Tail(messages))
+    ELSE EncodeAmendOrdersGroup(Head(messages)) \o EncodeAmendOrdersGroupList(Tail(messages))
 
-(* As many Amend Orders Message Orders Group as the field that counts them says *)
-RECURSIVE ReadAmendOrdersMessageOrdersGroupList(_, _)
-ReadAmendOrdersMessageOrdersGroupList(bytes, count) ==
+(* As many Amend Orders Group as the field that counts them says *)
+RECURSIVE ReadAmendOrdersGroupList(_, _)
+ReadAmendOrdersGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeAmendOrdersMessageOrdersGroup(bytes)
+    ELSE LET one == DecodeAmendOrdersGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadAmendOrdersMessageOrdersGroupList(one.rest, count - 1)
+             ELSE LET more == ReadAmendOrdersGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Amend Orders Message Orders Group of each kind, for the lists that carry them *)
-OneAmendOrdersMessageOrdersGroup == { ZeroAmendOrdersMessageOrdersGroup }
+(* One Amend Orders Group of each kind, for the lists that carry them *)
+OneAmendOrdersGroup == { ZeroAmendOrdersGroup }
 
 (***************************************************************************)
-(* Amend Orders Message Orders Groups                                      *)
+(* Amend Orders Groups                                                     *)
 (***************************************************************************)
 
-AmendOrdersMessageOrdersGroups ==
-    [ blockLength                   : Sample(2),
-      amendOrdersMessageOrdersGroup : SampleLists(OneAmendOrdersMessageOrdersGroup) ]
+AmendOrdersGroups ==
+    [ blockLength      : Sample(2),
+      amendOrdersGroup : SampleLists(OneAmendOrdersGroup) ]
 
-EncodeAmendOrdersMessageOrdersGroups(message) ==
+EncodeAmendOrdersGroups(message) ==
     message.blockLength
-        \o EncodeUIntLE(Len(message.amendOrdersMessageOrdersGroup), 2)
-        \o EncodeAmendOrdersMessageOrdersGroupList(message.amendOrdersMessageOrdersGroup)
+        \o EncodeUIntLE(Len(message.amendOrdersGroup), 2)
+        \o EncodeAmendOrdersGroupList(message.amendOrdersGroup)
 
-DecodeAmendOrdersMessageOrdersGroups(bytes) ==
+DecodeAmendOrdersGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntLE(blockLength.rest, 2) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET amendOrdersMessageOrdersGroup == ReadAmendOrdersMessageOrdersGroupList(numInGroup.rest, numInGroup.value) IN IF ~amendOrdersMessageOrdersGroup.ok THEN Fail ELSE
-    Ok([ blockLength                   |-> blockLength.value,
-         amendOrdersMessageOrdersGroup |-> amendOrdersMessageOrdersGroup.value ], amendOrdersMessageOrdersGroup.rest)
+    LET amendOrdersGroup == ReadAmendOrdersGroupList(numInGroup.rest, numInGroup.value) IN IF ~amendOrdersGroup.ok THEN Fail ELSE
+    Ok([ blockLength      |-> blockLength.value,
+         amendOrdersGroup |-> amendOrdersGroup.value ], amendOrdersGroup.rest)
 
-ZeroAmendOrdersMessageOrdersGroups ==
-    [ blockLength                   |-> [i \in 1 .. 2 |-> 0],
-      amendOrdersMessageOrdersGroup |-> << >> ]
+ZeroAmendOrdersGroups ==
+    [ blockLength      |-> [i \in 1 .. 2 |-> 0],
+      amendOrdersGroup |-> << >> ]
 
-(* Amend Orders Message Orders Groups at zero, then each field in turn at the values it is checked at *)
-CheckedAmendOrdersMessageOrdersGroups ==
-    { ZeroAmendOrdersMessageOrdersGroups }
-        \cup { [ZeroAmendOrdersMessageOrdersGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroAmendOrdersMessageOrdersGroups EXCEPT !.amendOrdersMessageOrdersGroup = one] : one \in SampleLists(OneAmendOrdersMessageOrdersGroup) }
+(* Amend Orders Groups at zero, then each field in turn at the values it is checked at *)
+CheckedAmendOrdersGroups ==
+    { ZeroAmendOrdersGroups }
+        \cup { [ZeroAmendOrdersGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroAmendOrdersGroups EXCEPT !.amendOrdersGroup = one] : one \in SampleLists(OneAmendOrdersGroup) }
 
 (***************************************************************************)
 (* Amend Orders Message                                                    *)
 (***************************************************************************)
 
 AmendOrdersMessage ==
-    [ id                             : Sample(8),
-      expTime                        : Sample(8),
-      amendOrdersMessageOrdersGroups : AmendOrdersMessageOrdersGroups ]
+    [ id                : Sample(8),
+      expTime           : Sample(8),
+      amendOrdersGroups : AmendOrdersGroups ]
 
 EncodeAmendOrdersMessage(message) ==
     message.id
         \o message.expTime
-        \o EncodeAmendOrdersMessageOrdersGroups(message.amendOrdersMessageOrdersGroups)
+        \o EncodeAmendOrdersGroups(message.amendOrdersGroups)
 
 DecodeAmendOrdersMessage(bytes) ==
     LET id == ReadBytes(bytes, 8) IN IF ~id.ok THEN Fail ELSE
     LET expTime == ReadBytes(id.rest, 8) IN IF ~expTime.ok THEN Fail ELSE
-    LET amendOrdersMessageOrdersGroups == DecodeAmendOrdersMessageOrdersGroups(expTime.rest) IN IF ~amendOrdersMessageOrdersGroups.ok THEN Fail ELSE
-    Ok([ id                             |-> id.value,
-         expTime                        |-> expTime.value,
-         amendOrdersMessageOrdersGroups |-> amendOrdersMessageOrdersGroups.value ], amendOrdersMessageOrdersGroups.rest)
+    LET amendOrdersGroups == DecodeAmendOrdersGroups(expTime.rest) IN IF ~amendOrdersGroups.ok THEN Fail ELSE
+    Ok([ id                |-> id.value,
+         expTime           |-> expTime.value,
+         amendOrdersGroups |-> amendOrdersGroups.value ], amendOrdersGroups.rest)
 
 ZeroAmendOrdersMessage ==
-    [ id                             |-> [i \in 1 .. 8 |-> 0],
-      expTime                        |-> [i \in 1 .. 8 |-> 0],
-      amendOrdersMessageOrdersGroups |-> ZeroAmendOrdersMessageOrdersGroups ]
+    [ id                |-> [i \in 1 .. 8 |-> 0],
+      expTime           |-> [i \in 1 .. 8 |-> 0],
+      amendOrdersGroups |-> ZeroAmendOrdersGroups ]
 
 (* Amend Orders Message at zero, then each field in turn at the values it is checked at *)
 CheckedAmendOrdersMessage ==
     { ZeroAmendOrdersMessage }
         \cup { [ZeroAmendOrdersMessage EXCEPT !.id = one] : one \in Sample(8) }
         \cup { [ZeroAmendOrdersMessage EXCEPT !.expTime = one] : one \in Sample(8) }
-        \cup { [ZeroAmendOrdersMessage EXCEPT !.amendOrdersMessageOrdersGroups = one] : one \in CheckedAmendOrdersMessageOrdersGroups }
+        \cup { [ZeroAmendOrdersMessage EXCEPT !.amendOrdersGroups = one] : one \in CheckedAmendOrdersGroups }
 
 (***************************************************************************)
-(* Amend Orders Response Message Data Group: 56 bytes                      *)
+(* Amend Orders Response Group: 56 bytes                                   *)
 (***************************************************************************)
 
-AmendOrdersResponseMessageDataGroup ==
+AmendOrdersResponseGroup ==
     [ sCode   : Sample(4),
       subCode : Sample(4),
       ordId   : Sample(8),
@@ -909,7 +909,7 @@ AmendOrdersResponseMessageDataGroup ==
       inTime  : Sample(8),
       outTime : Sample(8) ]
 
-EncodeAmendOrdersResponseMessageDataGroup(message) ==
+EncodeAmendOrdersResponseGroup(message) ==
     message.sCode
         \o message.subCode
         \o message.ordId
@@ -919,7 +919,7 @@ EncodeAmendOrdersResponseMessageDataGroup(message) ==
         \o message.inTime
         \o message.outTime
 
-DecodeAmendOrdersResponseMessageDataGroup(bytes) ==
+DecodeAmendOrdersResponseGroup(bytes) ==
     LET sCode == ReadBytes(bytes, 4) IN IF ~sCode.ok THEN Fail ELSE
     LET subCode == ReadBytes(sCode.rest, 4) IN IF ~subCode.ok THEN Fail ELSE
     LET ordId == ReadBytes(subCode.rest, 8) IN IF ~ordId.ok THEN Fail ELSE
@@ -937,7 +937,7 @@ DecodeAmendOrdersResponseMessageDataGroup(bytes) ==
          inTime  |-> inTime.value,
          outTime |-> outTime.value ], outTime.rest)
 
-ZeroAmendOrdersResponseMessageDataGroup ==
+ZeroAmendOrdersResponseGroup ==
     [ sCode   |-> [i \in 1 .. 4 |-> 0],
       subCode |-> [i \in 1 .. 4 |-> 0],
       ordId   |-> [i \in 1 .. 8 |-> 0],
@@ -947,102 +947,102 @@ ZeroAmendOrdersResponseMessageDataGroup ==
       inTime  |-> [i \in 1 .. 8 |-> 0],
       outTime |-> [i \in 1 .. 8 |-> 0] ]
 
-(* Amend Orders Response Message Data Group at zero, then each field in turn at the values it is checked at *)
-CheckedAmendOrdersResponseMessageDataGroup ==
-    { ZeroAmendOrdersResponseMessageDataGroup }
-        \cup { [ZeroAmendOrdersResponseMessageDataGroup EXCEPT !.sCode = one] : one \in Sample(4) }
-        \cup { [ZeroAmendOrdersResponseMessageDataGroup EXCEPT !.subCode = one] : one \in Sample(4) }
-        \cup { [ZeroAmendOrdersResponseMessageDataGroup EXCEPT !.ordId = one] : one \in Sample(8) }
-        \cup { [ZeroAmendOrdersResponseMessageDataGroup EXCEPT !.reqId = one] : one \in Sample(8) }
-        \cup { [ZeroAmendOrdersResponseMessageDataGroup EXCEPT !.ts = one] : one \in Sample(8) }
-        \cup { [ZeroAmendOrdersResponseMessageDataGroup EXCEPT !.clOrdId = one] : one \in Sample(8) }
-        \cup { [ZeroAmendOrdersResponseMessageDataGroup EXCEPT !.inTime = one] : one \in Sample(8) }
-        \cup { [ZeroAmendOrdersResponseMessageDataGroup EXCEPT !.outTime = one] : one \in Sample(8) }
+(* Amend Orders Response Group at zero, then each field in turn at the values it is checked at *)
+CheckedAmendOrdersResponseGroup ==
+    { ZeroAmendOrdersResponseGroup }
+        \cup { [ZeroAmendOrdersResponseGroup EXCEPT !.sCode = one] : one \in Sample(4) }
+        \cup { [ZeroAmendOrdersResponseGroup EXCEPT !.subCode = one] : one \in Sample(4) }
+        \cup { [ZeroAmendOrdersResponseGroup EXCEPT !.ordId = one] : one \in Sample(8) }
+        \cup { [ZeroAmendOrdersResponseGroup EXCEPT !.reqId = one] : one \in Sample(8) }
+        \cup { [ZeroAmendOrdersResponseGroup EXCEPT !.ts = one] : one \in Sample(8) }
+        \cup { [ZeroAmendOrdersResponseGroup EXCEPT !.clOrdId = one] : one \in Sample(8) }
+        \cup { [ZeroAmendOrdersResponseGroup EXCEPT !.inTime = one] : one \in Sample(8) }
+        \cup { [ZeroAmendOrdersResponseGroup EXCEPT !.outTime = one] : one \in Sample(8) }
 
-(* A run of Amend Orders Response Message Data Group, written one after another *)
-RECURSIVE EncodeAmendOrdersResponseMessageDataGroupList(_)
-EncodeAmendOrdersResponseMessageDataGroupList(messages) ==
+(* A run of Amend Orders Response Group, written one after another *)
+RECURSIVE EncodeAmendOrdersResponseGroupList(_)
+EncodeAmendOrdersResponseGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeAmendOrdersResponseMessageDataGroup(Head(messages)) \o EncodeAmendOrdersResponseMessageDataGroupList(Tail(messages))
+    ELSE EncodeAmendOrdersResponseGroup(Head(messages)) \o EncodeAmendOrdersResponseGroupList(Tail(messages))
 
-(* As many Amend Orders Response Message Data Group as the field that counts them says *)
-RECURSIVE ReadAmendOrdersResponseMessageDataGroupList(_, _)
-ReadAmendOrdersResponseMessageDataGroupList(bytes, count) ==
+(* As many Amend Orders Response Group as the field that counts them says *)
+RECURSIVE ReadAmendOrdersResponseGroupList(_, _)
+ReadAmendOrdersResponseGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeAmendOrdersResponseMessageDataGroup(bytes)
+    ELSE LET one == DecodeAmendOrdersResponseGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadAmendOrdersResponseMessageDataGroupList(one.rest, count - 1)
+             ELSE LET more == ReadAmendOrdersResponseGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Amend Orders Response Message Data Group of each kind, for the lists that carry them *)
-OneAmendOrdersResponseMessageDataGroup == { ZeroAmendOrdersResponseMessageDataGroup }
+(* One Amend Orders Response Group of each kind, for the lists that carry them *)
+OneAmendOrdersResponseGroup == { ZeroAmendOrdersResponseGroup }
 
 (***************************************************************************)
-(* Amend Orders Response Message Data Groups                               *)
+(* Amend Orders Response Groups                                            *)
 (***************************************************************************)
 
-AmendOrdersResponseMessageDataGroups ==
-    [ blockLength                         : Sample(2),
-      amendOrdersResponseMessageDataGroup : SampleLists(OneAmendOrdersResponseMessageDataGroup) ]
+AmendOrdersResponseGroups ==
+    [ blockLength              : Sample(2),
+      amendOrdersResponseGroup : SampleLists(OneAmendOrdersResponseGroup) ]
 
-EncodeAmendOrdersResponseMessageDataGroups(message) ==
+EncodeAmendOrdersResponseGroups(message) ==
     message.blockLength
-        \o EncodeUIntLE(Len(message.amendOrdersResponseMessageDataGroup), 2)
-        \o EncodeAmendOrdersResponseMessageDataGroupList(message.amendOrdersResponseMessageDataGroup)
+        \o EncodeUIntLE(Len(message.amendOrdersResponseGroup), 2)
+        \o EncodeAmendOrdersResponseGroupList(message.amendOrdersResponseGroup)
 
-DecodeAmendOrdersResponseMessageDataGroups(bytes) ==
+DecodeAmendOrdersResponseGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntLE(blockLength.rest, 2) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET amendOrdersResponseMessageDataGroup == ReadAmendOrdersResponseMessageDataGroupList(numInGroup.rest, numInGroup.value) IN IF ~amendOrdersResponseMessageDataGroup.ok THEN Fail ELSE
-    Ok([ blockLength                         |-> blockLength.value,
-         amendOrdersResponseMessageDataGroup |-> amendOrdersResponseMessageDataGroup.value ], amendOrdersResponseMessageDataGroup.rest)
+    LET amendOrdersResponseGroup == ReadAmendOrdersResponseGroupList(numInGroup.rest, numInGroup.value) IN IF ~amendOrdersResponseGroup.ok THEN Fail ELSE
+    Ok([ blockLength              |-> blockLength.value,
+         amendOrdersResponseGroup |-> amendOrdersResponseGroup.value ], amendOrdersResponseGroup.rest)
 
-ZeroAmendOrdersResponseMessageDataGroups ==
-    [ blockLength                         |-> [i \in 1 .. 2 |-> 0],
-      amendOrdersResponseMessageDataGroup |-> << >> ]
+ZeroAmendOrdersResponseGroups ==
+    [ blockLength              |-> [i \in 1 .. 2 |-> 0],
+      amendOrdersResponseGroup |-> << >> ]
 
-(* Amend Orders Response Message Data Groups at zero, then each field in turn at the values it is checked at *)
-CheckedAmendOrdersResponseMessageDataGroups ==
-    { ZeroAmendOrdersResponseMessageDataGroups }
-        \cup { [ZeroAmendOrdersResponseMessageDataGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroAmendOrdersResponseMessageDataGroups EXCEPT !.amendOrdersResponseMessageDataGroup = one] : one \in SampleLists(OneAmendOrdersResponseMessageDataGroup) }
+(* Amend Orders Response Groups at zero, then each field in turn at the values it is checked at *)
+CheckedAmendOrdersResponseGroups ==
+    { ZeroAmendOrdersResponseGroups }
+        \cup { [ZeroAmendOrdersResponseGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroAmendOrdersResponseGroups EXCEPT !.amendOrdersResponseGroup = one] : one \in SampleLists(OneAmendOrdersResponseGroup) }
 
 (***************************************************************************)
 (* Amend Orders Response Message                                           *)
 (***************************************************************************)
 
 AmendOrdersResponseMessage ==
-    [ id                                   : Sample(8),
-      codeOptional                         : Sample(4),
-      amendOrdersResponseMessageDataGroups : AmendOrdersResponseMessageDataGroups ]
+    [ id                        : Sample(8),
+      codeOptional              : Sample(4),
+      amendOrdersResponseGroups : AmendOrdersResponseGroups ]
 
 EncodeAmendOrdersResponseMessage(message) ==
     message.id
         \o message.codeOptional
-        \o EncodeAmendOrdersResponseMessageDataGroups(message.amendOrdersResponseMessageDataGroups)
+        \o EncodeAmendOrdersResponseGroups(message.amendOrdersResponseGroups)
 
 DecodeAmendOrdersResponseMessage(bytes) ==
     LET id == ReadBytes(bytes, 8) IN IF ~id.ok THEN Fail ELSE
     LET codeOptional == ReadBytes(id.rest, 4) IN IF ~codeOptional.ok THEN Fail ELSE
-    LET amendOrdersResponseMessageDataGroups == DecodeAmendOrdersResponseMessageDataGroups(codeOptional.rest) IN IF ~amendOrdersResponseMessageDataGroups.ok THEN Fail ELSE
-    Ok([ id                                   |-> id.value,
-         codeOptional                         |-> codeOptional.value,
-         amendOrdersResponseMessageDataGroups |-> amendOrdersResponseMessageDataGroups.value ], amendOrdersResponseMessageDataGroups.rest)
+    LET amendOrdersResponseGroups == DecodeAmendOrdersResponseGroups(codeOptional.rest) IN IF ~amendOrdersResponseGroups.ok THEN Fail ELSE
+    Ok([ id                        |-> id.value,
+         codeOptional              |-> codeOptional.value,
+         amendOrdersResponseGroups |-> amendOrdersResponseGroups.value ], amendOrdersResponseGroups.rest)
 
 ZeroAmendOrdersResponseMessage ==
-    [ id                                   |-> [i \in 1 .. 8 |-> 0],
-      codeOptional                         |-> [i \in 1 .. 4 |-> 0],
-      amendOrdersResponseMessageDataGroups |-> ZeroAmendOrdersResponseMessageDataGroups ]
+    [ id                        |-> [i \in 1 .. 8 |-> 0],
+      codeOptional              |-> [i \in 1 .. 4 |-> 0],
+      amendOrdersResponseGroups |-> ZeroAmendOrdersResponseGroups ]
 
 (* Amend Orders Response Message at zero, then each field in turn at the values it is checked at *)
 CheckedAmendOrdersResponseMessage ==
     { ZeroAmendOrdersResponseMessage }
         \cup { [ZeroAmendOrdersResponseMessage EXCEPT !.id = one] : one \in Sample(8) }
         \cup { [ZeroAmendOrdersResponseMessage EXCEPT !.codeOptional = one] : one \in Sample(4) }
-        \cup { [ZeroAmendOrdersResponseMessage EXCEPT !.amendOrdersResponseMessageDataGroups = one] : one \in CheckedAmendOrdersResponseMessageDataGroups }
+        \cup { [ZeroAmendOrdersResponseMessage EXCEPT !.amendOrdersResponseGroups = one] : one \in CheckedAmendOrdersResponseGroups }
 
 (***************************************************************************)
 (* Cancel Order Message: 32 bytes                                          *)
@@ -1143,20 +1143,20 @@ CheckedCancelOrderResponseMessage ==
         \cup { [ZeroCancelOrderResponseMessage EXCEPT !.outTime = one] : one \in Sample(8) }
 
 (***************************************************************************)
-(* Cancel Orders Message Orders Group: 24 bytes                            *)
+(* Cancel Orders Group: 24 bytes                                           *)
 (***************************************************************************)
 
-CancelOrdersMessageOrdersGroup ==
+CancelOrdersGroup ==
     [ instIdCode : Sample(8),
       ordId      : Sample(8),
       clOrdId    : Sample(8) ]
 
-EncodeCancelOrdersMessageOrdersGroup(message) ==
+EncodeCancelOrdersGroup(message) ==
     message.instIdCode
         \o message.ordId
         \o message.clOrdId
 
-DecodeCancelOrdersMessageOrdersGroup(bytes) ==
+DecodeCancelOrdersGroup(bytes) ==
     LET instIdCode == ReadBytes(bytes, 8) IN IF ~instIdCode.ok THEN Fail ELSE
     LET ordId == ReadBytes(instIdCode.rest, 8) IN IF ~ordId.ok THEN Fail ELSE
     LET clOrdId == ReadBytes(ordId.rest, 8) IN IF ~clOrdId.ok THEN Fail ELSE
@@ -1164,102 +1164,102 @@ DecodeCancelOrdersMessageOrdersGroup(bytes) ==
          ordId      |-> ordId.value,
          clOrdId    |-> clOrdId.value ], clOrdId.rest)
 
-ZeroCancelOrdersMessageOrdersGroup ==
+ZeroCancelOrdersGroup ==
     [ instIdCode |-> [i \in 1 .. 8 |-> 0],
       ordId      |-> [i \in 1 .. 8 |-> 0],
       clOrdId    |-> [i \in 1 .. 8 |-> 0] ]
 
-(* Cancel Orders Message Orders Group at zero, then each field in turn at the values it is checked at *)
-CheckedCancelOrdersMessageOrdersGroup ==
-    { ZeroCancelOrdersMessageOrdersGroup }
-        \cup { [ZeroCancelOrdersMessageOrdersGroup EXCEPT !.instIdCode = one] : one \in Sample(8) }
-        \cup { [ZeroCancelOrdersMessageOrdersGroup EXCEPT !.ordId = one] : one \in Sample(8) }
-        \cup { [ZeroCancelOrdersMessageOrdersGroup EXCEPT !.clOrdId = one] : one \in Sample(8) }
+(* Cancel Orders Group at zero, then each field in turn at the values it is checked at *)
+CheckedCancelOrdersGroup ==
+    { ZeroCancelOrdersGroup }
+        \cup { [ZeroCancelOrdersGroup EXCEPT !.instIdCode = one] : one \in Sample(8) }
+        \cup { [ZeroCancelOrdersGroup EXCEPT !.ordId = one] : one \in Sample(8) }
+        \cup { [ZeroCancelOrdersGroup EXCEPT !.clOrdId = one] : one \in Sample(8) }
 
-(* A run of Cancel Orders Message Orders Group, written one after another *)
-RECURSIVE EncodeCancelOrdersMessageOrdersGroupList(_)
-EncodeCancelOrdersMessageOrdersGroupList(messages) ==
+(* A run of Cancel Orders Group, written one after another *)
+RECURSIVE EncodeCancelOrdersGroupList(_)
+EncodeCancelOrdersGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeCancelOrdersMessageOrdersGroup(Head(messages)) \o EncodeCancelOrdersMessageOrdersGroupList(Tail(messages))
+    ELSE EncodeCancelOrdersGroup(Head(messages)) \o EncodeCancelOrdersGroupList(Tail(messages))
 
-(* As many Cancel Orders Message Orders Group as the field that counts them says *)
-RECURSIVE ReadCancelOrdersMessageOrdersGroupList(_, _)
-ReadCancelOrdersMessageOrdersGroupList(bytes, count) ==
+(* As many Cancel Orders Group as the field that counts them says *)
+RECURSIVE ReadCancelOrdersGroupList(_, _)
+ReadCancelOrdersGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeCancelOrdersMessageOrdersGroup(bytes)
+    ELSE LET one == DecodeCancelOrdersGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadCancelOrdersMessageOrdersGroupList(one.rest, count - 1)
+             ELSE LET more == ReadCancelOrdersGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Cancel Orders Message Orders Group of each kind, for the lists that carry them *)
-OneCancelOrdersMessageOrdersGroup == { ZeroCancelOrdersMessageOrdersGroup }
+(* One Cancel Orders Group of each kind, for the lists that carry them *)
+OneCancelOrdersGroup == { ZeroCancelOrdersGroup }
 
 (***************************************************************************)
-(* Cancel Orders Message Orders Groups                                     *)
+(* Cancel Orders Groups                                                    *)
 (***************************************************************************)
 
-CancelOrdersMessageOrdersGroups ==
-    [ blockLength                    : Sample(2),
-      cancelOrdersMessageOrdersGroup : SampleLists(OneCancelOrdersMessageOrdersGroup) ]
+CancelOrdersGroups ==
+    [ blockLength       : Sample(2),
+      cancelOrdersGroup : SampleLists(OneCancelOrdersGroup) ]
 
-EncodeCancelOrdersMessageOrdersGroups(message) ==
+EncodeCancelOrdersGroups(message) ==
     message.blockLength
-        \o EncodeUIntLE(Len(message.cancelOrdersMessageOrdersGroup), 2)
-        \o EncodeCancelOrdersMessageOrdersGroupList(message.cancelOrdersMessageOrdersGroup)
+        \o EncodeUIntLE(Len(message.cancelOrdersGroup), 2)
+        \o EncodeCancelOrdersGroupList(message.cancelOrdersGroup)
 
-DecodeCancelOrdersMessageOrdersGroups(bytes) ==
+DecodeCancelOrdersGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntLE(blockLength.rest, 2) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET cancelOrdersMessageOrdersGroup == ReadCancelOrdersMessageOrdersGroupList(numInGroup.rest, numInGroup.value) IN IF ~cancelOrdersMessageOrdersGroup.ok THEN Fail ELSE
-    Ok([ blockLength                    |-> blockLength.value,
-         cancelOrdersMessageOrdersGroup |-> cancelOrdersMessageOrdersGroup.value ], cancelOrdersMessageOrdersGroup.rest)
+    LET cancelOrdersGroup == ReadCancelOrdersGroupList(numInGroup.rest, numInGroup.value) IN IF ~cancelOrdersGroup.ok THEN Fail ELSE
+    Ok([ blockLength       |-> blockLength.value,
+         cancelOrdersGroup |-> cancelOrdersGroup.value ], cancelOrdersGroup.rest)
 
-ZeroCancelOrdersMessageOrdersGroups ==
-    [ blockLength                    |-> [i \in 1 .. 2 |-> 0],
-      cancelOrdersMessageOrdersGroup |-> << >> ]
+ZeroCancelOrdersGroups ==
+    [ blockLength       |-> [i \in 1 .. 2 |-> 0],
+      cancelOrdersGroup |-> << >> ]
 
-(* Cancel Orders Message Orders Groups at zero, then each field in turn at the values it is checked at *)
-CheckedCancelOrdersMessageOrdersGroups ==
-    { ZeroCancelOrdersMessageOrdersGroups }
-        \cup { [ZeroCancelOrdersMessageOrdersGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroCancelOrdersMessageOrdersGroups EXCEPT !.cancelOrdersMessageOrdersGroup = one] : one \in SampleLists(OneCancelOrdersMessageOrdersGroup) }
+(* Cancel Orders Groups at zero, then each field in turn at the values it is checked at *)
+CheckedCancelOrdersGroups ==
+    { ZeroCancelOrdersGroups }
+        \cup { [ZeroCancelOrdersGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroCancelOrdersGroups EXCEPT !.cancelOrdersGroup = one] : one \in SampleLists(OneCancelOrdersGroup) }
 
 (***************************************************************************)
 (* Cancel Orders Message                                                   *)
 (***************************************************************************)
 
 CancelOrdersMessage ==
-    [ id                              : Sample(8),
-      cancelOrdersMessageOrdersGroups : CancelOrdersMessageOrdersGroups ]
+    [ id                 : Sample(8),
+      cancelOrdersGroups : CancelOrdersGroups ]
 
 EncodeCancelOrdersMessage(message) ==
     message.id
-        \o EncodeCancelOrdersMessageOrdersGroups(message.cancelOrdersMessageOrdersGroups)
+        \o EncodeCancelOrdersGroups(message.cancelOrdersGroups)
 
 DecodeCancelOrdersMessage(bytes) ==
     LET id == ReadBytes(bytes, 8) IN IF ~id.ok THEN Fail ELSE
-    LET cancelOrdersMessageOrdersGroups == DecodeCancelOrdersMessageOrdersGroups(id.rest) IN IF ~cancelOrdersMessageOrdersGroups.ok THEN Fail ELSE
-    Ok([ id                              |-> id.value,
-         cancelOrdersMessageOrdersGroups |-> cancelOrdersMessageOrdersGroups.value ], cancelOrdersMessageOrdersGroups.rest)
+    LET cancelOrdersGroups == DecodeCancelOrdersGroups(id.rest) IN IF ~cancelOrdersGroups.ok THEN Fail ELSE
+    Ok([ id                 |-> id.value,
+         cancelOrdersGroups |-> cancelOrdersGroups.value ], cancelOrdersGroups.rest)
 
 ZeroCancelOrdersMessage ==
-    [ id                              |-> [i \in 1 .. 8 |-> 0],
-      cancelOrdersMessageOrdersGroups |-> ZeroCancelOrdersMessageOrdersGroups ]
+    [ id                 |-> [i \in 1 .. 8 |-> 0],
+      cancelOrdersGroups |-> ZeroCancelOrdersGroups ]
 
 (* Cancel Orders Message at zero, then each field in turn at the values it is checked at *)
 CheckedCancelOrdersMessage ==
     { ZeroCancelOrdersMessage }
         \cup { [ZeroCancelOrdersMessage EXCEPT !.id = one] : one \in Sample(8) }
-        \cup { [ZeroCancelOrdersMessage EXCEPT !.cancelOrdersMessageOrdersGroups = one] : one \in CheckedCancelOrdersMessageOrdersGroups }
+        \cup { [ZeroCancelOrdersMessage EXCEPT !.cancelOrdersGroups = one] : one \in CheckedCancelOrdersGroups }
 
 (***************************************************************************)
-(* Cancel Orders Response Message Data Group: 44 bytes                     *)
+(* Cancel Orders Response Group: 44 bytes                                  *)
 (***************************************************************************)
 
-CancelOrdersResponseMessageDataGroup ==
+CancelOrdersResponseGroup ==
     [ sCode      : Sample(4),
       ordId      : Sample(8),
       tsOptional : Sample(8),
@@ -1267,7 +1267,7 @@ CancelOrdersResponseMessageDataGroup ==
       inTime     : Sample(8),
       outTime    : Sample(8) ]
 
-EncodeCancelOrdersResponseMessageDataGroup(message) ==
+EncodeCancelOrdersResponseGroup(message) ==
     message.sCode
         \o message.ordId
         \o message.tsOptional
@@ -1275,7 +1275,7 @@ EncodeCancelOrdersResponseMessageDataGroup(message) ==
         \o message.inTime
         \o message.outTime
 
-DecodeCancelOrdersResponseMessageDataGroup(bytes) ==
+DecodeCancelOrdersResponseGroup(bytes) ==
     LET sCode == ReadBytes(bytes, 4) IN IF ~sCode.ok THEN Fail ELSE
     LET ordId == ReadBytes(sCode.rest, 8) IN IF ~ordId.ok THEN Fail ELSE
     LET tsOptional == ReadBytes(ordId.rest, 8) IN IF ~tsOptional.ok THEN Fail ELSE
@@ -1289,7 +1289,7 @@ DecodeCancelOrdersResponseMessageDataGroup(bytes) ==
          inTime     |-> inTime.value,
          outTime    |-> outTime.value ], outTime.rest)
 
-ZeroCancelOrdersResponseMessageDataGroup ==
+ZeroCancelOrdersResponseGroup ==
     [ sCode      |-> [i \in 1 .. 4 |-> 0],
       ordId      |-> [i \in 1 .. 8 |-> 0],
       tsOptional |-> [i \in 1 .. 8 |-> 0],
@@ -1297,100 +1297,100 @@ ZeroCancelOrdersResponseMessageDataGroup ==
       inTime     |-> [i \in 1 .. 8 |-> 0],
       outTime    |-> [i \in 1 .. 8 |-> 0] ]
 
-(* Cancel Orders Response Message Data Group at zero, then each field in turn at the values it is checked at *)
-CheckedCancelOrdersResponseMessageDataGroup ==
-    { ZeroCancelOrdersResponseMessageDataGroup }
-        \cup { [ZeroCancelOrdersResponseMessageDataGroup EXCEPT !.sCode = one] : one \in Sample(4) }
-        \cup { [ZeroCancelOrdersResponseMessageDataGroup EXCEPT !.ordId = one] : one \in Sample(8) }
-        \cup { [ZeroCancelOrdersResponseMessageDataGroup EXCEPT !.tsOptional = one] : one \in Sample(8) }
-        \cup { [ZeroCancelOrdersResponseMessageDataGroup EXCEPT !.clOrdId = one] : one \in Sample(8) }
-        \cup { [ZeroCancelOrdersResponseMessageDataGroup EXCEPT !.inTime = one] : one \in Sample(8) }
-        \cup { [ZeroCancelOrdersResponseMessageDataGroup EXCEPT !.outTime = one] : one \in Sample(8) }
+(* Cancel Orders Response Group at zero, then each field in turn at the values it is checked at *)
+CheckedCancelOrdersResponseGroup ==
+    { ZeroCancelOrdersResponseGroup }
+        \cup { [ZeroCancelOrdersResponseGroup EXCEPT !.sCode = one] : one \in Sample(4) }
+        \cup { [ZeroCancelOrdersResponseGroup EXCEPT !.ordId = one] : one \in Sample(8) }
+        \cup { [ZeroCancelOrdersResponseGroup EXCEPT !.tsOptional = one] : one \in Sample(8) }
+        \cup { [ZeroCancelOrdersResponseGroup EXCEPT !.clOrdId = one] : one \in Sample(8) }
+        \cup { [ZeroCancelOrdersResponseGroup EXCEPT !.inTime = one] : one \in Sample(8) }
+        \cup { [ZeroCancelOrdersResponseGroup EXCEPT !.outTime = one] : one \in Sample(8) }
 
-(* A run of Cancel Orders Response Message Data Group, written one after another *)
-RECURSIVE EncodeCancelOrdersResponseMessageDataGroupList(_)
-EncodeCancelOrdersResponseMessageDataGroupList(messages) ==
+(* A run of Cancel Orders Response Group, written one after another *)
+RECURSIVE EncodeCancelOrdersResponseGroupList(_)
+EncodeCancelOrdersResponseGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeCancelOrdersResponseMessageDataGroup(Head(messages)) \o EncodeCancelOrdersResponseMessageDataGroupList(Tail(messages))
+    ELSE EncodeCancelOrdersResponseGroup(Head(messages)) \o EncodeCancelOrdersResponseGroupList(Tail(messages))
 
-(* As many Cancel Orders Response Message Data Group as the field that counts them says *)
-RECURSIVE ReadCancelOrdersResponseMessageDataGroupList(_, _)
-ReadCancelOrdersResponseMessageDataGroupList(bytes, count) ==
+(* As many Cancel Orders Response Group as the field that counts them says *)
+RECURSIVE ReadCancelOrdersResponseGroupList(_, _)
+ReadCancelOrdersResponseGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeCancelOrdersResponseMessageDataGroup(bytes)
+    ELSE LET one == DecodeCancelOrdersResponseGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadCancelOrdersResponseMessageDataGroupList(one.rest, count - 1)
+             ELSE LET more == ReadCancelOrdersResponseGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Cancel Orders Response Message Data Group of each kind, for the lists that carry them *)
-OneCancelOrdersResponseMessageDataGroup == { ZeroCancelOrdersResponseMessageDataGroup }
+(* One Cancel Orders Response Group of each kind, for the lists that carry them *)
+OneCancelOrdersResponseGroup == { ZeroCancelOrdersResponseGroup }
 
 (***************************************************************************)
-(* Cancel Orders Response Message Data Groups                              *)
+(* Cancel Orders Response Groups                                           *)
 (***************************************************************************)
 
-CancelOrdersResponseMessageDataGroups ==
-    [ blockLength                          : Sample(2),
-      cancelOrdersResponseMessageDataGroup : SampleLists(OneCancelOrdersResponseMessageDataGroup) ]
+CancelOrdersResponseGroups ==
+    [ blockLength               : Sample(2),
+      cancelOrdersResponseGroup : SampleLists(OneCancelOrdersResponseGroup) ]
 
-EncodeCancelOrdersResponseMessageDataGroups(message) ==
+EncodeCancelOrdersResponseGroups(message) ==
     message.blockLength
-        \o EncodeUIntLE(Len(message.cancelOrdersResponseMessageDataGroup), 2)
-        \o EncodeCancelOrdersResponseMessageDataGroupList(message.cancelOrdersResponseMessageDataGroup)
+        \o EncodeUIntLE(Len(message.cancelOrdersResponseGroup), 2)
+        \o EncodeCancelOrdersResponseGroupList(message.cancelOrdersResponseGroup)
 
-DecodeCancelOrdersResponseMessageDataGroups(bytes) ==
+DecodeCancelOrdersResponseGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntLE(blockLength.rest, 2) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET cancelOrdersResponseMessageDataGroup == ReadCancelOrdersResponseMessageDataGroupList(numInGroup.rest, numInGroup.value) IN IF ~cancelOrdersResponseMessageDataGroup.ok THEN Fail ELSE
-    Ok([ blockLength                          |-> blockLength.value,
-         cancelOrdersResponseMessageDataGroup |-> cancelOrdersResponseMessageDataGroup.value ], cancelOrdersResponseMessageDataGroup.rest)
+    LET cancelOrdersResponseGroup == ReadCancelOrdersResponseGroupList(numInGroup.rest, numInGroup.value) IN IF ~cancelOrdersResponseGroup.ok THEN Fail ELSE
+    Ok([ blockLength               |-> blockLength.value,
+         cancelOrdersResponseGroup |-> cancelOrdersResponseGroup.value ], cancelOrdersResponseGroup.rest)
 
-ZeroCancelOrdersResponseMessageDataGroups ==
-    [ blockLength                          |-> [i \in 1 .. 2 |-> 0],
-      cancelOrdersResponseMessageDataGroup |-> << >> ]
+ZeroCancelOrdersResponseGroups ==
+    [ blockLength               |-> [i \in 1 .. 2 |-> 0],
+      cancelOrdersResponseGroup |-> << >> ]
 
-(* Cancel Orders Response Message Data Groups at zero, then each field in turn at the values it is checked at *)
-CheckedCancelOrdersResponseMessageDataGroups ==
-    { ZeroCancelOrdersResponseMessageDataGroups }
-        \cup { [ZeroCancelOrdersResponseMessageDataGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroCancelOrdersResponseMessageDataGroups EXCEPT !.cancelOrdersResponseMessageDataGroup = one] : one \in SampleLists(OneCancelOrdersResponseMessageDataGroup) }
+(* Cancel Orders Response Groups at zero, then each field in turn at the values it is checked at *)
+CheckedCancelOrdersResponseGroups ==
+    { ZeroCancelOrdersResponseGroups }
+        \cup { [ZeroCancelOrdersResponseGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroCancelOrdersResponseGroups EXCEPT !.cancelOrdersResponseGroup = one] : one \in SampleLists(OneCancelOrdersResponseGroup) }
 
 (***************************************************************************)
 (* Cancel Orders Response Message                                          *)
 (***************************************************************************)
 
 CancelOrdersResponseMessage ==
-    [ id                                    : Sample(8),
-      codeOptional                          : Sample(4),
-      cancelOrdersResponseMessageDataGroups : CancelOrdersResponseMessageDataGroups ]
+    [ id                         : Sample(8),
+      codeOptional               : Sample(4),
+      cancelOrdersResponseGroups : CancelOrdersResponseGroups ]
 
 EncodeCancelOrdersResponseMessage(message) ==
     message.id
         \o message.codeOptional
-        \o EncodeCancelOrdersResponseMessageDataGroups(message.cancelOrdersResponseMessageDataGroups)
+        \o EncodeCancelOrdersResponseGroups(message.cancelOrdersResponseGroups)
 
 DecodeCancelOrdersResponseMessage(bytes) ==
     LET id == ReadBytes(bytes, 8) IN IF ~id.ok THEN Fail ELSE
     LET codeOptional == ReadBytes(id.rest, 4) IN IF ~codeOptional.ok THEN Fail ELSE
-    LET cancelOrdersResponseMessageDataGroups == DecodeCancelOrdersResponseMessageDataGroups(codeOptional.rest) IN IF ~cancelOrdersResponseMessageDataGroups.ok THEN Fail ELSE
-    Ok([ id                                    |-> id.value,
-         codeOptional                          |-> codeOptional.value,
-         cancelOrdersResponseMessageDataGroups |-> cancelOrdersResponseMessageDataGroups.value ], cancelOrdersResponseMessageDataGroups.rest)
+    LET cancelOrdersResponseGroups == DecodeCancelOrdersResponseGroups(codeOptional.rest) IN IF ~cancelOrdersResponseGroups.ok THEN Fail ELSE
+    Ok([ id                         |-> id.value,
+         codeOptional               |-> codeOptional.value,
+         cancelOrdersResponseGroups |-> cancelOrdersResponseGroups.value ], cancelOrdersResponseGroups.rest)
 
 ZeroCancelOrdersResponseMessage ==
-    [ id                                    |-> [i \in 1 .. 8 |-> 0],
-      codeOptional                          |-> [i \in 1 .. 4 |-> 0],
-      cancelOrdersResponseMessageDataGroups |-> ZeroCancelOrdersResponseMessageDataGroups ]
+    [ id                         |-> [i \in 1 .. 8 |-> 0],
+      codeOptional               |-> [i \in 1 .. 4 |-> 0],
+      cancelOrdersResponseGroups |-> ZeroCancelOrdersResponseGroups ]
 
 (* Cancel Orders Response Message at zero, then each field in turn at the values it is checked at *)
 CheckedCancelOrdersResponseMessage ==
     { ZeroCancelOrdersResponseMessage }
         \cup { [ZeroCancelOrdersResponseMessage EXCEPT !.id = one] : one \in Sample(8) }
         \cup { [ZeroCancelOrdersResponseMessage EXCEPT !.codeOptional = one] : one \in Sample(4) }
-        \cup { [ZeroCancelOrdersResponseMessage EXCEPT !.cancelOrdersResponseMessageDataGroups = one] : one \in CheckedCancelOrdersResponseMessageDataGroups }
+        \cup { [ZeroCancelOrdersResponseMessage EXCEPT !.cancelOrdersResponseGroups = one] : one \in CheckedCancelOrdersResponseGroups }
 
 (***************************************************************************)
 (* Payload, selected by Template Id                                        *)
@@ -1567,18 +1567,18 @@ RoundTripPlaceOrderResponseMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Place Orders Message Orders Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripPlaceOrdersMessageOrdersGroup ==
-    \A message \in CheckedPlaceOrdersMessageOrdersGroup :
-        LET read == DecodePlaceOrdersMessageOrdersGroup(EncodePlaceOrdersMessageOrdersGroup(message))
+(* Every Place Orders Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripPlaceOrdersGroup ==
+    \A message \in CheckedPlaceOrdersGroup :
+        LET read == DecodePlaceOrdersGroup(EncodePlaceOrdersGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Place Orders Message Orders Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripPlaceOrdersMessageOrdersGroups ==
-    \A message \in CheckedPlaceOrdersMessageOrdersGroups :
-        LET read == DecodePlaceOrdersMessageOrdersGroups(EncodePlaceOrdersMessageOrdersGroups(message))
+(* Every Place Orders Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripPlaceOrdersGroups ==
+    \A message \in CheckedPlaceOrdersGroups :
+        LET read == DecodePlaceOrdersGroups(EncodePlaceOrdersGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -1591,18 +1591,18 @@ RoundTripPlaceOrdersMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Place Orders Response Message Data Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripPlaceOrdersResponseMessageDataGroup ==
-    \A message \in CheckedPlaceOrdersResponseMessageDataGroup :
-        LET read == DecodePlaceOrdersResponseMessageDataGroup(EncodePlaceOrdersResponseMessageDataGroup(message))
+(* Every Place Orders Response Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripPlaceOrdersResponseGroup ==
+    \A message \in CheckedPlaceOrdersResponseGroup :
+        LET read == DecodePlaceOrdersResponseGroup(EncodePlaceOrdersResponseGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Place Orders Response Message Data Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripPlaceOrdersResponseMessageDataGroups ==
-    \A message \in CheckedPlaceOrdersResponseMessageDataGroups :
-        LET read == DecodePlaceOrdersResponseMessageDataGroups(EncodePlaceOrdersResponseMessageDataGroups(message))
+(* Every Place Orders Response Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripPlaceOrdersResponseGroups ==
+    \A message \in CheckedPlaceOrdersResponseGroups :
+        LET read == DecodePlaceOrdersResponseGroups(EncodePlaceOrdersResponseGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -1631,18 +1631,18 @@ RoundTripAmendOrderResponseMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Amend Orders Message Orders Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripAmendOrdersMessageOrdersGroup ==
-    \A message \in CheckedAmendOrdersMessageOrdersGroup :
-        LET read == DecodeAmendOrdersMessageOrdersGroup(EncodeAmendOrdersMessageOrdersGroup(message))
+(* Every Amend Orders Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripAmendOrdersGroup ==
+    \A message \in CheckedAmendOrdersGroup :
+        LET read == DecodeAmendOrdersGroup(EncodeAmendOrdersGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Amend Orders Message Orders Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripAmendOrdersMessageOrdersGroups ==
-    \A message \in CheckedAmendOrdersMessageOrdersGroups :
-        LET read == DecodeAmendOrdersMessageOrdersGroups(EncodeAmendOrdersMessageOrdersGroups(message))
+(* Every Amend Orders Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripAmendOrdersGroups ==
+    \A message \in CheckedAmendOrdersGroups :
+        LET read == DecodeAmendOrdersGroups(EncodeAmendOrdersGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -1655,18 +1655,18 @@ RoundTripAmendOrdersMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Amend Orders Response Message Data Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripAmendOrdersResponseMessageDataGroup ==
-    \A message \in CheckedAmendOrdersResponseMessageDataGroup :
-        LET read == DecodeAmendOrdersResponseMessageDataGroup(EncodeAmendOrdersResponseMessageDataGroup(message))
+(* Every Amend Orders Response Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripAmendOrdersResponseGroup ==
+    \A message \in CheckedAmendOrdersResponseGroup :
+        LET read == DecodeAmendOrdersResponseGroup(EncodeAmendOrdersResponseGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Amend Orders Response Message Data Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripAmendOrdersResponseMessageDataGroups ==
-    \A message \in CheckedAmendOrdersResponseMessageDataGroups :
-        LET read == DecodeAmendOrdersResponseMessageDataGroups(EncodeAmendOrdersResponseMessageDataGroups(message))
+(* Every Amend Orders Response Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripAmendOrdersResponseGroups ==
+    \A message \in CheckedAmendOrdersResponseGroups :
+        LET read == DecodeAmendOrdersResponseGroups(EncodeAmendOrdersResponseGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -1695,18 +1695,18 @@ RoundTripCancelOrderResponseMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Cancel Orders Message Orders Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripCancelOrdersMessageOrdersGroup ==
-    \A message \in CheckedCancelOrdersMessageOrdersGroup :
-        LET read == DecodeCancelOrdersMessageOrdersGroup(EncodeCancelOrdersMessageOrdersGroup(message))
+(* Every Cancel Orders Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripCancelOrdersGroup ==
+    \A message \in CheckedCancelOrdersGroup :
+        LET read == DecodeCancelOrdersGroup(EncodeCancelOrdersGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Cancel Orders Message Orders Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripCancelOrdersMessageOrdersGroups ==
-    \A message \in CheckedCancelOrdersMessageOrdersGroups :
-        LET read == DecodeCancelOrdersMessageOrdersGroups(EncodeCancelOrdersMessageOrdersGroups(message))
+(* Every Cancel Orders Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripCancelOrdersGroups ==
+    \A message \in CheckedCancelOrdersGroups :
+        LET read == DecodeCancelOrdersGroups(EncodeCancelOrdersGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -1719,18 +1719,18 @@ RoundTripCancelOrdersMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Cancel Orders Response Message Data Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripCancelOrdersResponseMessageDataGroup ==
-    \A message \in CheckedCancelOrdersResponseMessageDataGroup :
-        LET read == DecodeCancelOrdersResponseMessageDataGroup(EncodeCancelOrdersResponseMessageDataGroup(message))
+(* Every Cancel Orders Response Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripCancelOrdersResponseGroup ==
+    \A message \in CheckedCancelOrdersResponseGroup :
+        LET read == DecodeCancelOrdersResponseGroup(EncodeCancelOrdersResponseGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Cancel Orders Response Message Data Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripCancelOrdersResponseMessageDataGroups ==
-    \A message \in CheckedCancelOrdersResponseMessageDataGroups :
-        LET read == DecodeCancelOrdersResponseMessageDataGroups(EncodeCancelOrdersResponseMessageDataGroups(message))
+(* Every Cancel Orders Response Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripCancelOrdersResponseGroups ==
+    \A message \in CheckedCancelOrdersResponseGroups :
+        LET read == DecodeCancelOrdersResponseGroups(EncodeCancelOrdersResponseGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>

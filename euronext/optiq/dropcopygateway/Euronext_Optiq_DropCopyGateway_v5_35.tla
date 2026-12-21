@@ -745,22 +745,22 @@ CheckedLongOrderNonModifiableOptFieldsGroups ==
         \cup { [ZeroLongOrderNonModifiableOptFieldsGroups EXCEPT !.longOrderNonModifiableOptFieldsGroup = one] : one \in SampleLists(OneLongOrderNonModifiableOptFieldsGroup) }
 
 (***************************************************************************)
-(* Long Order Non Modifiable Short Codes Group: 16 bytes                   *)
+(* Non Modifiable Short Codes Group: 16 bytes                              *)
 (***************************************************************************)
 
-LongOrderNonModifiableShortCodesGroup ==
+NonModifiableShortCodesGroup ==
     [ originalClientIdShortCode         : Sample(4),
       originalExecWFirmShortCode        : Sample(4),
       originalInvestDecisWFirmShortCode : Sample(4),
       originalNonExecBrokerShortCode    : Sample(4) ]
 
-EncodeLongOrderNonModifiableShortCodesGroup(message) ==
+EncodeNonModifiableShortCodesGroup(message) ==
     message.originalClientIdShortCode
         \o message.originalExecWFirmShortCode
         \o message.originalInvestDecisWFirmShortCode
         \o message.originalNonExecBrokerShortCode
 
-DecodeLongOrderNonModifiableShortCodesGroup(bytes) ==
+DecodeNonModifiableShortCodesGroup(bytes) ==
     LET originalClientIdShortCode == ReadBytes(bytes, 4) IN IF ~originalClientIdShortCode.ok THEN Fail ELSE
     LET originalExecWFirmShortCode == ReadBytes(originalClientIdShortCode.rest, 4) IN IF ~originalExecWFirmShortCode.ok THEN Fail ELSE
     LET originalInvestDecisWFirmShortCode == ReadBytes(originalExecWFirmShortCode.rest, 4) IN IF ~originalInvestDecisWFirmShortCode.ok THEN Fail ELSE
@@ -770,149 +770,149 @@ DecodeLongOrderNonModifiableShortCodesGroup(bytes) ==
          originalInvestDecisWFirmShortCode |-> originalInvestDecisWFirmShortCode.value,
          originalNonExecBrokerShortCode    |-> originalNonExecBrokerShortCode.value ], originalNonExecBrokerShortCode.rest)
 
-ZeroLongOrderNonModifiableShortCodesGroup ==
+ZeroNonModifiableShortCodesGroup ==
     [ originalClientIdShortCode         |-> [i \in 1 .. 4 |-> 0],
       originalExecWFirmShortCode        |-> [i \in 1 .. 4 |-> 0],
       originalInvestDecisWFirmShortCode |-> [i \in 1 .. 4 |-> 0],
       originalNonExecBrokerShortCode    |-> [i \in 1 .. 4 |-> 0] ]
 
-(* Long Order Non Modifiable Short Codes Group at zero, then each field in turn at the values it is checked at *)
-CheckedLongOrderNonModifiableShortCodesGroup ==
-    { ZeroLongOrderNonModifiableShortCodesGroup }
-        \cup { [ZeroLongOrderNonModifiableShortCodesGroup EXCEPT !.originalClientIdShortCode = one] : one \in Sample(4) }
-        \cup { [ZeroLongOrderNonModifiableShortCodesGroup EXCEPT !.originalExecWFirmShortCode = one] : one \in Sample(4) }
-        \cup { [ZeroLongOrderNonModifiableShortCodesGroup EXCEPT !.originalInvestDecisWFirmShortCode = one] : one \in Sample(4) }
-        \cup { [ZeroLongOrderNonModifiableShortCodesGroup EXCEPT !.originalNonExecBrokerShortCode = one] : one \in Sample(4) }
+(* Non Modifiable Short Codes Group at zero, then each field in turn at the values it is checked at *)
+CheckedNonModifiableShortCodesGroup ==
+    { ZeroNonModifiableShortCodesGroup }
+        \cup { [ZeroNonModifiableShortCodesGroup EXCEPT !.originalClientIdShortCode = one] : one \in Sample(4) }
+        \cup { [ZeroNonModifiableShortCodesGroup EXCEPT !.originalExecWFirmShortCode = one] : one \in Sample(4) }
+        \cup { [ZeroNonModifiableShortCodesGroup EXCEPT !.originalInvestDecisWFirmShortCode = one] : one \in Sample(4) }
+        \cup { [ZeroNonModifiableShortCodesGroup EXCEPT !.originalNonExecBrokerShortCode = one] : one \in Sample(4) }
 
-(* A run of Long Order Non Modifiable Short Codes Group, written one after another *)
-RECURSIVE EncodeLongOrderNonModifiableShortCodesGroupList(_)
-EncodeLongOrderNonModifiableShortCodesGroupList(messages) ==
+(* A run of Non Modifiable Short Codes Group, written one after another *)
+RECURSIVE EncodeNonModifiableShortCodesGroupList(_)
+EncodeNonModifiableShortCodesGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeLongOrderNonModifiableShortCodesGroup(Head(messages)) \o EncodeLongOrderNonModifiableShortCodesGroupList(Tail(messages))
+    ELSE EncodeNonModifiableShortCodesGroup(Head(messages)) \o EncodeNonModifiableShortCodesGroupList(Tail(messages))
 
-(* As many Long Order Non Modifiable Short Codes Group as the field that counts them says *)
-RECURSIVE ReadLongOrderNonModifiableShortCodesGroupList(_, _)
-ReadLongOrderNonModifiableShortCodesGroupList(bytes, count) ==
+(* As many Non Modifiable Short Codes Group as the field that counts them says *)
+RECURSIVE ReadNonModifiableShortCodesGroupList(_, _)
+ReadNonModifiableShortCodesGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeLongOrderNonModifiableShortCodesGroup(bytes)
+    ELSE LET one == DecodeNonModifiableShortCodesGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadLongOrderNonModifiableShortCodesGroupList(one.rest, count - 1)
+             ELSE LET more == ReadNonModifiableShortCodesGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Long Order Non Modifiable Short Codes Group of each kind, for the lists that carry them *)
-OneLongOrderNonModifiableShortCodesGroup == { ZeroLongOrderNonModifiableShortCodesGroup }
+(* One Non Modifiable Short Codes Group of each kind, for the lists that carry them *)
+OneNonModifiableShortCodesGroup == { ZeroNonModifiableShortCodesGroup }
 
 (***************************************************************************)
-(* Long Order Non Modifiable Short Codes Groups                            *)
+(* Non Modifiable Short Codes Groups                                       *)
 (***************************************************************************)
 
-LongOrderNonModifiableShortCodesGroups ==
-    [ blockLengthShort                      : Sample(1),
-      longOrderNonModifiableShortCodesGroup : SampleLists(OneLongOrderNonModifiableShortCodesGroup) ]
+NonModifiableShortCodesGroups ==
+    [ blockLengthShort             : Sample(1),
+      nonModifiableShortCodesGroup : SampleLists(OneNonModifiableShortCodesGroup) ]
 
-EncodeLongOrderNonModifiableShortCodesGroups(message) ==
+EncodeNonModifiableShortCodesGroups(message) ==
     message.blockLengthShort
-        \o EncodeUIntBE(Len(message.longOrderNonModifiableShortCodesGroup), 1)
-        \o EncodeLongOrderNonModifiableShortCodesGroupList(message.longOrderNonModifiableShortCodesGroup)
+        \o EncodeUIntBE(Len(message.nonModifiableShortCodesGroup), 1)
+        \o EncodeNonModifiableShortCodesGroupList(message.nonModifiableShortCodesGroup)
 
-DecodeLongOrderNonModifiableShortCodesGroups(bytes) ==
+DecodeNonModifiableShortCodesGroups(bytes) ==
     LET blockLengthShort == ReadBytes(bytes, 1) IN IF ~blockLengthShort.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLengthShort.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET longOrderNonModifiableShortCodesGroup == ReadLongOrderNonModifiableShortCodesGroupList(numInGroup.rest, numInGroup.value) IN IF ~longOrderNonModifiableShortCodesGroup.ok THEN Fail ELSE
-    Ok([ blockLengthShort                      |-> blockLengthShort.value,
-         longOrderNonModifiableShortCodesGroup |-> longOrderNonModifiableShortCodesGroup.value ], longOrderNonModifiableShortCodesGroup.rest)
+    LET nonModifiableShortCodesGroup == ReadNonModifiableShortCodesGroupList(numInGroup.rest, numInGroup.value) IN IF ~nonModifiableShortCodesGroup.ok THEN Fail ELSE
+    Ok([ blockLengthShort             |-> blockLengthShort.value,
+         nonModifiableShortCodesGroup |-> nonModifiableShortCodesGroup.value ], nonModifiableShortCodesGroup.rest)
 
-ZeroLongOrderNonModifiableShortCodesGroups ==
-    [ blockLengthShort                      |-> [i \in 1 .. 1 |-> 0],
-      longOrderNonModifiableShortCodesGroup |-> << >> ]
+ZeroNonModifiableShortCodesGroups ==
+    [ blockLengthShort             |-> [i \in 1 .. 1 |-> 0],
+      nonModifiableShortCodesGroup |-> << >> ]
 
-(* Long Order Non Modifiable Short Codes Groups at zero, then each field in turn at the values it is checked at *)
-CheckedLongOrderNonModifiableShortCodesGroups ==
-    { ZeroLongOrderNonModifiableShortCodesGroups }
-        \cup { [ZeroLongOrderNonModifiableShortCodesGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
-        \cup { [ZeroLongOrderNonModifiableShortCodesGroups EXCEPT !.longOrderNonModifiableShortCodesGroup = one] : one \in SampleLists(OneLongOrderNonModifiableShortCodesGroup) }
+(* Non Modifiable Short Codes Groups at zero, then each field in turn at the values it is checked at *)
+CheckedNonModifiableShortCodesGroups ==
+    { ZeroNonModifiableShortCodesGroups }
+        \cup { [ZeroNonModifiableShortCodesGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
+        \cup { [ZeroNonModifiableShortCodesGroups EXCEPT !.nonModifiableShortCodesGroup = one] : one \in SampleLists(OneNonModifiableShortCodesGroup) }
 
 (***************************************************************************)
-(* Long Order Modifiable Short Codes Group: 8 bytes                        *)
+(* Modifiable Short Codes Group: 8 bytes                                   *)
 (***************************************************************************)
 
-LongOrderModifiableShortCodesGroup ==
+ModifiableShortCodesGroup ==
     [ eventClientIdShortCode  : Sample(4),
       eventExecWFirmShortCode : Sample(4) ]
 
-EncodeLongOrderModifiableShortCodesGroup(message) ==
+EncodeModifiableShortCodesGroup(message) ==
     message.eventClientIdShortCode
         \o message.eventExecWFirmShortCode
 
-DecodeLongOrderModifiableShortCodesGroup(bytes) ==
+DecodeModifiableShortCodesGroup(bytes) ==
     LET eventClientIdShortCode == ReadBytes(bytes, 4) IN IF ~eventClientIdShortCode.ok THEN Fail ELSE
     LET eventExecWFirmShortCode == ReadBytes(eventClientIdShortCode.rest, 4) IN IF ~eventExecWFirmShortCode.ok THEN Fail ELSE
     Ok([ eventClientIdShortCode  |-> eventClientIdShortCode.value,
          eventExecWFirmShortCode |-> eventExecWFirmShortCode.value ], eventExecWFirmShortCode.rest)
 
-ZeroLongOrderModifiableShortCodesGroup ==
+ZeroModifiableShortCodesGroup ==
     [ eventClientIdShortCode  |-> [i \in 1 .. 4 |-> 0],
       eventExecWFirmShortCode |-> [i \in 1 .. 4 |-> 0] ]
 
-(* Long Order Modifiable Short Codes Group at zero, then each field in turn at the values it is checked at *)
-CheckedLongOrderModifiableShortCodesGroup ==
-    { ZeroLongOrderModifiableShortCodesGroup }
-        \cup { [ZeroLongOrderModifiableShortCodesGroup EXCEPT !.eventClientIdShortCode = one] : one \in Sample(4) }
-        \cup { [ZeroLongOrderModifiableShortCodesGroup EXCEPT !.eventExecWFirmShortCode = one] : one \in Sample(4) }
+(* Modifiable Short Codes Group at zero, then each field in turn at the values it is checked at *)
+CheckedModifiableShortCodesGroup ==
+    { ZeroModifiableShortCodesGroup }
+        \cup { [ZeroModifiableShortCodesGroup EXCEPT !.eventClientIdShortCode = one] : one \in Sample(4) }
+        \cup { [ZeroModifiableShortCodesGroup EXCEPT !.eventExecWFirmShortCode = one] : one \in Sample(4) }
 
-(* A run of Long Order Modifiable Short Codes Group, written one after another *)
-RECURSIVE EncodeLongOrderModifiableShortCodesGroupList(_)
-EncodeLongOrderModifiableShortCodesGroupList(messages) ==
+(* A run of Modifiable Short Codes Group, written one after another *)
+RECURSIVE EncodeModifiableShortCodesGroupList(_)
+EncodeModifiableShortCodesGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeLongOrderModifiableShortCodesGroup(Head(messages)) \o EncodeLongOrderModifiableShortCodesGroupList(Tail(messages))
+    ELSE EncodeModifiableShortCodesGroup(Head(messages)) \o EncodeModifiableShortCodesGroupList(Tail(messages))
 
-(* As many Long Order Modifiable Short Codes Group as the field that counts them says *)
-RECURSIVE ReadLongOrderModifiableShortCodesGroupList(_, _)
-ReadLongOrderModifiableShortCodesGroupList(bytes, count) ==
+(* As many Modifiable Short Codes Group as the field that counts them says *)
+RECURSIVE ReadModifiableShortCodesGroupList(_, _)
+ReadModifiableShortCodesGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeLongOrderModifiableShortCodesGroup(bytes)
+    ELSE LET one == DecodeModifiableShortCodesGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadLongOrderModifiableShortCodesGroupList(one.rest, count - 1)
+             ELSE LET more == ReadModifiableShortCodesGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Long Order Modifiable Short Codes Group of each kind, for the lists that carry them *)
-OneLongOrderModifiableShortCodesGroup == { ZeroLongOrderModifiableShortCodesGroup }
+(* One Modifiable Short Codes Group of each kind, for the lists that carry them *)
+OneModifiableShortCodesGroup == { ZeroModifiableShortCodesGroup }
 
 (***************************************************************************)
-(* Long Order Modifiable Short Codes Groups                                *)
+(* Modifiable Short Codes Groups                                           *)
 (***************************************************************************)
 
-LongOrderModifiableShortCodesGroups ==
-    [ blockLengthShort                   : Sample(1),
-      longOrderModifiableShortCodesGroup : SampleLists(OneLongOrderModifiableShortCodesGroup) ]
+ModifiableShortCodesGroups ==
+    [ blockLengthShort          : Sample(1),
+      modifiableShortCodesGroup : SampleLists(OneModifiableShortCodesGroup) ]
 
-EncodeLongOrderModifiableShortCodesGroups(message) ==
+EncodeModifiableShortCodesGroups(message) ==
     message.blockLengthShort
-        \o EncodeUIntBE(Len(message.longOrderModifiableShortCodesGroup), 1)
-        \o EncodeLongOrderModifiableShortCodesGroupList(message.longOrderModifiableShortCodesGroup)
+        \o EncodeUIntBE(Len(message.modifiableShortCodesGroup), 1)
+        \o EncodeModifiableShortCodesGroupList(message.modifiableShortCodesGroup)
 
-DecodeLongOrderModifiableShortCodesGroups(bytes) ==
+DecodeModifiableShortCodesGroups(bytes) ==
     LET blockLengthShort == ReadBytes(bytes, 1) IN IF ~blockLengthShort.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLengthShort.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET longOrderModifiableShortCodesGroup == ReadLongOrderModifiableShortCodesGroupList(numInGroup.rest, numInGroup.value) IN IF ~longOrderModifiableShortCodesGroup.ok THEN Fail ELSE
-    Ok([ blockLengthShort                   |-> blockLengthShort.value,
-         longOrderModifiableShortCodesGroup |-> longOrderModifiableShortCodesGroup.value ], longOrderModifiableShortCodesGroup.rest)
+    LET modifiableShortCodesGroup == ReadModifiableShortCodesGroupList(numInGroup.rest, numInGroup.value) IN IF ~modifiableShortCodesGroup.ok THEN Fail ELSE
+    Ok([ blockLengthShort          |-> blockLengthShort.value,
+         modifiableShortCodesGroup |-> modifiableShortCodesGroup.value ], modifiableShortCodesGroup.rest)
 
-ZeroLongOrderModifiableShortCodesGroups ==
-    [ blockLengthShort                   |-> [i \in 1 .. 1 |-> 0],
-      longOrderModifiableShortCodesGroup |-> << >> ]
+ZeroModifiableShortCodesGroups ==
+    [ blockLengthShort          |-> [i \in 1 .. 1 |-> 0],
+      modifiableShortCodesGroup |-> << >> ]
 
-(* Long Order Modifiable Short Codes Groups at zero, then each field in turn at the values it is checked at *)
-CheckedLongOrderModifiableShortCodesGroups ==
-    { ZeroLongOrderModifiableShortCodesGroups }
-        \cup { [ZeroLongOrderModifiableShortCodesGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
-        \cup { [ZeroLongOrderModifiableShortCodesGroups EXCEPT !.longOrderModifiableShortCodesGroup = one] : one \in SampleLists(OneLongOrderModifiableShortCodesGroup) }
+(* Modifiable Short Codes Groups at zero, then each field in turn at the values it is checked at *)
+CheckedModifiableShortCodesGroups ==
+    { ZeroModifiableShortCodesGroups }
+        \cup { [ZeroModifiableShortCodesGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
+        \cup { [ZeroModifiableShortCodesGroups EXCEPT !.modifiableShortCodesGroup = one] : one \in SampleLists(OneModifiableShortCodesGroup) }
 
 (***************************************************************************)
 (* Long Order Commercial Fields Group: 41 bytes                            *)
@@ -1504,20 +1504,20 @@ CheckedLongOrderAdditionalInfosGroups ==
         \cup { [ZeroLongOrderAdditionalInfosGroups EXCEPT !.longOrderAdditionalInfosGroup = one] : one \in SampleLists(OneLongOrderAdditionalInfosGroup) }
 
 (***************************************************************************)
-(* Long Order Short Codes Details Non Modifiable Group: 3 bytes            *)
+(* Short Codes Details Non Modifiable Group: 3 bytes                       *)
 (***************************************************************************)
 
-LongOrderShortCodesDetailsNonModifiableGroup ==
+ShortCodesDetailsNonModifiableGroup ==
     [ originalShortCodeType  : Sample(1),
       shortCodeRole          : Sample(1),
       shortCodeRoleQualifier : Sample(1) ]
 
-EncodeLongOrderShortCodesDetailsNonModifiableGroup(message) ==
+EncodeShortCodesDetailsNonModifiableGroup(message) ==
     message.originalShortCodeType
         \o message.shortCodeRole
         \o message.shortCodeRoleQualifier
 
-DecodeLongOrderShortCodesDetailsNonModifiableGroup(bytes) ==
+DecodeShortCodesDetailsNonModifiableGroup(bytes) ==
     LET originalShortCodeType == ReadBytes(bytes, 1) IN IF ~originalShortCodeType.ok THEN Fail ELSE
     LET shortCodeRole == ReadBytes(originalShortCodeType.rest, 1) IN IF ~shortCodeRole.ok THEN Fail ELSE
     LET shortCodeRoleQualifier == ReadBytes(shortCodeRole.rest, 1) IN IF ~shortCodeRoleQualifier.ok THEN Fail ELSE
@@ -1525,84 +1525,84 @@ DecodeLongOrderShortCodesDetailsNonModifiableGroup(bytes) ==
          shortCodeRole          |-> shortCodeRole.value,
          shortCodeRoleQualifier |-> shortCodeRoleQualifier.value ], shortCodeRoleQualifier.rest)
 
-ZeroLongOrderShortCodesDetailsNonModifiableGroup ==
+ZeroShortCodesDetailsNonModifiableGroup ==
     [ originalShortCodeType  |-> [i \in 1 .. 1 |-> 0],
       shortCodeRole          |-> [i \in 1 .. 1 |-> 0],
       shortCodeRoleQualifier |-> [i \in 1 .. 1 |-> 0] ]
 
-(* Long Order Short Codes Details Non Modifiable Group at zero, then each field in turn at the values it is checked at *)
-CheckedLongOrderShortCodesDetailsNonModifiableGroup ==
-    { ZeroLongOrderShortCodesDetailsNonModifiableGroup }
-        \cup { [ZeroLongOrderShortCodesDetailsNonModifiableGroup EXCEPT !.originalShortCodeType = one] : one \in Sample(1) }
-        \cup { [ZeroLongOrderShortCodesDetailsNonModifiableGroup EXCEPT !.shortCodeRole = one] : one \in Sample(1) }
-        \cup { [ZeroLongOrderShortCodesDetailsNonModifiableGroup EXCEPT !.shortCodeRoleQualifier = one] : one \in Sample(1) }
+(* Short Codes Details Non Modifiable Group at zero, then each field in turn at the values it is checked at *)
+CheckedShortCodesDetailsNonModifiableGroup ==
+    { ZeroShortCodesDetailsNonModifiableGroup }
+        \cup { [ZeroShortCodesDetailsNonModifiableGroup EXCEPT !.originalShortCodeType = one] : one \in Sample(1) }
+        \cup { [ZeroShortCodesDetailsNonModifiableGroup EXCEPT !.shortCodeRole = one] : one \in Sample(1) }
+        \cup { [ZeroShortCodesDetailsNonModifiableGroup EXCEPT !.shortCodeRoleQualifier = one] : one \in Sample(1) }
 
-(* A run of Long Order Short Codes Details Non Modifiable Group, written one after another *)
-RECURSIVE EncodeLongOrderShortCodesDetailsNonModifiableGroupList(_)
-EncodeLongOrderShortCodesDetailsNonModifiableGroupList(messages) ==
+(* A run of Short Codes Details Non Modifiable Group, written one after another *)
+RECURSIVE EncodeShortCodesDetailsNonModifiableGroupList(_)
+EncodeShortCodesDetailsNonModifiableGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeLongOrderShortCodesDetailsNonModifiableGroup(Head(messages)) \o EncodeLongOrderShortCodesDetailsNonModifiableGroupList(Tail(messages))
+    ELSE EncodeShortCodesDetailsNonModifiableGroup(Head(messages)) \o EncodeShortCodesDetailsNonModifiableGroupList(Tail(messages))
 
-(* As many Long Order Short Codes Details Non Modifiable Group as the field that counts them says *)
-RECURSIVE ReadLongOrderShortCodesDetailsNonModifiableGroupList(_, _)
-ReadLongOrderShortCodesDetailsNonModifiableGroupList(bytes, count) ==
+(* As many Short Codes Details Non Modifiable Group as the field that counts them says *)
+RECURSIVE ReadShortCodesDetailsNonModifiableGroupList(_, _)
+ReadShortCodesDetailsNonModifiableGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeLongOrderShortCodesDetailsNonModifiableGroup(bytes)
+    ELSE LET one == DecodeShortCodesDetailsNonModifiableGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadLongOrderShortCodesDetailsNonModifiableGroupList(one.rest, count - 1)
+             ELSE LET more == ReadShortCodesDetailsNonModifiableGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Long Order Short Codes Details Non Modifiable Group of each kind, for the lists that carry them *)
-OneLongOrderShortCodesDetailsNonModifiableGroup == { ZeroLongOrderShortCodesDetailsNonModifiableGroup }
+(* One Short Codes Details Non Modifiable Group of each kind, for the lists that carry them *)
+OneShortCodesDetailsNonModifiableGroup == { ZeroShortCodesDetailsNonModifiableGroup }
 
 (***************************************************************************)
-(* Long Order Short Codes Details Non Modifiable Groups                    *)
+(* Short Codes Details Non Modifiable Groups                               *)
 (***************************************************************************)
 
-LongOrderShortCodesDetailsNonModifiableGroups ==
-    [ blockLengthShort                             : Sample(1),
-      longOrderShortCodesDetailsNonModifiableGroup : SampleLists(OneLongOrderShortCodesDetailsNonModifiableGroup) ]
+ShortCodesDetailsNonModifiableGroups ==
+    [ blockLengthShort                    : Sample(1),
+      shortCodesDetailsNonModifiableGroup : SampleLists(OneShortCodesDetailsNonModifiableGroup) ]
 
-EncodeLongOrderShortCodesDetailsNonModifiableGroups(message) ==
+EncodeShortCodesDetailsNonModifiableGroups(message) ==
     message.blockLengthShort
-        \o EncodeUIntBE(Len(message.longOrderShortCodesDetailsNonModifiableGroup), 1)
-        \o EncodeLongOrderShortCodesDetailsNonModifiableGroupList(message.longOrderShortCodesDetailsNonModifiableGroup)
+        \o EncodeUIntBE(Len(message.shortCodesDetailsNonModifiableGroup), 1)
+        \o EncodeShortCodesDetailsNonModifiableGroupList(message.shortCodesDetailsNonModifiableGroup)
 
-DecodeLongOrderShortCodesDetailsNonModifiableGroups(bytes) ==
+DecodeShortCodesDetailsNonModifiableGroups(bytes) ==
     LET blockLengthShort == ReadBytes(bytes, 1) IN IF ~blockLengthShort.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLengthShort.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET longOrderShortCodesDetailsNonModifiableGroup == ReadLongOrderShortCodesDetailsNonModifiableGroupList(numInGroup.rest, numInGroup.value) IN IF ~longOrderShortCodesDetailsNonModifiableGroup.ok THEN Fail ELSE
-    Ok([ blockLengthShort                             |-> blockLengthShort.value,
-         longOrderShortCodesDetailsNonModifiableGroup |-> longOrderShortCodesDetailsNonModifiableGroup.value ], longOrderShortCodesDetailsNonModifiableGroup.rest)
+    LET shortCodesDetailsNonModifiableGroup == ReadShortCodesDetailsNonModifiableGroupList(numInGroup.rest, numInGroup.value) IN IF ~shortCodesDetailsNonModifiableGroup.ok THEN Fail ELSE
+    Ok([ blockLengthShort                    |-> blockLengthShort.value,
+         shortCodesDetailsNonModifiableGroup |-> shortCodesDetailsNonModifiableGroup.value ], shortCodesDetailsNonModifiableGroup.rest)
 
-ZeroLongOrderShortCodesDetailsNonModifiableGroups ==
-    [ blockLengthShort                             |-> [i \in 1 .. 1 |-> 0],
-      longOrderShortCodesDetailsNonModifiableGroup |-> << >> ]
+ZeroShortCodesDetailsNonModifiableGroups ==
+    [ blockLengthShort                    |-> [i \in 1 .. 1 |-> 0],
+      shortCodesDetailsNonModifiableGroup |-> << >> ]
 
-(* Long Order Short Codes Details Non Modifiable Groups at zero, then each field in turn at the values it is checked at *)
-CheckedLongOrderShortCodesDetailsNonModifiableGroups ==
-    { ZeroLongOrderShortCodesDetailsNonModifiableGroups }
-        \cup { [ZeroLongOrderShortCodesDetailsNonModifiableGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
-        \cup { [ZeroLongOrderShortCodesDetailsNonModifiableGroups EXCEPT !.longOrderShortCodesDetailsNonModifiableGroup = one] : one \in SampleLists(OneLongOrderShortCodesDetailsNonModifiableGroup) }
+(* Short Codes Details Non Modifiable Groups at zero, then each field in turn at the values it is checked at *)
+CheckedShortCodesDetailsNonModifiableGroups ==
+    { ZeroShortCodesDetailsNonModifiableGroups }
+        \cup { [ZeroShortCodesDetailsNonModifiableGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
+        \cup { [ZeroShortCodesDetailsNonModifiableGroups EXCEPT !.shortCodesDetailsNonModifiableGroup = one] : one \in SampleLists(OneShortCodesDetailsNonModifiableGroup) }
 
 (***************************************************************************)
-(* Long Order Short Codes Details Modifiable Group: 3 bytes                *)
+(* Short Codes Details Modifiable Group: 3 bytes                           *)
 (***************************************************************************)
 
-LongOrderShortCodesDetailsModifiableGroup ==
+ShortCodesDetailsModifiableGroup ==
     [ eventShortCodeType     : Sample(1),
       shortCodeRole          : Sample(1),
       shortCodeRoleQualifier : Sample(1) ]
 
-EncodeLongOrderShortCodesDetailsModifiableGroup(message) ==
+EncodeShortCodesDetailsModifiableGroup(message) ==
     message.eventShortCodeType
         \o message.shortCodeRole
         \o message.shortCodeRoleQualifier
 
-DecodeLongOrderShortCodesDetailsModifiableGroup(bytes) ==
+DecodeShortCodesDetailsModifiableGroup(bytes) ==
     LET eventShortCodeType == ReadBytes(bytes, 1) IN IF ~eventShortCodeType.ok THEN Fail ELSE
     LET shortCodeRole == ReadBytes(eventShortCodeType.rest, 1) IN IF ~shortCodeRole.ok THEN Fail ELSE
     LET shortCodeRoleQualifier == ReadBytes(shortCodeRole.rest, 1) IN IF ~shortCodeRoleQualifier.ok THEN Fail ELSE
@@ -1610,68 +1610,68 @@ DecodeLongOrderShortCodesDetailsModifiableGroup(bytes) ==
          shortCodeRole          |-> shortCodeRole.value,
          shortCodeRoleQualifier |-> shortCodeRoleQualifier.value ], shortCodeRoleQualifier.rest)
 
-ZeroLongOrderShortCodesDetailsModifiableGroup ==
+ZeroShortCodesDetailsModifiableGroup ==
     [ eventShortCodeType     |-> [i \in 1 .. 1 |-> 0],
       shortCodeRole          |-> [i \in 1 .. 1 |-> 0],
       shortCodeRoleQualifier |-> [i \in 1 .. 1 |-> 0] ]
 
-(* Long Order Short Codes Details Modifiable Group at zero, then each field in turn at the values it is checked at *)
-CheckedLongOrderShortCodesDetailsModifiableGroup ==
-    { ZeroLongOrderShortCodesDetailsModifiableGroup }
-        \cup { [ZeroLongOrderShortCodesDetailsModifiableGroup EXCEPT !.eventShortCodeType = one] : one \in Sample(1) }
-        \cup { [ZeroLongOrderShortCodesDetailsModifiableGroup EXCEPT !.shortCodeRole = one] : one \in Sample(1) }
-        \cup { [ZeroLongOrderShortCodesDetailsModifiableGroup EXCEPT !.shortCodeRoleQualifier = one] : one \in Sample(1) }
+(* Short Codes Details Modifiable Group at zero, then each field in turn at the values it is checked at *)
+CheckedShortCodesDetailsModifiableGroup ==
+    { ZeroShortCodesDetailsModifiableGroup }
+        \cup { [ZeroShortCodesDetailsModifiableGroup EXCEPT !.eventShortCodeType = one] : one \in Sample(1) }
+        \cup { [ZeroShortCodesDetailsModifiableGroup EXCEPT !.shortCodeRole = one] : one \in Sample(1) }
+        \cup { [ZeroShortCodesDetailsModifiableGroup EXCEPT !.shortCodeRoleQualifier = one] : one \in Sample(1) }
 
-(* A run of Long Order Short Codes Details Modifiable Group, written one after another *)
-RECURSIVE EncodeLongOrderShortCodesDetailsModifiableGroupList(_)
-EncodeLongOrderShortCodesDetailsModifiableGroupList(messages) ==
+(* A run of Short Codes Details Modifiable Group, written one after another *)
+RECURSIVE EncodeShortCodesDetailsModifiableGroupList(_)
+EncodeShortCodesDetailsModifiableGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeLongOrderShortCodesDetailsModifiableGroup(Head(messages)) \o EncodeLongOrderShortCodesDetailsModifiableGroupList(Tail(messages))
+    ELSE EncodeShortCodesDetailsModifiableGroup(Head(messages)) \o EncodeShortCodesDetailsModifiableGroupList(Tail(messages))
 
-(* As many Long Order Short Codes Details Modifiable Group as the field that counts them says *)
-RECURSIVE ReadLongOrderShortCodesDetailsModifiableGroupList(_, _)
-ReadLongOrderShortCodesDetailsModifiableGroupList(bytes, count) ==
+(* As many Short Codes Details Modifiable Group as the field that counts them says *)
+RECURSIVE ReadShortCodesDetailsModifiableGroupList(_, _)
+ReadShortCodesDetailsModifiableGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeLongOrderShortCodesDetailsModifiableGroup(bytes)
+    ELSE LET one == DecodeShortCodesDetailsModifiableGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadLongOrderShortCodesDetailsModifiableGroupList(one.rest, count - 1)
+             ELSE LET more == ReadShortCodesDetailsModifiableGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Long Order Short Codes Details Modifiable Group of each kind, for the lists that carry them *)
-OneLongOrderShortCodesDetailsModifiableGroup == { ZeroLongOrderShortCodesDetailsModifiableGroup }
+(* One Short Codes Details Modifiable Group of each kind, for the lists that carry them *)
+OneShortCodesDetailsModifiableGroup == { ZeroShortCodesDetailsModifiableGroup }
 
 (***************************************************************************)
-(* Long Order Short Codes Details Modifiable Groups                        *)
+(* Short Codes Details Modifiable Groups                                   *)
 (***************************************************************************)
 
-LongOrderShortCodesDetailsModifiableGroups ==
-    [ blockLengthShort                          : Sample(1),
-      longOrderShortCodesDetailsModifiableGroup : SampleLists(OneLongOrderShortCodesDetailsModifiableGroup) ]
+ShortCodesDetailsModifiableGroups ==
+    [ blockLengthShort                 : Sample(1),
+      shortCodesDetailsModifiableGroup : SampleLists(OneShortCodesDetailsModifiableGroup) ]
 
-EncodeLongOrderShortCodesDetailsModifiableGroups(message) ==
+EncodeShortCodesDetailsModifiableGroups(message) ==
     message.blockLengthShort
-        \o EncodeUIntBE(Len(message.longOrderShortCodesDetailsModifiableGroup), 1)
-        \o EncodeLongOrderShortCodesDetailsModifiableGroupList(message.longOrderShortCodesDetailsModifiableGroup)
+        \o EncodeUIntBE(Len(message.shortCodesDetailsModifiableGroup), 1)
+        \o EncodeShortCodesDetailsModifiableGroupList(message.shortCodesDetailsModifiableGroup)
 
-DecodeLongOrderShortCodesDetailsModifiableGroups(bytes) ==
+DecodeShortCodesDetailsModifiableGroups(bytes) ==
     LET blockLengthShort == ReadBytes(bytes, 1) IN IF ~blockLengthShort.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLengthShort.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET longOrderShortCodesDetailsModifiableGroup == ReadLongOrderShortCodesDetailsModifiableGroupList(numInGroup.rest, numInGroup.value) IN IF ~longOrderShortCodesDetailsModifiableGroup.ok THEN Fail ELSE
-    Ok([ blockLengthShort                          |-> blockLengthShort.value,
-         longOrderShortCodesDetailsModifiableGroup |-> longOrderShortCodesDetailsModifiableGroup.value ], longOrderShortCodesDetailsModifiableGroup.rest)
+    LET shortCodesDetailsModifiableGroup == ReadShortCodesDetailsModifiableGroupList(numInGroup.rest, numInGroup.value) IN IF ~shortCodesDetailsModifiableGroup.ok THEN Fail ELSE
+    Ok([ blockLengthShort                 |-> blockLengthShort.value,
+         shortCodesDetailsModifiableGroup |-> shortCodesDetailsModifiableGroup.value ], shortCodesDetailsModifiableGroup.rest)
 
-ZeroLongOrderShortCodesDetailsModifiableGroups ==
-    [ blockLengthShort                          |-> [i \in 1 .. 1 |-> 0],
-      longOrderShortCodesDetailsModifiableGroup |-> << >> ]
+ZeroShortCodesDetailsModifiableGroups ==
+    [ blockLengthShort                 |-> [i \in 1 .. 1 |-> 0],
+      shortCodesDetailsModifiableGroup |-> << >> ]
 
-(* Long Order Short Codes Details Modifiable Groups at zero, then each field in turn at the values it is checked at *)
-CheckedLongOrderShortCodesDetailsModifiableGroups ==
-    { ZeroLongOrderShortCodesDetailsModifiableGroups }
-        \cup { [ZeroLongOrderShortCodesDetailsModifiableGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
-        \cup { [ZeroLongOrderShortCodesDetailsModifiableGroups EXCEPT !.longOrderShortCodesDetailsModifiableGroup = one] : one \in SampleLists(OneLongOrderShortCodesDetailsModifiableGroup) }
+(* Short Codes Details Modifiable Groups at zero, then each field in turn at the values it is checked at *)
+CheckedShortCodesDetailsModifiableGroups ==
+    { ZeroShortCodesDetailsModifiableGroups }
+        \cup { [ZeroShortCodesDetailsModifiableGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
+        \cup { [ZeroShortCodesDetailsModifiableGroups EXCEPT !.shortCodesDetailsModifiableGroup = one] : one \in SampleLists(OneShortCodesDetailsModifiableGroup) }
 
 (***************************************************************************)
 (* Long Order Message                                                      *)
@@ -1740,8 +1740,8 @@ LongOrderMessage ==
       longOrderOptionalFieldsGroups                       : LongOrderOptionalFieldsGroups,
       longOrderClearingFieldsGroups                       : LongOrderClearingFieldsGroups,
       longOrderNonModifiableOptFieldsGroups               : LongOrderNonModifiableOptFieldsGroups,
-      longOrderNonModifiableShortCodesGroups              : LongOrderNonModifiableShortCodesGroups,
-      longOrderModifiableShortCodesGroups                 : LongOrderModifiableShortCodesGroups,
+      nonModifiableShortCodesGroups                       : NonModifiableShortCodesGroups,
+      modifiableShortCodesGroups                          : ModifiableShortCodesGroups,
       longOrderCommercialFieldsGroups                     : LongOrderCommercialFieldsGroups,
       longOrderModifiableCommercialInvestorFieldGroups    : LongOrderModifiableCommercialInvestorFieldGroups,
       longOrderNonModifiableCommercialInvestorFieldGroups : LongOrderNonModifiableCommercialInvestorFieldGroups,
@@ -1749,8 +1749,8 @@ LongOrderMessage ==
       longOrderStrategyFieldsGroups                       : LongOrderStrategyFieldsGroups,
       longOrderOptionalFieldsDerivativesGroups            : LongOrderOptionalFieldsDerivativesGroups,
       longOrderAdditionalInfosGroups                      : LongOrderAdditionalInfosGroups,
-      longOrderShortCodesDetailsNonModifiableGroups       : LongOrderShortCodesDetailsNonModifiableGroups,
-      longOrderShortCodesDetailsModifiableGroups          : LongOrderShortCodesDetailsModifiableGroups ]
+      shortCodesDetailsNonModifiableGroups                : ShortCodesDetailsNonModifiableGroups,
+      shortCodesDetailsModifiableGroups                   : ShortCodesDetailsModifiableGroups ]
 
 EncodeLongOrderMessage(message) ==
     message.msgSeqNum
@@ -1815,8 +1815,8 @@ EncodeLongOrderMessage(message) ==
         \o EncodeLongOrderOptionalFieldsGroups(message.longOrderOptionalFieldsGroups)
         \o EncodeLongOrderClearingFieldsGroups(message.longOrderClearingFieldsGroups)
         \o EncodeLongOrderNonModifiableOptFieldsGroups(message.longOrderNonModifiableOptFieldsGroups)
-        \o EncodeLongOrderNonModifiableShortCodesGroups(message.longOrderNonModifiableShortCodesGroups)
-        \o EncodeLongOrderModifiableShortCodesGroups(message.longOrderModifiableShortCodesGroups)
+        \o EncodeNonModifiableShortCodesGroups(message.nonModifiableShortCodesGroups)
+        \o EncodeModifiableShortCodesGroups(message.modifiableShortCodesGroups)
         \o EncodeLongOrderCommercialFieldsGroups(message.longOrderCommercialFieldsGroups)
         \o EncodeLongOrderModifiableCommercialInvestorFieldGroups(message.longOrderModifiableCommercialInvestorFieldGroups)
         \o EncodeLongOrderNonModifiableCommercialInvestorFieldGroups(message.longOrderNonModifiableCommercialInvestorFieldGroups)
@@ -1824,8 +1824,8 @@ EncodeLongOrderMessage(message) ==
         \o EncodeLongOrderStrategyFieldsGroups(message.longOrderStrategyFieldsGroups)
         \o EncodeLongOrderOptionalFieldsDerivativesGroups(message.longOrderOptionalFieldsDerivativesGroups)
         \o EncodeLongOrderAdditionalInfosGroups(message.longOrderAdditionalInfosGroups)
-        \o EncodeLongOrderShortCodesDetailsNonModifiableGroups(message.longOrderShortCodesDetailsNonModifiableGroups)
-        \o EncodeLongOrderShortCodesDetailsModifiableGroups(message.longOrderShortCodesDetailsModifiableGroups)
+        \o EncodeShortCodesDetailsNonModifiableGroups(message.shortCodesDetailsNonModifiableGroups)
+        \o EncodeShortCodesDetailsModifiableGroups(message.shortCodesDetailsModifiableGroups)
 
 DecodeLongOrderMessage(bytes) ==
     LET msgSeqNum == ReadBytes(bytes, 4) IN IF ~msgSeqNum.ok THEN Fail ELSE
@@ -1890,17 +1890,17 @@ DecodeLongOrderMessage(bytes) ==
     LET longOrderOptionalFieldsGroups == DecodeLongOrderOptionalFieldsGroups(longOrderFreeTextSectionGroups.rest) IN IF ~longOrderOptionalFieldsGroups.ok THEN Fail ELSE
     LET longOrderClearingFieldsGroups == DecodeLongOrderClearingFieldsGroups(longOrderOptionalFieldsGroups.rest) IN IF ~longOrderClearingFieldsGroups.ok THEN Fail ELSE
     LET longOrderNonModifiableOptFieldsGroups == DecodeLongOrderNonModifiableOptFieldsGroups(longOrderClearingFieldsGroups.rest) IN IF ~longOrderNonModifiableOptFieldsGroups.ok THEN Fail ELSE
-    LET longOrderNonModifiableShortCodesGroups == DecodeLongOrderNonModifiableShortCodesGroups(longOrderNonModifiableOptFieldsGroups.rest) IN IF ~longOrderNonModifiableShortCodesGroups.ok THEN Fail ELSE
-    LET longOrderModifiableShortCodesGroups == DecodeLongOrderModifiableShortCodesGroups(longOrderNonModifiableShortCodesGroups.rest) IN IF ~longOrderModifiableShortCodesGroups.ok THEN Fail ELSE
-    LET longOrderCommercialFieldsGroups == DecodeLongOrderCommercialFieldsGroups(longOrderModifiableShortCodesGroups.rest) IN IF ~longOrderCommercialFieldsGroups.ok THEN Fail ELSE
+    LET nonModifiableShortCodesGroups == DecodeNonModifiableShortCodesGroups(longOrderNonModifiableOptFieldsGroups.rest) IN IF ~nonModifiableShortCodesGroups.ok THEN Fail ELSE
+    LET modifiableShortCodesGroups == DecodeModifiableShortCodesGroups(nonModifiableShortCodesGroups.rest) IN IF ~modifiableShortCodesGroups.ok THEN Fail ELSE
+    LET longOrderCommercialFieldsGroups == DecodeLongOrderCommercialFieldsGroups(modifiableShortCodesGroups.rest) IN IF ~longOrderCommercialFieldsGroups.ok THEN Fail ELSE
     LET longOrderModifiableCommercialInvestorFieldGroups == DecodeLongOrderModifiableCommercialInvestorFieldGroups(longOrderCommercialFieldsGroups.rest) IN IF ~longOrderModifiableCommercialInvestorFieldGroups.ok THEN Fail ELSE
     LET longOrderNonModifiableCommercialInvestorFieldGroups == DecodeLongOrderNonModifiableCommercialInvestorFieldGroups(longOrderModifiableCommercialInvestorFieldGroups.rest) IN IF ~longOrderNonModifiableCommercialInvestorFieldGroups.ok THEN Fail ELSE
     LET longOrderExtendedClearingAccountGroups == DecodeLongOrderExtendedClearingAccountGroups(longOrderNonModifiableCommercialInvestorFieldGroups.rest) IN IF ~longOrderExtendedClearingAccountGroups.ok THEN Fail ELSE
     LET longOrderStrategyFieldsGroups == DecodeLongOrderStrategyFieldsGroups(longOrderExtendedClearingAccountGroups.rest) IN IF ~longOrderStrategyFieldsGroups.ok THEN Fail ELSE
     LET longOrderOptionalFieldsDerivativesGroups == DecodeLongOrderOptionalFieldsDerivativesGroups(longOrderStrategyFieldsGroups.rest) IN IF ~longOrderOptionalFieldsDerivativesGroups.ok THEN Fail ELSE
     LET longOrderAdditionalInfosGroups == DecodeLongOrderAdditionalInfosGroups(longOrderOptionalFieldsDerivativesGroups.rest) IN IF ~longOrderAdditionalInfosGroups.ok THEN Fail ELSE
-    LET longOrderShortCodesDetailsNonModifiableGroups == DecodeLongOrderShortCodesDetailsNonModifiableGroups(longOrderAdditionalInfosGroups.rest) IN IF ~longOrderShortCodesDetailsNonModifiableGroups.ok THEN Fail ELSE
-    LET longOrderShortCodesDetailsModifiableGroups == DecodeLongOrderShortCodesDetailsModifiableGroups(longOrderShortCodesDetailsNonModifiableGroups.rest) IN IF ~longOrderShortCodesDetailsModifiableGroups.ok THEN Fail ELSE
+    LET shortCodesDetailsNonModifiableGroups == DecodeShortCodesDetailsNonModifiableGroups(longOrderAdditionalInfosGroups.rest) IN IF ~shortCodesDetailsNonModifiableGroups.ok THEN Fail ELSE
+    LET shortCodesDetailsModifiableGroups == DecodeShortCodesDetailsModifiableGroups(shortCodesDetailsNonModifiableGroups.rest) IN IF ~shortCodesDetailsModifiableGroups.ok THEN Fail ELSE
     Ok([ msgSeqNum                                           |-> msgSeqNum.value,
          produceTime                                         |-> produceTime.value,
          consumeTime                                         |-> consumeTime.value,
@@ -1963,8 +1963,8 @@ DecodeLongOrderMessage(bytes) ==
          longOrderOptionalFieldsGroups                       |-> longOrderOptionalFieldsGroups.value,
          longOrderClearingFieldsGroups                       |-> longOrderClearingFieldsGroups.value,
          longOrderNonModifiableOptFieldsGroups               |-> longOrderNonModifiableOptFieldsGroups.value,
-         longOrderNonModifiableShortCodesGroups              |-> longOrderNonModifiableShortCodesGroups.value,
-         longOrderModifiableShortCodesGroups                 |-> longOrderModifiableShortCodesGroups.value,
+         nonModifiableShortCodesGroups                       |-> nonModifiableShortCodesGroups.value,
+         modifiableShortCodesGroups                          |-> modifiableShortCodesGroups.value,
          longOrderCommercialFieldsGroups                     |-> longOrderCommercialFieldsGroups.value,
          longOrderModifiableCommercialInvestorFieldGroups    |-> longOrderModifiableCommercialInvestorFieldGroups.value,
          longOrderNonModifiableCommercialInvestorFieldGroups |-> longOrderNonModifiableCommercialInvestorFieldGroups.value,
@@ -1972,8 +1972,8 @@ DecodeLongOrderMessage(bytes) ==
          longOrderStrategyFieldsGroups                       |-> longOrderStrategyFieldsGroups.value,
          longOrderOptionalFieldsDerivativesGroups            |-> longOrderOptionalFieldsDerivativesGroups.value,
          longOrderAdditionalInfosGroups                      |-> longOrderAdditionalInfosGroups.value,
-         longOrderShortCodesDetailsNonModifiableGroups       |-> longOrderShortCodesDetailsNonModifiableGroups.value,
-         longOrderShortCodesDetailsModifiableGroups          |-> longOrderShortCodesDetailsModifiableGroups.value ], longOrderShortCodesDetailsModifiableGroups.rest)
+         shortCodesDetailsNonModifiableGroups                |-> shortCodesDetailsNonModifiableGroups.value,
+         shortCodesDetailsModifiableGroups                   |-> shortCodesDetailsModifiableGroups.value ], shortCodesDetailsModifiableGroups.rest)
 
 ZeroLongOrderMessage ==
     [ msgSeqNum                                           |-> [i \in 1 .. 4 |-> 0],
@@ -2038,8 +2038,8 @@ ZeroLongOrderMessage ==
       longOrderOptionalFieldsGroups                       |-> ZeroLongOrderOptionalFieldsGroups,
       longOrderClearingFieldsGroups                       |-> ZeroLongOrderClearingFieldsGroups,
       longOrderNonModifiableOptFieldsGroups               |-> ZeroLongOrderNonModifiableOptFieldsGroups,
-      longOrderNonModifiableShortCodesGroups              |-> ZeroLongOrderNonModifiableShortCodesGroups,
-      longOrderModifiableShortCodesGroups                 |-> ZeroLongOrderModifiableShortCodesGroups,
+      nonModifiableShortCodesGroups                       |-> ZeroNonModifiableShortCodesGroups,
+      modifiableShortCodesGroups                          |-> ZeroModifiableShortCodesGroups,
       longOrderCommercialFieldsGroups                     |-> ZeroLongOrderCommercialFieldsGroups,
       longOrderModifiableCommercialInvestorFieldGroups    |-> ZeroLongOrderModifiableCommercialInvestorFieldGroups,
       longOrderNonModifiableCommercialInvestorFieldGroups |-> ZeroLongOrderNonModifiableCommercialInvestorFieldGroups,
@@ -2047,8 +2047,8 @@ ZeroLongOrderMessage ==
       longOrderStrategyFieldsGroups                       |-> ZeroLongOrderStrategyFieldsGroups,
       longOrderOptionalFieldsDerivativesGroups            |-> ZeroLongOrderOptionalFieldsDerivativesGroups,
       longOrderAdditionalInfosGroups                      |-> ZeroLongOrderAdditionalInfosGroups,
-      longOrderShortCodesDetailsNonModifiableGroups       |-> ZeroLongOrderShortCodesDetailsNonModifiableGroups,
-      longOrderShortCodesDetailsModifiableGroups          |-> ZeroLongOrderShortCodesDetailsModifiableGroups ]
+      shortCodesDetailsNonModifiableGroups                |-> ZeroShortCodesDetailsNonModifiableGroups,
+      shortCodesDetailsModifiableGroups                   |-> ZeroShortCodesDetailsModifiableGroups ]
 
 (* Long Order Message at zero, then each field in turn at the values it is checked at *)
 CheckedLongOrderMessage ==
@@ -2115,8 +2115,8 @@ CheckedLongOrderMessage ==
         \cup { [ZeroLongOrderMessage EXCEPT !.longOrderOptionalFieldsGroups = one] : one \in CheckedLongOrderOptionalFieldsGroups }
         \cup { [ZeroLongOrderMessage EXCEPT !.longOrderClearingFieldsGroups = one] : one \in CheckedLongOrderClearingFieldsGroups }
         \cup { [ZeroLongOrderMessage EXCEPT !.longOrderNonModifiableOptFieldsGroups = one] : one \in CheckedLongOrderNonModifiableOptFieldsGroups }
-        \cup { [ZeroLongOrderMessage EXCEPT !.longOrderNonModifiableShortCodesGroups = one] : one \in CheckedLongOrderNonModifiableShortCodesGroups }
-        \cup { [ZeroLongOrderMessage EXCEPT !.longOrderModifiableShortCodesGroups = one] : one \in CheckedLongOrderModifiableShortCodesGroups }
+        \cup { [ZeroLongOrderMessage EXCEPT !.nonModifiableShortCodesGroups = one] : one \in CheckedNonModifiableShortCodesGroups }
+        \cup { [ZeroLongOrderMessage EXCEPT !.modifiableShortCodesGroups = one] : one \in CheckedModifiableShortCodesGroups }
         \cup { [ZeroLongOrderMessage EXCEPT !.longOrderCommercialFieldsGroups = one] : one \in CheckedLongOrderCommercialFieldsGroups }
         \cup { [ZeroLongOrderMessage EXCEPT !.longOrderModifiableCommercialInvestorFieldGroups = one] : one \in CheckedLongOrderModifiableCommercialInvestorFieldGroups }
         \cup { [ZeroLongOrderMessage EXCEPT !.longOrderNonModifiableCommercialInvestorFieldGroups = one] : one \in CheckedLongOrderNonModifiableCommercialInvestorFieldGroups }
@@ -2124,104 +2124,103 @@ CheckedLongOrderMessage ==
         \cup { [ZeroLongOrderMessage EXCEPT !.longOrderStrategyFieldsGroups = one] : one \in CheckedLongOrderStrategyFieldsGroups }
         \cup { [ZeroLongOrderMessage EXCEPT !.longOrderOptionalFieldsDerivativesGroups = one] : one \in CheckedLongOrderOptionalFieldsDerivativesGroups }
         \cup { [ZeroLongOrderMessage EXCEPT !.longOrderAdditionalInfosGroups = one] : one \in CheckedLongOrderAdditionalInfosGroups }
-        \cup { [ZeroLongOrderMessage EXCEPT !.longOrderShortCodesDetailsNonModifiableGroups = one] : one \in CheckedLongOrderShortCodesDetailsNonModifiableGroups }
-        \cup { [ZeroLongOrderMessage EXCEPT !.longOrderShortCodesDetailsModifiableGroups = one] : one \in CheckedLongOrderShortCodesDetailsModifiableGroups }
+        \cup { [ZeroLongOrderMessage EXCEPT !.shortCodesDetailsNonModifiableGroups = one] : one \in CheckedShortCodesDetailsNonModifiableGroups }
+        \cup { [ZeroLongOrderMessage EXCEPT !.shortCodesDetailsModifiableGroups = one] : one \in CheckedShortCodesDetailsModifiableGroups }
 
 (***************************************************************************)
-(* D C Short Order Reject Message Modifiable Short Codes Group: 8 bytes    *)
+(* Modifiable Short Codes Group: 8 bytes                                   *)
 (***************************************************************************)
 
-DCShortOrderRejectMessageModifiableShortCodesGroup ==
+ModifiableShortCodesGroup2 ==
     [ eventClientIdShortCode  : Sample(4),
       eventExecWFirmShortCode : Sample(4) ]
 
-EncodeDCShortOrderRejectMessageModifiableShortCodesGroup(message) ==
+EncodeModifiableShortCodesGroup2(message) ==
     message.eventClientIdShortCode
         \o message.eventExecWFirmShortCode
 
-DecodeDCShortOrderRejectMessageModifiableShortCodesGroup(bytes) ==
+DecodeModifiableShortCodesGroup2(bytes) ==
     LET eventClientIdShortCode == ReadBytes(bytes, 4) IN IF ~eventClientIdShortCode.ok THEN Fail ELSE
     LET eventExecWFirmShortCode == ReadBytes(eventClientIdShortCode.rest, 4) IN IF ~eventExecWFirmShortCode.ok THEN Fail ELSE
     Ok([ eventClientIdShortCode  |-> eventClientIdShortCode.value,
          eventExecWFirmShortCode |-> eventExecWFirmShortCode.value ], eventExecWFirmShortCode.rest)
 
-ZeroDCShortOrderRejectMessageModifiableShortCodesGroup ==
+ZeroModifiableShortCodesGroup2 ==
     [ eventClientIdShortCode  |-> [i \in 1 .. 4 |-> 0],
       eventExecWFirmShortCode |-> [i \in 1 .. 4 |-> 0] ]
 
-(* D C Short Order Reject Message Modifiable Short Codes Group at zero, then each field in turn at the values it is checked at *)
-CheckedDCShortOrderRejectMessageModifiableShortCodesGroup ==
-    { ZeroDCShortOrderRejectMessageModifiableShortCodesGroup }
-        \cup { [ZeroDCShortOrderRejectMessageModifiableShortCodesGroup EXCEPT !.eventClientIdShortCode = one] : one \in Sample(4) }
-        \cup { [ZeroDCShortOrderRejectMessageModifiableShortCodesGroup EXCEPT !.eventExecWFirmShortCode = one] : one \in Sample(4) }
+(* Modifiable Short Codes Group at zero, then each field in turn at the values it is checked at *)
+CheckedModifiableShortCodesGroup2 ==
+    { ZeroModifiableShortCodesGroup2 }
+        \cup { [ZeroModifiableShortCodesGroup2 EXCEPT !.eventClientIdShortCode = one] : one \in Sample(4) }
+        \cup { [ZeroModifiableShortCodesGroup2 EXCEPT !.eventExecWFirmShortCode = one] : one \in Sample(4) }
 
-(* A run of D C Short Order Reject Message Modifiable Short Codes Group, written one after another *)
-RECURSIVE EncodeDCShortOrderRejectMessageModifiableShortCodesGroupList(_)
-EncodeDCShortOrderRejectMessageModifiableShortCodesGroupList(messages) ==
+(* A run of Modifiable Short Codes Group, written one after another *)
+RECURSIVE EncodeModifiableShortCodesGroup2List(_)
+EncodeModifiableShortCodesGroup2List(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeDCShortOrderRejectMessageModifiableShortCodesGroup(Head(messages)) \o EncodeDCShortOrderRejectMessageModifiableShortCodesGroupList(Tail(messages))
+    ELSE EncodeModifiableShortCodesGroup2(Head(messages)) \o EncodeModifiableShortCodesGroup2List(Tail(messages))
 
-(* As many D C Short Order Reject Message Modifiable Short Codes Group as the field that counts them says *)
-RECURSIVE ReadDCShortOrderRejectMessageModifiableShortCodesGroupList(_, _)
-ReadDCShortOrderRejectMessageModifiableShortCodesGroupList(bytes, count) ==
+(* As many Modifiable Short Codes Group as the field that counts them says *)
+RECURSIVE ReadModifiableShortCodesGroup2List(_, _)
+ReadModifiableShortCodesGroup2List(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeDCShortOrderRejectMessageModifiableShortCodesGroup(bytes)
+    ELSE LET one == DecodeModifiableShortCodesGroup2(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadDCShortOrderRejectMessageModifiableShortCodesGroupList(one.rest, count - 1)
+             ELSE LET more == ReadModifiableShortCodesGroup2List(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One D C Short Order Reject Message Modifiable Short Codes Group of each kind, for the lists that carry them *)
-OneDCShortOrderRejectMessageModifiableShortCodesGroup == { ZeroDCShortOrderRejectMessageModifiableShortCodesGroup }
+(* One Modifiable Short Codes Group of each kind, for the lists that carry them *)
+OneModifiableShortCodesGroup2 == { ZeroModifiableShortCodesGroup2 }
 
 (***************************************************************************)
-(* D C Short Order Reject Message Modifiable Short Codes Groups            *)
+(* Modifiable Short Codes Groups                                           *)
 (***************************************************************************)
 
-DCShortOrderRejectMessageModifiableShortCodesGroups ==
-    [ blockLengthShort                                   : Sample(1),
-      dCShortOrderRejectMessageModifiableShortCodesGroup : SampleLists(OneDCShortOrderRejectMessageModifiableShortCodesGroup) ]
+ModifiableShortCodesGroups2 ==
+    [ blockLengthShort          : Sample(1),
+      modifiableShortCodesGroup : SampleLists(OneModifiableShortCodesGroup2) ]
 
-EncodeDCShortOrderRejectMessageModifiableShortCodesGroups(message) ==
+EncodeModifiableShortCodesGroups2(message) ==
     message.blockLengthShort
-        \o EncodeUIntBE(Len(message.dCShortOrderRejectMessageModifiableShortCodesGroup), 1)
-        \o EncodeDCShortOrderRejectMessageModifiableShortCodesGroupList(message.dCShortOrderRejectMessageModifiableShortCodesGroup)
+        \o EncodeUIntBE(Len(message.modifiableShortCodesGroup), 1)
+        \o EncodeModifiableShortCodesGroup2List(message.modifiableShortCodesGroup)
 
-DecodeDCShortOrderRejectMessageModifiableShortCodesGroups(bytes) ==
+DecodeModifiableShortCodesGroups2(bytes) ==
     LET blockLengthShort == ReadBytes(bytes, 1) IN IF ~blockLengthShort.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLengthShort.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET dCShortOrderRejectMessageModifiableShortCodesGroup == ReadDCShortOrderRejectMessageModifiableShortCodesGroupList(numInGroup.rest, numInGroup.value) IN IF ~dCShortOrderRejectMessageModifiableShortCodesGroup.ok THEN Fail ELSE
-    Ok([ blockLengthShort                                   |-> blockLengthShort.value,
-         dCShortOrderRejectMessageModifiableShortCodesGroup |-> dCShortOrderRejectMessageModifiableShortCodesGroup.value ], dCShortOrderRejectMessageModifiableShortCodesGroup.rest)
+    LET modifiableShortCodesGroup == ReadModifiableShortCodesGroup2List(numInGroup.rest, numInGroup.value) IN IF ~modifiableShortCodesGroup.ok THEN Fail ELSE
+    Ok([ blockLengthShort          |-> blockLengthShort.value,
+         modifiableShortCodesGroup |-> modifiableShortCodesGroup.value ], modifiableShortCodesGroup.rest)
 
-ZeroDCShortOrderRejectMessageModifiableShortCodesGroups ==
-    [ blockLengthShort                                   |-> [i \in 1 .. 1 |-> 0],
-      dCShortOrderRejectMessageModifiableShortCodesGroup |-> << >> ]
+ZeroModifiableShortCodesGroups2 ==
+    [ blockLengthShort          |-> [i \in 1 .. 1 |-> 0],
+      modifiableShortCodesGroup |-> << >> ]
 
-(* D C Short Order Reject Message Modifiable Short Codes Groups at zero, then each field in turn at the values it is checked at *)
-CheckedDCShortOrderRejectMessageModifiableShortCodesGroups ==
-    { ZeroDCShortOrderRejectMessageModifiableShortCodesGroups }
-        \cup { [ZeroDCShortOrderRejectMessageModifiableShortCodesGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
-        \cup { [ZeroDCShortOrderRejectMessageModifiableShortCodesGroups EXCEPT !.dCShortOrderRejectMessageModifiableShortCodesGroup = one] : one \in SampleLists(OneDCShortOrderRejectMessageModifiableShortCodesGroup) }
+(* Modifiable Short Codes Groups at zero, then each field in turn at the values it is checked at *)
+CheckedModifiableShortCodesGroups2 ==
+    { ZeroModifiableShortCodesGroups2 }
+        \cup { [ZeroModifiableShortCodesGroups2 EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
+        \cup { [ZeroModifiableShortCodesGroups2 EXCEPT !.modifiableShortCodesGroup = one] : one \in SampleLists(OneModifiableShortCodesGroup2) }
 
 (***************************************************************************)
-(* D C Short Order Reject Message Short Codes Details Modifiable Group: 3  *)
-(* bytes                                                                   *)
+(* Short Codes Details Modifiable Group: 3 bytes                           *)
 (***************************************************************************)
 
-DCShortOrderRejectMessageShortCodesDetailsModifiableGroup ==
+ShortCodesDetailsModifiableGroup2 ==
     [ eventShortCodeType     : Sample(1),
       shortCodeRole          : Sample(1),
       shortCodeRoleQualifier : Sample(1) ]
 
-EncodeDCShortOrderRejectMessageShortCodesDetailsModifiableGroup(message) ==
+EncodeShortCodesDetailsModifiableGroup2(message) ==
     message.eventShortCodeType
         \o message.shortCodeRole
         \o message.shortCodeRoleQualifier
 
-DecodeDCShortOrderRejectMessageShortCodesDetailsModifiableGroup(bytes) ==
+DecodeShortCodesDetailsModifiableGroup2(bytes) ==
     LET eventShortCodeType == ReadBytes(bytes, 1) IN IF ~eventShortCodeType.ok THEN Fail ELSE
     LET shortCodeRole == ReadBytes(eventShortCodeType.rest, 1) IN IF ~shortCodeRole.ok THEN Fail ELSE
     LET shortCodeRoleQualifier == ReadBytes(shortCodeRole.rest, 1) IN IF ~shortCodeRoleQualifier.ok THEN Fail ELSE
@@ -2229,98 +2228,98 @@ DecodeDCShortOrderRejectMessageShortCodesDetailsModifiableGroup(bytes) ==
          shortCodeRole          |-> shortCodeRole.value,
          shortCodeRoleQualifier |-> shortCodeRoleQualifier.value ], shortCodeRoleQualifier.rest)
 
-ZeroDCShortOrderRejectMessageShortCodesDetailsModifiableGroup ==
+ZeroShortCodesDetailsModifiableGroup2 ==
     [ eventShortCodeType     |-> [i \in 1 .. 1 |-> 0],
       shortCodeRole          |-> [i \in 1 .. 1 |-> 0],
       shortCodeRoleQualifier |-> [i \in 1 .. 1 |-> 0] ]
 
-(* D C Short Order Reject Message Short Codes Details Modifiable Group at zero, then each field in turn at the values it is checked at *)
-CheckedDCShortOrderRejectMessageShortCodesDetailsModifiableGroup ==
-    { ZeroDCShortOrderRejectMessageShortCodesDetailsModifiableGroup }
-        \cup { [ZeroDCShortOrderRejectMessageShortCodesDetailsModifiableGroup EXCEPT !.eventShortCodeType = one] : one \in Sample(1) }
-        \cup { [ZeroDCShortOrderRejectMessageShortCodesDetailsModifiableGroup EXCEPT !.shortCodeRole = one] : one \in Sample(1) }
-        \cup { [ZeroDCShortOrderRejectMessageShortCodesDetailsModifiableGroup EXCEPT !.shortCodeRoleQualifier = one] : one \in Sample(1) }
+(* Short Codes Details Modifiable Group at zero, then each field in turn at the values it is checked at *)
+CheckedShortCodesDetailsModifiableGroup2 ==
+    { ZeroShortCodesDetailsModifiableGroup2 }
+        \cup { [ZeroShortCodesDetailsModifiableGroup2 EXCEPT !.eventShortCodeType = one] : one \in Sample(1) }
+        \cup { [ZeroShortCodesDetailsModifiableGroup2 EXCEPT !.shortCodeRole = one] : one \in Sample(1) }
+        \cup { [ZeroShortCodesDetailsModifiableGroup2 EXCEPT !.shortCodeRoleQualifier = one] : one \in Sample(1) }
 
-(* A run of D C Short Order Reject Message Short Codes Details Modifiable Group, written one after another *)
-RECURSIVE EncodeDCShortOrderRejectMessageShortCodesDetailsModifiableGroupList(_)
-EncodeDCShortOrderRejectMessageShortCodesDetailsModifiableGroupList(messages) ==
+(* A run of Short Codes Details Modifiable Group, written one after another *)
+RECURSIVE EncodeShortCodesDetailsModifiableGroup2List(_)
+EncodeShortCodesDetailsModifiableGroup2List(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeDCShortOrderRejectMessageShortCodesDetailsModifiableGroup(Head(messages)) \o EncodeDCShortOrderRejectMessageShortCodesDetailsModifiableGroupList(Tail(messages))
+    ELSE EncodeShortCodesDetailsModifiableGroup2(Head(messages)) \o EncodeShortCodesDetailsModifiableGroup2List(Tail(messages))
 
-(* As many D C Short Order Reject Message Short Codes Details Modifiable Group as the field that counts them says *)
-RECURSIVE ReadDCShortOrderRejectMessageShortCodesDetailsModifiableGroupList(_, _)
-ReadDCShortOrderRejectMessageShortCodesDetailsModifiableGroupList(bytes, count) ==
+(* As many Short Codes Details Modifiable Group as the field that counts them says *)
+RECURSIVE ReadShortCodesDetailsModifiableGroup2List(_, _)
+ReadShortCodesDetailsModifiableGroup2List(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeDCShortOrderRejectMessageShortCodesDetailsModifiableGroup(bytes)
+    ELSE LET one == DecodeShortCodesDetailsModifiableGroup2(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadDCShortOrderRejectMessageShortCodesDetailsModifiableGroupList(one.rest, count - 1)
+             ELSE LET more == ReadShortCodesDetailsModifiableGroup2List(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One D C Short Order Reject Message Short Codes Details Modifiable Group of each kind, for the lists that carry them *)
-OneDCShortOrderRejectMessageShortCodesDetailsModifiableGroup == { ZeroDCShortOrderRejectMessageShortCodesDetailsModifiableGroup }
+(* One Short Codes Details Modifiable Group of each kind, for the lists that carry them *)
+OneShortCodesDetailsModifiableGroup2 == { ZeroShortCodesDetailsModifiableGroup2 }
 
 (***************************************************************************)
-(* D C Short Order Reject Message Short Codes Details Modifiable Groups    *)
+(* Short Codes Details Modifiable Groups                                   *)
 (***************************************************************************)
 
-DCShortOrderRejectMessageShortCodesDetailsModifiableGroups ==
-    [ blockLengthShort                                          : Sample(1),
-      dCShortOrderRejectMessageShortCodesDetailsModifiableGroup : SampleLists(OneDCShortOrderRejectMessageShortCodesDetailsModifiableGroup) ]
+ShortCodesDetailsModifiableGroups2 ==
+    [ blockLengthShort                 : Sample(1),
+      shortCodesDetailsModifiableGroup : SampleLists(OneShortCodesDetailsModifiableGroup2) ]
 
-EncodeDCShortOrderRejectMessageShortCodesDetailsModifiableGroups(message) ==
+EncodeShortCodesDetailsModifiableGroups2(message) ==
     message.blockLengthShort
-        \o EncodeUIntBE(Len(message.dCShortOrderRejectMessageShortCodesDetailsModifiableGroup), 1)
-        \o EncodeDCShortOrderRejectMessageShortCodesDetailsModifiableGroupList(message.dCShortOrderRejectMessageShortCodesDetailsModifiableGroup)
+        \o EncodeUIntBE(Len(message.shortCodesDetailsModifiableGroup), 1)
+        \o EncodeShortCodesDetailsModifiableGroup2List(message.shortCodesDetailsModifiableGroup)
 
-DecodeDCShortOrderRejectMessageShortCodesDetailsModifiableGroups(bytes) ==
+DecodeShortCodesDetailsModifiableGroups2(bytes) ==
     LET blockLengthShort == ReadBytes(bytes, 1) IN IF ~blockLengthShort.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLengthShort.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET dCShortOrderRejectMessageShortCodesDetailsModifiableGroup == ReadDCShortOrderRejectMessageShortCodesDetailsModifiableGroupList(numInGroup.rest, numInGroup.value) IN IF ~dCShortOrderRejectMessageShortCodesDetailsModifiableGroup.ok THEN Fail ELSE
-    Ok([ blockLengthShort                                          |-> blockLengthShort.value,
-         dCShortOrderRejectMessageShortCodesDetailsModifiableGroup |-> dCShortOrderRejectMessageShortCodesDetailsModifiableGroup.value ], dCShortOrderRejectMessageShortCodesDetailsModifiableGroup.rest)
+    LET shortCodesDetailsModifiableGroup == ReadShortCodesDetailsModifiableGroup2List(numInGroup.rest, numInGroup.value) IN IF ~shortCodesDetailsModifiableGroup.ok THEN Fail ELSE
+    Ok([ blockLengthShort                 |-> blockLengthShort.value,
+         shortCodesDetailsModifiableGroup |-> shortCodesDetailsModifiableGroup.value ], shortCodesDetailsModifiableGroup.rest)
 
-ZeroDCShortOrderRejectMessageShortCodesDetailsModifiableGroups ==
-    [ blockLengthShort                                          |-> [i \in 1 .. 1 |-> 0],
-      dCShortOrderRejectMessageShortCodesDetailsModifiableGroup |-> << >> ]
+ZeroShortCodesDetailsModifiableGroups2 ==
+    [ blockLengthShort                 |-> [i \in 1 .. 1 |-> 0],
+      shortCodesDetailsModifiableGroup |-> << >> ]
 
-(* D C Short Order Reject Message Short Codes Details Modifiable Groups at zero, then each field in turn at the values it is checked at *)
-CheckedDCShortOrderRejectMessageShortCodesDetailsModifiableGroups ==
-    { ZeroDCShortOrderRejectMessageShortCodesDetailsModifiableGroups }
-        \cup { [ZeroDCShortOrderRejectMessageShortCodesDetailsModifiableGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
-        \cup { [ZeroDCShortOrderRejectMessageShortCodesDetailsModifiableGroups EXCEPT !.dCShortOrderRejectMessageShortCodesDetailsModifiableGroup = one] : one \in SampleLists(OneDCShortOrderRejectMessageShortCodesDetailsModifiableGroup) }
+(* Short Codes Details Modifiable Groups at zero, then each field in turn at the values it is checked at *)
+CheckedShortCodesDetailsModifiableGroups2 ==
+    { ZeroShortCodesDetailsModifiableGroups2 }
+        \cup { [ZeroShortCodesDetailsModifiableGroups2 EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
+        \cup { [ZeroShortCodesDetailsModifiableGroups2 EXCEPT !.shortCodesDetailsModifiableGroup = one] : one \in SampleLists(OneShortCodesDetailsModifiableGroup2) }
 
 (***************************************************************************)
 (* Dc Short Order Reject Message                                           *)
 (***************************************************************************)
 
 DcShortOrderRejectMessage ==
-    [ msgSeqNum                                                  : Sample(4),
-      produceTime                                                : Sample(8),
-      consumeTime                                                : Sample(8),
-      orderEventType                                             : Sample(1),
-      bookIn                                                     : Sample(8),
-      bookOutTime                                                : Sample(8),
-      clientOrderId                                              : Sample(8),
-      emm                                                        : Sample(1),
-      eventId                                                    : Sample(8),
-      firmId                                                     : Sample(8),
-      oeginFromMemberOptional                                    : Sample(8),
-      oegoutTimeToMe                                             : Sample(8),
-      orderId                                                    : Sample(8),
-      symbolIndex                                                : Sample(4),
-      breachedCollarPrice                                        : Sample(8),
-      collarRejType                                              : Sample(1),
-      rejectedMessage                                            : Sample(1),
-      errorCode                                                  : Sample(2),
-      miFidIndicatorsOptional                                    : Sample(1),
-      oeSessionIdOptional                                        : Sample(8),
-      orderSideOptional                                          : Sample(1),
-      timeInForceOptional                                        : Sample(1),
-      dCShortOrderRejectMessageModifiableShortCodesGroups        : DCShortOrderRejectMessageModifiableShortCodesGroups,
-      dCShortOrderRejectMessageShortCodesDetailsModifiableGroups : DCShortOrderRejectMessageShortCodesDetailsModifiableGroups ]
+    [ msgSeqNum                         : Sample(4),
+      produceTime                       : Sample(8),
+      consumeTime                       : Sample(8),
+      orderEventType                    : Sample(1),
+      bookIn                            : Sample(8),
+      bookOutTime                       : Sample(8),
+      clientOrderId                     : Sample(8),
+      emm                               : Sample(1),
+      eventId                           : Sample(8),
+      firmId                            : Sample(8),
+      oeginFromMemberOptional           : Sample(8),
+      oegoutTimeToMe                    : Sample(8),
+      orderId                           : Sample(8),
+      symbolIndex                       : Sample(4),
+      breachedCollarPrice               : Sample(8),
+      collarRejType                     : Sample(1),
+      rejectedMessage                   : Sample(1),
+      errorCode                         : Sample(2),
+      miFidIndicatorsOptional           : Sample(1),
+      oeSessionIdOptional               : Sample(8),
+      orderSideOptional                 : Sample(1),
+      timeInForceOptional               : Sample(1),
+      modifiableShortCodesGroups        : ModifiableShortCodesGroups2,
+      shortCodesDetailsModifiableGroups : ShortCodesDetailsModifiableGroups2 ]
 
 EncodeDcShortOrderRejectMessage(message) ==
     message.msgSeqNum
@@ -2345,8 +2344,8 @@ EncodeDcShortOrderRejectMessage(message) ==
         \o message.oeSessionIdOptional
         \o message.orderSideOptional
         \o message.timeInForceOptional
-        \o EncodeDCShortOrderRejectMessageModifiableShortCodesGroups(message.dCShortOrderRejectMessageModifiableShortCodesGroups)
-        \o EncodeDCShortOrderRejectMessageShortCodesDetailsModifiableGroups(message.dCShortOrderRejectMessageShortCodesDetailsModifiableGroups)
+        \o EncodeModifiableShortCodesGroups2(message.modifiableShortCodesGroups)
+        \o EncodeShortCodesDetailsModifiableGroups2(message.shortCodesDetailsModifiableGroups)
 
 DecodeDcShortOrderRejectMessage(bytes) ==
     LET msgSeqNum == ReadBytes(bytes, 4) IN IF ~msgSeqNum.ok THEN Fail ELSE
@@ -2371,58 +2370,58 @@ DecodeDcShortOrderRejectMessage(bytes) ==
     LET oeSessionIdOptional == ReadBytes(miFidIndicatorsOptional.rest, 8) IN IF ~oeSessionIdOptional.ok THEN Fail ELSE
     LET orderSideOptional == ReadBytes(oeSessionIdOptional.rest, 1) IN IF ~orderSideOptional.ok THEN Fail ELSE
     LET timeInForceOptional == ReadBytes(orderSideOptional.rest, 1) IN IF ~timeInForceOptional.ok THEN Fail ELSE
-    LET dCShortOrderRejectMessageModifiableShortCodesGroups == DecodeDCShortOrderRejectMessageModifiableShortCodesGroups(timeInForceOptional.rest) IN IF ~dCShortOrderRejectMessageModifiableShortCodesGroups.ok THEN Fail ELSE
-    LET dCShortOrderRejectMessageShortCodesDetailsModifiableGroups == DecodeDCShortOrderRejectMessageShortCodesDetailsModifiableGroups(dCShortOrderRejectMessageModifiableShortCodesGroups.rest) IN IF ~dCShortOrderRejectMessageShortCodesDetailsModifiableGroups.ok THEN Fail ELSE
-    Ok([ msgSeqNum                                                  |-> msgSeqNum.value,
-         produceTime                                                |-> produceTime.value,
-         consumeTime                                                |-> consumeTime.value,
-         orderEventType                                             |-> orderEventType.value,
-         bookIn                                                     |-> bookIn.value,
-         bookOutTime                                                |-> bookOutTime.value,
-         clientOrderId                                              |-> clientOrderId.value,
-         emm                                                        |-> emm.value,
-         eventId                                                    |-> eventId.value,
-         firmId                                                     |-> firmId.value,
-         oeginFromMemberOptional                                    |-> oeginFromMemberOptional.value,
-         oegoutTimeToMe                                             |-> oegoutTimeToMe.value,
-         orderId                                                    |-> orderId.value,
-         symbolIndex                                                |-> symbolIndex.value,
-         breachedCollarPrice                                        |-> breachedCollarPrice.value,
-         collarRejType                                              |-> collarRejType.value,
-         rejectedMessage                                            |-> rejectedMessage.value,
-         errorCode                                                  |-> errorCode.value,
-         miFidIndicatorsOptional                                    |-> miFidIndicatorsOptional.value,
-         oeSessionIdOptional                                        |-> oeSessionIdOptional.value,
-         orderSideOptional                                          |-> orderSideOptional.value,
-         timeInForceOptional                                        |-> timeInForceOptional.value,
-         dCShortOrderRejectMessageModifiableShortCodesGroups        |-> dCShortOrderRejectMessageModifiableShortCodesGroups.value,
-         dCShortOrderRejectMessageShortCodesDetailsModifiableGroups |-> dCShortOrderRejectMessageShortCodesDetailsModifiableGroups.value ], dCShortOrderRejectMessageShortCodesDetailsModifiableGroups.rest)
+    LET modifiableShortCodesGroups == DecodeModifiableShortCodesGroups2(timeInForceOptional.rest) IN IF ~modifiableShortCodesGroups.ok THEN Fail ELSE
+    LET shortCodesDetailsModifiableGroups == DecodeShortCodesDetailsModifiableGroups2(modifiableShortCodesGroups.rest) IN IF ~shortCodesDetailsModifiableGroups.ok THEN Fail ELSE
+    Ok([ msgSeqNum                         |-> msgSeqNum.value,
+         produceTime                       |-> produceTime.value,
+         consumeTime                       |-> consumeTime.value,
+         orderEventType                    |-> orderEventType.value,
+         bookIn                            |-> bookIn.value,
+         bookOutTime                       |-> bookOutTime.value,
+         clientOrderId                     |-> clientOrderId.value,
+         emm                               |-> emm.value,
+         eventId                           |-> eventId.value,
+         firmId                            |-> firmId.value,
+         oeginFromMemberOptional           |-> oeginFromMemberOptional.value,
+         oegoutTimeToMe                    |-> oegoutTimeToMe.value,
+         orderId                           |-> orderId.value,
+         symbolIndex                       |-> symbolIndex.value,
+         breachedCollarPrice               |-> breachedCollarPrice.value,
+         collarRejType                     |-> collarRejType.value,
+         rejectedMessage                   |-> rejectedMessage.value,
+         errorCode                         |-> errorCode.value,
+         miFidIndicatorsOptional           |-> miFidIndicatorsOptional.value,
+         oeSessionIdOptional               |-> oeSessionIdOptional.value,
+         orderSideOptional                 |-> orderSideOptional.value,
+         timeInForceOptional               |-> timeInForceOptional.value,
+         modifiableShortCodesGroups        |-> modifiableShortCodesGroups.value,
+         shortCodesDetailsModifiableGroups |-> shortCodesDetailsModifiableGroups.value ], shortCodesDetailsModifiableGroups.rest)
 
 ZeroDcShortOrderRejectMessage ==
-    [ msgSeqNum                                                  |-> [i \in 1 .. 4 |-> 0],
-      produceTime                                                |-> [i \in 1 .. 8 |-> 0],
-      consumeTime                                                |-> [i \in 1 .. 8 |-> 0],
-      orderEventType                                             |-> [i \in 1 .. 1 |-> 0],
-      bookIn                                                     |-> [i \in 1 .. 8 |-> 0],
-      bookOutTime                                                |-> [i \in 1 .. 8 |-> 0],
-      clientOrderId                                              |-> [i \in 1 .. 8 |-> 0],
-      emm                                                        |-> [i \in 1 .. 1 |-> 0],
-      eventId                                                    |-> [i \in 1 .. 8 |-> 0],
-      firmId                                                     |-> [i \in 1 .. 8 |-> 0],
-      oeginFromMemberOptional                                    |-> [i \in 1 .. 8 |-> 0],
-      oegoutTimeToMe                                             |-> [i \in 1 .. 8 |-> 0],
-      orderId                                                    |-> [i \in 1 .. 8 |-> 0],
-      symbolIndex                                                |-> [i \in 1 .. 4 |-> 0],
-      breachedCollarPrice                                        |-> [i \in 1 .. 8 |-> 0],
-      collarRejType                                              |-> [i \in 1 .. 1 |-> 0],
-      rejectedMessage                                            |-> [i \in 1 .. 1 |-> 0],
-      errorCode                                                  |-> [i \in 1 .. 2 |-> 0],
-      miFidIndicatorsOptional                                    |-> [i \in 1 .. 1 |-> 0],
-      oeSessionIdOptional                                        |-> [i \in 1 .. 8 |-> 0],
-      orderSideOptional                                          |-> [i \in 1 .. 1 |-> 0],
-      timeInForceOptional                                        |-> [i \in 1 .. 1 |-> 0],
-      dCShortOrderRejectMessageModifiableShortCodesGroups        |-> ZeroDCShortOrderRejectMessageModifiableShortCodesGroups,
-      dCShortOrderRejectMessageShortCodesDetailsModifiableGroups |-> ZeroDCShortOrderRejectMessageShortCodesDetailsModifiableGroups ]
+    [ msgSeqNum                         |-> [i \in 1 .. 4 |-> 0],
+      produceTime                       |-> [i \in 1 .. 8 |-> 0],
+      consumeTime                       |-> [i \in 1 .. 8 |-> 0],
+      orderEventType                    |-> [i \in 1 .. 1 |-> 0],
+      bookIn                            |-> [i \in 1 .. 8 |-> 0],
+      bookOutTime                       |-> [i \in 1 .. 8 |-> 0],
+      clientOrderId                     |-> [i \in 1 .. 8 |-> 0],
+      emm                               |-> [i \in 1 .. 1 |-> 0],
+      eventId                           |-> [i \in 1 .. 8 |-> 0],
+      firmId                            |-> [i \in 1 .. 8 |-> 0],
+      oeginFromMemberOptional           |-> [i \in 1 .. 8 |-> 0],
+      oegoutTimeToMe                    |-> [i \in 1 .. 8 |-> 0],
+      orderId                           |-> [i \in 1 .. 8 |-> 0],
+      symbolIndex                       |-> [i \in 1 .. 4 |-> 0],
+      breachedCollarPrice               |-> [i \in 1 .. 8 |-> 0],
+      collarRejType                     |-> [i \in 1 .. 1 |-> 0],
+      rejectedMessage                   |-> [i \in 1 .. 1 |-> 0],
+      errorCode                         |-> [i \in 1 .. 2 |-> 0],
+      miFidIndicatorsOptional           |-> [i \in 1 .. 1 |-> 0],
+      oeSessionIdOptional               |-> [i \in 1 .. 8 |-> 0],
+      orderSideOptional                 |-> [i \in 1 .. 1 |-> 0],
+      timeInForceOptional               |-> [i \in 1 .. 1 |-> 0],
+      modifiableShortCodesGroups        |-> ZeroModifiableShortCodesGroups2,
+      shortCodesDetailsModifiableGroups |-> ZeroShortCodesDetailsModifiableGroups2 ]
 
 (* Dc Short Order Reject Message at zero, then each field in turn at the values it is checked at *)
 CheckedDcShortOrderRejectMessage ==
@@ -2449,8 +2448,8 @@ CheckedDcShortOrderRejectMessage ==
         \cup { [ZeroDcShortOrderRejectMessage EXCEPT !.oeSessionIdOptional = one] : one \in Sample(8) }
         \cup { [ZeroDcShortOrderRejectMessage EXCEPT !.orderSideOptional = one] : one \in Sample(1) }
         \cup { [ZeroDcShortOrderRejectMessage EXCEPT !.timeInForceOptional = one] : one \in Sample(1) }
-        \cup { [ZeroDcShortOrderRejectMessage EXCEPT !.dCShortOrderRejectMessageModifiableShortCodesGroups = one] : one \in CheckedDCShortOrderRejectMessageModifiableShortCodesGroups }
-        \cup { [ZeroDcShortOrderRejectMessage EXCEPT !.dCShortOrderRejectMessageShortCodesDetailsModifiableGroups = one] : one \in CheckedDCShortOrderRejectMessageShortCodesDetailsModifiableGroups }
+        \cup { [ZeroDcShortOrderRejectMessage EXCEPT !.modifiableShortCodesGroups = one] : one \in CheckedModifiableShortCodesGroups2 }
+        \cup { [ZeroDcShortOrderRejectMessage EXCEPT !.shortCodesDetailsModifiableGroups = one] : one \in CheckedShortCodesDetailsModifiableGroups2 }
 
 (***************************************************************************)
 (* Dc Short Trade Cancellation Message: 77 bytes                           *)
@@ -2535,95 +2534,95 @@ CheckedDcShortTradeCancellationMessage ==
         \cup { [ZeroDcShortTradeCancellationMessage EXCEPT !.tradeUniqueIdentifier = one] : one \in Sample(16) }
 
 (***************************************************************************)
-(* D C Static Collars Message Static Collarsrep Group: 9 bytes             *)
+(* Static Collars Rep Group: 9 bytes                                       *)
 (***************************************************************************)
 
-DCStaticCollarsMessageStaticCollarsrepGroup ==
+StaticCollarsRepGroup ==
     [ updateType : Sample(1),
       price      : Sample(8) ]
 
-EncodeDCStaticCollarsMessageStaticCollarsrepGroup(message) ==
+EncodeStaticCollarsRepGroup(message) ==
     message.updateType
         \o message.price
 
-DecodeDCStaticCollarsMessageStaticCollarsrepGroup(bytes) ==
+DecodeStaticCollarsRepGroup(bytes) ==
     LET updateType == ReadBytes(bytes, 1) IN IF ~updateType.ok THEN Fail ELSE
     LET price == ReadBytes(updateType.rest, 8) IN IF ~price.ok THEN Fail ELSE
     Ok([ updateType |-> updateType.value,
          price      |-> price.value ], price.rest)
 
-ZeroDCStaticCollarsMessageStaticCollarsrepGroup ==
+ZeroStaticCollarsRepGroup ==
     [ updateType |-> [i \in 1 .. 1 |-> 0],
       price      |-> [i \in 1 .. 8 |-> 0] ]
 
-(* D C Static Collars Message Static Collarsrep Group at zero, then each field in turn at the values it is checked at *)
-CheckedDCStaticCollarsMessageStaticCollarsrepGroup ==
-    { ZeroDCStaticCollarsMessageStaticCollarsrepGroup }
-        \cup { [ZeroDCStaticCollarsMessageStaticCollarsrepGroup EXCEPT !.updateType = one] : one \in Sample(1) }
-        \cup { [ZeroDCStaticCollarsMessageStaticCollarsrepGroup EXCEPT !.price = one] : one \in Sample(8) }
+(* Static Collars Rep Group at zero, then each field in turn at the values it is checked at *)
+CheckedStaticCollarsRepGroup ==
+    { ZeroStaticCollarsRepGroup }
+        \cup { [ZeroStaticCollarsRepGroup EXCEPT !.updateType = one] : one \in Sample(1) }
+        \cup { [ZeroStaticCollarsRepGroup EXCEPT !.price = one] : one \in Sample(8) }
 
-(* A run of D C Static Collars Message Static Collarsrep Group, written one after another *)
-RECURSIVE EncodeDCStaticCollarsMessageStaticCollarsrepGroupList(_)
-EncodeDCStaticCollarsMessageStaticCollarsrepGroupList(messages) ==
+(* A run of Static Collars Rep Group, written one after another *)
+RECURSIVE EncodeStaticCollarsRepGroupList(_)
+EncodeStaticCollarsRepGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeDCStaticCollarsMessageStaticCollarsrepGroup(Head(messages)) \o EncodeDCStaticCollarsMessageStaticCollarsrepGroupList(Tail(messages))
+    ELSE EncodeStaticCollarsRepGroup(Head(messages)) \o EncodeStaticCollarsRepGroupList(Tail(messages))
 
-(* As many D C Static Collars Message Static Collarsrep Group as the field that counts them says *)
-RECURSIVE ReadDCStaticCollarsMessageStaticCollarsrepGroupList(_, _)
-ReadDCStaticCollarsMessageStaticCollarsrepGroupList(bytes, count) ==
+(* As many Static Collars Rep Group as the field that counts them says *)
+RECURSIVE ReadStaticCollarsRepGroupList(_, _)
+ReadStaticCollarsRepGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeDCStaticCollarsMessageStaticCollarsrepGroup(bytes)
+    ELSE LET one == DecodeStaticCollarsRepGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadDCStaticCollarsMessageStaticCollarsrepGroupList(one.rest, count - 1)
+             ELSE LET more == ReadStaticCollarsRepGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One D C Static Collars Message Static Collarsrep Group of each kind, for the lists that carry them *)
-OneDCStaticCollarsMessageStaticCollarsrepGroup == { ZeroDCStaticCollarsMessageStaticCollarsrepGroup }
+(* One Static Collars Rep Group of each kind, for the lists that carry them *)
+OneStaticCollarsRepGroup == { ZeroStaticCollarsRepGroup }
 
 (***************************************************************************)
-(* D C Static Collars Message Static Collarsrep Groups                     *)
+(* Static Collars Rep Groups                                               *)
 (***************************************************************************)
 
-DCStaticCollarsMessageStaticCollarsrepGroups ==
-    [ blockLengthShort                            : Sample(1),
-      dCStaticCollarsMessageStaticCollarsrepGroup : SampleLists(OneDCStaticCollarsMessageStaticCollarsrepGroup) ]
+StaticCollarsRepGroups ==
+    [ blockLengthShort      : Sample(1),
+      staticCollarsRepGroup : SampleLists(OneStaticCollarsRepGroup) ]
 
-EncodeDCStaticCollarsMessageStaticCollarsrepGroups(message) ==
+EncodeStaticCollarsRepGroups(message) ==
     message.blockLengthShort
-        \o EncodeUIntBE(Len(message.dCStaticCollarsMessageStaticCollarsrepGroup), 1)
-        \o EncodeDCStaticCollarsMessageStaticCollarsrepGroupList(message.dCStaticCollarsMessageStaticCollarsrepGroup)
+        \o EncodeUIntBE(Len(message.staticCollarsRepGroup), 1)
+        \o EncodeStaticCollarsRepGroupList(message.staticCollarsRepGroup)
 
-DecodeDCStaticCollarsMessageStaticCollarsrepGroups(bytes) ==
+DecodeStaticCollarsRepGroups(bytes) ==
     LET blockLengthShort == ReadBytes(bytes, 1) IN IF ~blockLengthShort.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLengthShort.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET dCStaticCollarsMessageStaticCollarsrepGroup == ReadDCStaticCollarsMessageStaticCollarsrepGroupList(numInGroup.rest, numInGroup.value) IN IF ~dCStaticCollarsMessageStaticCollarsrepGroup.ok THEN Fail ELSE
-    Ok([ blockLengthShort                            |-> blockLengthShort.value,
-         dCStaticCollarsMessageStaticCollarsrepGroup |-> dCStaticCollarsMessageStaticCollarsrepGroup.value ], dCStaticCollarsMessageStaticCollarsrepGroup.rest)
+    LET staticCollarsRepGroup == ReadStaticCollarsRepGroupList(numInGroup.rest, numInGroup.value) IN IF ~staticCollarsRepGroup.ok THEN Fail ELSE
+    Ok([ blockLengthShort      |-> blockLengthShort.value,
+         staticCollarsRepGroup |-> staticCollarsRepGroup.value ], staticCollarsRepGroup.rest)
 
-ZeroDCStaticCollarsMessageStaticCollarsrepGroups ==
-    [ blockLengthShort                            |-> [i \in 1 .. 1 |-> 0],
-      dCStaticCollarsMessageStaticCollarsrepGroup |-> << >> ]
+ZeroStaticCollarsRepGroups ==
+    [ blockLengthShort      |-> [i \in 1 .. 1 |-> 0],
+      staticCollarsRepGroup |-> << >> ]
 
-(* D C Static Collars Message Static Collarsrep Groups at zero, then each field in turn at the values it is checked at *)
-CheckedDCStaticCollarsMessageStaticCollarsrepGroups ==
-    { ZeroDCStaticCollarsMessageStaticCollarsrepGroups }
-        \cup { [ZeroDCStaticCollarsMessageStaticCollarsrepGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
-        \cup { [ZeroDCStaticCollarsMessageStaticCollarsrepGroups EXCEPT !.dCStaticCollarsMessageStaticCollarsrepGroup = one] : one \in SampleLists(OneDCStaticCollarsMessageStaticCollarsrepGroup) }
+(* Static Collars Rep Groups at zero, then each field in turn at the values it is checked at *)
+CheckedStaticCollarsRepGroups ==
+    { ZeroStaticCollarsRepGroups }
+        \cup { [ZeroStaticCollarsRepGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
+        \cup { [ZeroStaticCollarsRepGroups EXCEPT !.staticCollarsRepGroup = one] : one \in SampleLists(OneStaticCollarsRepGroup) }
 
 (***************************************************************************)
 (* Dc Static Collars Message                                               *)
 (***************************************************************************)
 
 DcStaticCollarsMessage ==
-    [ msgSeqNum                                    : Sample(4),
-      produceTime                                  : Sample(8),
-      consumeTime                                  : Sample(8),
-      symbolIndex                                  : Sample(4),
-      emm                                          : Sample(1),
-      dCStaticCollarsMessageStaticCollarsrepGroups : DCStaticCollarsMessageStaticCollarsrepGroups ]
+    [ msgSeqNum              : Sample(4),
+      produceTime            : Sample(8),
+      consumeTime            : Sample(8),
+      symbolIndex            : Sample(4),
+      emm                    : Sample(1),
+      staticCollarsRepGroups : StaticCollarsRepGroups ]
 
 EncodeDcStaticCollarsMessage(message) ==
     message.msgSeqNum
@@ -2631,7 +2630,7 @@ EncodeDcStaticCollarsMessage(message) ==
         \o message.consumeTime
         \o message.symbolIndex
         \o message.emm
-        \o EncodeDCStaticCollarsMessageStaticCollarsrepGroups(message.dCStaticCollarsMessageStaticCollarsrepGroups)
+        \o EncodeStaticCollarsRepGroups(message.staticCollarsRepGroups)
 
 DecodeDcStaticCollarsMessage(bytes) ==
     LET msgSeqNum == ReadBytes(bytes, 4) IN IF ~msgSeqNum.ok THEN Fail ELSE
@@ -2639,21 +2638,21 @@ DecodeDcStaticCollarsMessage(bytes) ==
     LET consumeTime == ReadBytes(produceTime.rest, 8) IN IF ~consumeTime.ok THEN Fail ELSE
     LET symbolIndex == ReadBytes(consumeTime.rest, 4) IN IF ~symbolIndex.ok THEN Fail ELSE
     LET emm == ReadBytes(symbolIndex.rest, 1) IN IF ~emm.ok THEN Fail ELSE
-    LET dCStaticCollarsMessageStaticCollarsrepGroups == DecodeDCStaticCollarsMessageStaticCollarsrepGroups(emm.rest) IN IF ~dCStaticCollarsMessageStaticCollarsrepGroups.ok THEN Fail ELSE
-    Ok([ msgSeqNum                                    |-> msgSeqNum.value,
-         produceTime                                  |-> produceTime.value,
-         consumeTime                                  |-> consumeTime.value,
-         symbolIndex                                  |-> symbolIndex.value,
-         emm                                          |-> emm.value,
-         dCStaticCollarsMessageStaticCollarsrepGroups |-> dCStaticCollarsMessageStaticCollarsrepGroups.value ], dCStaticCollarsMessageStaticCollarsrepGroups.rest)
+    LET staticCollarsRepGroups == DecodeStaticCollarsRepGroups(emm.rest) IN IF ~staticCollarsRepGroups.ok THEN Fail ELSE
+    Ok([ msgSeqNum              |-> msgSeqNum.value,
+         produceTime            |-> produceTime.value,
+         consumeTime            |-> consumeTime.value,
+         symbolIndex            |-> symbolIndex.value,
+         emm                    |-> emm.value,
+         staticCollarsRepGroups |-> staticCollarsRepGroups.value ], staticCollarsRepGroups.rest)
 
 ZeroDcStaticCollarsMessage ==
-    [ msgSeqNum                                    |-> [i \in 1 .. 4 |-> 0],
-      produceTime                                  |-> [i \in 1 .. 8 |-> 0],
-      consumeTime                                  |-> [i \in 1 .. 8 |-> 0],
-      symbolIndex                                  |-> [i \in 1 .. 4 |-> 0],
-      emm                                          |-> [i \in 1 .. 1 |-> 0],
-      dCStaticCollarsMessageStaticCollarsrepGroups |-> ZeroDCStaticCollarsMessageStaticCollarsrepGroups ]
+    [ msgSeqNum              |-> [i \in 1 .. 4 |-> 0],
+      produceTime            |-> [i \in 1 .. 8 |-> 0],
+      consumeTime            |-> [i \in 1 .. 8 |-> 0],
+      symbolIndex            |-> [i \in 1 .. 4 |-> 0],
+      emm                    |-> [i \in 1 .. 1 |-> 0],
+      staticCollarsRepGroups |-> ZeroStaticCollarsRepGroups ]
 
 (* Dc Static Collars Message at zero, then each field in turn at the values it is checked at *)
 CheckedDcStaticCollarsMessage ==
@@ -2663,24 +2662,23 @@ CheckedDcStaticCollarsMessage ==
         \cup { [ZeroDcStaticCollarsMessage EXCEPT !.consumeTime = one] : one \in Sample(8) }
         \cup { [ZeroDcStaticCollarsMessage EXCEPT !.symbolIndex = one] : one \in Sample(4) }
         \cup { [ZeroDcStaticCollarsMessage EXCEPT !.emm = one] : one \in Sample(1) }
-        \cup { [ZeroDcStaticCollarsMessage EXCEPT !.dCStaticCollarsMessageStaticCollarsrepGroups = one] : one \in CheckedDCStaticCollarsMessageStaticCollarsrepGroups }
+        \cup { [ZeroDcStaticCollarsMessage EXCEPT !.staticCollarsRepGroups = one] : one \in CheckedStaticCollarsRepGroups }
 
 (***************************************************************************)
-(* Trade Bust Notification Short Codes Details Non Modifiable Group: 3     *)
-(* bytes                                                                   *)
+(* Short Codes Details Non Modifiable Group: 3 bytes                       *)
 (***************************************************************************)
 
-TradeBustNotificationShortCodesDetailsNonModifiableGroup ==
+ShortCodesDetailsNonModifiableGroup2 ==
     [ originalShortCodeType  : Sample(1),
       shortCodeRole          : Sample(1),
       shortCodeRoleQualifier : Sample(1) ]
 
-EncodeTradeBustNotificationShortCodesDetailsNonModifiableGroup(message) ==
+EncodeShortCodesDetailsNonModifiableGroup2(message) ==
     message.originalShortCodeType
         \o message.shortCodeRole
         \o message.shortCodeRoleQualifier
 
-DecodeTradeBustNotificationShortCodesDetailsNonModifiableGroup(bytes) ==
+DecodeShortCodesDetailsNonModifiableGroup2(bytes) ==
     LET originalShortCodeType == ReadBytes(bytes, 1) IN IF ~originalShortCodeType.ok THEN Fail ELSE
     LET shortCodeRole == ReadBytes(originalShortCodeType.rest, 1) IN IF ~shortCodeRole.ok THEN Fail ELSE
     LET shortCodeRoleQualifier == ReadBytes(shortCodeRole.rest, 1) IN IF ~shortCodeRoleQualifier.ok THEN Fail ELSE
@@ -2688,84 +2686,84 @@ DecodeTradeBustNotificationShortCodesDetailsNonModifiableGroup(bytes) ==
          shortCodeRole          |-> shortCodeRole.value,
          shortCodeRoleQualifier |-> shortCodeRoleQualifier.value ], shortCodeRoleQualifier.rest)
 
-ZeroTradeBustNotificationShortCodesDetailsNonModifiableGroup ==
+ZeroShortCodesDetailsNonModifiableGroup2 ==
     [ originalShortCodeType  |-> [i \in 1 .. 1 |-> 0],
       shortCodeRole          |-> [i \in 1 .. 1 |-> 0],
       shortCodeRoleQualifier |-> [i \in 1 .. 1 |-> 0] ]
 
-(* Trade Bust Notification Short Codes Details Non Modifiable Group at zero, then each field in turn at the values it is checked at *)
-CheckedTradeBustNotificationShortCodesDetailsNonModifiableGroup ==
-    { ZeroTradeBustNotificationShortCodesDetailsNonModifiableGroup }
-        \cup { [ZeroTradeBustNotificationShortCodesDetailsNonModifiableGroup EXCEPT !.originalShortCodeType = one] : one \in Sample(1) }
-        \cup { [ZeroTradeBustNotificationShortCodesDetailsNonModifiableGroup EXCEPT !.shortCodeRole = one] : one \in Sample(1) }
-        \cup { [ZeroTradeBustNotificationShortCodesDetailsNonModifiableGroup EXCEPT !.shortCodeRoleQualifier = one] : one \in Sample(1) }
+(* Short Codes Details Non Modifiable Group at zero, then each field in turn at the values it is checked at *)
+CheckedShortCodesDetailsNonModifiableGroup2 ==
+    { ZeroShortCodesDetailsNonModifiableGroup2 }
+        \cup { [ZeroShortCodesDetailsNonModifiableGroup2 EXCEPT !.originalShortCodeType = one] : one \in Sample(1) }
+        \cup { [ZeroShortCodesDetailsNonModifiableGroup2 EXCEPT !.shortCodeRole = one] : one \in Sample(1) }
+        \cup { [ZeroShortCodesDetailsNonModifiableGroup2 EXCEPT !.shortCodeRoleQualifier = one] : one \in Sample(1) }
 
-(* A run of Trade Bust Notification Short Codes Details Non Modifiable Group, written one after another *)
-RECURSIVE EncodeTradeBustNotificationShortCodesDetailsNonModifiableGroupList(_)
-EncodeTradeBustNotificationShortCodesDetailsNonModifiableGroupList(messages) ==
+(* A run of Short Codes Details Non Modifiable Group, written one after another *)
+RECURSIVE EncodeShortCodesDetailsNonModifiableGroup2List(_)
+EncodeShortCodesDetailsNonModifiableGroup2List(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeTradeBustNotificationShortCodesDetailsNonModifiableGroup(Head(messages)) \o EncodeTradeBustNotificationShortCodesDetailsNonModifiableGroupList(Tail(messages))
+    ELSE EncodeShortCodesDetailsNonModifiableGroup2(Head(messages)) \o EncodeShortCodesDetailsNonModifiableGroup2List(Tail(messages))
 
-(* As many Trade Bust Notification Short Codes Details Non Modifiable Group as the field that counts them says *)
-RECURSIVE ReadTradeBustNotificationShortCodesDetailsNonModifiableGroupList(_, _)
-ReadTradeBustNotificationShortCodesDetailsNonModifiableGroupList(bytes, count) ==
+(* As many Short Codes Details Non Modifiable Group as the field that counts them says *)
+RECURSIVE ReadShortCodesDetailsNonModifiableGroup2List(_, _)
+ReadShortCodesDetailsNonModifiableGroup2List(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeTradeBustNotificationShortCodesDetailsNonModifiableGroup(bytes)
+    ELSE LET one == DecodeShortCodesDetailsNonModifiableGroup2(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadTradeBustNotificationShortCodesDetailsNonModifiableGroupList(one.rest, count - 1)
+             ELSE LET more == ReadShortCodesDetailsNonModifiableGroup2List(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Trade Bust Notification Short Codes Details Non Modifiable Group of each kind, for the lists that carry them *)
-OneTradeBustNotificationShortCodesDetailsNonModifiableGroup == { ZeroTradeBustNotificationShortCodesDetailsNonModifiableGroup }
+(* One Short Codes Details Non Modifiable Group of each kind, for the lists that carry them *)
+OneShortCodesDetailsNonModifiableGroup2 == { ZeroShortCodesDetailsNonModifiableGroup2 }
 
 (***************************************************************************)
-(* Trade Bust Notification Short Codes Details Non Modifiable Groups       *)
+(* Short Codes Details Non Modifiable Groups                               *)
 (***************************************************************************)
 
-TradeBustNotificationShortCodesDetailsNonModifiableGroups ==
-    [ blockLengthShort                                         : Sample(1),
-      tradeBustNotificationShortCodesDetailsNonModifiableGroup : SampleLists(OneTradeBustNotificationShortCodesDetailsNonModifiableGroup) ]
+ShortCodesDetailsNonModifiableGroups2 ==
+    [ blockLengthShort                    : Sample(1),
+      shortCodesDetailsNonModifiableGroup : SampleLists(OneShortCodesDetailsNonModifiableGroup2) ]
 
-EncodeTradeBustNotificationShortCodesDetailsNonModifiableGroups(message) ==
+EncodeShortCodesDetailsNonModifiableGroups2(message) ==
     message.blockLengthShort
-        \o EncodeUIntBE(Len(message.tradeBustNotificationShortCodesDetailsNonModifiableGroup), 1)
-        \o EncodeTradeBustNotificationShortCodesDetailsNonModifiableGroupList(message.tradeBustNotificationShortCodesDetailsNonModifiableGroup)
+        \o EncodeUIntBE(Len(message.shortCodesDetailsNonModifiableGroup), 1)
+        \o EncodeShortCodesDetailsNonModifiableGroup2List(message.shortCodesDetailsNonModifiableGroup)
 
-DecodeTradeBustNotificationShortCodesDetailsNonModifiableGroups(bytes) ==
+DecodeShortCodesDetailsNonModifiableGroups2(bytes) ==
     LET blockLengthShort == ReadBytes(bytes, 1) IN IF ~blockLengthShort.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLengthShort.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET tradeBustNotificationShortCodesDetailsNonModifiableGroup == ReadTradeBustNotificationShortCodesDetailsNonModifiableGroupList(numInGroup.rest, numInGroup.value) IN IF ~tradeBustNotificationShortCodesDetailsNonModifiableGroup.ok THEN Fail ELSE
-    Ok([ blockLengthShort                                         |-> blockLengthShort.value,
-         tradeBustNotificationShortCodesDetailsNonModifiableGroup |-> tradeBustNotificationShortCodesDetailsNonModifiableGroup.value ], tradeBustNotificationShortCodesDetailsNonModifiableGroup.rest)
+    LET shortCodesDetailsNonModifiableGroup == ReadShortCodesDetailsNonModifiableGroup2List(numInGroup.rest, numInGroup.value) IN IF ~shortCodesDetailsNonModifiableGroup.ok THEN Fail ELSE
+    Ok([ blockLengthShort                    |-> blockLengthShort.value,
+         shortCodesDetailsNonModifiableGroup |-> shortCodesDetailsNonModifiableGroup.value ], shortCodesDetailsNonModifiableGroup.rest)
 
-ZeroTradeBustNotificationShortCodesDetailsNonModifiableGroups ==
-    [ blockLengthShort                                         |-> [i \in 1 .. 1 |-> 0],
-      tradeBustNotificationShortCodesDetailsNonModifiableGroup |-> << >> ]
+ZeroShortCodesDetailsNonModifiableGroups2 ==
+    [ blockLengthShort                    |-> [i \in 1 .. 1 |-> 0],
+      shortCodesDetailsNonModifiableGroup |-> << >> ]
 
-(* Trade Bust Notification Short Codes Details Non Modifiable Groups at zero, then each field in turn at the values it is checked at *)
-CheckedTradeBustNotificationShortCodesDetailsNonModifiableGroups ==
-    { ZeroTradeBustNotificationShortCodesDetailsNonModifiableGroups }
-        \cup { [ZeroTradeBustNotificationShortCodesDetailsNonModifiableGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
-        \cup { [ZeroTradeBustNotificationShortCodesDetailsNonModifiableGroups EXCEPT !.tradeBustNotificationShortCodesDetailsNonModifiableGroup = one] : one \in SampleLists(OneTradeBustNotificationShortCodesDetailsNonModifiableGroup) }
+(* Short Codes Details Non Modifiable Groups at zero, then each field in turn at the values it is checked at *)
+CheckedShortCodesDetailsNonModifiableGroups2 ==
+    { ZeroShortCodesDetailsNonModifiableGroups2 }
+        \cup { [ZeroShortCodesDetailsNonModifiableGroups2 EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
+        \cup { [ZeroShortCodesDetailsNonModifiableGroups2 EXCEPT !.shortCodesDetailsNonModifiableGroup = one] : one \in SampleLists(OneShortCodesDetailsNonModifiableGroup2) }
 
 (***************************************************************************)
-(* Trade Bust Notification Short Codes Details Modifiable Group: 3 bytes   *)
+(* Short Codes Details Modifiable Group: 3 bytes                           *)
 (***************************************************************************)
 
-TradeBustNotificationShortCodesDetailsModifiableGroup ==
+ShortCodesDetailsModifiableGroup3 ==
     [ eventShortCodeType     : Sample(1),
       shortCodeRole          : Sample(1),
       shortCodeRoleQualifier : Sample(1) ]
 
-EncodeTradeBustNotificationShortCodesDetailsModifiableGroup(message) ==
+EncodeShortCodesDetailsModifiableGroup3(message) ==
     message.eventShortCodeType
         \o message.shortCodeRole
         \o message.shortCodeRoleQualifier
 
-DecodeTradeBustNotificationShortCodesDetailsModifiableGroup(bytes) ==
+DecodeShortCodesDetailsModifiableGroup3(bytes) ==
     LET eventShortCodeType == ReadBytes(bytes, 1) IN IF ~eventShortCodeType.ok THEN Fail ELSE
     LET shortCodeRole == ReadBytes(eventShortCodeType.rest, 1) IN IF ~shortCodeRole.ok THEN Fail ELSE
     LET shortCodeRoleQualifier == ReadBytes(shortCodeRole.rest, 1) IN IF ~shortCodeRoleQualifier.ok THEN Fail ELSE
@@ -2773,118 +2771,118 @@ DecodeTradeBustNotificationShortCodesDetailsModifiableGroup(bytes) ==
          shortCodeRole          |-> shortCodeRole.value,
          shortCodeRoleQualifier |-> shortCodeRoleQualifier.value ], shortCodeRoleQualifier.rest)
 
-ZeroTradeBustNotificationShortCodesDetailsModifiableGroup ==
+ZeroShortCodesDetailsModifiableGroup3 ==
     [ eventShortCodeType     |-> [i \in 1 .. 1 |-> 0],
       shortCodeRole          |-> [i \in 1 .. 1 |-> 0],
       shortCodeRoleQualifier |-> [i \in 1 .. 1 |-> 0] ]
 
-(* Trade Bust Notification Short Codes Details Modifiable Group at zero, then each field in turn at the values it is checked at *)
-CheckedTradeBustNotificationShortCodesDetailsModifiableGroup ==
-    { ZeroTradeBustNotificationShortCodesDetailsModifiableGroup }
-        \cup { [ZeroTradeBustNotificationShortCodesDetailsModifiableGroup EXCEPT !.eventShortCodeType = one] : one \in Sample(1) }
-        \cup { [ZeroTradeBustNotificationShortCodesDetailsModifiableGroup EXCEPT !.shortCodeRole = one] : one \in Sample(1) }
-        \cup { [ZeroTradeBustNotificationShortCodesDetailsModifiableGroup EXCEPT !.shortCodeRoleQualifier = one] : one \in Sample(1) }
+(* Short Codes Details Modifiable Group at zero, then each field in turn at the values it is checked at *)
+CheckedShortCodesDetailsModifiableGroup3 ==
+    { ZeroShortCodesDetailsModifiableGroup3 }
+        \cup { [ZeroShortCodesDetailsModifiableGroup3 EXCEPT !.eventShortCodeType = one] : one \in Sample(1) }
+        \cup { [ZeroShortCodesDetailsModifiableGroup3 EXCEPT !.shortCodeRole = one] : one \in Sample(1) }
+        \cup { [ZeroShortCodesDetailsModifiableGroup3 EXCEPT !.shortCodeRoleQualifier = one] : one \in Sample(1) }
 
-(* A run of Trade Bust Notification Short Codes Details Modifiable Group, written one after another *)
-RECURSIVE EncodeTradeBustNotificationShortCodesDetailsModifiableGroupList(_)
-EncodeTradeBustNotificationShortCodesDetailsModifiableGroupList(messages) ==
+(* A run of Short Codes Details Modifiable Group, written one after another *)
+RECURSIVE EncodeShortCodesDetailsModifiableGroup3List(_)
+EncodeShortCodesDetailsModifiableGroup3List(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeTradeBustNotificationShortCodesDetailsModifiableGroup(Head(messages)) \o EncodeTradeBustNotificationShortCodesDetailsModifiableGroupList(Tail(messages))
+    ELSE EncodeShortCodesDetailsModifiableGroup3(Head(messages)) \o EncodeShortCodesDetailsModifiableGroup3List(Tail(messages))
 
-(* As many Trade Bust Notification Short Codes Details Modifiable Group as the field that counts them says *)
-RECURSIVE ReadTradeBustNotificationShortCodesDetailsModifiableGroupList(_, _)
-ReadTradeBustNotificationShortCodesDetailsModifiableGroupList(bytes, count) ==
+(* As many Short Codes Details Modifiable Group as the field that counts them says *)
+RECURSIVE ReadShortCodesDetailsModifiableGroup3List(_, _)
+ReadShortCodesDetailsModifiableGroup3List(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeTradeBustNotificationShortCodesDetailsModifiableGroup(bytes)
+    ELSE LET one == DecodeShortCodesDetailsModifiableGroup3(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadTradeBustNotificationShortCodesDetailsModifiableGroupList(one.rest, count - 1)
+             ELSE LET more == ReadShortCodesDetailsModifiableGroup3List(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Trade Bust Notification Short Codes Details Modifiable Group of each kind, for the lists that carry them *)
-OneTradeBustNotificationShortCodesDetailsModifiableGroup == { ZeroTradeBustNotificationShortCodesDetailsModifiableGroup }
+(* One Short Codes Details Modifiable Group of each kind, for the lists that carry them *)
+OneShortCodesDetailsModifiableGroup3 == { ZeroShortCodesDetailsModifiableGroup3 }
 
 (***************************************************************************)
-(* Trade Bust Notification Short Codes Details Modifiable Groups           *)
+(* Short Codes Details Modifiable Groups                                   *)
 (***************************************************************************)
 
-TradeBustNotificationShortCodesDetailsModifiableGroups ==
-    [ blockLengthShort                                      : Sample(1),
-      tradeBustNotificationShortCodesDetailsModifiableGroup : SampleLists(OneTradeBustNotificationShortCodesDetailsModifiableGroup) ]
+ShortCodesDetailsModifiableGroups3 ==
+    [ blockLengthShort                 : Sample(1),
+      shortCodesDetailsModifiableGroup : SampleLists(OneShortCodesDetailsModifiableGroup3) ]
 
-EncodeTradeBustNotificationShortCodesDetailsModifiableGroups(message) ==
+EncodeShortCodesDetailsModifiableGroups3(message) ==
     message.blockLengthShort
-        \o EncodeUIntBE(Len(message.tradeBustNotificationShortCodesDetailsModifiableGroup), 1)
-        \o EncodeTradeBustNotificationShortCodesDetailsModifiableGroupList(message.tradeBustNotificationShortCodesDetailsModifiableGroup)
+        \o EncodeUIntBE(Len(message.shortCodesDetailsModifiableGroup), 1)
+        \o EncodeShortCodesDetailsModifiableGroup3List(message.shortCodesDetailsModifiableGroup)
 
-DecodeTradeBustNotificationShortCodesDetailsModifiableGroups(bytes) ==
+DecodeShortCodesDetailsModifiableGroups3(bytes) ==
     LET blockLengthShort == ReadBytes(bytes, 1) IN IF ~blockLengthShort.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLengthShort.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET tradeBustNotificationShortCodesDetailsModifiableGroup == ReadTradeBustNotificationShortCodesDetailsModifiableGroupList(numInGroup.rest, numInGroup.value) IN IF ~tradeBustNotificationShortCodesDetailsModifiableGroup.ok THEN Fail ELSE
-    Ok([ blockLengthShort                                      |-> blockLengthShort.value,
-         tradeBustNotificationShortCodesDetailsModifiableGroup |-> tradeBustNotificationShortCodesDetailsModifiableGroup.value ], tradeBustNotificationShortCodesDetailsModifiableGroup.rest)
+    LET shortCodesDetailsModifiableGroup == ReadShortCodesDetailsModifiableGroup3List(numInGroup.rest, numInGroup.value) IN IF ~shortCodesDetailsModifiableGroup.ok THEN Fail ELSE
+    Ok([ blockLengthShort                 |-> blockLengthShort.value,
+         shortCodesDetailsModifiableGroup |-> shortCodesDetailsModifiableGroup.value ], shortCodesDetailsModifiableGroup.rest)
 
-ZeroTradeBustNotificationShortCodesDetailsModifiableGroups ==
-    [ blockLengthShort                                      |-> [i \in 1 .. 1 |-> 0],
-      tradeBustNotificationShortCodesDetailsModifiableGroup |-> << >> ]
+ZeroShortCodesDetailsModifiableGroups3 ==
+    [ blockLengthShort                 |-> [i \in 1 .. 1 |-> 0],
+      shortCodesDetailsModifiableGroup |-> << >> ]
 
-(* Trade Bust Notification Short Codes Details Modifiable Groups at zero, then each field in turn at the values it is checked at *)
-CheckedTradeBustNotificationShortCodesDetailsModifiableGroups ==
-    { ZeroTradeBustNotificationShortCodesDetailsModifiableGroups }
-        \cup { [ZeroTradeBustNotificationShortCodesDetailsModifiableGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
-        \cup { [ZeroTradeBustNotificationShortCodesDetailsModifiableGroups EXCEPT !.tradeBustNotificationShortCodesDetailsModifiableGroup = one] : one \in SampleLists(OneTradeBustNotificationShortCodesDetailsModifiableGroup) }
+(* Short Codes Details Modifiable Groups at zero, then each field in turn at the values it is checked at *)
+CheckedShortCodesDetailsModifiableGroups3 ==
+    { ZeroShortCodesDetailsModifiableGroups3 }
+        \cup { [ZeroShortCodesDetailsModifiableGroups3 EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
+        \cup { [ZeroShortCodesDetailsModifiableGroups3 EXCEPT !.shortCodesDetailsModifiableGroup = one] : one \in SampleLists(OneShortCodesDetailsModifiableGroup3) }
 
 (***************************************************************************)
 (* Trade Bust Notification Message                                         *)
 (***************************************************************************)
 
 TradeBustNotificationMessage ==
-    [ msgSeqNum                                                 : Sample(4),
-      produceTime                                               : Sample(8),
-      consumeTime                                               : Sample(8),
-      firmId                                                    : Sample(8),
-      oeSessionId                                               : Sample(8),
-      orderSide                                                 : Sample(1),
-      bookOutTime                                               : Sample(8),
-      bookInTime                                                : Sample(8),
-      symbolIndex                                               : Sample(4),
-      emm                                                       : Sample(1),
-      executionId                                               : Sample(4),
-      lastShares                                                : Sample(8),
-      lastTradedPx                                              : Sample(8),
-      orderId                                                   : Sample(8),
-      miFidIndicators                                           : Sample(1),
-      clearingFirmId                                            : Sample(8),
-      tradingCapacity                                           : Sample(1),
-      oeginFromMember                                           : Sample(8),
-      executionPhase                                            : Sample(1),
-      tradeQualifier                                            : Sample(1),
-      counterpartFirmId                                         : Sample(8),
-      orderType                                                 : Sample(1),
-      timeInForceOptional                                       : Sample(1),
-      clearingInstructionOptional                               : Sample(2),
-      technicalOrigin                                           : Sample(1),
-      freeText                                                  : Sample(18),
-      accountNumber                                             : Sample(12),
-      accountType                                               : Sample(1),
-      lpRoleOptional                                            : Sample(1),
-      openClose                                                 : Sample(2),
-      originalInvestDecisWFirmShortCode                         : Sample(4),
-      originalNonExecBrokerShortCode                            : Sample(4),
-      eventClientIdShortCode                                    : Sample(4),
-      eventExecWFirmShortCode                                   : Sample(4),
-      originalClientIdShortCode                                 : Sample(4),
-      originalExecWFirmShortCode                                : Sample(4),
-      clearingAccount                                           : Sample(16),
-      lisTransactionId                                          : Sample(4),
-      parentExecId                                              : Sample(4),
-      parentSymbolIndex                                         : Sample(4),
-      tradeUniqueIdentifier                                     : Sample(16),
-      parentTradeUniqueIdentifier                               : Sample(16),
-      tradeBustNotificationShortCodesDetailsNonModifiableGroups : TradeBustNotificationShortCodesDetailsNonModifiableGroups,
-      tradeBustNotificationShortCodesDetailsModifiableGroups    : TradeBustNotificationShortCodesDetailsModifiableGroups ]
+    [ msgSeqNum                            : Sample(4),
+      produceTime                          : Sample(8),
+      consumeTime                          : Sample(8),
+      firmId                               : Sample(8),
+      oeSessionId                          : Sample(8),
+      orderSide                            : Sample(1),
+      bookOutTime                          : Sample(8),
+      bookInTime                           : Sample(8),
+      symbolIndex                          : Sample(4),
+      emm                                  : Sample(1),
+      executionId                          : Sample(4),
+      lastShares                           : Sample(8),
+      lastTradedPx                         : Sample(8),
+      orderId                              : Sample(8),
+      miFidIndicators                      : Sample(1),
+      clearingFirmId                       : Sample(8),
+      tradingCapacity                      : Sample(1),
+      oeginFromMember                      : Sample(8),
+      executionPhase                       : Sample(1),
+      tradeQualifier                       : Sample(1),
+      counterpartFirmId                    : Sample(8),
+      orderType                            : Sample(1),
+      timeInForceOptional                  : Sample(1),
+      clearingInstructionOptional          : Sample(2),
+      technicalOrigin                      : Sample(1),
+      freeText                             : Sample(18),
+      accountNumber                        : Sample(12),
+      accountType                          : Sample(1),
+      lpRoleOptional                       : Sample(1),
+      openClose                            : Sample(2),
+      originalInvestDecisWFirmShortCode    : Sample(4),
+      originalNonExecBrokerShortCode       : Sample(4),
+      eventClientIdShortCode               : Sample(4),
+      eventExecWFirmShortCode              : Sample(4),
+      originalClientIdShortCode            : Sample(4),
+      originalExecWFirmShortCode           : Sample(4),
+      clearingAccount                      : Sample(16),
+      lisTransactionId                     : Sample(4),
+      parentExecId                         : Sample(4),
+      parentSymbolIndex                    : Sample(4),
+      tradeUniqueIdentifier                : Sample(16),
+      parentTradeUniqueIdentifier          : Sample(16),
+      shortCodesDetailsNonModifiableGroups : ShortCodesDetailsNonModifiableGroups2,
+      shortCodesDetailsModifiableGroups    : ShortCodesDetailsModifiableGroups3 ]
 
 EncodeTradeBustNotificationMessage(message) ==
     message.msgSeqNum
@@ -2929,8 +2927,8 @@ EncodeTradeBustNotificationMessage(message) ==
         \o message.parentSymbolIndex
         \o message.tradeUniqueIdentifier
         \o message.parentTradeUniqueIdentifier
-        \o EncodeTradeBustNotificationShortCodesDetailsNonModifiableGroups(message.tradeBustNotificationShortCodesDetailsNonModifiableGroups)
-        \o EncodeTradeBustNotificationShortCodesDetailsModifiableGroups(message.tradeBustNotificationShortCodesDetailsModifiableGroups)
+        \o EncodeShortCodesDetailsNonModifiableGroups2(message.shortCodesDetailsNonModifiableGroups)
+        \o EncodeShortCodesDetailsModifiableGroups3(message.shortCodesDetailsModifiableGroups)
 
 DecodeTradeBustNotificationMessage(bytes) ==
     LET msgSeqNum == ReadBytes(bytes, 4) IN IF ~msgSeqNum.ok THEN Fail ELSE
@@ -2975,98 +2973,98 @@ DecodeTradeBustNotificationMessage(bytes) ==
     LET parentSymbolIndex == ReadBytes(parentExecId.rest, 4) IN IF ~parentSymbolIndex.ok THEN Fail ELSE
     LET tradeUniqueIdentifier == ReadBytes(parentSymbolIndex.rest, 16) IN IF ~tradeUniqueIdentifier.ok THEN Fail ELSE
     LET parentTradeUniqueIdentifier == ReadBytes(tradeUniqueIdentifier.rest, 16) IN IF ~parentTradeUniqueIdentifier.ok THEN Fail ELSE
-    LET tradeBustNotificationShortCodesDetailsNonModifiableGroups == DecodeTradeBustNotificationShortCodesDetailsNonModifiableGroups(parentTradeUniqueIdentifier.rest) IN IF ~tradeBustNotificationShortCodesDetailsNonModifiableGroups.ok THEN Fail ELSE
-    LET tradeBustNotificationShortCodesDetailsModifiableGroups == DecodeTradeBustNotificationShortCodesDetailsModifiableGroups(tradeBustNotificationShortCodesDetailsNonModifiableGroups.rest) IN IF ~tradeBustNotificationShortCodesDetailsModifiableGroups.ok THEN Fail ELSE
-    Ok([ msgSeqNum                                                 |-> msgSeqNum.value,
-         produceTime                                               |-> produceTime.value,
-         consumeTime                                               |-> consumeTime.value,
-         firmId                                                    |-> firmId.value,
-         oeSessionId                                               |-> oeSessionId.value,
-         orderSide                                                 |-> orderSide.value,
-         bookOutTime                                               |-> bookOutTime.value,
-         bookInTime                                                |-> bookInTime.value,
-         symbolIndex                                               |-> symbolIndex.value,
-         emm                                                       |-> emm.value,
-         executionId                                               |-> executionId.value,
-         lastShares                                                |-> lastShares.value,
-         lastTradedPx                                              |-> lastTradedPx.value,
-         orderId                                                   |-> orderId.value,
-         miFidIndicators                                           |-> miFidIndicators.value,
-         clearingFirmId                                            |-> clearingFirmId.value,
-         tradingCapacity                                           |-> tradingCapacity.value,
-         oeginFromMember                                           |-> oeginFromMember.value,
-         executionPhase                                            |-> executionPhase.value,
-         tradeQualifier                                            |-> tradeQualifier.value,
-         counterpartFirmId                                         |-> counterpartFirmId.value,
-         orderType                                                 |-> orderType.value,
-         timeInForceOptional                                       |-> timeInForceOptional.value,
-         clearingInstructionOptional                               |-> clearingInstructionOptional.value,
-         technicalOrigin                                           |-> technicalOrigin.value,
-         freeText                                                  |-> freeText.value,
-         accountNumber                                             |-> accountNumber.value,
-         accountType                                               |-> accountType.value,
-         lpRoleOptional                                            |-> lpRoleOptional.value,
-         openClose                                                 |-> openClose.value,
-         originalInvestDecisWFirmShortCode                         |-> originalInvestDecisWFirmShortCode.value,
-         originalNonExecBrokerShortCode                            |-> originalNonExecBrokerShortCode.value,
-         eventClientIdShortCode                                    |-> eventClientIdShortCode.value,
-         eventExecWFirmShortCode                                   |-> eventExecWFirmShortCode.value,
-         originalClientIdShortCode                                 |-> originalClientIdShortCode.value,
-         originalExecWFirmShortCode                                |-> originalExecWFirmShortCode.value,
-         clearingAccount                                           |-> clearingAccount.value,
-         lisTransactionId                                          |-> lisTransactionId.value,
-         parentExecId                                              |-> parentExecId.value,
-         parentSymbolIndex                                         |-> parentSymbolIndex.value,
-         tradeUniqueIdentifier                                     |-> tradeUniqueIdentifier.value,
-         parentTradeUniqueIdentifier                               |-> parentTradeUniqueIdentifier.value,
-         tradeBustNotificationShortCodesDetailsNonModifiableGroups |-> tradeBustNotificationShortCodesDetailsNonModifiableGroups.value,
-         tradeBustNotificationShortCodesDetailsModifiableGroups    |-> tradeBustNotificationShortCodesDetailsModifiableGroups.value ], tradeBustNotificationShortCodesDetailsModifiableGroups.rest)
+    LET shortCodesDetailsNonModifiableGroups == DecodeShortCodesDetailsNonModifiableGroups2(parentTradeUniqueIdentifier.rest) IN IF ~shortCodesDetailsNonModifiableGroups.ok THEN Fail ELSE
+    LET shortCodesDetailsModifiableGroups == DecodeShortCodesDetailsModifiableGroups3(shortCodesDetailsNonModifiableGroups.rest) IN IF ~shortCodesDetailsModifiableGroups.ok THEN Fail ELSE
+    Ok([ msgSeqNum                            |-> msgSeqNum.value,
+         produceTime                          |-> produceTime.value,
+         consumeTime                          |-> consumeTime.value,
+         firmId                               |-> firmId.value,
+         oeSessionId                          |-> oeSessionId.value,
+         orderSide                            |-> orderSide.value,
+         bookOutTime                          |-> bookOutTime.value,
+         bookInTime                           |-> bookInTime.value,
+         symbolIndex                          |-> symbolIndex.value,
+         emm                                  |-> emm.value,
+         executionId                          |-> executionId.value,
+         lastShares                           |-> lastShares.value,
+         lastTradedPx                         |-> lastTradedPx.value,
+         orderId                              |-> orderId.value,
+         miFidIndicators                      |-> miFidIndicators.value,
+         clearingFirmId                       |-> clearingFirmId.value,
+         tradingCapacity                      |-> tradingCapacity.value,
+         oeginFromMember                      |-> oeginFromMember.value,
+         executionPhase                       |-> executionPhase.value,
+         tradeQualifier                       |-> tradeQualifier.value,
+         counterpartFirmId                    |-> counterpartFirmId.value,
+         orderType                            |-> orderType.value,
+         timeInForceOptional                  |-> timeInForceOptional.value,
+         clearingInstructionOptional          |-> clearingInstructionOptional.value,
+         technicalOrigin                      |-> technicalOrigin.value,
+         freeText                             |-> freeText.value,
+         accountNumber                        |-> accountNumber.value,
+         accountType                          |-> accountType.value,
+         lpRoleOptional                       |-> lpRoleOptional.value,
+         openClose                            |-> openClose.value,
+         originalInvestDecisWFirmShortCode    |-> originalInvestDecisWFirmShortCode.value,
+         originalNonExecBrokerShortCode       |-> originalNonExecBrokerShortCode.value,
+         eventClientIdShortCode               |-> eventClientIdShortCode.value,
+         eventExecWFirmShortCode              |-> eventExecWFirmShortCode.value,
+         originalClientIdShortCode            |-> originalClientIdShortCode.value,
+         originalExecWFirmShortCode           |-> originalExecWFirmShortCode.value,
+         clearingAccount                      |-> clearingAccount.value,
+         lisTransactionId                     |-> lisTransactionId.value,
+         parentExecId                         |-> parentExecId.value,
+         parentSymbolIndex                    |-> parentSymbolIndex.value,
+         tradeUniqueIdentifier                |-> tradeUniqueIdentifier.value,
+         parentTradeUniqueIdentifier          |-> parentTradeUniqueIdentifier.value,
+         shortCodesDetailsNonModifiableGroups |-> shortCodesDetailsNonModifiableGroups.value,
+         shortCodesDetailsModifiableGroups    |-> shortCodesDetailsModifiableGroups.value ], shortCodesDetailsModifiableGroups.rest)
 
 ZeroTradeBustNotificationMessage ==
-    [ msgSeqNum                                                 |-> [i \in 1 .. 4 |-> 0],
-      produceTime                                               |-> [i \in 1 .. 8 |-> 0],
-      consumeTime                                               |-> [i \in 1 .. 8 |-> 0],
-      firmId                                                    |-> [i \in 1 .. 8 |-> 0],
-      oeSessionId                                               |-> [i \in 1 .. 8 |-> 0],
-      orderSide                                                 |-> [i \in 1 .. 1 |-> 0],
-      bookOutTime                                               |-> [i \in 1 .. 8 |-> 0],
-      bookInTime                                                |-> [i \in 1 .. 8 |-> 0],
-      symbolIndex                                               |-> [i \in 1 .. 4 |-> 0],
-      emm                                                       |-> [i \in 1 .. 1 |-> 0],
-      executionId                                               |-> [i \in 1 .. 4 |-> 0],
-      lastShares                                                |-> [i \in 1 .. 8 |-> 0],
-      lastTradedPx                                              |-> [i \in 1 .. 8 |-> 0],
-      orderId                                                   |-> [i \in 1 .. 8 |-> 0],
-      miFidIndicators                                           |-> [i \in 1 .. 1 |-> 0],
-      clearingFirmId                                            |-> [i \in 1 .. 8 |-> 0],
-      tradingCapacity                                           |-> [i \in 1 .. 1 |-> 0],
-      oeginFromMember                                           |-> [i \in 1 .. 8 |-> 0],
-      executionPhase                                            |-> [i \in 1 .. 1 |-> 0],
-      tradeQualifier                                            |-> [i \in 1 .. 1 |-> 0],
-      counterpartFirmId                                         |-> [i \in 1 .. 8 |-> 0],
-      orderType                                                 |-> [i \in 1 .. 1 |-> 0],
-      timeInForceOptional                                       |-> [i \in 1 .. 1 |-> 0],
-      clearingInstructionOptional                               |-> [i \in 1 .. 2 |-> 0],
-      technicalOrigin                                           |-> [i \in 1 .. 1 |-> 0],
-      freeText                                                  |-> [i \in 1 .. 18 |-> 0],
-      accountNumber                                             |-> [i \in 1 .. 12 |-> 0],
-      accountType                                               |-> [i \in 1 .. 1 |-> 0],
-      lpRoleOptional                                            |-> [i \in 1 .. 1 |-> 0],
-      openClose                                                 |-> [i \in 1 .. 2 |-> 0],
-      originalInvestDecisWFirmShortCode                         |-> [i \in 1 .. 4 |-> 0],
-      originalNonExecBrokerShortCode                            |-> [i \in 1 .. 4 |-> 0],
-      eventClientIdShortCode                                    |-> [i \in 1 .. 4 |-> 0],
-      eventExecWFirmShortCode                                   |-> [i \in 1 .. 4 |-> 0],
-      originalClientIdShortCode                                 |-> [i \in 1 .. 4 |-> 0],
-      originalExecWFirmShortCode                                |-> [i \in 1 .. 4 |-> 0],
-      clearingAccount                                           |-> [i \in 1 .. 16 |-> 0],
-      lisTransactionId                                          |-> [i \in 1 .. 4 |-> 0],
-      parentExecId                                              |-> [i \in 1 .. 4 |-> 0],
-      parentSymbolIndex                                         |-> [i \in 1 .. 4 |-> 0],
-      tradeUniqueIdentifier                                     |-> [i \in 1 .. 16 |-> 0],
-      parentTradeUniqueIdentifier                               |-> [i \in 1 .. 16 |-> 0],
-      tradeBustNotificationShortCodesDetailsNonModifiableGroups |-> ZeroTradeBustNotificationShortCodesDetailsNonModifiableGroups,
-      tradeBustNotificationShortCodesDetailsModifiableGroups    |-> ZeroTradeBustNotificationShortCodesDetailsModifiableGroups ]
+    [ msgSeqNum                            |-> [i \in 1 .. 4 |-> 0],
+      produceTime                          |-> [i \in 1 .. 8 |-> 0],
+      consumeTime                          |-> [i \in 1 .. 8 |-> 0],
+      firmId                               |-> [i \in 1 .. 8 |-> 0],
+      oeSessionId                          |-> [i \in 1 .. 8 |-> 0],
+      orderSide                            |-> [i \in 1 .. 1 |-> 0],
+      bookOutTime                          |-> [i \in 1 .. 8 |-> 0],
+      bookInTime                           |-> [i \in 1 .. 8 |-> 0],
+      symbolIndex                          |-> [i \in 1 .. 4 |-> 0],
+      emm                                  |-> [i \in 1 .. 1 |-> 0],
+      executionId                          |-> [i \in 1 .. 4 |-> 0],
+      lastShares                           |-> [i \in 1 .. 8 |-> 0],
+      lastTradedPx                         |-> [i \in 1 .. 8 |-> 0],
+      orderId                              |-> [i \in 1 .. 8 |-> 0],
+      miFidIndicators                      |-> [i \in 1 .. 1 |-> 0],
+      clearingFirmId                       |-> [i \in 1 .. 8 |-> 0],
+      tradingCapacity                      |-> [i \in 1 .. 1 |-> 0],
+      oeginFromMember                      |-> [i \in 1 .. 8 |-> 0],
+      executionPhase                       |-> [i \in 1 .. 1 |-> 0],
+      tradeQualifier                       |-> [i \in 1 .. 1 |-> 0],
+      counterpartFirmId                    |-> [i \in 1 .. 8 |-> 0],
+      orderType                            |-> [i \in 1 .. 1 |-> 0],
+      timeInForceOptional                  |-> [i \in 1 .. 1 |-> 0],
+      clearingInstructionOptional          |-> [i \in 1 .. 2 |-> 0],
+      technicalOrigin                      |-> [i \in 1 .. 1 |-> 0],
+      freeText                             |-> [i \in 1 .. 18 |-> 0],
+      accountNumber                        |-> [i \in 1 .. 12 |-> 0],
+      accountType                          |-> [i \in 1 .. 1 |-> 0],
+      lpRoleOptional                       |-> [i \in 1 .. 1 |-> 0],
+      openClose                            |-> [i \in 1 .. 2 |-> 0],
+      originalInvestDecisWFirmShortCode    |-> [i \in 1 .. 4 |-> 0],
+      originalNonExecBrokerShortCode       |-> [i \in 1 .. 4 |-> 0],
+      eventClientIdShortCode               |-> [i \in 1 .. 4 |-> 0],
+      eventExecWFirmShortCode              |-> [i \in 1 .. 4 |-> 0],
+      originalClientIdShortCode            |-> [i \in 1 .. 4 |-> 0],
+      originalExecWFirmShortCode           |-> [i \in 1 .. 4 |-> 0],
+      clearingAccount                      |-> [i \in 1 .. 16 |-> 0],
+      lisTransactionId                     |-> [i \in 1 .. 4 |-> 0],
+      parentExecId                         |-> [i \in 1 .. 4 |-> 0],
+      parentSymbolIndex                    |-> [i \in 1 .. 4 |-> 0],
+      tradeUniqueIdentifier                |-> [i \in 1 .. 16 |-> 0],
+      parentTradeUniqueIdentifier          |-> [i \in 1 .. 16 |-> 0],
+      shortCodesDetailsNonModifiableGroups |-> ZeroShortCodesDetailsNonModifiableGroups2,
+      shortCodesDetailsModifiableGroups    |-> ZeroShortCodesDetailsModifiableGroups3 ]
 
 (* Trade Bust Notification Message at zero, then each field in turn at the values it is checked at *)
 CheckedTradeBustNotificationMessage ==
@@ -3113,14 +3111,14 @@ CheckedTradeBustNotificationMessage ==
         \cup { [ZeroTradeBustNotificationMessage EXCEPT !.parentSymbolIndex = one] : one \in Sample(4) }
         \cup { [ZeroTradeBustNotificationMessage EXCEPT !.tradeUniqueIdentifier = one] : one \in Sample(16) }
         \cup { [ZeroTradeBustNotificationMessage EXCEPT !.parentTradeUniqueIdentifier = one] : one \in Sample(16) }
-        \cup { [ZeroTradeBustNotificationMessage EXCEPT !.tradeBustNotificationShortCodesDetailsNonModifiableGroups = one] : one \in CheckedTradeBustNotificationShortCodesDetailsNonModifiableGroups }
-        \cup { [ZeroTradeBustNotificationMessage EXCEPT !.tradeBustNotificationShortCodesDetailsModifiableGroups = one] : one \in CheckedTradeBustNotificationShortCodesDetailsModifiableGroups }
+        \cup { [ZeroTradeBustNotificationMessage EXCEPT !.shortCodesDetailsNonModifiableGroups = one] : one \in CheckedShortCodesDetailsNonModifiableGroups2 }
+        \cup { [ZeroTradeBustNotificationMessage EXCEPT !.shortCodesDetailsModifiableGroups = one] : one \in CheckedShortCodesDetailsModifiableGroups3 }
 
 (***************************************************************************)
-(* D C Quote Message Bid Quoterep Group: 68 bytes                          *)
+(* Bid Quote Rep Group: 68 bytes                                           *)
 (***************************************************************************)
 
-DCQuoteMessageBidQuoterepGroup ==
+BidQuoteRepGroup ==
     [ bidSize           : Sample(8),
       bidPx             : Sample(8),
       bidQuotePriority  : Sample(8),
@@ -3133,7 +3131,7 @@ DCQuoteMessageBidQuoterepGroup ==
       bidPreviousSize   : Sample(8),
       bidPreviousPx     : Sample(8) ]
 
-EncodeDCQuoteMessageBidQuoterepGroup(message) ==
+EncodeBidQuoteRepGroup(message) ==
     message.bidSize
         \o message.bidPx
         \o message.bidQuotePriority
@@ -3146,7 +3144,7 @@ EncodeDCQuoteMessageBidQuoterepGroup(message) ==
         \o message.bidPreviousSize
         \o message.bidPreviousPx
 
-DecodeDCQuoteMessageBidQuoterepGroup(bytes) ==
+DecodeBidQuoteRepGroup(bytes) ==
     LET bidSize == ReadBytes(bytes, 8) IN IF ~bidSize.ok THEN Fail ELSE
     LET bidPx == ReadBytes(bidSize.rest, 8) IN IF ~bidPx.ok THEN Fail ELSE
     LET bidQuotePriority == ReadBytes(bidPx.rest, 8) IN IF ~bidQuotePriority.ok THEN Fail ELSE
@@ -3170,7 +3168,7 @@ DecodeDCQuoteMessageBidQuoterepGroup(bytes) ==
          bidPreviousSize   |-> bidPreviousSize.value,
          bidPreviousPx     |-> bidPreviousPx.value ], bidPreviousPx.rest)
 
-ZeroDCQuoteMessageBidQuoterepGroup ==
+ZeroBidQuoteRepGroup ==
     [ bidSize           |-> [i \in 1 .. 8 |-> 0],
       bidPx             |-> [i \in 1 .. 8 |-> 0],
       bidQuotePriority  |-> [i \in 1 .. 8 |-> 0],
@@ -3183,77 +3181,77 @@ ZeroDCQuoteMessageBidQuoterepGroup ==
       bidPreviousSize   |-> [i \in 1 .. 8 |-> 0],
       bidPreviousPx     |-> [i \in 1 .. 8 |-> 0] ]
 
-(* D C Quote Message Bid Quoterep Group at zero, then each field in turn at the values it is checked at *)
-CheckedDCQuoteMessageBidQuoterepGroup ==
-    { ZeroDCQuoteMessageBidQuoterepGroup }
-        \cup { [ZeroDCQuoteMessageBidQuoterepGroup EXCEPT !.bidSize = one] : one \in Sample(8) }
-        \cup { [ZeroDCQuoteMessageBidQuoterepGroup EXCEPT !.bidPx = one] : one \in Sample(8) }
-        \cup { [ZeroDCQuoteMessageBidQuoterepGroup EXCEPT !.bidQuotePriority = one] : one \in Sample(8) }
-        \cup { [ZeroDCQuoteMessageBidQuoterepGroup EXCEPT !.bidOrderId = one] : one \in Sample(8) }
-        \cup { [ZeroDCQuoteMessageBidQuoterepGroup EXCEPT !.buyRevisionFlag = one] : one \in Sample(1) }
-        \cup { [ZeroDCQuoteMessageBidQuoterepGroup EXCEPT !.bidErrorCode = one] : one \in Sample(2) }
-        \cup { [ZeroDCQuoteMessageBidQuoterepGroup EXCEPT !.bidOeSessionId = one] : one \in Sample(8) }
-        \cup { [ZeroDCQuoteMessageBidQuoterepGroup EXCEPT !.rfeAnswerOptional = one] : one \in Sample(1) }
-        \cup { [ZeroDCQuoteMessageBidQuoterepGroup EXCEPT !.bidLeavesQuantity = one] : one \in Sample(8) }
-        \cup { [ZeroDCQuoteMessageBidQuoterepGroup EXCEPT !.bidPreviousSize = one] : one \in Sample(8) }
-        \cup { [ZeroDCQuoteMessageBidQuoterepGroup EXCEPT !.bidPreviousPx = one] : one \in Sample(8) }
+(* Bid Quote Rep Group at zero, then each field in turn at the values it is checked at *)
+CheckedBidQuoteRepGroup ==
+    { ZeroBidQuoteRepGroup }
+        \cup { [ZeroBidQuoteRepGroup EXCEPT !.bidSize = one] : one \in Sample(8) }
+        \cup { [ZeroBidQuoteRepGroup EXCEPT !.bidPx = one] : one \in Sample(8) }
+        \cup { [ZeroBidQuoteRepGroup EXCEPT !.bidQuotePriority = one] : one \in Sample(8) }
+        \cup { [ZeroBidQuoteRepGroup EXCEPT !.bidOrderId = one] : one \in Sample(8) }
+        \cup { [ZeroBidQuoteRepGroup EXCEPT !.buyRevisionFlag = one] : one \in Sample(1) }
+        \cup { [ZeroBidQuoteRepGroup EXCEPT !.bidErrorCode = one] : one \in Sample(2) }
+        \cup { [ZeroBidQuoteRepGroup EXCEPT !.bidOeSessionId = one] : one \in Sample(8) }
+        \cup { [ZeroBidQuoteRepGroup EXCEPT !.rfeAnswerOptional = one] : one \in Sample(1) }
+        \cup { [ZeroBidQuoteRepGroup EXCEPT !.bidLeavesQuantity = one] : one \in Sample(8) }
+        \cup { [ZeroBidQuoteRepGroup EXCEPT !.bidPreviousSize = one] : one \in Sample(8) }
+        \cup { [ZeroBidQuoteRepGroup EXCEPT !.bidPreviousPx = one] : one \in Sample(8) }
 
-(* A run of D C Quote Message Bid Quoterep Group, written one after another *)
-RECURSIVE EncodeDCQuoteMessageBidQuoterepGroupList(_)
-EncodeDCQuoteMessageBidQuoterepGroupList(messages) ==
+(* A run of Bid Quote Rep Group, written one after another *)
+RECURSIVE EncodeBidQuoteRepGroupList(_)
+EncodeBidQuoteRepGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeDCQuoteMessageBidQuoterepGroup(Head(messages)) \o EncodeDCQuoteMessageBidQuoterepGroupList(Tail(messages))
+    ELSE EncodeBidQuoteRepGroup(Head(messages)) \o EncodeBidQuoteRepGroupList(Tail(messages))
 
-(* As many D C Quote Message Bid Quoterep Group as the field that counts them says *)
-RECURSIVE ReadDCQuoteMessageBidQuoterepGroupList(_, _)
-ReadDCQuoteMessageBidQuoterepGroupList(bytes, count) ==
+(* As many Bid Quote Rep Group as the field that counts them says *)
+RECURSIVE ReadBidQuoteRepGroupList(_, _)
+ReadBidQuoteRepGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeDCQuoteMessageBidQuoterepGroup(bytes)
+    ELSE LET one == DecodeBidQuoteRepGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadDCQuoteMessageBidQuoterepGroupList(one.rest, count - 1)
+             ELSE LET more == ReadBidQuoteRepGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One D C Quote Message Bid Quoterep Group of each kind, for the lists that carry them *)
-OneDCQuoteMessageBidQuoterepGroup == { ZeroDCQuoteMessageBidQuoterepGroup }
+(* One Bid Quote Rep Group of each kind, for the lists that carry them *)
+OneBidQuoteRepGroup == { ZeroBidQuoteRepGroup }
 
 (***************************************************************************)
-(* D C Quote Message Bid Quoterep Groups                                   *)
+(* Bid Quote Rep Groups                                                    *)
 (***************************************************************************)
 
-DCQuoteMessageBidQuoterepGroups ==
-    [ blockLengthShort               : Sample(1),
-      dCQuoteMessageBidQuoterepGroup : SampleLists(OneDCQuoteMessageBidQuoterepGroup) ]
+BidQuoteRepGroups ==
+    [ blockLengthShort : Sample(1),
+      bidQuoteRepGroup : SampleLists(OneBidQuoteRepGroup) ]
 
-EncodeDCQuoteMessageBidQuoterepGroups(message) ==
+EncodeBidQuoteRepGroups(message) ==
     message.blockLengthShort
-        \o EncodeUIntBE(Len(message.dCQuoteMessageBidQuoterepGroup), 1)
-        \o EncodeDCQuoteMessageBidQuoterepGroupList(message.dCQuoteMessageBidQuoterepGroup)
+        \o EncodeUIntBE(Len(message.bidQuoteRepGroup), 1)
+        \o EncodeBidQuoteRepGroupList(message.bidQuoteRepGroup)
 
-DecodeDCQuoteMessageBidQuoterepGroups(bytes) ==
+DecodeBidQuoteRepGroups(bytes) ==
     LET blockLengthShort == ReadBytes(bytes, 1) IN IF ~blockLengthShort.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLengthShort.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET dCQuoteMessageBidQuoterepGroup == ReadDCQuoteMessageBidQuoterepGroupList(numInGroup.rest, numInGroup.value) IN IF ~dCQuoteMessageBidQuoterepGroup.ok THEN Fail ELSE
-    Ok([ blockLengthShort               |-> blockLengthShort.value,
-         dCQuoteMessageBidQuoterepGroup |-> dCQuoteMessageBidQuoterepGroup.value ], dCQuoteMessageBidQuoterepGroup.rest)
+    LET bidQuoteRepGroup == ReadBidQuoteRepGroupList(numInGroup.rest, numInGroup.value) IN IF ~bidQuoteRepGroup.ok THEN Fail ELSE
+    Ok([ blockLengthShort |-> blockLengthShort.value,
+         bidQuoteRepGroup |-> bidQuoteRepGroup.value ], bidQuoteRepGroup.rest)
 
-ZeroDCQuoteMessageBidQuoterepGroups ==
-    [ blockLengthShort               |-> [i \in 1 .. 1 |-> 0],
-      dCQuoteMessageBidQuoterepGroup |-> << >> ]
+ZeroBidQuoteRepGroups ==
+    [ blockLengthShort |-> [i \in 1 .. 1 |-> 0],
+      bidQuoteRepGroup |-> << >> ]
 
-(* D C Quote Message Bid Quoterep Groups at zero, then each field in turn at the values it is checked at *)
-CheckedDCQuoteMessageBidQuoterepGroups ==
-    { ZeroDCQuoteMessageBidQuoterepGroups }
-        \cup { [ZeroDCQuoteMessageBidQuoterepGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
-        \cup { [ZeroDCQuoteMessageBidQuoterepGroups EXCEPT !.dCQuoteMessageBidQuoterepGroup = one] : one \in SampleLists(OneDCQuoteMessageBidQuoterepGroup) }
+(* Bid Quote Rep Groups at zero, then each field in turn at the values it is checked at *)
+CheckedBidQuoteRepGroups ==
+    { ZeroBidQuoteRepGroups }
+        \cup { [ZeroBidQuoteRepGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
+        \cup { [ZeroBidQuoteRepGroups EXCEPT !.bidQuoteRepGroup = one] : one \in SampleLists(OneBidQuoteRepGroup) }
 
 (***************************************************************************)
-(* D C Quote Message Offer Quoterep Group: 68 bytes                        *)
+(* Offer Quote Rep Group: 68 bytes                                         *)
 (***************************************************************************)
 
-DCQuoteMessageOfferQuoterepGroup ==
+OfferQuoteRepGroup ==
     [ offerSize           : Sample(8),
       offerPx             : Sample(8),
       offerQuotePriority  : Sample(8),
@@ -3266,7 +3264,7 @@ DCQuoteMessageOfferQuoterepGroup ==
       offerPreviousSize   : Sample(8),
       offerPreviousPx     : Sample(8) ]
 
-EncodeDCQuoteMessageOfferQuoterepGroup(message) ==
+EncodeOfferQuoteRepGroup(message) ==
     message.offerSize
         \o message.offerPx
         \o message.offerQuotePriority
@@ -3279,7 +3277,7 @@ EncodeDCQuoteMessageOfferQuoterepGroup(message) ==
         \o message.offerPreviousSize
         \o message.offerPreviousPx
 
-DecodeDCQuoteMessageOfferQuoterepGroup(bytes) ==
+DecodeOfferQuoteRepGroup(bytes) ==
     LET offerSize == ReadBytes(bytes, 8) IN IF ~offerSize.ok THEN Fail ELSE
     LET offerPx == ReadBytes(offerSize.rest, 8) IN IF ~offerPx.ok THEN Fail ELSE
     LET offerQuotePriority == ReadBytes(offerPx.rest, 8) IN IF ~offerQuotePriority.ok THEN Fail ELSE
@@ -3303,7 +3301,7 @@ DecodeDCQuoteMessageOfferQuoterepGroup(bytes) ==
          offerPreviousSize   |-> offerPreviousSize.value,
          offerPreviousPx     |-> offerPreviousPx.value ], offerPreviousPx.rest)
 
-ZeroDCQuoteMessageOfferQuoterepGroup ==
+ZeroOfferQuoteRepGroup ==
     [ offerSize           |-> [i \in 1 .. 8 |-> 0],
       offerPx             |-> [i \in 1 .. 8 |-> 0],
       offerQuotePriority  |-> [i \in 1 .. 8 |-> 0],
@@ -3316,77 +3314,77 @@ ZeroDCQuoteMessageOfferQuoterepGroup ==
       offerPreviousSize   |-> [i \in 1 .. 8 |-> 0],
       offerPreviousPx     |-> [i \in 1 .. 8 |-> 0] ]
 
-(* D C Quote Message Offer Quoterep Group at zero, then each field in turn at the values it is checked at *)
-CheckedDCQuoteMessageOfferQuoterepGroup ==
-    { ZeroDCQuoteMessageOfferQuoterepGroup }
-        \cup { [ZeroDCQuoteMessageOfferQuoterepGroup EXCEPT !.offerSize = one] : one \in Sample(8) }
-        \cup { [ZeroDCQuoteMessageOfferQuoterepGroup EXCEPT !.offerPx = one] : one \in Sample(8) }
-        \cup { [ZeroDCQuoteMessageOfferQuoterepGroup EXCEPT !.offerQuotePriority = one] : one \in Sample(8) }
-        \cup { [ZeroDCQuoteMessageOfferQuoterepGroup EXCEPT !.offerOrderId = one] : one \in Sample(8) }
-        \cup { [ZeroDCQuoteMessageOfferQuoterepGroup EXCEPT !.sellRevisionFlag = one] : one \in Sample(1) }
-        \cup { [ZeroDCQuoteMessageOfferQuoterepGroup EXCEPT !.offerErrorCode = one] : one \in Sample(2) }
-        \cup { [ZeroDCQuoteMessageOfferQuoterepGroup EXCEPT !.offerOeSessionId = one] : one \in Sample(8) }
-        \cup { [ZeroDCQuoteMessageOfferQuoterepGroup EXCEPT !.rfeAnswerOptional = one] : one \in Sample(1) }
-        \cup { [ZeroDCQuoteMessageOfferQuoterepGroup EXCEPT !.offerLeavesQuantity = one] : one \in Sample(8) }
-        \cup { [ZeroDCQuoteMessageOfferQuoterepGroup EXCEPT !.offerPreviousSize = one] : one \in Sample(8) }
-        \cup { [ZeroDCQuoteMessageOfferQuoterepGroup EXCEPT !.offerPreviousPx = one] : one \in Sample(8) }
+(* Offer Quote Rep Group at zero, then each field in turn at the values it is checked at *)
+CheckedOfferQuoteRepGroup ==
+    { ZeroOfferQuoteRepGroup }
+        \cup { [ZeroOfferQuoteRepGroup EXCEPT !.offerSize = one] : one \in Sample(8) }
+        \cup { [ZeroOfferQuoteRepGroup EXCEPT !.offerPx = one] : one \in Sample(8) }
+        \cup { [ZeroOfferQuoteRepGroup EXCEPT !.offerQuotePriority = one] : one \in Sample(8) }
+        \cup { [ZeroOfferQuoteRepGroup EXCEPT !.offerOrderId = one] : one \in Sample(8) }
+        \cup { [ZeroOfferQuoteRepGroup EXCEPT !.sellRevisionFlag = one] : one \in Sample(1) }
+        \cup { [ZeroOfferQuoteRepGroup EXCEPT !.offerErrorCode = one] : one \in Sample(2) }
+        \cup { [ZeroOfferQuoteRepGroup EXCEPT !.offerOeSessionId = one] : one \in Sample(8) }
+        \cup { [ZeroOfferQuoteRepGroup EXCEPT !.rfeAnswerOptional = one] : one \in Sample(1) }
+        \cup { [ZeroOfferQuoteRepGroup EXCEPT !.offerLeavesQuantity = one] : one \in Sample(8) }
+        \cup { [ZeroOfferQuoteRepGroup EXCEPT !.offerPreviousSize = one] : one \in Sample(8) }
+        \cup { [ZeroOfferQuoteRepGroup EXCEPT !.offerPreviousPx = one] : one \in Sample(8) }
 
-(* A run of D C Quote Message Offer Quoterep Group, written one after another *)
-RECURSIVE EncodeDCQuoteMessageOfferQuoterepGroupList(_)
-EncodeDCQuoteMessageOfferQuoterepGroupList(messages) ==
+(* A run of Offer Quote Rep Group, written one after another *)
+RECURSIVE EncodeOfferQuoteRepGroupList(_)
+EncodeOfferQuoteRepGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeDCQuoteMessageOfferQuoterepGroup(Head(messages)) \o EncodeDCQuoteMessageOfferQuoterepGroupList(Tail(messages))
+    ELSE EncodeOfferQuoteRepGroup(Head(messages)) \o EncodeOfferQuoteRepGroupList(Tail(messages))
 
-(* As many D C Quote Message Offer Quoterep Group as the field that counts them says *)
-RECURSIVE ReadDCQuoteMessageOfferQuoterepGroupList(_, _)
-ReadDCQuoteMessageOfferQuoterepGroupList(bytes, count) ==
+(* As many Offer Quote Rep Group as the field that counts them says *)
+RECURSIVE ReadOfferQuoteRepGroupList(_, _)
+ReadOfferQuoteRepGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeDCQuoteMessageOfferQuoterepGroup(bytes)
+    ELSE LET one == DecodeOfferQuoteRepGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadDCQuoteMessageOfferQuoterepGroupList(one.rest, count - 1)
+             ELSE LET more == ReadOfferQuoteRepGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One D C Quote Message Offer Quoterep Group of each kind, for the lists that carry them *)
-OneDCQuoteMessageOfferQuoterepGroup == { ZeroDCQuoteMessageOfferQuoterepGroup }
+(* One Offer Quote Rep Group of each kind, for the lists that carry them *)
+OneOfferQuoteRepGroup == { ZeroOfferQuoteRepGroup }
 
 (***************************************************************************)
-(* D C Quote Message Offer Quoterep Groups                                 *)
+(* Offer Quote Rep Groups                                                  *)
 (***************************************************************************)
 
-DCQuoteMessageOfferQuoterepGroups ==
-    [ blockLengthShort                 : Sample(1),
-      dCQuoteMessageOfferQuoterepGroup : SampleLists(OneDCQuoteMessageOfferQuoterepGroup) ]
+OfferQuoteRepGroups ==
+    [ blockLengthShort   : Sample(1),
+      offerQuoteRepGroup : SampleLists(OneOfferQuoteRepGroup) ]
 
-EncodeDCQuoteMessageOfferQuoterepGroups(message) ==
+EncodeOfferQuoteRepGroups(message) ==
     message.blockLengthShort
-        \o EncodeUIntBE(Len(message.dCQuoteMessageOfferQuoterepGroup), 1)
-        \o EncodeDCQuoteMessageOfferQuoterepGroupList(message.dCQuoteMessageOfferQuoterepGroup)
+        \o EncodeUIntBE(Len(message.offerQuoteRepGroup), 1)
+        \o EncodeOfferQuoteRepGroupList(message.offerQuoteRepGroup)
 
-DecodeDCQuoteMessageOfferQuoterepGroups(bytes) ==
+DecodeOfferQuoteRepGroups(bytes) ==
     LET blockLengthShort == ReadBytes(bytes, 1) IN IF ~blockLengthShort.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLengthShort.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET dCQuoteMessageOfferQuoterepGroup == ReadDCQuoteMessageOfferQuoterepGroupList(numInGroup.rest, numInGroup.value) IN IF ~dCQuoteMessageOfferQuoterepGroup.ok THEN Fail ELSE
-    Ok([ blockLengthShort                 |-> blockLengthShort.value,
-         dCQuoteMessageOfferQuoterepGroup |-> dCQuoteMessageOfferQuoterepGroup.value ], dCQuoteMessageOfferQuoterepGroup.rest)
+    LET offerQuoteRepGroup == ReadOfferQuoteRepGroupList(numInGroup.rest, numInGroup.value) IN IF ~offerQuoteRepGroup.ok THEN Fail ELSE
+    Ok([ blockLengthShort   |-> blockLengthShort.value,
+         offerQuoteRepGroup |-> offerQuoteRepGroup.value ], offerQuoteRepGroup.rest)
 
-ZeroDCQuoteMessageOfferQuoterepGroups ==
-    [ blockLengthShort                 |-> [i \in 1 .. 1 |-> 0],
-      dCQuoteMessageOfferQuoterepGroup |-> << >> ]
+ZeroOfferQuoteRepGroups ==
+    [ blockLengthShort   |-> [i \in 1 .. 1 |-> 0],
+      offerQuoteRepGroup |-> << >> ]
 
-(* D C Quote Message Offer Quoterep Groups at zero, then each field in turn at the values it is checked at *)
-CheckedDCQuoteMessageOfferQuoterepGroups ==
-    { ZeroDCQuoteMessageOfferQuoterepGroups }
-        \cup { [ZeroDCQuoteMessageOfferQuoterepGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
-        \cup { [ZeroDCQuoteMessageOfferQuoterepGroups EXCEPT !.dCQuoteMessageOfferQuoterepGroup = one] : one \in SampleLists(OneDCQuoteMessageOfferQuoterepGroup) }
+(* Offer Quote Rep Groups at zero, then each field in turn at the values it is checked at *)
+CheckedOfferQuoteRepGroups ==
+    { ZeroOfferQuoteRepGroups }
+        \cup { [ZeroOfferQuoteRepGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
+        \cup { [ZeroOfferQuoteRepGroups EXCEPT !.offerQuoteRepGroup = one] : one \in SampleLists(OneOfferQuoteRepGroup) }
 
 (***************************************************************************)
-(* D C Quote Message Clearing Dataset Group: 51 bytes                      *)
+(* Clearing Dataset Group: 51 bytes                                        *)
 (***************************************************************************)
 
-DCQuoteMessageClearingDatasetGroup ==
+ClearingDatasetGroup ==
     [ clearingFirmIdOptional      : Sample(8),
       clientId                    : Sample(8),
       accountNumber               : Sample(12),
@@ -3395,7 +3393,7 @@ DCQuoteMessageClearingDatasetGroup ==
       clearingInstructionOptional : Sample(2),
       freeText                    : Sample(18) ]
 
-EncodeDCQuoteMessageClearingDatasetGroup(message) ==
+EncodeClearingDatasetGroup(message) ==
     message.clearingFirmIdOptional
         \o message.clientId
         \o message.accountNumber
@@ -3404,7 +3402,7 @@ EncodeDCQuoteMessageClearingDatasetGroup(message) ==
         \o message.clearingInstructionOptional
         \o message.freeText
 
-DecodeDCQuoteMessageClearingDatasetGroup(bytes) ==
+DecodeClearingDatasetGroup(bytes) ==
     LET clearingFirmIdOptional == ReadBytes(bytes, 8) IN IF ~clearingFirmIdOptional.ok THEN Fail ELSE
     LET clientId == ReadBytes(clearingFirmIdOptional.rest, 8) IN IF ~clientId.ok THEN Fail ELSE
     LET accountNumber == ReadBytes(clientId.rest, 12) IN IF ~accountNumber.ok THEN Fail ELSE
@@ -3420,7 +3418,7 @@ DecodeDCQuoteMessageClearingDatasetGroup(bytes) ==
          clearingInstructionOptional |-> clearingInstructionOptional.value,
          freeText                    |-> freeText.value ], freeText.rest)
 
-ZeroDCQuoteMessageClearingDatasetGroup ==
+ZeroClearingDatasetGroup ==
     [ clearingFirmIdOptional      |-> [i \in 1 .. 8 |-> 0],
       clientId                    |-> [i \in 1 .. 8 |-> 0],
       accountNumber               |-> [i \in 1 .. 12 |-> 0],
@@ -3429,85 +3427,85 @@ ZeroDCQuoteMessageClearingDatasetGroup ==
       clearingInstructionOptional |-> [i \in 1 .. 2 |-> 0],
       freeText                    |-> [i \in 1 .. 18 |-> 0] ]
 
-(* D C Quote Message Clearing Dataset Group at zero, then each field in turn at the values it is checked at *)
-CheckedDCQuoteMessageClearingDatasetGroup ==
-    { ZeroDCQuoteMessageClearingDatasetGroup }
-        \cup { [ZeroDCQuoteMessageClearingDatasetGroup EXCEPT !.clearingFirmIdOptional = one] : one \in Sample(8) }
-        \cup { [ZeroDCQuoteMessageClearingDatasetGroup EXCEPT !.clientId = one] : one \in Sample(8) }
-        \cup { [ZeroDCQuoteMessageClearingDatasetGroup EXCEPT !.accountNumber = one] : one \in Sample(12) }
-        \cup { [ZeroDCQuoteMessageClearingDatasetGroup EXCEPT !.technicalOrigin = one] : one \in Sample(1) }
-        \cup { [ZeroDCQuoteMessageClearingDatasetGroup EXCEPT !.openClose = one] : one \in Sample(2) }
-        \cup { [ZeroDCQuoteMessageClearingDatasetGroup EXCEPT !.clearingInstructionOptional = one] : one \in Sample(2) }
-        \cup { [ZeroDCQuoteMessageClearingDatasetGroup EXCEPT !.freeText = one] : one \in Sample(18) }
+(* Clearing Dataset Group at zero, then each field in turn at the values it is checked at *)
+CheckedClearingDatasetGroup ==
+    { ZeroClearingDatasetGroup }
+        \cup { [ZeroClearingDatasetGroup EXCEPT !.clearingFirmIdOptional = one] : one \in Sample(8) }
+        \cup { [ZeroClearingDatasetGroup EXCEPT !.clientId = one] : one \in Sample(8) }
+        \cup { [ZeroClearingDatasetGroup EXCEPT !.accountNumber = one] : one \in Sample(12) }
+        \cup { [ZeroClearingDatasetGroup EXCEPT !.technicalOrigin = one] : one \in Sample(1) }
+        \cup { [ZeroClearingDatasetGroup EXCEPT !.openClose = one] : one \in Sample(2) }
+        \cup { [ZeroClearingDatasetGroup EXCEPT !.clearingInstructionOptional = one] : one \in Sample(2) }
+        \cup { [ZeroClearingDatasetGroup EXCEPT !.freeText = one] : one \in Sample(18) }
 
-(* A run of D C Quote Message Clearing Dataset Group, written one after another *)
-RECURSIVE EncodeDCQuoteMessageClearingDatasetGroupList(_)
-EncodeDCQuoteMessageClearingDatasetGroupList(messages) ==
+(* A run of Clearing Dataset Group, written one after another *)
+RECURSIVE EncodeClearingDatasetGroupList(_)
+EncodeClearingDatasetGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeDCQuoteMessageClearingDatasetGroup(Head(messages)) \o EncodeDCQuoteMessageClearingDatasetGroupList(Tail(messages))
+    ELSE EncodeClearingDatasetGroup(Head(messages)) \o EncodeClearingDatasetGroupList(Tail(messages))
 
-(* As many D C Quote Message Clearing Dataset Group as the field that counts them says *)
-RECURSIVE ReadDCQuoteMessageClearingDatasetGroupList(_, _)
-ReadDCQuoteMessageClearingDatasetGroupList(bytes, count) ==
+(* As many Clearing Dataset Group as the field that counts them says *)
+RECURSIVE ReadClearingDatasetGroupList(_, _)
+ReadClearingDatasetGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeDCQuoteMessageClearingDatasetGroup(bytes)
+    ELSE LET one == DecodeClearingDatasetGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadDCQuoteMessageClearingDatasetGroupList(one.rest, count - 1)
+             ELSE LET more == ReadClearingDatasetGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One D C Quote Message Clearing Dataset Group of each kind, for the lists that carry them *)
-OneDCQuoteMessageClearingDatasetGroup == { ZeroDCQuoteMessageClearingDatasetGroup }
+(* One Clearing Dataset Group of each kind, for the lists that carry them *)
+OneClearingDatasetGroup == { ZeroClearingDatasetGroup }
 
 (***************************************************************************)
-(* D C Quote Message Clearing Dataset Groups                               *)
+(* Clearing Dataset Groups                                                 *)
 (***************************************************************************)
 
-DCQuoteMessageClearingDatasetGroups ==
-    [ blockLengthShort                   : Sample(1),
-      dCQuoteMessageClearingDatasetGroup : SampleLists(OneDCQuoteMessageClearingDatasetGroup) ]
+ClearingDatasetGroups ==
+    [ blockLengthShort     : Sample(1),
+      clearingDatasetGroup : SampleLists(OneClearingDatasetGroup) ]
 
-EncodeDCQuoteMessageClearingDatasetGroups(message) ==
+EncodeClearingDatasetGroups(message) ==
     message.blockLengthShort
-        \o EncodeUIntBE(Len(message.dCQuoteMessageClearingDatasetGroup), 1)
-        \o EncodeDCQuoteMessageClearingDatasetGroupList(message.dCQuoteMessageClearingDatasetGroup)
+        \o EncodeUIntBE(Len(message.clearingDatasetGroup), 1)
+        \o EncodeClearingDatasetGroupList(message.clearingDatasetGroup)
 
-DecodeDCQuoteMessageClearingDatasetGroups(bytes) ==
+DecodeClearingDatasetGroups(bytes) ==
     LET blockLengthShort == ReadBytes(bytes, 1) IN IF ~blockLengthShort.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLengthShort.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET dCQuoteMessageClearingDatasetGroup == ReadDCQuoteMessageClearingDatasetGroupList(numInGroup.rest, numInGroup.value) IN IF ~dCQuoteMessageClearingDatasetGroup.ok THEN Fail ELSE
-    Ok([ blockLengthShort                   |-> blockLengthShort.value,
-         dCQuoteMessageClearingDatasetGroup |-> dCQuoteMessageClearingDatasetGroup.value ], dCQuoteMessageClearingDatasetGroup.rest)
+    LET clearingDatasetGroup == ReadClearingDatasetGroupList(numInGroup.rest, numInGroup.value) IN IF ~clearingDatasetGroup.ok THEN Fail ELSE
+    Ok([ blockLengthShort     |-> blockLengthShort.value,
+         clearingDatasetGroup |-> clearingDatasetGroup.value ], clearingDatasetGroup.rest)
 
-ZeroDCQuoteMessageClearingDatasetGroups ==
-    [ blockLengthShort                   |-> [i \in 1 .. 1 |-> 0],
-      dCQuoteMessageClearingDatasetGroup |-> << >> ]
+ZeroClearingDatasetGroups ==
+    [ blockLengthShort     |-> [i \in 1 .. 1 |-> 0],
+      clearingDatasetGroup |-> << >> ]
 
-(* D C Quote Message Clearing Dataset Groups at zero, then each field in turn at the values it is checked at *)
-CheckedDCQuoteMessageClearingDatasetGroups ==
-    { ZeroDCQuoteMessageClearingDatasetGroups }
-        \cup { [ZeroDCQuoteMessageClearingDatasetGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
-        \cup { [ZeroDCQuoteMessageClearingDatasetGroups EXCEPT !.dCQuoteMessageClearingDatasetGroup = one] : one \in SampleLists(OneDCQuoteMessageClearingDatasetGroup) }
+(* Clearing Dataset Groups at zero, then each field in turn at the values it is checked at *)
+CheckedClearingDatasetGroups ==
+    { ZeroClearingDatasetGroups }
+        \cup { [ZeroClearingDatasetGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
+        \cup { [ZeroClearingDatasetGroups EXCEPT !.clearingDatasetGroup = one] : one \in SampleLists(OneClearingDatasetGroup) }
 
 (***************************************************************************)
-(* D C Quote Message Non Modifiable Short Codes Group: 16 bytes            *)
+(* Non Modifiable Short Codes Group: 16 bytes                              *)
 (***************************************************************************)
 
-DCQuoteMessageNonModifiableShortCodesGroup ==
+NonModifiableShortCodesGroup2 ==
     [ originalClientIdShortCode         : Sample(4),
       originalExecWFirmShortCode        : Sample(4),
       originalInvestDecisWFirmShortCode : Sample(4),
       originalNonExecBrokerShortCode    : Sample(4) ]
 
-EncodeDCQuoteMessageNonModifiableShortCodesGroup(message) ==
+EncodeNonModifiableShortCodesGroup2(message) ==
     message.originalClientIdShortCode
         \o message.originalExecWFirmShortCode
         \o message.originalInvestDecisWFirmShortCode
         \o message.originalNonExecBrokerShortCode
 
-DecodeDCQuoteMessageNonModifiableShortCodesGroup(bytes) ==
+DecodeNonModifiableShortCodesGroup2(bytes) ==
     LET originalClientIdShortCode == ReadBytes(bytes, 4) IN IF ~originalClientIdShortCode.ok THEN Fail ELSE
     LET originalExecWFirmShortCode == ReadBytes(originalClientIdShortCode.rest, 4) IN IF ~originalExecWFirmShortCode.ok THEN Fail ELSE
     LET originalInvestDecisWFirmShortCode == ReadBytes(originalExecWFirmShortCode.rest, 4) IN IF ~originalInvestDecisWFirmShortCode.ok THEN Fail ELSE
@@ -3517,177 +3515,177 @@ DecodeDCQuoteMessageNonModifiableShortCodesGroup(bytes) ==
          originalInvestDecisWFirmShortCode |-> originalInvestDecisWFirmShortCode.value,
          originalNonExecBrokerShortCode    |-> originalNonExecBrokerShortCode.value ], originalNonExecBrokerShortCode.rest)
 
-ZeroDCQuoteMessageNonModifiableShortCodesGroup ==
+ZeroNonModifiableShortCodesGroup2 ==
     [ originalClientIdShortCode         |-> [i \in 1 .. 4 |-> 0],
       originalExecWFirmShortCode        |-> [i \in 1 .. 4 |-> 0],
       originalInvestDecisWFirmShortCode |-> [i \in 1 .. 4 |-> 0],
       originalNonExecBrokerShortCode    |-> [i \in 1 .. 4 |-> 0] ]
 
-(* D C Quote Message Non Modifiable Short Codes Group at zero, then each field in turn at the values it is checked at *)
-CheckedDCQuoteMessageNonModifiableShortCodesGroup ==
-    { ZeroDCQuoteMessageNonModifiableShortCodesGroup }
-        \cup { [ZeroDCQuoteMessageNonModifiableShortCodesGroup EXCEPT !.originalClientIdShortCode = one] : one \in Sample(4) }
-        \cup { [ZeroDCQuoteMessageNonModifiableShortCodesGroup EXCEPT !.originalExecWFirmShortCode = one] : one \in Sample(4) }
-        \cup { [ZeroDCQuoteMessageNonModifiableShortCodesGroup EXCEPT !.originalInvestDecisWFirmShortCode = one] : one \in Sample(4) }
-        \cup { [ZeroDCQuoteMessageNonModifiableShortCodesGroup EXCEPT !.originalNonExecBrokerShortCode = one] : one \in Sample(4) }
+(* Non Modifiable Short Codes Group at zero, then each field in turn at the values it is checked at *)
+CheckedNonModifiableShortCodesGroup2 ==
+    { ZeroNonModifiableShortCodesGroup2 }
+        \cup { [ZeroNonModifiableShortCodesGroup2 EXCEPT !.originalClientIdShortCode = one] : one \in Sample(4) }
+        \cup { [ZeroNonModifiableShortCodesGroup2 EXCEPT !.originalExecWFirmShortCode = one] : one \in Sample(4) }
+        \cup { [ZeroNonModifiableShortCodesGroup2 EXCEPT !.originalInvestDecisWFirmShortCode = one] : one \in Sample(4) }
+        \cup { [ZeroNonModifiableShortCodesGroup2 EXCEPT !.originalNonExecBrokerShortCode = one] : one \in Sample(4) }
 
-(* A run of D C Quote Message Non Modifiable Short Codes Group, written one after another *)
-RECURSIVE EncodeDCQuoteMessageNonModifiableShortCodesGroupList(_)
-EncodeDCQuoteMessageNonModifiableShortCodesGroupList(messages) ==
+(* A run of Non Modifiable Short Codes Group, written one after another *)
+RECURSIVE EncodeNonModifiableShortCodesGroup2List(_)
+EncodeNonModifiableShortCodesGroup2List(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeDCQuoteMessageNonModifiableShortCodesGroup(Head(messages)) \o EncodeDCQuoteMessageNonModifiableShortCodesGroupList(Tail(messages))
+    ELSE EncodeNonModifiableShortCodesGroup2(Head(messages)) \o EncodeNonModifiableShortCodesGroup2List(Tail(messages))
 
-(* As many D C Quote Message Non Modifiable Short Codes Group as the field that counts them says *)
-RECURSIVE ReadDCQuoteMessageNonModifiableShortCodesGroupList(_, _)
-ReadDCQuoteMessageNonModifiableShortCodesGroupList(bytes, count) ==
+(* As many Non Modifiable Short Codes Group as the field that counts them says *)
+RECURSIVE ReadNonModifiableShortCodesGroup2List(_, _)
+ReadNonModifiableShortCodesGroup2List(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeDCQuoteMessageNonModifiableShortCodesGroup(bytes)
+    ELSE LET one == DecodeNonModifiableShortCodesGroup2(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadDCQuoteMessageNonModifiableShortCodesGroupList(one.rest, count - 1)
+             ELSE LET more == ReadNonModifiableShortCodesGroup2List(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One D C Quote Message Non Modifiable Short Codes Group of each kind, for the lists that carry them *)
-OneDCQuoteMessageNonModifiableShortCodesGroup == { ZeroDCQuoteMessageNonModifiableShortCodesGroup }
+(* One Non Modifiable Short Codes Group of each kind, for the lists that carry them *)
+OneNonModifiableShortCodesGroup2 == { ZeroNonModifiableShortCodesGroup2 }
 
 (***************************************************************************)
-(* D C Quote Message Non Modifiable Short Codes Groups                     *)
+(* Non Modifiable Short Codes Groups                                       *)
 (***************************************************************************)
 
-DCQuoteMessageNonModifiableShortCodesGroups ==
-    [ blockLengthShort                           : Sample(1),
-      dCQuoteMessageNonModifiableShortCodesGroup : SampleLists(OneDCQuoteMessageNonModifiableShortCodesGroup) ]
+NonModifiableShortCodesGroups2 ==
+    [ blockLengthShort             : Sample(1),
+      nonModifiableShortCodesGroup : SampleLists(OneNonModifiableShortCodesGroup2) ]
 
-EncodeDCQuoteMessageNonModifiableShortCodesGroups(message) ==
+EncodeNonModifiableShortCodesGroups2(message) ==
     message.blockLengthShort
-        \o EncodeUIntBE(Len(message.dCQuoteMessageNonModifiableShortCodesGroup), 1)
-        \o EncodeDCQuoteMessageNonModifiableShortCodesGroupList(message.dCQuoteMessageNonModifiableShortCodesGroup)
+        \o EncodeUIntBE(Len(message.nonModifiableShortCodesGroup), 1)
+        \o EncodeNonModifiableShortCodesGroup2List(message.nonModifiableShortCodesGroup)
 
-DecodeDCQuoteMessageNonModifiableShortCodesGroups(bytes) ==
+DecodeNonModifiableShortCodesGroups2(bytes) ==
     LET blockLengthShort == ReadBytes(bytes, 1) IN IF ~blockLengthShort.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLengthShort.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET dCQuoteMessageNonModifiableShortCodesGroup == ReadDCQuoteMessageNonModifiableShortCodesGroupList(numInGroup.rest, numInGroup.value) IN IF ~dCQuoteMessageNonModifiableShortCodesGroup.ok THEN Fail ELSE
-    Ok([ blockLengthShort                           |-> blockLengthShort.value,
-         dCQuoteMessageNonModifiableShortCodesGroup |-> dCQuoteMessageNonModifiableShortCodesGroup.value ], dCQuoteMessageNonModifiableShortCodesGroup.rest)
+    LET nonModifiableShortCodesGroup == ReadNonModifiableShortCodesGroup2List(numInGroup.rest, numInGroup.value) IN IF ~nonModifiableShortCodesGroup.ok THEN Fail ELSE
+    Ok([ blockLengthShort             |-> blockLengthShort.value,
+         nonModifiableShortCodesGroup |-> nonModifiableShortCodesGroup.value ], nonModifiableShortCodesGroup.rest)
 
-ZeroDCQuoteMessageNonModifiableShortCodesGroups ==
-    [ blockLengthShort                           |-> [i \in 1 .. 1 |-> 0],
-      dCQuoteMessageNonModifiableShortCodesGroup |-> << >> ]
+ZeroNonModifiableShortCodesGroups2 ==
+    [ blockLengthShort             |-> [i \in 1 .. 1 |-> 0],
+      nonModifiableShortCodesGroup |-> << >> ]
 
-(* D C Quote Message Non Modifiable Short Codes Groups at zero, then each field in turn at the values it is checked at *)
-CheckedDCQuoteMessageNonModifiableShortCodesGroups ==
-    { ZeroDCQuoteMessageNonModifiableShortCodesGroups }
-        \cup { [ZeroDCQuoteMessageNonModifiableShortCodesGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
-        \cup { [ZeroDCQuoteMessageNonModifiableShortCodesGroups EXCEPT !.dCQuoteMessageNonModifiableShortCodesGroup = one] : one \in SampleLists(OneDCQuoteMessageNonModifiableShortCodesGroup) }
+(* Non Modifiable Short Codes Groups at zero, then each field in turn at the values it is checked at *)
+CheckedNonModifiableShortCodesGroups2 ==
+    { ZeroNonModifiableShortCodesGroups2 }
+        \cup { [ZeroNonModifiableShortCodesGroups2 EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
+        \cup { [ZeroNonModifiableShortCodesGroups2 EXCEPT !.nonModifiableShortCodesGroup = one] : one \in SampleLists(OneNonModifiableShortCodesGroup2) }
 
 (***************************************************************************)
-(* D C Quote Message Modifiable Short Codes Group: 8 bytes                 *)
+(* Modifiable Short Codes Group: 8 bytes                                   *)
 (***************************************************************************)
 
-DCQuoteMessageModifiableShortCodesGroup ==
+ModifiableShortCodesGroup3 ==
     [ eventClientIdShortCode  : Sample(4),
       eventExecWFirmShortCode : Sample(4) ]
 
-EncodeDCQuoteMessageModifiableShortCodesGroup(message) ==
+EncodeModifiableShortCodesGroup3(message) ==
     message.eventClientIdShortCode
         \o message.eventExecWFirmShortCode
 
-DecodeDCQuoteMessageModifiableShortCodesGroup(bytes) ==
+DecodeModifiableShortCodesGroup3(bytes) ==
     LET eventClientIdShortCode == ReadBytes(bytes, 4) IN IF ~eventClientIdShortCode.ok THEN Fail ELSE
     LET eventExecWFirmShortCode == ReadBytes(eventClientIdShortCode.rest, 4) IN IF ~eventExecWFirmShortCode.ok THEN Fail ELSE
     Ok([ eventClientIdShortCode  |-> eventClientIdShortCode.value,
          eventExecWFirmShortCode |-> eventExecWFirmShortCode.value ], eventExecWFirmShortCode.rest)
 
-ZeroDCQuoteMessageModifiableShortCodesGroup ==
+ZeroModifiableShortCodesGroup3 ==
     [ eventClientIdShortCode  |-> [i \in 1 .. 4 |-> 0],
       eventExecWFirmShortCode |-> [i \in 1 .. 4 |-> 0] ]
 
-(* D C Quote Message Modifiable Short Codes Group at zero, then each field in turn at the values it is checked at *)
-CheckedDCQuoteMessageModifiableShortCodesGroup ==
-    { ZeroDCQuoteMessageModifiableShortCodesGroup }
-        \cup { [ZeroDCQuoteMessageModifiableShortCodesGroup EXCEPT !.eventClientIdShortCode = one] : one \in Sample(4) }
-        \cup { [ZeroDCQuoteMessageModifiableShortCodesGroup EXCEPT !.eventExecWFirmShortCode = one] : one \in Sample(4) }
+(* Modifiable Short Codes Group at zero, then each field in turn at the values it is checked at *)
+CheckedModifiableShortCodesGroup3 ==
+    { ZeroModifiableShortCodesGroup3 }
+        \cup { [ZeroModifiableShortCodesGroup3 EXCEPT !.eventClientIdShortCode = one] : one \in Sample(4) }
+        \cup { [ZeroModifiableShortCodesGroup3 EXCEPT !.eventExecWFirmShortCode = one] : one \in Sample(4) }
 
-(* A run of D C Quote Message Modifiable Short Codes Group, written one after another *)
-RECURSIVE EncodeDCQuoteMessageModifiableShortCodesGroupList(_)
-EncodeDCQuoteMessageModifiableShortCodesGroupList(messages) ==
+(* A run of Modifiable Short Codes Group, written one after another *)
+RECURSIVE EncodeModifiableShortCodesGroup3List(_)
+EncodeModifiableShortCodesGroup3List(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeDCQuoteMessageModifiableShortCodesGroup(Head(messages)) \o EncodeDCQuoteMessageModifiableShortCodesGroupList(Tail(messages))
+    ELSE EncodeModifiableShortCodesGroup3(Head(messages)) \o EncodeModifiableShortCodesGroup3List(Tail(messages))
 
-(* As many D C Quote Message Modifiable Short Codes Group as the field that counts them says *)
-RECURSIVE ReadDCQuoteMessageModifiableShortCodesGroupList(_, _)
-ReadDCQuoteMessageModifiableShortCodesGroupList(bytes, count) ==
+(* As many Modifiable Short Codes Group as the field that counts them says *)
+RECURSIVE ReadModifiableShortCodesGroup3List(_, _)
+ReadModifiableShortCodesGroup3List(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeDCQuoteMessageModifiableShortCodesGroup(bytes)
+    ELSE LET one == DecodeModifiableShortCodesGroup3(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadDCQuoteMessageModifiableShortCodesGroupList(one.rest, count - 1)
+             ELSE LET more == ReadModifiableShortCodesGroup3List(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One D C Quote Message Modifiable Short Codes Group of each kind, for the lists that carry them *)
-OneDCQuoteMessageModifiableShortCodesGroup == { ZeroDCQuoteMessageModifiableShortCodesGroup }
+(* One Modifiable Short Codes Group of each kind, for the lists that carry them *)
+OneModifiableShortCodesGroup3 == { ZeroModifiableShortCodesGroup3 }
 
 (***************************************************************************)
-(* D C Quote Message Modifiable Short Codes Groups                         *)
+(* Modifiable Short Codes Groups                                           *)
 (***************************************************************************)
 
-DCQuoteMessageModifiableShortCodesGroups ==
-    [ blockLengthShort                        : Sample(1),
-      dCQuoteMessageModifiableShortCodesGroup : SampleLists(OneDCQuoteMessageModifiableShortCodesGroup) ]
+ModifiableShortCodesGroups3 ==
+    [ blockLengthShort          : Sample(1),
+      modifiableShortCodesGroup : SampleLists(OneModifiableShortCodesGroup3) ]
 
-EncodeDCQuoteMessageModifiableShortCodesGroups(message) ==
+EncodeModifiableShortCodesGroups3(message) ==
     message.blockLengthShort
-        \o EncodeUIntBE(Len(message.dCQuoteMessageModifiableShortCodesGroup), 1)
-        \o EncodeDCQuoteMessageModifiableShortCodesGroupList(message.dCQuoteMessageModifiableShortCodesGroup)
+        \o EncodeUIntBE(Len(message.modifiableShortCodesGroup), 1)
+        \o EncodeModifiableShortCodesGroup3List(message.modifiableShortCodesGroup)
 
-DecodeDCQuoteMessageModifiableShortCodesGroups(bytes) ==
+DecodeModifiableShortCodesGroups3(bytes) ==
     LET blockLengthShort == ReadBytes(bytes, 1) IN IF ~blockLengthShort.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLengthShort.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET dCQuoteMessageModifiableShortCodesGroup == ReadDCQuoteMessageModifiableShortCodesGroupList(numInGroup.rest, numInGroup.value) IN IF ~dCQuoteMessageModifiableShortCodesGroup.ok THEN Fail ELSE
-    Ok([ blockLengthShort                        |-> blockLengthShort.value,
-         dCQuoteMessageModifiableShortCodesGroup |-> dCQuoteMessageModifiableShortCodesGroup.value ], dCQuoteMessageModifiableShortCodesGroup.rest)
+    LET modifiableShortCodesGroup == ReadModifiableShortCodesGroup3List(numInGroup.rest, numInGroup.value) IN IF ~modifiableShortCodesGroup.ok THEN Fail ELSE
+    Ok([ blockLengthShort          |-> blockLengthShort.value,
+         modifiableShortCodesGroup |-> modifiableShortCodesGroup.value ], modifiableShortCodesGroup.rest)
 
-ZeroDCQuoteMessageModifiableShortCodesGroups ==
-    [ blockLengthShort                        |-> [i \in 1 .. 1 |-> 0],
-      dCQuoteMessageModifiableShortCodesGroup |-> << >> ]
+ZeroModifiableShortCodesGroups3 ==
+    [ blockLengthShort          |-> [i \in 1 .. 1 |-> 0],
+      modifiableShortCodesGroup |-> << >> ]
 
-(* D C Quote Message Modifiable Short Codes Groups at zero, then each field in turn at the values it is checked at *)
-CheckedDCQuoteMessageModifiableShortCodesGroups ==
-    { ZeroDCQuoteMessageModifiableShortCodesGroups }
-        \cup { [ZeroDCQuoteMessageModifiableShortCodesGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
-        \cup { [ZeroDCQuoteMessageModifiableShortCodesGroups EXCEPT !.dCQuoteMessageModifiableShortCodesGroup = one] : one \in SampleLists(OneDCQuoteMessageModifiableShortCodesGroup) }
+(* Modifiable Short Codes Groups at zero, then each field in turn at the values it is checked at *)
+CheckedModifiableShortCodesGroups3 ==
+    { ZeroModifiableShortCodesGroups3 }
+        \cup { [ZeroModifiableShortCodesGroups3 EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
+        \cup { [ZeroModifiableShortCodesGroups3 EXCEPT !.modifiableShortCodesGroup = one] : one \in SampleLists(OneModifiableShortCodesGroup3) }
 
 (***************************************************************************)
 (* Dc Quote Message                                                        *)
 (***************************************************************************)
 
 DcQuoteMessage ==
-    [ msgSeqNum                                   : Sample(4),
-      produceTime                                 : Sample(8),
-      consumeTime                                 : Sample(8),
-      bookIn                                      : Sample(8),
-      bookOutTime                                 : Sample(8),
-      symbolIndex                                 : Sample(4),
-      emm                                         : Sample(1),
-      eventId                                     : Sample(8),
-      clientOrderId                               : Sample(8),
-      tradingCapacity                             : Sample(1),
-      accountType                                 : Sample(1),
-      lpRole                                      : Sample(1),
-      miFidIndicators                             : Sample(1),
-      rfeAnswer                                   : Sample(1),
-      firmId                                      : Sample(8),
-      executionInstructionOptional                : Sample(1),
-      stpid                                       : Sample(2),
-      dCQuoteMessageBidQuoterepGroups             : DCQuoteMessageBidQuoterepGroups,
-      dCQuoteMessageOfferQuoterepGroups           : DCQuoteMessageOfferQuoterepGroups,
-      dCQuoteMessageClearingDatasetGroups         : DCQuoteMessageClearingDatasetGroups,
-      dCQuoteMessageNonModifiableShortCodesGroups : DCQuoteMessageNonModifiableShortCodesGroups,
-      dCQuoteMessageModifiableShortCodesGroups    : DCQuoteMessageModifiableShortCodesGroups ]
+    [ msgSeqNum                     : Sample(4),
+      produceTime                   : Sample(8),
+      consumeTime                   : Sample(8),
+      bookIn                        : Sample(8),
+      bookOutTime                   : Sample(8),
+      symbolIndex                   : Sample(4),
+      emm                           : Sample(1),
+      eventId                       : Sample(8),
+      clientOrderId                 : Sample(8),
+      tradingCapacity               : Sample(1),
+      accountType                   : Sample(1),
+      lpRole                        : Sample(1),
+      miFidIndicators               : Sample(1),
+      rfeAnswer                     : Sample(1),
+      firmId                        : Sample(8),
+      executionInstructionOptional  : Sample(1),
+      stpid                         : Sample(2),
+      bidQuoteRepGroups             : BidQuoteRepGroups,
+      offerQuoteRepGroups           : OfferQuoteRepGroups,
+      clearingDatasetGroups         : ClearingDatasetGroups,
+      nonModifiableShortCodesGroups : NonModifiableShortCodesGroups2,
+      modifiableShortCodesGroups    : ModifiableShortCodesGroups3 ]
 
 EncodeDcQuoteMessage(message) ==
     message.msgSeqNum
@@ -3707,11 +3705,11 @@ EncodeDcQuoteMessage(message) ==
         \o message.firmId
         \o message.executionInstructionOptional
         \o message.stpid
-        \o EncodeDCQuoteMessageBidQuoterepGroups(message.dCQuoteMessageBidQuoterepGroups)
-        \o EncodeDCQuoteMessageOfferQuoterepGroups(message.dCQuoteMessageOfferQuoterepGroups)
-        \o EncodeDCQuoteMessageClearingDatasetGroups(message.dCQuoteMessageClearingDatasetGroups)
-        \o EncodeDCQuoteMessageNonModifiableShortCodesGroups(message.dCQuoteMessageNonModifiableShortCodesGroups)
-        \o EncodeDCQuoteMessageModifiableShortCodesGroups(message.dCQuoteMessageModifiableShortCodesGroups)
+        \o EncodeBidQuoteRepGroups(message.bidQuoteRepGroups)
+        \o EncodeOfferQuoteRepGroups(message.offerQuoteRepGroups)
+        \o EncodeClearingDatasetGroups(message.clearingDatasetGroups)
+        \o EncodeNonModifiableShortCodesGroups2(message.nonModifiableShortCodesGroups)
+        \o EncodeModifiableShortCodesGroups3(message.modifiableShortCodesGroups)
 
 DecodeDcQuoteMessage(bytes) ==
     LET msgSeqNum == ReadBytes(bytes, 4) IN IF ~msgSeqNum.ok THEN Fail ELSE
@@ -3731,57 +3729,57 @@ DecodeDcQuoteMessage(bytes) ==
     LET firmId == ReadBytes(rfeAnswer.rest, 8) IN IF ~firmId.ok THEN Fail ELSE
     LET executionInstructionOptional == ReadBytes(firmId.rest, 1) IN IF ~executionInstructionOptional.ok THEN Fail ELSE
     LET stpid == ReadBytes(executionInstructionOptional.rest, 2) IN IF ~stpid.ok THEN Fail ELSE
-    LET dCQuoteMessageBidQuoterepGroups == DecodeDCQuoteMessageBidQuoterepGroups(stpid.rest) IN IF ~dCQuoteMessageBidQuoterepGroups.ok THEN Fail ELSE
-    LET dCQuoteMessageOfferQuoterepGroups == DecodeDCQuoteMessageOfferQuoterepGroups(dCQuoteMessageBidQuoterepGroups.rest) IN IF ~dCQuoteMessageOfferQuoterepGroups.ok THEN Fail ELSE
-    LET dCQuoteMessageClearingDatasetGroups == DecodeDCQuoteMessageClearingDatasetGroups(dCQuoteMessageOfferQuoterepGroups.rest) IN IF ~dCQuoteMessageClearingDatasetGroups.ok THEN Fail ELSE
-    LET dCQuoteMessageNonModifiableShortCodesGroups == DecodeDCQuoteMessageNonModifiableShortCodesGroups(dCQuoteMessageClearingDatasetGroups.rest) IN IF ~dCQuoteMessageNonModifiableShortCodesGroups.ok THEN Fail ELSE
-    LET dCQuoteMessageModifiableShortCodesGroups == DecodeDCQuoteMessageModifiableShortCodesGroups(dCQuoteMessageNonModifiableShortCodesGroups.rest) IN IF ~dCQuoteMessageModifiableShortCodesGroups.ok THEN Fail ELSE
-    Ok([ msgSeqNum                                   |-> msgSeqNum.value,
-         produceTime                                 |-> produceTime.value,
-         consumeTime                                 |-> consumeTime.value,
-         bookIn                                      |-> bookIn.value,
-         bookOutTime                                 |-> bookOutTime.value,
-         symbolIndex                                 |-> symbolIndex.value,
-         emm                                         |-> emm.value,
-         eventId                                     |-> eventId.value,
-         clientOrderId                               |-> clientOrderId.value,
-         tradingCapacity                             |-> tradingCapacity.value,
-         accountType                                 |-> accountType.value,
-         lpRole                                      |-> lpRole.value,
-         miFidIndicators                             |-> miFidIndicators.value,
-         rfeAnswer                                   |-> rfeAnswer.value,
-         firmId                                      |-> firmId.value,
-         executionInstructionOptional                |-> executionInstructionOptional.value,
-         stpid                                       |-> stpid.value,
-         dCQuoteMessageBidQuoterepGroups             |-> dCQuoteMessageBidQuoterepGroups.value,
-         dCQuoteMessageOfferQuoterepGroups           |-> dCQuoteMessageOfferQuoterepGroups.value,
-         dCQuoteMessageClearingDatasetGroups         |-> dCQuoteMessageClearingDatasetGroups.value,
-         dCQuoteMessageNonModifiableShortCodesGroups |-> dCQuoteMessageNonModifiableShortCodesGroups.value,
-         dCQuoteMessageModifiableShortCodesGroups    |-> dCQuoteMessageModifiableShortCodesGroups.value ], dCQuoteMessageModifiableShortCodesGroups.rest)
+    LET bidQuoteRepGroups == DecodeBidQuoteRepGroups(stpid.rest) IN IF ~bidQuoteRepGroups.ok THEN Fail ELSE
+    LET offerQuoteRepGroups == DecodeOfferQuoteRepGroups(bidQuoteRepGroups.rest) IN IF ~offerQuoteRepGroups.ok THEN Fail ELSE
+    LET clearingDatasetGroups == DecodeClearingDatasetGroups(offerQuoteRepGroups.rest) IN IF ~clearingDatasetGroups.ok THEN Fail ELSE
+    LET nonModifiableShortCodesGroups == DecodeNonModifiableShortCodesGroups2(clearingDatasetGroups.rest) IN IF ~nonModifiableShortCodesGroups.ok THEN Fail ELSE
+    LET modifiableShortCodesGroups == DecodeModifiableShortCodesGroups3(nonModifiableShortCodesGroups.rest) IN IF ~modifiableShortCodesGroups.ok THEN Fail ELSE
+    Ok([ msgSeqNum                     |-> msgSeqNum.value,
+         produceTime                   |-> produceTime.value,
+         consumeTime                   |-> consumeTime.value,
+         bookIn                        |-> bookIn.value,
+         bookOutTime                   |-> bookOutTime.value,
+         symbolIndex                   |-> symbolIndex.value,
+         emm                           |-> emm.value,
+         eventId                       |-> eventId.value,
+         clientOrderId                 |-> clientOrderId.value,
+         tradingCapacity               |-> tradingCapacity.value,
+         accountType                   |-> accountType.value,
+         lpRole                        |-> lpRole.value,
+         miFidIndicators               |-> miFidIndicators.value,
+         rfeAnswer                     |-> rfeAnswer.value,
+         firmId                        |-> firmId.value,
+         executionInstructionOptional  |-> executionInstructionOptional.value,
+         stpid                         |-> stpid.value,
+         bidQuoteRepGroups             |-> bidQuoteRepGroups.value,
+         offerQuoteRepGroups           |-> offerQuoteRepGroups.value,
+         clearingDatasetGroups         |-> clearingDatasetGroups.value,
+         nonModifiableShortCodesGroups |-> nonModifiableShortCodesGroups.value,
+         modifiableShortCodesGroups    |-> modifiableShortCodesGroups.value ], modifiableShortCodesGroups.rest)
 
 ZeroDcQuoteMessage ==
-    [ msgSeqNum                                   |-> [i \in 1 .. 4 |-> 0],
-      produceTime                                 |-> [i \in 1 .. 8 |-> 0],
-      consumeTime                                 |-> [i \in 1 .. 8 |-> 0],
-      bookIn                                      |-> [i \in 1 .. 8 |-> 0],
-      bookOutTime                                 |-> [i \in 1 .. 8 |-> 0],
-      symbolIndex                                 |-> [i \in 1 .. 4 |-> 0],
-      emm                                         |-> [i \in 1 .. 1 |-> 0],
-      eventId                                     |-> [i \in 1 .. 8 |-> 0],
-      clientOrderId                               |-> [i \in 1 .. 8 |-> 0],
-      tradingCapacity                             |-> [i \in 1 .. 1 |-> 0],
-      accountType                                 |-> [i \in 1 .. 1 |-> 0],
-      lpRole                                      |-> [i \in 1 .. 1 |-> 0],
-      miFidIndicators                             |-> [i \in 1 .. 1 |-> 0],
-      rfeAnswer                                   |-> [i \in 1 .. 1 |-> 0],
-      firmId                                      |-> [i \in 1 .. 8 |-> 0],
-      executionInstructionOptional                |-> [i \in 1 .. 1 |-> 0],
-      stpid                                       |-> [i \in 1 .. 2 |-> 0],
-      dCQuoteMessageBidQuoterepGroups             |-> ZeroDCQuoteMessageBidQuoterepGroups,
-      dCQuoteMessageOfferQuoterepGroups           |-> ZeroDCQuoteMessageOfferQuoterepGroups,
-      dCQuoteMessageClearingDatasetGroups         |-> ZeroDCQuoteMessageClearingDatasetGroups,
-      dCQuoteMessageNonModifiableShortCodesGroups |-> ZeroDCQuoteMessageNonModifiableShortCodesGroups,
-      dCQuoteMessageModifiableShortCodesGroups    |-> ZeroDCQuoteMessageModifiableShortCodesGroups ]
+    [ msgSeqNum                     |-> [i \in 1 .. 4 |-> 0],
+      produceTime                   |-> [i \in 1 .. 8 |-> 0],
+      consumeTime                   |-> [i \in 1 .. 8 |-> 0],
+      bookIn                        |-> [i \in 1 .. 8 |-> 0],
+      bookOutTime                   |-> [i \in 1 .. 8 |-> 0],
+      symbolIndex                   |-> [i \in 1 .. 4 |-> 0],
+      emm                           |-> [i \in 1 .. 1 |-> 0],
+      eventId                       |-> [i \in 1 .. 8 |-> 0],
+      clientOrderId                 |-> [i \in 1 .. 8 |-> 0],
+      tradingCapacity               |-> [i \in 1 .. 1 |-> 0],
+      accountType                   |-> [i \in 1 .. 1 |-> 0],
+      lpRole                        |-> [i \in 1 .. 1 |-> 0],
+      miFidIndicators               |-> [i \in 1 .. 1 |-> 0],
+      rfeAnswer                     |-> [i \in 1 .. 1 |-> 0],
+      firmId                        |-> [i \in 1 .. 8 |-> 0],
+      executionInstructionOptional  |-> [i \in 1 .. 1 |-> 0],
+      stpid                         |-> [i \in 1 .. 2 |-> 0],
+      bidQuoteRepGroups             |-> ZeroBidQuoteRepGroups,
+      offerQuoteRepGroups           |-> ZeroOfferQuoteRepGroups,
+      clearingDatasetGroups         |-> ZeroClearingDatasetGroups,
+      nonModifiableShortCodesGroups |-> ZeroNonModifiableShortCodesGroups2,
+      modifiableShortCodesGroups    |-> ZeroModifiableShortCodesGroups3 ]
 
 (* Dc Quote Message at zero, then each field in turn at the values it is checked at *)
 CheckedDcQuoteMessage ==
@@ -3803,11 +3801,11 @@ CheckedDcQuoteMessage ==
         \cup { [ZeroDcQuoteMessage EXCEPT !.firmId = one] : one \in Sample(8) }
         \cup { [ZeroDcQuoteMessage EXCEPT !.executionInstructionOptional = one] : one \in Sample(1) }
         \cup { [ZeroDcQuoteMessage EXCEPT !.stpid = one] : one \in Sample(2) }
-        \cup { [ZeroDcQuoteMessage EXCEPT !.dCQuoteMessageBidQuoterepGroups = one] : one \in CheckedDCQuoteMessageBidQuoterepGroups }
-        \cup { [ZeroDcQuoteMessage EXCEPT !.dCQuoteMessageOfferQuoterepGroups = one] : one \in CheckedDCQuoteMessageOfferQuoterepGroups }
-        \cup { [ZeroDcQuoteMessage EXCEPT !.dCQuoteMessageClearingDatasetGroups = one] : one \in CheckedDCQuoteMessageClearingDatasetGroups }
-        \cup { [ZeroDcQuoteMessage EXCEPT !.dCQuoteMessageNonModifiableShortCodesGroups = one] : one \in CheckedDCQuoteMessageNonModifiableShortCodesGroups }
-        \cup { [ZeroDcQuoteMessage EXCEPT !.dCQuoteMessageModifiableShortCodesGroups = one] : one \in CheckedDCQuoteMessageModifiableShortCodesGroups }
+        \cup { [ZeroDcQuoteMessage EXCEPT !.bidQuoteRepGroups = one] : one \in CheckedBidQuoteRepGroups }
+        \cup { [ZeroDcQuoteMessage EXCEPT !.offerQuoteRepGroups = one] : one \in CheckedOfferQuoteRepGroups }
+        \cup { [ZeroDcQuoteMessage EXCEPT !.clearingDatasetGroups = one] : one \in CheckedClearingDatasetGroups }
+        \cup { [ZeroDcQuoteMessage EXCEPT !.nonModifiableShortCodesGroups = one] : one \in CheckedNonModifiableShortCodesGroups2 }
+        \cup { [ZeroDcQuoteMessage EXCEPT !.modifiableShortCodesGroups = one] : one \in CheckedModifiableShortCodesGroups3 }
 
 (***************************************************************************)
 (* Dcafqrfe Message: 59 bytes                                              *)
@@ -4348,11 +4346,10 @@ CheckedDcShortDeclarationCancelMessage ==
         \cup { [ZeroDcShortDeclarationCancelMessage EXCEPT !.declarationKillReason = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* D C Short Trade Declaration Message Short Trade Declarations Group: 139 *)
-(* bytes                                                                   *)
+(* Short Trade Declarations Group: 139 bytes                               *)
 (***************************************************************************)
 
-DCShortTradeDeclarationMessageShortTradeDeclarationsGroup ==
+ShortTradeDeclarationsGroup ==
     [ declarationId          : Sample(8),
       priceOptional          : Sample(8),
       quantityOptional       : Sample(8),
@@ -4371,7 +4368,7 @@ DCShortTradeDeclarationMessageShortTradeDeclarationsGroup ==
       clientOrderId          : Sample(8),
       freeText               : Sample(18) ]
 
-EncodeDCShortTradeDeclarationMessageShortTradeDeclarationsGroup(message) ==
+EncodeShortTradeDeclarationsGroup(message) ==
     message.declarationId
         \o message.priceOptional
         \o message.quantityOptional
@@ -4390,7 +4387,7 @@ EncodeDCShortTradeDeclarationMessageShortTradeDeclarationsGroup(message) ==
         \o message.clientOrderId
         \o message.freeText
 
-DecodeDCShortTradeDeclarationMessageShortTradeDeclarationsGroup(bytes) ==
+DecodeShortTradeDeclarationsGroup(bytes) ==
     LET declarationId == ReadBytes(bytes, 8) IN IF ~declarationId.ok THEN Fail ELSE
     LET priceOptional == ReadBytes(declarationId.rest, 8) IN IF ~priceOptional.ok THEN Fail ELSE
     LET quantityOptional == ReadBytes(priceOptional.rest, 8) IN IF ~quantityOptional.ok THEN Fail ELSE
@@ -4426,7 +4423,7 @@ DecodeDCShortTradeDeclarationMessageShortTradeDeclarationsGroup(bytes) ==
          clientOrderId          |-> clientOrderId.value,
          freeText               |-> freeText.value ], freeText.rest)
 
-ZeroDCShortTradeDeclarationMessageShortTradeDeclarationsGroup ==
+ZeroShortTradeDeclarationsGroup ==
     [ declarationId          |-> [i \in 1 .. 8 |-> 0],
       priceOptional          |-> [i \in 1 .. 8 |-> 0],
       quantityOptional       |-> [i \in 1 .. 8 |-> 0],
@@ -4445,99 +4442,99 @@ ZeroDCShortTradeDeclarationMessageShortTradeDeclarationsGroup ==
       clientOrderId          |-> [i \in 1 .. 8 |-> 0],
       freeText               |-> [i \in 1 .. 18 |-> 0] ]
 
-(* D C Short Trade Declaration Message Short Trade Declarations Group at zero, then each field in turn at the values it is checked at *)
-CheckedDCShortTradeDeclarationMessageShortTradeDeclarationsGroup ==
-    { ZeroDCShortTradeDeclarationMessageShortTradeDeclarationsGroup }
-        \cup { [ZeroDCShortTradeDeclarationMessageShortTradeDeclarationsGroup EXCEPT !.declarationId = one] : one \in Sample(8) }
-        \cup { [ZeroDCShortTradeDeclarationMessageShortTradeDeclarationsGroup EXCEPT !.priceOptional = one] : one \in Sample(8) }
-        \cup { [ZeroDCShortTradeDeclarationMessageShortTradeDeclarationsGroup EXCEPT !.quantityOptional = one] : one \in Sample(8) }
-        \cup { [ZeroDCShortTradeDeclarationMessageShortTradeDeclarationsGroup EXCEPT !.operationType = one] : one \in Sample(1) }
-        \cup { [ZeroDCShortTradeDeclarationMessageShortTradeDeclarationsGroup EXCEPT !.side = one] : one \in Sample(1) }
-        \cup { [ZeroDCShortTradeDeclarationMessageShortTradeDeclarationsGroup EXCEPT !.firmId = one] : one \in Sample(8) }
-        \cup { [ZeroDCShortTradeDeclarationMessageShortTradeDeclarationsGroup EXCEPT !.oePartitionId = one] : one \in Sample(2) }
-        \cup { [ZeroDCShortTradeDeclarationMessageShortTradeDeclarationsGroup EXCEPT !.logicalAccessId = one] : one \in Sample(4) }
-        \cup { [ZeroDCShortTradeDeclarationMessageShortTradeDeclarationsGroup EXCEPT !.bookIn = one] : one \in Sample(8) }
-        \cup { [ZeroDCShortTradeDeclarationMessageShortTradeDeclarationsGroup EXCEPT !.traderId = one] : one \in Sample(16) }
-        \cup { [ZeroDCShortTradeDeclarationMessageShortTradeDeclarationsGroup EXCEPT !.investorId = one] : one \in Sample(16) }
-        \cup { [ZeroDCShortTradeDeclarationMessageShortTradeDeclarationsGroup EXCEPT !.principalCode = one] : one \in Sample(8) }
-        \cup { [ZeroDCShortTradeDeclarationMessageShortTradeDeclarationsGroup EXCEPT !.clearingFirmIdOptional = one] : one \in Sample(8) }
-        \cup { [ZeroDCShortTradeDeclarationMessageShortTradeDeclarationsGroup EXCEPT !.clearingAccount = one] : one \in Sample(16) }
-        \cup { [ZeroDCShortTradeDeclarationMessageShortTradeDeclarationsGroup EXCEPT !.accountType = one] : one \in Sample(1) }
-        \cup { [ZeroDCShortTradeDeclarationMessageShortTradeDeclarationsGroup EXCEPT !.clientOrderId = one] : one \in Sample(8) }
-        \cup { [ZeroDCShortTradeDeclarationMessageShortTradeDeclarationsGroup EXCEPT !.freeText = one] : one \in Sample(18) }
+(* Short Trade Declarations Group at zero, then each field in turn at the values it is checked at *)
+CheckedShortTradeDeclarationsGroup ==
+    { ZeroShortTradeDeclarationsGroup }
+        \cup { [ZeroShortTradeDeclarationsGroup EXCEPT !.declarationId = one] : one \in Sample(8) }
+        \cup { [ZeroShortTradeDeclarationsGroup EXCEPT !.priceOptional = one] : one \in Sample(8) }
+        \cup { [ZeroShortTradeDeclarationsGroup EXCEPT !.quantityOptional = one] : one \in Sample(8) }
+        \cup { [ZeroShortTradeDeclarationsGroup EXCEPT !.operationType = one] : one \in Sample(1) }
+        \cup { [ZeroShortTradeDeclarationsGroup EXCEPT !.side = one] : one \in Sample(1) }
+        \cup { [ZeroShortTradeDeclarationsGroup EXCEPT !.firmId = one] : one \in Sample(8) }
+        \cup { [ZeroShortTradeDeclarationsGroup EXCEPT !.oePartitionId = one] : one \in Sample(2) }
+        \cup { [ZeroShortTradeDeclarationsGroup EXCEPT !.logicalAccessId = one] : one \in Sample(4) }
+        \cup { [ZeroShortTradeDeclarationsGroup EXCEPT !.bookIn = one] : one \in Sample(8) }
+        \cup { [ZeroShortTradeDeclarationsGroup EXCEPT !.traderId = one] : one \in Sample(16) }
+        \cup { [ZeroShortTradeDeclarationsGroup EXCEPT !.investorId = one] : one \in Sample(16) }
+        \cup { [ZeroShortTradeDeclarationsGroup EXCEPT !.principalCode = one] : one \in Sample(8) }
+        \cup { [ZeroShortTradeDeclarationsGroup EXCEPT !.clearingFirmIdOptional = one] : one \in Sample(8) }
+        \cup { [ZeroShortTradeDeclarationsGroup EXCEPT !.clearingAccount = one] : one \in Sample(16) }
+        \cup { [ZeroShortTradeDeclarationsGroup EXCEPT !.accountType = one] : one \in Sample(1) }
+        \cup { [ZeroShortTradeDeclarationsGroup EXCEPT !.clientOrderId = one] : one \in Sample(8) }
+        \cup { [ZeroShortTradeDeclarationsGroup EXCEPT !.freeText = one] : one \in Sample(18) }
 
-(* A run of D C Short Trade Declaration Message Short Trade Declarations Group, written one after another *)
-RECURSIVE EncodeDCShortTradeDeclarationMessageShortTradeDeclarationsGroupList(_)
-EncodeDCShortTradeDeclarationMessageShortTradeDeclarationsGroupList(messages) ==
+(* A run of Short Trade Declarations Group, written one after another *)
+RECURSIVE EncodeShortTradeDeclarationsGroupList(_)
+EncodeShortTradeDeclarationsGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeDCShortTradeDeclarationMessageShortTradeDeclarationsGroup(Head(messages)) \o EncodeDCShortTradeDeclarationMessageShortTradeDeclarationsGroupList(Tail(messages))
+    ELSE EncodeShortTradeDeclarationsGroup(Head(messages)) \o EncodeShortTradeDeclarationsGroupList(Tail(messages))
 
-(* As many D C Short Trade Declaration Message Short Trade Declarations Group as the field that counts them says *)
-RECURSIVE ReadDCShortTradeDeclarationMessageShortTradeDeclarationsGroupList(_, _)
-ReadDCShortTradeDeclarationMessageShortTradeDeclarationsGroupList(bytes, count) ==
+(* As many Short Trade Declarations Group as the field that counts them says *)
+RECURSIVE ReadShortTradeDeclarationsGroupList(_, _)
+ReadShortTradeDeclarationsGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeDCShortTradeDeclarationMessageShortTradeDeclarationsGroup(bytes)
+    ELSE LET one == DecodeShortTradeDeclarationsGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadDCShortTradeDeclarationMessageShortTradeDeclarationsGroupList(one.rest, count - 1)
+             ELSE LET more == ReadShortTradeDeclarationsGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One D C Short Trade Declaration Message Short Trade Declarations Group of each kind, for the lists that carry them *)
-OneDCShortTradeDeclarationMessageShortTradeDeclarationsGroup == { ZeroDCShortTradeDeclarationMessageShortTradeDeclarationsGroup }
+(* One Short Trade Declarations Group of each kind, for the lists that carry them *)
+OneShortTradeDeclarationsGroup == { ZeroShortTradeDeclarationsGroup }
 
 (***************************************************************************)
-(* D C Short Trade Declaration Message Short Trade Declarations Groups     *)
+(* Short Trade Declarations Groups                                         *)
 (***************************************************************************)
 
-DCShortTradeDeclarationMessageShortTradeDeclarationsGroups ==
-    [ blockLengthShort                                          : Sample(1),
-      dCShortTradeDeclarationMessageShortTradeDeclarationsGroup : SampleLists(OneDCShortTradeDeclarationMessageShortTradeDeclarationsGroup) ]
+ShortTradeDeclarationsGroups ==
+    [ blockLengthShort            : Sample(1),
+      shortTradeDeclarationsGroup : SampleLists(OneShortTradeDeclarationsGroup) ]
 
-EncodeDCShortTradeDeclarationMessageShortTradeDeclarationsGroups(message) ==
+EncodeShortTradeDeclarationsGroups(message) ==
     message.blockLengthShort
-        \o EncodeUIntBE(Len(message.dCShortTradeDeclarationMessageShortTradeDeclarationsGroup), 1)
-        \o EncodeDCShortTradeDeclarationMessageShortTradeDeclarationsGroupList(message.dCShortTradeDeclarationMessageShortTradeDeclarationsGroup)
+        \o EncodeUIntBE(Len(message.shortTradeDeclarationsGroup), 1)
+        \o EncodeShortTradeDeclarationsGroupList(message.shortTradeDeclarationsGroup)
 
-DecodeDCShortTradeDeclarationMessageShortTradeDeclarationsGroups(bytes) ==
+DecodeShortTradeDeclarationsGroups(bytes) ==
     LET blockLengthShort == ReadBytes(bytes, 1) IN IF ~blockLengthShort.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLengthShort.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET dCShortTradeDeclarationMessageShortTradeDeclarationsGroup == ReadDCShortTradeDeclarationMessageShortTradeDeclarationsGroupList(numInGroup.rest, numInGroup.value) IN IF ~dCShortTradeDeclarationMessageShortTradeDeclarationsGroup.ok THEN Fail ELSE
-    Ok([ blockLengthShort                                          |-> blockLengthShort.value,
-         dCShortTradeDeclarationMessageShortTradeDeclarationsGroup |-> dCShortTradeDeclarationMessageShortTradeDeclarationsGroup.value ], dCShortTradeDeclarationMessageShortTradeDeclarationsGroup.rest)
+    LET shortTradeDeclarationsGroup == ReadShortTradeDeclarationsGroupList(numInGroup.rest, numInGroup.value) IN IF ~shortTradeDeclarationsGroup.ok THEN Fail ELSE
+    Ok([ blockLengthShort            |-> blockLengthShort.value,
+         shortTradeDeclarationsGroup |-> shortTradeDeclarationsGroup.value ], shortTradeDeclarationsGroup.rest)
 
-ZeroDCShortTradeDeclarationMessageShortTradeDeclarationsGroups ==
-    [ blockLengthShort                                          |-> [i \in 1 .. 1 |-> 0],
-      dCShortTradeDeclarationMessageShortTradeDeclarationsGroup |-> << >> ]
+ZeroShortTradeDeclarationsGroups ==
+    [ blockLengthShort            |-> [i \in 1 .. 1 |-> 0],
+      shortTradeDeclarationsGroup |-> << >> ]
 
-(* D C Short Trade Declaration Message Short Trade Declarations Groups at zero, then each field in turn at the values it is checked at *)
-CheckedDCShortTradeDeclarationMessageShortTradeDeclarationsGroups ==
-    { ZeroDCShortTradeDeclarationMessageShortTradeDeclarationsGroups }
-        \cup { [ZeroDCShortTradeDeclarationMessageShortTradeDeclarationsGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
-        \cup { [ZeroDCShortTradeDeclarationMessageShortTradeDeclarationsGroups EXCEPT !.dCShortTradeDeclarationMessageShortTradeDeclarationsGroup = one] : one \in SampleLists(OneDCShortTradeDeclarationMessageShortTradeDeclarationsGroup) }
+(* Short Trade Declarations Groups at zero, then each field in turn at the values it is checked at *)
+CheckedShortTradeDeclarationsGroups ==
+    { ZeroShortTradeDeclarationsGroups }
+        \cup { [ZeroShortTradeDeclarationsGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
+        \cup { [ZeroShortTradeDeclarationsGroups EXCEPT !.shortTradeDeclarationsGroup = one] : one \in SampleLists(OneShortTradeDeclarationsGroup) }
 
 (***************************************************************************)
 (* Dc Short Trade Declaration Message                                      *)
 (***************************************************************************)
 
 DcShortTradeDeclarationMessage ==
-    [ msgSeqNum                                                  : Sample(4),
-      produceTime                                                : Sample(8),
-      consumeTime                                                : Sample(8),
-      eventId                                                    : Sample(8),
-      emm                                                        : Sample(1),
-      symbolIndex                                                : Sample(4),
-      executionId                                                : Sample(4),
-      crossOrderIndicator                                        : Sample(1),
-      tradeTime                                                  : Sample(8),
-      publicationTime                                            : Sample(8),
-      sessionOptional                                            : Sample(1),
-      tradeType                                                  : Sample(1),
-      settlementPeriodOptional                                   : Sample(1),
-      settlementFlagOptional                                     : Sample(1),
-      guaranteeFlagOptional                                      : Sample(1),
-      dCShortTradeDeclarationMessageShortTradeDeclarationsGroups : DCShortTradeDeclarationMessageShortTradeDeclarationsGroups ]
+    [ msgSeqNum                    : Sample(4),
+      produceTime                  : Sample(8),
+      consumeTime                  : Sample(8),
+      eventId                      : Sample(8),
+      emm                          : Sample(1),
+      symbolIndex                  : Sample(4),
+      executionId                  : Sample(4),
+      crossOrderIndicator          : Sample(1),
+      tradeTime                    : Sample(8),
+      publicationTime              : Sample(8),
+      sessionOptional              : Sample(1),
+      tradeType                    : Sample(1),
+      settlementPeriodOptional     : Sample(1),
+      settlementFlagOptional       : Sample(1),
+      guaranteeFlagOptional        : Sample(1),
+      shortTradeDeclarationsGroups : ShortTradeDeclarationsGroups ]
 
 EncodeDcShortTradeDeclarationMessage(message) ==
     message.msgSeqNum
@@ -4555,7 +4552,7 @@ EncodeDcShortTradeDeclarationMessage(message) ==
         \o message.settlementPeriodOptional
         \o message.settlementFlagOptional
         \o message.guaranteeFlagOptional
-        \o EncodeDCShortTradeDeclarationMessageShortTradeDeclarationsGroups(message.dCShortTradeDeclarationMessageShortTradeDeclarationsGroups)
+        \o EncodeShortTradeDeclarationsGroups(message.shortTradeDeclarationsGroups)
 
 DecodeDcShortTradeDeclarationMessage(bytes) ==
     LET msgSeqNum == ReadBytes(bytes, 4) IN IF ~msgSeqNum.ok THEN Fail ELSE
@@ -4573,41 +4570,41 @@ DecodeDcShortTradeDeclarationMessage(bytes) ==
     LET settlementPeriodOptional == ReadBytes(tradeType.rest, 1) IN IF ~settlementPeriodOptional.ok THEN Fail ELSE
     LET settlementFlagOptional == ReadBytes(settlementPeriodOptional.rest, 1) IN IF ~settlementFlagOptional.ok THEN Fail ELSE
     LET guaranteeFlagOptional == ReadBytes(settlementFlagOptional.rest, 1) IN IF ~guaranteeFlagOptional.ok THEN Fail ELSE
-    LET dCShortTradeDeclarationMessageShortTradeDeclarationsGroups == DecodeDCShortTradeDeclarationMessageShortTradeDeclarationsGroups(guaranteeFlagOptional.rest) IN IF ~dCShortTradeDeclarationMessageShortTradeDeclarationsGroups.ok THEN Fail ELSE
-    Ok([ msgSeqNum                                                  |-> msgSeqNum.value,
-         produceTime                                                |-> produceTime.value,
-         consumeTime                                                |-> consumeTime.value,
-         eventId                                                    |-> eventId.value,
-         emm                                                        |-> emm.value,
-         symbolIndex                                                |-> symbolIndex.value,
-         executionId                                                |-> executionId.value,
-         crossOrderIndicator                                        |-> crossOrderIndicator.value,
-         tradeTime                                                  |-> tradeTime.value,
-         publicationTime                                            |-> publicationTime.value,
-         sessionOptional                                            |-> sessionOptional.value,
-         tradeType                                                  |-> tradeType.value,
-         settlementPeriodOptional                                   |-> settlementPeriodOptional.value,
-         settlementFlagOptional                                     |-> settlementFlagOptional.value,
-         guaranteeFlagOptional                                      |-> guaranteeFlagOptional.value,
-         dCShortTradeDeclarationMessageShortTradeDeclarationsGroups |-> dCShortTradeDeclarationMessageShortTradeDeclarationsGroups.value ], dCShortTradeDeclarationMessageShortTradeDeclarationsGroups.rest)
+    LET shortTradeDeclarationsGroups == DecodeShortTradeDeclarationsGroups(guaranteeFlagOptional.rest) IN IF ~shortTradeDeclarationsGroups.ok THEN Fail ELSE
+    Ok([ msgSeqNum                    |-> msgSeqNum.value,
+         produceTime                  |-> produceTime.value,
+         consumeTime                  |-> consumeTime.value,
+         eventId                      |-> eventId.value,
+         emm                          |-> emm.value,
+         symbolIndex                  |-> symbolIndex.value,
+         executionId                  |-> executionId.value,
+         crossOrderIndicator          |-> crossOrderIndicator.value,
+         tradeTime                    |-> tradeTime.value,
+         publicationTime              |-> publicationTime.value,
+         sessionOptional              |-> sessionOptional.value,
+         tradeType                    |-> tradeType.value,
+         settlementPeriodOptional     |-> settlementPeriodOptional.value,
+         settlementFlagOptional       |-> settlementFlagOptional.value,
+         guaranteeFlagOptional        |-> guaranteeFlagOptional.value,
+         shortTradeDeclarationsGroups |-> shortTradeDeclarationsGroups.value ], shortTradeDeclarationsGroups.rest)
 
 ZeroDcShortTradeDeclarationMessage ==
-    [ msgSeqNum                                                  |-> [i \in 1 .. 4 |-> 0],
-      produceTime                                                |-> [i \in 1 .. 8 |-> 0],
-      consumeTime                                                |-> [i \in 1 .. 8 |-> 0],
-      eventId                                                    |-> [i \in 1 .. 8 |-> 0],
-      emm                                                        |-> [i \in 1 .. 1 |-> 0],
-      symbolIndex                                                |-> [i \in 1 .. 4 |-> 0],
-      executionId                                                |-> [i \in 1 .. 4 |-> 0],
-      crossOrderIndicator                                        |-> [i \in 1 .. 1 |-> 0],
-      tradeTime                                                  |-> [i \in 1 .. 8 |-> 0],
-      publicationTime                                            |-> [i \in 1 .. 8 |-> 0],
-      sessionOptional                                            |-> [i \in 1 .. 1 |-> 0],
-      tradeType                                                  |-> [i \in 1 .. 1 |-> 0],
-      settlementPeriodOptional                                   |-> [i \in 1 .. 1 |-> 0],
-      settlementFlagOptional                                     |-> [i \in 1 .. 1 |-> 0],
-      guaranteeFlagOptional                                      |-> [i \in 1 .. 1 |-> 0],
-      dCShortTradeDeclarationMessageShortTradeDeclarationsGroups |-> ZeroDCShortTradeDeclarationMessageShortTradeDeclarationsGroups ]
+    [ msgSeqNum                    |-> [i \in 1 .. 4 |-> 0],
+      produceTime                  |-> [i \in 1 .. 8 |-> 0],
+      consumeTime                  |-> [i \in 1 .. 8 |-> 0],
+      eventId                      |-> [i \in 1 .. 8 |-> 0],
+      emm                          |-> [i \in 1 .. 1 |-> 0],
+      symbolIndex                  |-> [i \in 1 .. 4 |-> 0],
+      executionId                  |-> [i \in 1 .. 4 |-> 0],
+      crossOrderIndicator          |-> [i \in 1 .. 1 |-> 0],
+      tradeTime                    |-> [i \in 1 .. 8 |-> 0],
+      publicationTime              |-> [i \in 1 .. 8 |-> 0],
+      sessionOptional              |-> [i \in 1 .. 1 |-> 0],
+      tradeType                    |-> [i \in 1 .. 1 |-> 0],
+      settlementPeriodOptional     |-> [i \in 1 .. 1 |-> 0],
+      settlementFlagOptional       |-> [i \in 1 .. 1 |-> 0],
+      guaranteeFlagOptional        |-> [i \in 1 .. 1 |-> 0],
+      shortTradeDeclarationsGroups |-> ZeroShortTradeDeclarationsGroups ]
 
 (* Dc Short Trade Declaration Message at zero, then each field in turn at the values it is checked at *)
 CheckedDcShortTradeDeclarationMessage ==
@@ -4627,7 +4624,7 @@ CheckedDcShortTradeDeclarationMessage ==
         \cup { [ZeroDcShortTradeDeclarationMessage EXCEPT !.settlementPeriodOptional = one] : one \in Sample(1) }
         \cup { [ZeroDcShortTradeDeclarationMessage EXCEPT !.settlementFlagOptional = one] : one \in Sample(1) }
         \cup { [ZeroDcShortTradeDeclarationMessage EXCEPT !.guaranteeFlagOptional = one] : one \in Sample(1) }
-        \cup { [ZeroDcShortTradeDeclarationMessage EXCEPT !.dCShortTradeDeclarationMessageShortTradeDeclarationsGroups = one] : one \in CheckedDCShortTradeDeclarationMessageShortTradeDeclarationsGroups }
+        \cup { [ZeroDcShortTradeDeclarationMessage EXCEPT !.shortTradeDeclarationsGroups = one] : one \in CheckedShortTradeDeclarationsGroups }
 
 (***************************************************************************)
 (* Dc Short Trade Declaration Cancellation Message: 61 bytes               *)
@@ -4890,10 +4887,10 @@ CheckedDcTradeBustDeclarationMessage ==
         \cup { [ZeroDcTradeBustDeclarationMessage EXCEPT !.clearingAccount = one] : one \in Sample(16) }
 
 (***************************************************************************)
-(* D C Trade Message Matched Orders Group: 140 bytes                       *)
+(* Matched Orders Group: 140 bytes                                         *)
 (***************************************************************************)
 
-DCTradeMessageMatchedOrdersGroup ==
+MatchedOrdersGroup ==
     [ orderId                     : Sample(8),
       orderSide                   : Sample(1),
       orderType                   : Sample(1),
@@ -4918,7 +4915,7 @@ DCTradeMessageMatchedOrdersGroup ==
       crossOrderIndicatorOptional : Sample(1),
       clearingInstruction         : Sample(2) ]
 
-EncodeDCTradeMessageMatchedOrdersGroup(message) ==
+EncodeMatchedOrdersGroup(message) ==
     message.orderId
         \o message.orderSide
         \o message.orderType
@@ -4943,7 +4940,7 @@ EncodeDCTradeMessageMatchedOrdersGroup(message) ==
         \o message.crossOrderIndicatorOptional
         \o message.clearingInstruction
 
-DecodeDCTradeMessageMatchedOrdersGroup(bytes) ==
+DecodeMatchedOrdersGroup(bytes) ==
     LET orderId == ReadBytes(bytes, 8) IN IF ~orderId.ok THEN Fail ELSE
     LET orderSide == ReadBytes(orderId.rest, 1) IN IF ~orderSide.ok THEN Fail ELSE
     LET orderType == ReadBytes(orderSide.rest, 1) IN IF ~orderType.ok THEN Fail ELSE
@@ -4991,7 +4988,7 @@ DecodeDCTradeMessageMatchedOrdersGroup(bytes) ==
          crossOrderIndicatorOptional |-> crossOrderIndicatorOptional.value,
          clearingInstruction         |-> clearingInstruction.value ], clearingInstruction.rest)
 
-ZeroDCTradeMessageMatchedOrdersGroup ==
+ZeroMatchedOrdersGroup ==
     [ orderId                     |-> [i \in 1 .. 8 |-> 0],
       orderSide                   |-> [i \in 1 .. 1 |-> 0],
       orderType                   |-> [i \in 1 .. 1 |-> 0],
@@ -5016,89 +5013,89 @@ ZeroDCTradeMessageMatchedOrdersGroup ==
       crossOrderIndicatorOptional |-> [i \in 1 .. 1 |-> 0],
       clearingInstruction         |-> [i \in 1 .. 2 |-> 0] ]
 
-(* D C Trade Message Matched Orders Group at zero, then each field in turn at the values it is checked at *)
-CheckedDCTradeMessageMatchedOrdersGroup ==
-    { ZeroDCTradeMessageMatchedOrdersGroup }
-        \cup { [ZeroDCTradeMessageMatchedOrdersGroup EXCEPT !.orderId = one] : one \in Sample(8) }
-        \cup { [ZeroDCTradeMessageMatchedOrdersGroup EXCEPT !.orderSide = one] : one \in Sample(1) }
-        \cup { [ZeroDCTradeMessageMatchedOrdersGroup EXCEPT !.orderType = one] : one \in Sample(1) }
-        \cup { [ZeroDCTradeMessageMatchedOrdersGroup EXCEPT !.timeInForce = one] : one \in Sample(1) }
-        \cup { [ZeroDCTradeMessageMatchedOrdersGroup EXCEPT !.orderPx = one] : one \in Sample(8) }
-        \cup { [ZeroDCTradeMessageMatchedOrdersGroup EXCEPT !.clientId = one] : one \in Sample(8) }
-        \cup { [ZeroDCTradeMessageMatchedOrdersGroup EXCEPT !.technicalOrigin = one] : one \in Sample(1) }
-        \cup { [ZeroDCTradeMessageMatchedOrdersGroup EXCEPT !.openClose = one] : one \in Sample(2) }
-        \cup { [ZeroDCTradeMessageMatchedOrdersGroup EXCEPT !.clientOrderId = one] : one \in Sample(8) }
-        \cup { [ZeroDCTradeMessageMatchedOrdersGroup EXCEPT !.firmId = one] : one \in Sample(8) }
-        \cup { [ZeroDCTradeMessageMatchedOrdersGroup EXCEPT !.oePartitionIdOptional = one] : one \in Sample(2) }
-        \cup { [ZeroDCTradeMessageMatchedOrdersGroup EXCEPT !.logicalAccessIdOptional = one] : one \in Sample(4) }
-        \cup { [ZeroDCTradeMessageMatchedOrdersGroup EXCEPT !.bookInOptional = one] : one \in Sample(8) }
-        \cup { [ZeroDCTradeMessageMatchedOrdersGroup EXCEPT !.tradeQualifierOptional = one] : one \in Sample(1) }
-        \cup { [ZeroDCTradeMessageMatchedOrdersGroup EXCEPT !.accountTypeInternalOptional = one] : one \in Sample(1) }
-        \cup { [ZeroDCTradeMessageMatchedOrdersGroup EXCEPT !.lpRoleOptional = one] : one \in Sample(1) }
-        \cup { [ZeroDCTradeMessageMatchedOrdersGroup EXCEPT !.clearingAccount = one] : one \in Sample(16) }
-        \cup { [ZeroDCTradeMessageMatchedOrdersGroup EXCEPT !.freeText = one] : one \in Sample(18) }
-        \cup { [ZeroDCTradeMessageMatchedOrdersGroup EXCEPT !.clearingFirmIdOptional = one] : one \in Sample(8) }
-        \cup { [ZeroDCTradeMessageMatchedOrdersGroup EXCEPT !.traderId = one] : one \in Sample(16) }
-        \cup { [ZeroDCTradeMessageMatchedOrdersGroup EXCEPT !.originalInvestorId = one] : one \in Sample(16) }
-        \cup { [ZeroDCTradeMessageMatchedOrdersGroup EXCEPT !.crossOrderIndicatorOptional = one] : one \in Sample(1) }
-        \cup { [ZeroDCTradeMessageMatchedOrdersGroup EXCEPT !.clearingInstruction = one] : one \in Sample(2) }
+(* Matched Orders Group at zero, then each field in turn at the values it is checked at *)
+CheckedMatchedOrdersGroup ==
+    { ZeroMatchedOrdersGroup }
+        \cup { [ZeroMatchedOrdersGroup EXCEPT !.orderId = one] : one \in Sample(8) }
+        \cup { [ZeroMatchedOrdersGroup EXCEPT !.orderSide = one] : one \in Sample(1) }
+        \cup { [ZeroMatchedOrdersGroup EXCEPT !.orderType = one] : one \in Sample(1) }
+        \cup { [ZeroMatchedOrdersGroup EXCEPT !.timeInForce = one] : one \in Sample(1) }
+        \cup { [ZeroMatchedOrdersGroup EXCEPT !.orderPx = one] : one \in Sample(8) }
+        \cup { [ZeroMatchedOrdersGroup EXCEPT !.clientId = one] : one \in Sample(8) }
+        \cup { [ZeroMatchedOrdersGroup EXCEPT !.technicalOrigin = one] : one \in Sample(1) }
+        \cup { [ZeroMatchedOrdersGroup EXCEPT !.openClose = one] : one \in Sample(2) }
+        \cup { [ZeroMatchedOrdersGroup EXCEPT !.clientOrderId = one] : one \in Sample(8) }
+        \cup { [ZeroMatchedOrdersGroup EXCEPT !.firmId = one] : one \in Sample(8) }
+        \cup { [ZeroMatchedOrdersGroup EXCEPT !.oePartitionIdOptional = one] : one \in Sample(2) }
+        \cup { [ZeroMatchedOrdersGroup EXCEPT !.logicalAccessIdOptional = one] : one \in Sample(4) }
+        \cup { [ZeroMatchedOrdersGroup EXCEPT !.bookInOptional = one] : one \in Sample(8) }
+        \cup { [ZeroMatchedOrdersGroup EXCEPT !.tradeQualifierOptional = one] : one \in Sample(1) }
+        \cup { [ZeroMatchedOrdersGroup EXCEPT !.accountTypeInternalOptional = one] : one \in Sample(1) }
+        \cup { [ZeroMatchedOrdersGroup EXCEPT !.lpRoleOptional = one] : one \in Sample(1) }
+        \cup { [ZeroMatchedOrdersGroup EXCEPT !.clearingAccount = one] : one \in Sample(16) }
+        \cup { [ZeroMatchedOrdersGroup EXCEPT !.freeText = one] : one \in Sample(18) }
+        \cup { [ZeroMatchedOrdersGroup EXCEPT !.clearingFirmIdOptional = one] : one \in Sample(8) }
+        \cup { [ZeroMatchedOrdersGroup EXCEPT !.traderId = one] : one \in Sample(16) }
+        \cup { [ZeroMatchedOrdersGroup EXCEPT !.originalInvestorId = one] : one \in Sample(16) }
+        \cup { [ZeroMatchedOrdersGroup EXCEPT !.crossOrderIndicatorOptional = one] : one \in Sample(1) }
+        \cup { [ZeroMatchedOrdersGroup EXCEPT !.clearingInstruction = one] : one \in Sample(2) }
 
-(* A run of D C Trade Message Matched Orders Group, written one after another *)
-RECURSIVE EncodeDCTradeMessageMatchedOrdersGroupList(_)
-EncodeDCTradeMessageMatchedOrdersGroupList(messages) ==
+(* A run of Matched Orders Group, written one after another *)
+RECURSIVE EncodeMatchedOrdersGroupList(_)
+EncodeMatchedOrdersGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeDCTradeMessageMatchedOrdersGroup(Head(messages)) \o EncodeDCTradeMessageMatchedOrdersGroupList(Tail(messages))
+    ELSE EncodeMatchedOrdersGroup(Head(messages)) \o EncodeMatchedOrdersGroupList(Tail(messages))
 
-(* As many D C Trade Message Matched Orders Group as the field that counts them says *)
-RECURSIVE ReadDCTradeMessageMatchedOrdersGroupList(_, _)
-ReadDCTradeMessageMatchedOrdersGroupList(bytes, count) ==
+(* As many Matched Orders Group as the field that counts them says *)
+RECURSIVE ReadMatchedOrdersGroupList(_, _)
+ReadMatchedOrdersGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeDCTradeMessageMatchedOrdersGroup(bytes)
+    ELSE LET one == DecodeMatchedOrdersGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadDCTradeMessageMatchedOrdersGroupList(one.rest, count - 1)
+             ELSE LET more == ReadMatchedOrdersGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One D C Trade Message Matched Orders Group of each kind, for the lists that carry them *)
-OneDCTradeMessageMatchedOrdersGroup == { ZeroDCTradeMessageMatchedOrdersGroup }
+(* One Matched Orders Group of each kind, for the lists that carry them *)
+OneMatchedOrdersGroup == { ZeroMatchedOrdersGroup }
 
 (***************************************************************************)
-(* D C Trade Message Matched Orders Groups                                 *)
+(* Matched Orders Groups                                                   *)
 (***************************************************************************)
 
-DCTradeMessageMatchedOrdersGroups ==
-    [ blockLengthShort                 : Sample(1),
-      dCTradeMessageMatchedOrdersGroup : SampleLists(OneDCTradeMessageMatchedOrdersGroup) ]
+MatchedOrdersGroups ==
+    [ blockLengthShort   : Sample(1),
+      matchedOrdersGroup : SampleLists(OneMatchedOrdersGroup) ]
 
-EncodeDCTradeMessageMatchedOrdersGroups(message) ==
+EncodeMatchedOrdersGroups(message) ==
     message.blockLengthShort
-        \o EncodeUIntBE(Len(message.dCTradeMessageMatchedOrdersGroup), 1)
-        \o EncodeDCTradeMessageMatchedOrdersGroupList(message.dCTradeMessageMatchedOrdersGroup)
+        \o EncodeUIntBE(Len(message.matchedOrdersGroup), 1)
+        \o EncodeMatchedOrdersGroupList(message.matchedOrdersGroup)
 
-DecodeDCTradeMessageMatchedOrdersGroups(bytes) ==
+DecodeMatchedOrdersGroups(bytes) ==
     LET blockLengthShort == ReadBytes(bytes, 1) IN IF ~blockLengthShort.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLengthShort.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET dCTradeMessageMatchedOrdersGroup == ReadDCTradeMessageMatchedOrdersGroupList(numInGroup.rest, numInGroup.value) IN IF ~dCTradeMessageMatchedOrdersGroup.ok THEN Fail ELSE
-    Ok([ blockLengthShort                 |-> blockLengthShort.value,
-         dCTradeMessageMatchedOrdersGroup |-> dCTradeMessageMatchedOrdersGroup.value ], dCTradeMessageMatchedOrdersGroup.rest)
+    LET matchedOrdersGroup == ReadMatchedOrdersGroupList(numInGroup.rest, numInGroup.value) IN IF ~matchedOrdersGroup.ok THEN Fail ELSE
+    Ok([ blockLengthShort   |-> blockLengthShort.value,
+         matchedOrdersGroup |-> matchedOrdersGroup.value ], matchedOrdersGroup.rest)
 
-ZeroDCTradeMessageMatchedOrdersGroups ==
-    [ blockLengthShort                 |-> [i \in 1 .. 1 |-> 0],
-      dCTradeMessageMatchedOrdersGroup |-> << >> ]
+ZeroMatchedOrdersGroups ==
+    [ blockLengthShort   |-> [i \in 1 .. 1 |-> 0],
+      matchedOrdersGroup |-> << >> ]
 
-(* D C Trade Message Matched Orders Groups at zero, then each field in turn at the values it is checked at *)
-CheckedDCTradeMessageMatchedOrdersGroups ==
-    { ZeroDCTradeMessageMatchedOrdersGroups }
-        \cup { [ZeroDCTradeMessageMatchedOrdersGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
-        \cup { [ZeroDCTradeMessageMatchedOrdersGroups EXCEPT !.dCTradeMessageMatchedOrdersGroup = one] : one \in SampleLists(OneDCTradeMessageMatchedOrdersGroup) }
+(* Matched Orders Groups at zero, then each field in turn at the values it is checked at *)
+CheckedMatchedOrdersGroups ==
+    { ZeroMatchedOrdersGroups }
+        \cup { [ZeroMatchedOrdersGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
+        \cup { [ZeroMatchedOrdersGroups EXCEPT !.matchedOrdersGroup = one] : one \in SampleLists(OneMatchedOrdersGroup) }
 
 (***************************************************************************)
-(* D C Trade Message Matched Declarations Group: 124 bytes                 *)
+(* Matched Declarations Group: 124 bytes                                   *)
 (***************************************************************************)
 
-DCTradeMessageMatchedDeclarationsGroup ==
+MatchedDeclarationsGroup ==
     [ declarationId               : Sample(8),
       side                        : Sample(1),
       operationType               : Sample(1),
@@ -5116,7 +5113,7 @@ DCTradeMessageMatchedDeclarationsGroup ==
       traderId                    : Sample(16),
       investorId                  : Sample(16) ]
 
-EncodeDCTradeMessageMatchedDeclarationsGroup(message) ==
+EncodeMatchedDeclarationsGroup(message) ==
     message.declarationId
         \o message.side
         \o message.operationType
@@ -5134,7 +5131,7 @@ EncodeDCTradeMessageMatchedDeclarationsGroup(message) ==
         \o message.traderId
         \o message.investorId
 
-DecodeDCTradeMessageMatchedDeclarationsGroup(bytes) ==
+DecodeMatchedDeclarationsGroup(bytes) ==
     LET declarationId == ReadBytes(bytes, 8) IN IF ~declarationId.ok THEN Fail ELSE
     LET side == ReadBytes(declarationId.rest, 1) IN IF ~side.ok THEN Fail ELSE
     LET operationType == ReadBytes(side.rest, 1) IN IF ~operationType.ok THEN Fail ELSE
@@ -5168,7 +5165,7 @@ DecodeDCTradeMessageMatchedDeclarationsGroup(bytes) ==
          traderId                    |-> traderId.value,
          investorId                  |-> investorId.value ], investorId.rest)
 
-ZeroDCTradeMessageMatchedDeclarationsGroup ==
+ZeroMatchedDeclarationsGroup ==
     [ declarationId               |-> [i \in 1 .. 8 |-> 0],
       side                        |-> [i \in 1 .. 1 |-> 0],
       operationType               |-> [i \in 1 .. 1 |-> 0],
@@ -5186,104 +5183,104 @@ ZeroDCTradeMessageMatchedDeclarationsGroup ==
       traderId                    |-> [i \in 1 .. 16 |-> 0],
       investorId                  |-> [i \in 1 .. 16 |-> 0] ]
 
-(* D C Trade Message Matched Declarations Group at zero, then each field in turn at the values it is checked at *)
-CheckedDCTradeMessageMatchedDeclarationsGroup ==
-    { ZeroDCTradeMessageMatchedDeclarationsGroup }
-        \cup { [ZeroDCTradeMessageMatchedDeclarationsGroup EXCEPT !.declarationId = one] : one \in Sample(8) }
-        \cup { [ZeroDCTradeMessageMatchedDeclarationsGroup EXCEPT !.side = one] : one \in Sample(1) }
-        \cup { [ZeroDCTradeMessageMatchedDeclarationsGroup EXCEPT !.operationType = one] : one \in Sample(1) }
-        \cup { [ZeroDCTradeMessageMatchedDeclarationsGroup EXCEPT !.firmId = one] : one \in Sample(8) }
-        \cup { [ZeroDCTradeMessageMatchedDeclarationsGroup EXCEPT !.oePartitionIdOptional = one] : one \in Sample(2) }
-        \cup { [ZeroDCTradeMessageMatchedDeclarationsGroup EXCEPT !.logicalAccessIdOptional = one] : one \in Sample(4) }
-        \cup { [ZeroDCTradeMessageMatchedDeclarationsGroup EXCEPT !.bookInOptional = one] : one \in Sample(8) }
-        \cup { [ZeroDCTradeMessageMatchedDeclarationsGroup EXCEPT !.accountTypeOptional = one] : one \in Sample(1) }
-        \cup { [ZeroDCTradeMessageMatchedDeclarationsGroup EXCEPT !.clientOrderId = one] : one \in Sample(8) }
-        \cup { [ZeroDCTradeMessageMatchedDeclarationsGroup EXCEPT !.freeText = one] : one \in Sample(18) }
-        \cup { [ZeroDCTradeMessageMatchedDeclarationsGroup EXCEPT !.clearingFirmIdOptional = one] : one \in Sample(8) }
-        \cup { [ZeroDCTradeMessageMatchedDeclarationsGroup EXCEPT !.clearingAccount = one] : one \in Sample(16) }
-        \cup { [ZeroDCTradeMessageMatchedDeclarationsGroup EXCEPT !.principalCode = one] : one \in Sample(8) }
-        \cup { [ZeroDCTradeMessageMatchedDeclarationsGroup EXCEPT !.crossOrderIndicatorOptional = one] : one \in Sample(1) }
-        \cup { [ZeroDCTradeMessageMatchedDeclarationsGroup EXCEPT !.traderId = one] : one \in Sample(16) }
-        \cup { [ZeroDCTradeMessageMatchedDeclarationsGroup EXCEPT !.investorId = one] : one \in Sample(16) }
+(* Matched Declarations Group at zero, then each field in turn at the values it is checked at *)
+CheckedMatchedDeclarationsGroup ==
+    { ZeroMatchedDeclarationsGroup }
+        \cup { [ZeroMatchedDeclarationsGroup EXCEPT !.declarationId = one] : one \in Sample(8) }
+        \cup { [ZeroMatchedDeclarationsGroup EXCEPT !.side = one] : one \in Sample(1) }
+        \cup { [ZeroMatchedDeclarationsGroup EXCEPT !.operationType = one] : one \in Sample(1) }
+        \cup { [ZeroMatchedDeclarationsGroup EXCEPT !.firmId = one] : one \in Sample(8) }
+        \cup { [ZeroMatchedDeclarationsGroup EXCEPT !.oePartitionIdOptional = one] : one \in Sample(2) }
+        \cup { [ZeroMatchedDeclarationsGroup EXCEPT !.logicalAccessIdOptional = one] : one \in Sample(4) }
+        \cup { [ZeroMatchedDeclarationsGroup EXCEPT !.bookInOptional = one] : one \in Sample(8) }
+        \cup { [ZeroMatchedDeclarationsGroup EXCEPT !.accountTypeOptional = one] : one \in Sample(1) }
+        \cup { [ZeroMatchedDeclarationsGroup EXCEPT !.clientOrderId = one] : one \in Sample(8) }
+        \cup { [ZeroMatchedDeclarationsGroup EXCEPT !.freeText = one] : one \in Sample(18) }
+        \cup { [ZeroMatchedDeclarationsGroup EXCEPT !.clearingFirmIdOptional = one] : one \in Sample(8) }
+        \cup { [ZeroMatchedDeclarationsGroup EXCEPT !.clearingAccount = one] : one \in Sample(16) }
+        \cup { [ZeroMatchedDeclarationsGroup EXCEPT !.principalCode = one] : one \in Sample(8) }
+        \cup { [ZeroMatchedDeclarationsGroup EXCEPT !.crossOrderIndicatorOptional = one] : one \in Sample(1) }
+        \cup { [ZeroMatchedDeclarationsGroup EXCEPT !.traderId = one] : one \in Sample(16) }
+        \cup { [ZeroMatchedDeclarationsGroup EXCEPT !.investorId = one] : one \in Sample(16) }
 
-(* A run of D C Trade Message Matched Declarations Group, written one after another *)
-RECURSIVE EncodeDCTradeMessageMatchedDeclarationsGroupList(_)
-EncodeDCTradeMessageMatchedDeclarationsGroupList(messages) ==
+(* A run of Matched Declarations Group, written one after another *)
+RECURSIVE EncodeMatchedDeclarationsGroupList(_)
+EncodeMatchedDeclarationsGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeDCTradeMessageMatchedDeclarationsGroup(Head(messages)) \o EncodeDCTradeMessageMatchedDeclarationsGroupList(Tail(messages))
+    ELSE EncodeMatchedDeclarationsGroup(Head(messages)) \o EncodeMatchedDeclarationsGroupList(Tail(messages))
 
-(* As many D C Trade Message Matched Declarations Group as the field that counts them says *)
-RECURSIVE ReadDCTradeMessageMatchedDeclarationsGroupList(_, _)
-ReadDCTradeMessageMatchedDeclarationsGroupList(bytes, count) ==
+(* As many Matched Declarations Group as the field that counts them says *)
+RECURSIVE ReadMatchedDeclarationsGroupList(_, _)
+ReadMatchedDeclarationsGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeDCTradeMessageMatchedDeclarationsGroup(bytes)
+    ELSE LET one == DecodeMatchedDeclarationsGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadDCTradeMessageMatchedDeclarationsGroupList(one.rest, count - 1)
+             ELSE LET more == ReadMatchedDeclarationsGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One D C Trade Message Matched Declarations Group of each kind, for the lists that carry them *)
-OneDCTradeMessageMatchedDeclarationsGroup == { ZeroDCTradeMessageMatchedDeclarationsGroup }
+(* One Matched Declarations Group of each kind, for the lists that carry them *)
+OneMatchedDeclarationsGroup == { ZeroMatchedDeclarationsGroup }
 
 (***************************************************************************)
-(* D C Trade Message Matched Declarations Groups                           *)
+(* Matched Declarations Groups                                             *)
 (***************************************************************************)
 
-DCTradeMessageMatchedDeclarationsGroups ==
-    [ blockLengthShort                       : Sample(1),
-      dCTradeMessageMatchedDeclarationsGroup : SampleLists(OneDCTradeMessageMatchedDeclarationsGroup) ]
+MatchedDeclarationsGroups ==
+    [ blockLengthShort         : Sample(1),
+      matchedDeclarationsGroup : SampleLists(OneMatchedDeclarationsGroup) ]
 
-EncodeDCTradeMessageMatchedDeclarationsGroups(message) ==
+EncodeMatchedDeclarationsGroups(message) ==
     message.blockLengthShort
-        \o EncodeUIntBE(Len(message.dCTradeMessageMatchedDeclarationsGroup), 1)
-        \o EncodeDCTradeMessageMatchedDeclarationsGroupList(message.dCTradeMessageMatchedDeclarationsGroup)
+        \o EncodeUIntBE(Len(message.matchedDeclarationsGroup), 1)
+        \o EncodeMatchedDeclarationsGroupList(message.matchedDeclarationsGroup)
 
-DecodeDCTradeMessageMatchedDeclarationsGroups(bytes) ==
+DecodeMatchedDeclarationsGroups(bytes) ==
     LET blockLengthShort == ReadBytes(bytes, 1) IN IF ~blockLengthShort.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLengthShort.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET dCTradeMessageMatchedDeclarationsGroup == ReadDCTradeMessageMatchedDeclarationsGroupList(numInGroup.rest, numInGroup.value) IN IF ~dCTradeMessageMatchedDeclarationsGroup.ok THEN Fail ELSE
-    Ok([ blockLengthShort                       |-> blockLengthShort.value,
-         dCTradeMessageMatchedDeclarationsGroup |-> dCTradeMessageMatchedDeclarationsGroup.value ], dCTradeMessageMatchedDeclarationsGroup.rest)
+    LET matchedDeclarationsGroup == ReadMatchedDeclarationsGroupList(numInGroup.rest, numInGroup.value) IN IF ~matchedDeclarationsGroup.ok THEN Fail ELSE
+    Ok([ blockLengthShort         |-> blockLengthShort.value,
+         matchedDeclarationsGroup |-> matchedDeclarationsGroup.value ], matchedDeclarationsGroup.rest)
 
-ZeroDCTradeMessageMatchedDeclarationsGroups ==
-    [ blockLengthShort                       |-> [i \in 1 .. 1 |-> 0],
-      dCTradeMessageMatchedDeclarationsGroup |-> << >> ]
+ZeroMatchedDeclarationsGroups ==
+    [ blockLengthShort         |-> [i \in 1 .. 1 |-> 0],
+      matchedDeclarationsGroup |-> << >> ]
 
-(* D C Trade Message Matched Declarations Groups at zero, then each field in turn at the values it is checked at *)
-CheckedDCTradeMessageMatchedDeclarationsGroups ==
-    { ZeroDCTradeMessageMatchedDeclarationsGroups }
-        \cup { [ZeroDCTradeMessageMatchedDeclarationsGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
-        \cup { [ZeroDCTradeMessageMatchedDeclarationsGroups EXCEPT !.dCTradeMessageMatchedDeclarationsGroup = one] : one \in SampleLists(OneDCTradeMessageMatchedDeclarationsGroup) }
+(* Matched Declarations Groups at zero, then each field in turn at the values it is checked at *)
+CheckedMatchedDeclarationsGroups ==
+    { ZeroMatchedDeclarationsGroups }
+        \cup { [ZeroMatchedDeclarationsGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
+        \cup { [ZeroMatchedDeclarationsGroups EXCEPT !.matchedDeclarationsGroup = one] : one \in SampleLists(OneMatchedDeclarationsGroup) }
 
 (***************************************************************************)
 (* Dc Trade Message                                                        *)
 (***************************************************************************)
 
 DcTradeMessage ==
-    [ msgSeqNum                               : Sample(4),
-      produceTime                             : Sample(8),
-      consumeTime                             : Sample(8),
-      eventId                                 : Sample(8),
-      executionId                             : Sample(4),
-      quantity                                : Sample(8),
-      priceOptional                           : Sample(8),
-      tradeTime                               : Sample(8),
-      publicationTime                         : Sample(8),
-      sessionOptional                         : Sample(1),
-      execPhase                               : Sample(1),
-      transparencyIndicator                   : Sample(1),
-      tradeQualifier                          : Sample(1),
-      settlementPeriodOptional                : Sample(1),
-      settlementFlagOptional                  : Sample(1),
-      guaranteeFlagOptional                   : Sample(1),
-      counterpartyReasonType                  : Sample(1),
-      symbolIndex                             : Sample(4),
-      emm                                     : Sample(1),
-      tradeType                               : Sample(1),
-      dCTradeMessageMatchedOrdersGroups       : DCTradeMessageMatchedOrdersGroups,
-      dCTradeMessageMatchedDeclarationsGroups : DCTradeMessageMatchedDeclarationsGroups ]
+    [ msgSeqNum                 : Sample(4),
+      produceTime               : Sample(8),
+      consumeTime               : Sample(8),
+      eventId                   : Sample(8),
+      executionId               : Sample(4),
+      quantity                  : Sample(8),
+      priceOptional             : Sample(8),
+      tradeTime                 : Sample(8),
+      publicationTime           : Sample(8),
+      sessionOptional           : Sample(1),
+      execPhase                 : Sample(1),
+      transparencyIndicator     : Sample(1),
+      tradeQualifier            : Sample(1),
+      settlementPeriodOptional  : Sample(1),
+      settlementFlagOptional    : Sample(1),
+      guaranteeFlagOptional     : Sample(1),
+      counterpartyReasonType    : Sample(1),
+      symbolIndex               : Sample(4),
+      emm                       : Sample(1),
+      tradeType                 : Sample(1),
+      matchedOrdersGroups       : MatchedOrdersGroups,
+      matchedDeclarationsGroups : MatchedDeclarationsGroups ]
 
 EncodeDcTradeMessage(message) ==
     message.msgSeqNum
@@ -5306,8 +5303,8 @@ EncodeDcTradeMessage(message) ==
         \o message.symbolIndex
         \o message.emm
         \o message.tradeType
-        \o EncodeDCTradeMessageMatchedOrdersGroups(message.dCTradeMessageMatchedOrdersGroups)
-        \o EncodeDCTradeMessageMatchedDeclarationsGroups(message.dCTradeMessageMatchedDeclarationsGroups)
+        \o EncodeMatchedOrdersGroups(message.matchedOrdersGroups)
+        \o EncodeMatchedDeclarationsGroups(message.matchedDeclarationsGroups)
 
 DecodeDcTradeMessage(bytes) ==
     LET msgSeqNum == ReadBytes(bytes, 4) IN IF ~msgSeqNum.ok THEN Fail ELSE
@@ -5330,54 +5327,54 @@ DecodeDcTradeMessage(bytes) ==
     LET symbolIndex == ReadBytes(counterpartyReasonType.rest, 4) IN IF ~symbolIndex.ok THEN Fail ELSE
     LET emm == ReadBytes(symbolIndex.rest, 1) IN IF ~emm.ok THEN Fail ELSE
     LET tradeType == ReadBytes(emm.rest, 1) IN IF ~tradeType.ok THEN Fail ELSE
-    LET dCTradeMessageMatchedOrdersGroups == DecodeDCTradeMessageMatchedOrdersGroups(tradeType.rest) IN IF ~dCTradeMessageMatchedOrdersGroups.ok THEN Fail ELSE
-    LET dCTradeMessageMatchedDeclarationsGroups == DecodeDCTradeMessageMatchedDeclarationsGroups(dCTradeMessageMatchedOrdersGroups.rest) IN IF ~dCTradeMessageMatchedDeclarationsGroups.ok THEN Fail ELSE
-    Ok([ msgSeqNum                               |-> msgSeqNum.value,
-         produceTime                             |-> produceTime.value,
-         consumeTime                             |-> consumeTime.value,
-         eventId                                 |-> eventId.value,
-         executionId                             |-> executionId.value,
-         quantity                                |-> quantity.value,
-         priceOptional                           |-> priceOptional.value,
-         tradeTime                               |-> tradeTime.value,
-         publicationTime                         |-> publicationTime.value,
-         sessionOptional                         |-> sessionOptional.value,
-         execPhase                               |-> execPhase.value,
-         transparencyIndicator                   |-> transparencyIndicator.value,
-         tradeQualifier                          |-> tradeQualifier.value,
-         settlementPeriodOptional                |-> settlementPeriodOptional.value,
-         settlementFlagOptional                  |-> settlementFlagOptional.value,
-         guaranteeFlagOptional                   |-> guaranteeFlagOptional.value,
-         counterpartyReasonType                  |-> counterpartyReasonType.value,
-         symbolIndex                             |-> symbolIndex.value,
-         emm                                     |-> emm.value,
-         tradeType                               |-> tradeType.value,
-         dCTradeMessageMatchedOrdersGroups       |-> dCTradeMessageMatchedOrdersGroups.value,
-         dCTradeMessageMatchedDeclarationsGroups |-> dCTradeMessageMatchedDeclarationsGroups.value ], dCTradeMessageMatchedDeclarationsGroups.rest)
+    LET matchedOrdersGroups == DecodeMatchedOrdersGroups(tradeType.rest) IN IF ~matchedOrdersGroups.ok THEN Fail ELSE
+    LET matchedDeclarationsGroups == DecodeMatchedDeclarationsGroups(matchedOrdersGroups.rest) IN IF ~matchedDeclarationsGroups.ok THEN Fail ELSE
+    Ok([ msgSeqNum                 |-> msgSeqNum.value,
+         produceTime               |-> produceTime.value,
+         consumeTime               |-> consumeTime.value,
+         eventId                   |-> eventId.value,
+         executionId               |-> executionId.value,
+         quantity                  |-> quantity.value,
+         priceOptional             |-> priceOptional.value,
+         tradeTime                 |-> tradeTime.value,
+         publicationTime           |-> publicationTime.value,
+         sessionOptional           |-> sessionOptional.value,
+         execPhase                 |-> execPhase.value,
+         transparencyIndicator     |-> transparencyIndicator.value,
+         tradeQualifier            |-> tradeQualifier.value,
+         settlementPeriodOptional  |-> settlementPeriodOptional.value,
+         settlementFlagOptional    |-> settlementFlagOptional.value,
+         guaranteeFlagOptional     |-> guaranteeFlagOptional.value,
+         counterpartyReasonType    |-> counterpartyReasonType.value,
+         symbolIndex               |-> symbolIndex.value,
+         emm                       |-> emm.value,
+         tradeType                 |-> tradeType.value,
+         matchedOrdersGroups       |-> matchedOrdersGroups.value,
+         matchedDeclarationsGroups |-> matchedDeclarationsGroups.value ], matchedDeclarationsGroups.rest)
 
 ZeroDcTradeMessage ==
-    [ msgSeqNum                               |-> [i \in 1 .. 4 |-> 0],
-      produceTime                             |-> [i \in 1 .. 8 |-> 0],
-      consumeTime                             |-> [i \in 1 .. 8 |-> 0],
-      eventId                                 |-> [i \in 1 .. 8 |-> 0],
-      executionId                             |-> [i \in 1 .. 4 |-> 0],
-      quantity                                |-> [i \in 1 .. 8 |-> 0],
-      priceOptional                           |-> [i \in 1 .. 8 |-> 0],
-      tradeTime                               |-> [i \in 1 .. 8 |-> 0],
-      publicationTime                         |-> [i \in 1 .. 8 |-> 0],
-      sessionOptional                         |-> [i \in 1 .. 1 |-> 0],
-      execPhase                               |-> [i \in 1 .. 1 |-> 0],
-      transparencyIndicator                   |-> [i \in 1 .. 1 |-> 0],
-      tradeQualifier                          |-> [i \in 1 .. 1 |-> 0],
-      settlementPeriodOptional                |-> [i \in 1 .. 1 |-> 0],
-      settlementFlagOptional                  |-> [i \in 1 .. 1 |-> 0],
-      guaranteeFlagOptional                   |-> [i \in 1 .. 1 |-> 0],
-      counterpartyReasonType                  |-> [i \in 1 .. 1 |-> 0],
-      symbolIndex                             |-> [i \in 1 .. 4 |-> 0],
-      emm                                     |-> [i \in 1 .. 1 |-> 0],
-      tradeType                               |-> [i \in 1 .. 1 |-> 0],
-      dCTradeMessageMatchedOrdersGroups       |-> ZeroDCTradeMessageMatchedOrdersGroups,
-      dCTradeMessageMatchedDeclarationsGroups |-> ZeroDCTradeMessageMatchedDeclarationsGroups ]
+    [ msgSeqNum                 |-> [i \in 1 .. 4 |-> 0],
+      produceTime               |-> [i \in 1 .. 8 |-> 0],
+      consumeTime               |-> [i \in 1 .. 8 |-> 0],
+      eventId                   |-> [i \in 1 .. 8 |-> 0],
+      executionId               |-> [i \in 1 .. 4 |-> 0],
+      quantity                  |-> [i \in 1 .. 8 |-> 0],
+      priceOptional             |-> [i \in 1 .. 8 |-> 0],
+      tradeTime                 |-> [i \in 1 .. 8 |-> 0],
+      publicationTime           |-> [i \in 1 .. 8 |-> 0],
+      sessionOptional           |-> [i \in 1 .. 1 |-> 0],
+      execPhase                 |-> [i \in 1 .. 1 |-> 0],
+      transparencyIndicator     |-> [i \in 1 .. 1 |-> 0],
+      tradeQualifier            |-> [i \in 1 .. 1 |-> 0],
+      settlementPeriodOptional  |-> [i \in 1 .. 1 |-> 0],
+      settlementFlagOptional    |-> [i \in 1 .. 1 |-> 0],
+      guaranteeFlagOptional     |-> [i \in 1 .. 1 |-> 0],
+      counterpartyReasonType    |-> [i \in 1 .. 1 |-> 0],
+      symbolIndex               |-> [i \in 1 .. 4 |-> 0],
+      emm                       |-> [i \in 1 .. 1 |-> 0],
+      tradeType                 |-> [i \in 1 .. 1 |-> 0],
+      matchedOrdersGroups       |-> ZeroMatchedOrdersGroups,
+      matchedDeclarationsGroups |-> ZeroMatchedDeclarationsGroups ]
 
 (* Dc Trade Message at zero, then each field in turn at the values it is checked at *)
 CheckedDcTradeMessage ==
@@ -5402,8 +5399,8 @@ CheckedDcTradeMessage ==
         \cup { [ZeroDcTradeMessage EXCEPT !.symbolIndex = one] : one \in Sample(4) }
         \cup { [ZeroDcTradeMessage EXCEPT !.emm = one] : one \in Sample(1) }
         \cup { [ZeroDcTradeMessage EXCEPT !.tradeType = one] : one \in Sample(1) }
-        \cup { [ZeroDcTradeMessage EXCEPT !.dCTradeMessageMatchedOrdersGroups = one] : one \in CheckedDCTradeMessageMatchedOrdersGroups }
-        \cup { [ZeroDcTradeMessage EXCEPT !.dCTradeMessageMatchedDeclarationsGroups = one] : one \in CheckedDCTradeMessageMatchedDeclarationsGroups }
+        \cup { [ZeroDcTradeMessage EXCEPT !.matchedOrdersGroups = one] : one \in CheckedMatchedOrdersGroups }
+        \cup { [ZeroDcTradeMessage EXCEPT !.matchedDeclarationsGroups = one] : one \in CheckedMatchedDeclarationsGroups }
 
 (***************************************************************************)
 (* Dc Short Declaration Fill Message: 228 bytes                            *)
@@ -5644,22 +5641,22 @@ CheckedDcShortDeclarationFillMessage ==
         \cup { [ZeroDcShortDeclarationFillMessage EXCEPT !.guaranteeFlagOptional = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* D C Quote Request Message Non Modifiable Short Codes Group: 16 bytes    *)
+(* Non Modifiable Short Codes Group: 16 bytes                              *)
 (***************************************************************************)
 
-DCQuoteRequestMessageNonModifiableShortCodesGroup ==
+NonModifiableShortCodesGroup3 ==
     [ originalClientIdShortCode         : Sample(4),
       originalExecWFirmShortCode        : Sample(4),
       originalInvestDecisWFirmShortCode : Sample(4),
       originalNonExecBrokerShortCode    : Sample(4) ]
 
-EncodeDCQuoteRequestMessageNonModifiableShortCodesGroup(message) ==
+EncodeNonModifiableShortCodesGroup3(message) ==
     message.originalClientIdShortCode
         \o message.originalExecWFirmShortCode
         \o message.originalInvestDecisWFirmShortCode
         \o message.originalNonExecBrokerShortCode
 
-DecodeDCQuoteRequestMessageNonModifiableShortCodesGroup(bytes) ==
+DecodeNonModifiableShortCodesGroup3(bytes) ==
     LET originalClientIdShortCode == ReadBytes(bytes, 4) IN IF ~originalClientIdShortCode.ok THEN Fail ELSE
     LET originalExecWFirmShortCode == ReadBytes(originalClientIdShortCode.rest, 4) IN IF ~originalExecWFirmShortCode.ok THEN Fail ELSE
     LET originalInvestDecisWFirmShortCode == ReadBytes(originalExecWFirmShortCode.rest, 4) IN IF ~originalInvestDecisWFirmShortCode.ok THEN Fail ELSE
@@ -5669,87 +5666,86 @@ DecodeDCQuoteRequestMessageNonModifiableShortCodesGroup(bytes) ==
          originalInvestDecisWFirmShortCode |-> originalInvestDecisWFirmShortCode.value,
          originalNonExecBrokerShortCode    |-> originalNonExecBrokerShortCode.value ], originalNonExecBrokerShortCode.rest)
 
-ZeroDCQuoteRequestMessageNonModifiableShortCodesGroup ==
+ZeroNonModifiableShortCodesGroup3 ==
     [ originalClientIdShortCode         |-> [i \in 1 .. 4 |-> 0],
       originalExecWFirmShortCode        |-> [i \in 1 .. 4 |-> 0],
       originalInvestDecisWFirmShortCode |-> [i \in 1 .. 4 |-> 0],
       originalNonExecBrokerShortCode    |-> [i \in 1 .. 4 |-> 0] ]
 
-(* D C Quote Request Message Non Modifiable Short Codes Group at zero, then each field in turn at the values it is checked at *)
-CheckedDCQuoteRequestMessageNonModifiableShortCodesGroup ==
-    { ZeroDCQuoteRequestMessageNonModifiableShortCodesGroup }
-        \cup { [ZeroDCQuoteRequestMessageNonModifiableShortCodesGroup EXCEPT !.originalClientIdShortCode = one] : one \in Sample(4) }
-        \cup { [ZeroDCQuoteRequestMessageNonModifiableShortCodesGroup EXCEPT !.originalExecWFirmShortCode = one] : one \in Sample(4) }
-        \cup { [ZeroDCQuoteRequestMessageNonModifiableShortCodesGroup EXCEPT !.originalInvestDecisWFirmShortCode = one] : one \in Sample(4) }
-        \cup { [ZeroDCQuoteRequestMessageNonModifiableShortCodesGroup EXCEPT !.originalNonExecBrokerShortCode = one] : one \in Sample(4) }
+(* Non Modifiable Short Codes Group at zero, then each field in turn at the values it is checked at *)
+CheckedNonModifiableShortCodesGroup3 ==
+    { ZeroNonModifiableShortCodesGroup3 }
+        \cup { [ZeroNonModifiableShortCodesGroup3 EXCEPT !.originalClientIdShortCode = one] : one \in Sample(4) }
+        \cup { [ZeroNonModifiableShortCodesGroup3 EXCEPT !.originalExecWFirmShortCode = one] : one \in Sample(4) }
+        \cup { [ZeroNonModifiableShortCodesGroup3 EXCEPT !.originalInvestDecisWFirmShortCode = one] : one \in Sample(4) }
+        \cup { [ZeroNonModifiableShortCodesGroup3 EXCEPT !.originalNonExecBrokerShortCode = one] : one \in Sample(4) }
 
-(* A run of D C Quote Request Message Non Modifiable Short Codes Group, written one after another *)
-RECURSIVE EncodeDCQuoteRequestMessageNonModifiableShortCodesGroupList(_)
-EncodeDCQuoteRequestMessageNonModifiableShortCodesGroupList(messages) ==
+(* A run of Non Modifiable Short Codes Group, written one after another *)
+RECURSIVE EncodeNonModifiableShortCodesGroup3List(_)
+EncodeNonModifiableShortCodesGroup3List(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeDCQuoteRequestMessageNonModifiableShortCodesGroup(Head(messages)) \o EncodeDCQuoteRequestMessageNonModifiableShortCodesGroupList(Tail(messages))
+    ELSE EncodeNonModifiableShortCodesGroup3(Head(messages)) \o EncodeNonModifiableShortCodesGroup3List(Tail(messages))
 
-(* As many D C Quote Request Message Non Modifiable Short Codes Group as the field that counts them says *)
-RECURSIVE ReadDCQuoteRequestMessageNonModifiableShortCodesGroupList(_, _)
-ReadDCQuoteRequestMessageNonModifiableShortCodesGroupList(bytes, count) ==
+(* As many Non Modifiable Short Codes Group as the field that counts them says *)
+RECURSIVE ReadNonModifiableShortCodesGroup3List(_, _)
+ReadNonModifiableShortCodesGroup3List(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeDCQuoteRequestMessageNonModifiableShortCodesGroup(bytes)
+    ELSE LET one == DecodeNonModifiableShortCodesGroup3(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadDCQuoteRequestMessageNonModifiableShortCodesGroupList(one.rest, count - 1)
+             ELSE LET more == ReadNonModifiableShortCodesGroup3List(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One D C Quote Request Message Non Modifiable Short Codes Group of each kind, for the lists that carry them *)
-OneDCQuoteRequestMessageNonModifiableShortCodesGroup == { ZeroDCQuoteRequestMessageNonModifiableShortCodesGroup }
+(* One Non Modifiable Short Codes Group of each kind, for the lists that carry them *)
+OneNonModifiableShortCodesGroup3 == { ZeroNonModifiableShortCodesGroup3 }
 
 (***************************************************************************)
-(* D C Quote Request Message Non Modifiable Short Codes Groups             *)
+(* Non Modifiable Short Codes Groups                                       *)
 (***************************************************************************)
 
-DCQuoteRequestMessageNonModifiableShortCodesGroups ==
-    [ blockLengthShort                                  : Sample(1),
-      dCQuoteRequestMessageNonModifiableShortCodesGroup : SampleLists(OneDCQuoteRequestMessageNonModifiableShortCodesGroup) ]
+NonModifiableShortCodesGroups3 ==
+    [ blockLengthShort             : Sample(1),
+      nonModifiableShortCodesGroup : SampleLists(OneNonModifiableShortCodesGroup3) ]
 
-EncodeDCQuoteRequestMessageNonModifiableShortCodesGroups(message) ==
+EncodeNonModifiableShortCodesGroups3(message) ==
     message.blockLengthShort
-        \o EncodeUIntBE(Len(message.dCQuoteRequestMessageNonModifiableShortCodesGroup), 1)
-        \o EncodeDCQuoteRequestMessageNonModifiableShortCodesGroupList(message.dCQuoteRequestMessageNonModifiableShortCodesGroup)
+        \o EncodeUIntBE(Len(message.nonModifiableShortCodesGroup), 1)
+        \o EncodeNonModifiableShortCodesGroup3List(message.nonModifiableShortCodesGroup)
 
-DecodeDCQuoteRequestMessageNonModifiableShortCodesGroups(bytes) ==
+DecodeNonModifiableShortCodesGroups3(bytes) ==
     LET blockLengthShort == ReadBytes(bytes, 1) IN IF ~blockLengthShort.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLengthShort.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET dCQuoteRequestMessageNonModifiableShortCodesGroup == ReadDCQuoteRequestMessageNonModifiableShortCodesGroupList(numInGroup.rest, numInGroup.value) IN IF ~dCQuoteRequestMessageNonModifiableShortCodesGroup.ok THEN Fail ELSE
-    Ok([ blockLengthShort                                  |-> blockLengthShort.value,
-         dCQuoteRequestMessageNonModifiableShortCodesGroup |-> dCQuoteRequestMessageNonModifiableShortCodesGroup.value ], dCQuoteRequestMessageNonModifiableShortCodesGroup.rest)
+    LET nonModifiableShortCodesGroup == ReadNonModifiableShortCodesGroup3List(numInGroup.rest, numInGroup.value) IN IF ~nonModifiableShortCodesGroup.ok THEN Fail ELSE
+    Ok([ blockLengthShort             |-> blockLengthShort.value,
+         nonModifiableShortCodesGroup |-> nonModifiableShortCodesGroup.value ], nonModifiableShortCodesGroup.rest)
 
-ZeroDCQuoteRequestMessageNonModifiableShortCodesGroups ==
-    [ blockLengthShort                                  |-> [i \in 1 .. 1 |-> 0],
-      dCQuoteRequestMessageNonModifiableShortCodesGroup |-> << >> ]
+ZeroNonModifiableShortCodesGroups3 ==
+    [ blockLengthShort             |-> [i \in 1 .. 1 |-> 0],
+      nonModifiableShortCodesGroup |-> << >> ]
 
-(* D C Quote Request Message Non Modifiable Short Codes Groups at zero, then each field in turn at the values it is checked at *)
-CheckedDCQuoteRequestMessageNonModifiableShortCodesGroups ==
-    { ZeroDCQuoteRequestMessageNonModifiableShortCodesGroups }
-        \cup { [ZeroDCQuoteRequestMessageNonModifiableShortCodesGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
-        \cup { [ZeroDCQuoteRequestMessageNonModifiableShortCodesGroups EXCEPT !.dCQuoteRequestMessageNonModifiableShortCodesGroup = one] : one \in SampleLists(OneDCQuoteRequestMessageNonModifiableShortCodesGroup) }
+(* Non Modifiable Short Codes Groups at zero, then each field in turn at the values it is checked at *)
+CheckedNonModifiableShortCodesGroups3 ==
+    { ZeroNonModifiableShortCodesGroups3 }
+        \cup { [ZeroNonModifiableShortCodesGroups3 EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
+        \cup { [ZeroNonModifiableShortCodesGroups3 EXCEPT !.nonModifiableShortCodesGroup = one] : one \in SampleLists(OneNonModifiableShortCodesGroup3) }
 
 (***************************************************************************)
-(* D C Quote Request Message Short Codes Details Non Modifiable Group: 3   *)
-(* bytes                                                                   *)
+(* Short Codes Details Non Modifiable Group: 3 bytes                       *)
 (***************************************************************************)
 
-DCQuoteRequestMessageShortCodesDetailsNonModifiableGroup ==
+ShortCodesDetailsNonModifiableGroup3 ==
     [ originalShortCodeType  : Sample(1),
       shortCodeRole          : Sample(1),
       shortCodeRoleQualifier : Sample(1) ]
 
-EncodeDCQuoteRequestMessageShortCodesDetailsNonModifiableGroup(message) ==
+EncodeShortCodesDetailsNonModifiableGroup3(message) ==
     message.originalShortCodeType
         \o message.shortCodeRole
         \o message.shortCodeRoleQualifier
 
-DecodeDCQuoteRequestMessageShortCodesDetailsNonModifiableGroup(bytes) ==
+DecodeShortCodesDetailsNonModifiableGroup3(bytes) ==
     LET originalShortCodeType == ReadBytes(bytes, 1) IN IF ~originalShortCodeType.ok THEN Fail ELSE
     LET shortCodeRole == ReadBytes(originalShortCodeType.rest, 1) IN IF ~shortCodeRole.ok THEN Fail ELSE
     LET shortCodeRoleQualifier == ReadBytes(shortCodeRole.rest, 1) IN IF ~shortCodeRoleQualifier.ok THEN Fail ELSE
@@ -5757,98 +5753,98 @@ DecodeDCQuoteRequestMessageShortCodesDetailsNonModifiableGroup(bytes) ==
          shortCodeRole          |-> shortCodeRole.value,
          shortCodeRoleQualifier |-> shortCodeRoleQualifier.value ], shortCodeRoleQualifier.rest)
 
-ZeroDCQuoteRequestMessageShortCodesDetailsNonModifiableGroup ==
+ZeroShortCodesDetailsNonModifiableGroup3 ==
     [ originalShortCodeType  |-> [i \in 1 .. 1 |-> 0],
       shortCodeRole          |-> [i \in 1 .. 1 |-> 0],
       shortCodeRoleQualifier |-> [i \in 1 .. 1 |-> 0] ]
 
-(* D C Quote Request Message Short Codes Details Non Modifiable Group at zero, then each field in turn at the values it is checked at *)
-CheckedDCQuoteRequestMessageShortCodesDetailsNonModifiableGroup ==
-    { ZeroDCQuoteRequestMessageShortCodesDetailsNonModifiableGroup }
-        \cup { [ZeroDCQuoteRequestMessageShortCodesDetailsNonModifiableGroup EXCEPT !.originalShortCodeType = one] : one \in Sample(1) }
-        \cup { [ZeroDCQuoteRequestMessageShortCodesDetailsNonModifiableGroup EXCEPT !.shortCodeRole = one] : one \in Sample(1) }
-        \cup { [ZeroDCQuoteRequestMessageShortCodesDetailsNonModifiableGroup EXCEPT !.shortCodeRoleQualifier = one] : one \in Sample(1) }
+(* Short Codes Details Non Modifiable Group at zero, then each field in turn at the values it is checked at *)
+CheckedShortCodesDetailsNonModifiableGroup3 ==
+    { ZeroShortCodesDetailsNonModifiableGroup3 }
+        \cup { [ZeroShortCodesDetailsNonModifiableGroup3 EXCEPT !.originalShortCodeType = one] : one \in Sample(1) }
+        \cup { [ZeroShortCodesDetailsNonModifiableGroup3 EXCEPT !.shortCodeRole = one] : one \in Sample(1) }
+        \cup { [ZeroShortCodesDetailsNonModifiableGroup3 EXCEPT !.shortCodeRoleQualifier = one] : one \in Sample(1) }
 
-(* A run of D C Quote Request Message Short Codes Details Non Modifiable Group, written one after another *)
-RECURSIVE EncodeDCQuoteRequestMessageShortCodesDetailsNonModifiableGroupList(_)
-EncodeDCQuoteRequestMessageShortCodesDetailsNonModifiableGroupList(messages) ==
+(* A run of Short Codes Details Non Modifiable Group, written one after another *)
+RECURSIVE EncodeShortCodesDetailsNonModifiableGroup3List(_)
+EncodeShortCodesDetailsNonModifiableGroup3List(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeDCQuoteRequestMessageShortCodesDetailsNonModifiableGroup(Head(messages)) \o EncodeDCQuoteRequestMessageShortCodesDetailsNonModifiableGroupList(Tail(messages))
+    ELSE EncodeShortCodesDetailsNonModifiableGroup3(Head(messages)) \o EncodeShortCodesDetailsNonModifiableGroup3List(Tail(messages))
 
-(* As many D C Quote Request Message Short Codes Details Non Modifiable Group as the field that counts them says *)
-RECURSIVE ReadDCQuoteRequestMessageShortCodesDetailsNonModifiableGroupList(_, _)
-ReadDCQuoteRequestMessageShortCodesDetailsNonModifiableGroupList(bytes, count) ==
+(* As many Short Codes Details Non Modifiable Group as the field that counts them says *)
+RECURSIVE ReadShortCodesDetailsNonModifiableGroup3List(_, _)
+ReadShortCodesDetailsNonModifiableGroup3List(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeDCQuoteRequestMessageShortCodesDetailsNonModifiableGroup(bytes)
+    ELSE LET one == DecodeShortCodesDetailsNonModifiableGroup3(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadDCQuoteRequestMessageShortCodesDetailsNonModifiableGroupList(one.rest, count - 1)
+             ELSE LET more == ReadShortCodesDetailsNonModifiableGroup3List(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One D C Quote Request Message Short Codes Details Non Modifiable Group of each kind, for the lists that carry them *)
-OneDCQuoteRequestMessageShortCodesDetailsNonModifiableGroup == { ZeroDCQuoteRequestMessageShortCodesDetailsNonModifiableGroup }
+(* One Short Codes Details Non Modifiable Group of each kind, for the lists that carry them *)
+OneShortCodesDetailsNonModifiableGroup3 == { ZeroShortCodesDetailsNonModifiableGroup3 }
 
 (***************************************************************************)
-(* D C Quote Request Message Short Codes Details Non Modifiable Groups     *)
+(* Short Codes Details Non Modifiable Groups                               *)
 (***************************************************************************)
 
-DCQuoteRequestMessageShortCodesDetailsNonModifiableGroups ==
-    [ blockLengthShort                                         : Sample(1),
-      dCQuoteRequestMessageShortCodesDetailsNonModifiableGroup : SampleLists(OneDCQuoteRequestMessageShortCodesDetailsNonModifiableGroup) ]
+ShortCodesDetailsNonModifiableGroups3 ==
+    [ blockLengthShort                    : Sample(1),
+      shortCodesDetailsNonModifiableGroup : SampleLists(OneShortCodesDetailsNonModifiableGroup3) ]
 
-EncodeDCQuoteRequestMessageShortCodesDetailsNonModifiableGroups(message) ==
+EncodeShortCodesDetailsNonModifiableGroups3(message) ==
     message.blockLengthShort
-        \o EncodeUIntBE(Len(message.dCQuoteRequestMessageShortCodesDetailsNonModifiableGroup), 1)
-        \o EncodeDCQuoteRequestMessageShortCodesDetailsNonModifiableGroupList(message.dCQuoteRequestMessageShortCodesDetailsNonModifiableGroup)
+        \o EncodeUIntBE(Len(message.shortCodesDetailsNonModifiableGroup), 1)
+        \o EncodeShortCodesDetailsNonModifiableGroup3List(message.shortCodesDetailsNonModifiableGroup)
 
-DecodeDCQuoteRequestMessageShortCodesDetailsNonModifiableGroups(bytes) ==
+DecodeShortCodesDetailsNonModifiableGroups3(bytes) ==
     LET blockLengthShort == ReadBytes(bytes, 1) IN IF ~blockLengthShort.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLengthShort.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET dCQuoteRequestMessageShortCodesDetailsNonModifiableGroup == ReadDCQuoteRequestMessageShortCodesDetailsNonModifiableGroupList(numInGroup.rest, numInGroup.value) IN IF ~dCQuoteRequestMessageShortCodesDetailsNonModifiableGroup.ok THEN Fail ELSE
-    Ok([ blockLengthShort                                         |-> blockLengthShort.value,
-         dCQuoteRequestMessageShortCodesDetailsNonModifiableGroup |-> dCQuoteRequestMessageShortCodesDetailsNonModifiableGroup.value ], dCQuoteRequestMessageShortCodesDetailsNonModifiableGroup.rest)
+    LET shortCodesDetailsNonModifiableGroup == ReadShortCodesDetailsNonModifiableGroup3List(numInGroup.rest, numInGroup.value) IN IF ~shortCodesDetailsNonModifiableGroup.ok THEN Fail ELSE
+    Ok([ blockLengthShort                    |-> blockLengthShort.value,
+         shortCodesDetailsNonModifiableGroup |-> shortCodesDetailsNonModifiableGroup.value ], shortCodesDetailsNonModifiableGroup.rest)
 
-ZeroDCQuoteRequestMessageShortCodesDetailsNonModifiableGroups ==
-    [ blockLengthShort                                         |-> [i \in 1 .. 1 |-> 0],
-      dCQuoteRequestMessageShortCodesDetailsNonModifiableGroup |-> << >> ]
+ZeroShortCodesDetailsNonModifiableGroups3 ==
+    [ blockLengthShort                    |-> [i \in 1 .. 1 |-> 0],
+      shortCodesDetailsNonModifiableGroup |-> << >> ]
 
-(* D C Quote Request Message Short Codes Details Non Modifiable Groups at zero, then each field in turn at the values it is checked at *)
-CheckedDCQuoteRequestMessageShortCodesDetailsNonModifiableGroups ==
-    { ZeroDCQuoteRequestMessageShortCodesDetailsNonModifiableGroups }
-        \cup { [ZeroDCQuoteRequestMessageShortCodesDetailsNonModifiableGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
-        \cup { [ZeroDCQuoteRequestMessageShortCodesDetailsNonModifiableGroups EXCEPT !.dCQuoteRequestMessageShortCodesDetailsNonModifiableGroup = one] : one \in SampleLists(OneDCQuoteRequestMessageShortCodesDetailsNonModifiableGroup) }
+(* Short Codes Details Non Modifiable Groups at zero, then each field in turn at the values it is checked at *)
+CheckedShortCodesDetailsNonModifiableGroups3 ==
+    { ZeroShortCodesDetailsNonModifiableGroups3 }
+        \cup { [ZeroShortCodesDetailsNonModifiableGroups3 EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
+        \cup { [ZeroShortCodesDetailsNonModifiableGroups3 EXCEPT !.shortCodesDetailsNonModifiableGroup = one] : one \in SampleLists(OneShortCodesDetailsNonModifiableGroup3) }
 
 (***************************************************************************)
 (* Dc Quote Request Message                                                *)
 (***************************************************************************)
 
 DcQuoteRequestMessage ==
-    [ msgSeqNum                                                 : Sample(4),
-      produceTime                                               : Sample(8),
-      consumeTime                                               : Sample(8),
-      eventId                                                   : Sample(8),
-      bookIn                                                    : Sample(8),
-      bookOutTime                                               : Sample(8),
-      clientOrderId                                             : Sample(8),
-      darkExecutionInstruction                                  : Sample(1),
-      emm                                                       : Sample(1),
-      endClient                                                 : Sample(11),
-      firmId                                                    : Sample(8),
-      firmIdPublication                                         : Sample(1),
-      oeSessionId                                               : Sample(8),
-      oeginFromMember                                           : Sample(8),
-      oegoutTimeToMe                                            : Sample(8),
-      orderId                                                   : Sample(8),
-      orderQty                                                  : Sample(8),
-      orderSideOptional                                         : Sample(1),
-      rfqStatus                                                 : Sample(1),
-      symbolIndex                                               : Sample(4),
-      minOrderQty                                               : Sample(8),
-      sequenceTime                                              : Sample(8),
-      dCQuoteRequestMessageNonModifiableShortCodesGroups        : DCQuoteRequestMessageNonModifiableShortCodesGroups,
-      dCQuoteRequestMessageShortCodesDetailsNonModifiableGroups : DCQuoteRequestMessageShortCodesDetailsNonModifiableGroups ]
+    [ msgSeqNum                            : Sample(4),
+      produceTime                          : Sample(8),
+      consumeTime                          : Sample(8),
+      eventId                              : Sample(8),
+      bookIn                               : Sample(8),
+      bookOutTime                          : Sample(8),
+      clientOrderId                        : Sample(8),
+      darkExecutionInstruction             : Sample(1),
+      emm                                  : Sample(1),
+      endClient                            : Sample(11),
+      firmId                               : Sample(8),
+      firmIdPublication                    : Sample(1),
+      oeSessionId                          : Sample(8),
+      oeginFromMember                      : Sample(8),
+      oegoutTimeToMe                       : Sample(8),
+      orderId                              : Sample(8),
+      orderQty                             : Sample(8),
+      orderSideOptional                    : Sample(1),
+      rfqStatus                            : Sample(1),
+      symbolIndex                          : Sample(4),
+      minOrderQty                          : Sample(8),
+      sequenceTime                         : Sample(8),
+      nonModifiableShortCodesGroups        : NonModifiableShortCodesGroups3,
+      shortCodesDetailsNonModifiableGroups : ShortCodesDetailsNonModifiableGroups3 ]
 
 EncodeDcQuoteRequestMessage(message) ==
     message.msgSeqNum
@@ -5873,8 +5869,8 @@ EncodeDcQuoteRequestMessage(message) ==
         \o message.symbolIndex
         \o message.minOrderQty
         \o message.sequenceTime
-        \o EncodeDCQuoteRequestMessageNonModifiableShortCodesGroups(message.dCQuoteRequestMessageNonModifiableShortCodesGroups)
-        \o EncodeDCQuoteRequestMessageShortCodesDetailsNonModifiableGroups(message.dCQuoteRequestMessageShortCodesDetailsNonModifiableGroups)
+        \o EncodeNonModifiableShortCodesGroups3(message.nonModifiableShortCodesGroups)
+        \o EncodeShortCodesDetailsNonModifiableGroups3(message.shortCodesDetailsNonModifiableGroups)
 
 DecodeDcQuoteRequestMessage(bytes) ==
     LET msgSeqNum == ReadBytes(bytes, 4) IN IF ~msgSeqNum.ok THEN Fail ELSE
@@ -5899,58 +5895,58 @@ DecodeDcQuoteRequestMessage(bytes) ==
     LET symbolIndex == ReadBytes(rfqStatus.rest, 4) IN IF ~symbolIndex.ok THEN Fail ELSE
     LET minOrderQty == ReadBytes(symbolIndex.rest, 8) IN IF ~minOrderQty.ok THEN Fail ELSE
     LET sequenceTime == ReadBytes(minOrderQty.rest, 8) IN IF ~sequenceTime.ok THEN Fail ELSE
-    LET dCQuoteRequestMessageNonModifiableShortCodesGroups == DecodeDCQuoteRequestMessageNonModifiableShortCodesGroups(sequenceTime.rest) IN IF ~dCQuoteRequestMessageNonModifiableShortCodesGroups.ok THEN Fail ELSE
-    LET dCQuoteRequestMessageShortCodesDetailsNonModifiableGroups == DecodeDCQuoteRequestMessageShortCodesDetailsNonModifiableGroups(dCQuoteRequestMessageNonModifiableShortCodesGroups.rest) IN IF ~dCQuoteRequestMessageShortCodesDetailsNonModifiableGroups.ok THEN Fail ELSE
-    Ok([ msgSeqNum                                                 |-> msgSeqNum.value,
-         produceTime                                               |-> produceTime.value,
-         consumeTime                                               |-> consumeTime.value,
-         eventId                                                   |-> eventId.value,
-         bookIn                                                    |-> bookIn.value,
-         bookOutTime                                               |-> bookOutTime.value,
-         clientOrderId                                             |-> clientOrderId.value,
-         darkExecutionInstruction                                  |-> darkExecutionInstruction.value,
-         emm                                                       |-> emm.value,
-         endClient                                                 |-> endClient.value,
-         firmId                                                    |-> firmId.value,
-         firmIdPublication                                         |-> firmIdPublication.value,
-         oeSessionId                                               |-> oeSessionId.value,
-         oeginFromMember                                           |-> oeginFromMember.value,
-         oegoutTimeToMe                                            |-> oegoutTimeToMe.value,
-         orderId                                                   |-> orderId.value,
-         orderQty                                                  |-> orderQty.value,
-         orderSideOptional                                         |-> orderSideOptional.value,
-         rfqStatus                                                 |-> rfqStatus.value,
-         symbolIndex                                               |-> symbolIndex.value,
-         minOrderQty                                               |-> minOrderQty.value,
-         sequenceTime                                              |-> sequenceTime.value,
-         dCQuoteRequestMessageNonModifiableShortCodesGroups        |-> dCQuoteRequestMessageNonModifiableShortCodesGroups.value,
-         dCQuoteRequestMessageShortCodesDetailsNonModifiableGroups |-> dCQuoteRequestMessageShortCodesDetailsNonModifiableGroups.value ], dCQuoteRequestMessageShortCodesDetailsNonModifiableGroups.rest)
+    LET nonModifiableShortCodesGroups == DecodeNonModifiableShortCodesGroups3(sequenceTime.rest) IN IF ~nonModifiableShortCodesGroups.ok THEN Fail ELSE
+    LET shortCodesDetailsNonModifiableGroups == DecodeShortCodesDetailsNonModifiableGroups3(nonModifiableShortCodesGroups.rest) IN IF ~shortCodesDetailsNonModifiableGroups.ok THEN Fail ELSE
+    Ok([ msgSeqNum                            |-> msgSeqNum.value,
+         produceTime                          |-> produceTime.value,
+         consumeTime                          |-> consumeTime.value,
+         eventId                              |-> eventId.value,
+         bookIn                               |-> bookIn.value,
+         bookOutTime                          |-> bookOutTime.value,
+         clientOrderId                        |-> clientOrderId.value,
+         darkExecutionInstruction             |-> darkExecutionInstruction.value,
+         emm                                  |-> emm.value,
+         endClient                            |-> endClient.value,
+         firmId                               |-> firmId.value,
+         firmIdPublication                    |-> firmIdPublication.value,
+         oeSessionId                          |-> oeSessionId.value,
+         oeginFromMember                      |-> oeginFromMember.value,
+         oegoutTimeToMe                       |-> oegoutTimeToMe.value,
+         orderId                              |-> orderId.value,
+         orderQty                             |-> orderQty.value,
+         orderSideOptional                    |-> orderSideOptional.value,
+         rfqStatus                            |-> rfqStatus.value,
+         symbolIndex                          |-> symbolIndex.value,
+         minOrderQty                          |-> minOrderQty.value,
+         sequenceTime                         |-> sequenceTime.value,
+         nonModifiableShortCodesGroups        |-> nonModifiableShortCodesGroups.value,
+         shortCodesDetailsNonModifiableGroups |-> shortCodesDetailsNonModifiableGroups.value ], shortCodesDetailsNonModifiableGroups.rest)
 
 ZeroDcQuoteRequestMessage ==
-    [ msgSeqNum                                                 |-> [i \in 1 .. 4 |-> 0],
-      produceTime                                               |-> [i \in 1 .. 8 |-> 0],
-      consumeTime                                               |-> [i \in 1 .. 8 |-> 0],
-      eventId                                                   |-> [i \in 1 .. 8 |-> 0],
-      bookIn                                                    |-> [i \in 1 .. 8 |-> 0],
-      bookOutTime                                               |-> [i \in 1 .. 8 |-> 0],
-      clientOrderId                                             |-> [i \in 1 .. 8 |-> 0],
-      darkExecutionInstruction                                  |-> [i \in 1 .. 1 |-> 0],
-      emm                                                       |-> [i \in 1 .. 1 |-> 0],
-      endClient                                                 |-> [i \in 1 .. 11 |-> 0],
-      firmId                                                    |-> [i \in 1 .. 8 |-> 0],
-      firmIdPublication                                         |-> [i \in 1 .. 1 |-> 0],
-      oeSessionId                                               |-> [i \in 1 .. 8 |-> 0],
-      oeginFromMember                                           |-> [i \in 1 .. 8 |-> 0],
-      oegoutTimeToMe                                            |-> [i \in 1 .. 8 |-> 0],
-      orderId                                                   |-> [i \in 1 .. 8 |-> 0],
-      orderQty                                                  |-> [i \in 1 .. 8 |-> 0],
-      orderSideOptional                                         |-> [i \in 1 .. 1 |-> 0],
-      rfqStatus                                                 |-> [i \in 1 .. 1 |-> 0],
-      symbolIndex                                               |-> [i \in 1 .. 4 |-> 0],
-      minOrderQty                                               |-> [i \in 1 .. 8 |-> 0],
-      sequenceTime                                              |-> [i \in 1 .. 8 |-> 0],
-      dCQuoteRequestMessageNonModifiableShortCodesGroups        |-> ZeroDCQuoteRequestMessageNonModifiableShortCodesGroups,
-      dCQuoteRequestMessageShortCodesDetailsNonModifiableGroups |-> ZeroDCQuoteRequestMessageShortCodesDetailsNonModifiableGroups ]
+    [ msgSeqNum                            |-> [i \in 1 .. 4 |-> 0],
+      produceTime                          |-> [i \in 1 .. 8 |-> 0],
+      consumeTime                          |-> [i \in 1 .. 8 |-> 0],
+      eventId                              |-> [i \in 1 .. 8 |-> 0],
+      bookIn                               |-> [i \in 1 .. 8 |-> 0],
+      bookOutTime                          |-> [i \in 1 .. 8 |-> 0],
+      clientOrderId                        |-> [i \in 1 .. 8 |-> 0],
+      darkExecutionInstruction             |-> [i \in 1 .. 1 |-> 0],
+      emm                                  |-> [i \in 1 .. 1 |-> 0],
+      endClient                            |-> [i \in 1 .. 11 |-> 0],
+      firmId                               |-> [i \in 1 .. 8 |-> 0],
+      firmIdPublication                    |-> [i \in 1 .. 1 |-> 0],
+      oeSessionId                          |-> [i \in 1 .. 8 |-> 0],
+      oeginFromMember                      |-> [i \in 1 .. 8 |-> 0],
+      oegoutTimeToMe                       |-> [i \in 1 .. 8 |-> 0],
+      orderId                              |-> [i \in 1 .. 8 |-> 0],
+      orderQty                             |-> [i \in 1 .. 8 |-> 0],
+      orderSideOptional                    |-> [i \in 1 .. 1 |-> 0],
+      rfqStatus                            |-> [i \in 1 .. 1 |-> 0],
+      symbolIndex                          |-> [i \in 1 .. 4 |-> 0],
+      minOrderQty                          |-> [i \in 1 .. 8 |-> 0],
+      sequenceTime                         |-> [i \in 1 .. 8 |-> 0],
+      nonModifiableShortCodesGroups        |-> ZeroNonModifiableShortCodesGroups3,
+      shortCodesDetailsNonModifiableGroups |-> ZeroShortCodesDetailsNonModifiableGroups3 ]
 
 (* Dc Quote Request Message at zero, then each field in turn at the values it is checked at *)
 CheckedDcQuoteRequestMessage ==
@@ -5977,8 +5973,8 @@ CheckedDcQuoteRequestMessage ==
         \cup { [ZeroDcQuoteRequestMessage EXCEPT !.symbolIndex = one] : one \in Sample(4) }
         \cup { [ZeroDcQuoteRequestMessage EXCEPT !.minOrderQty = one] : one \in Sample(8) }
         \cup { [ZeroDcQuoteRequestMessage EXCEPT !.sequenceTime = one] : one \in Sample(8) }
-        \cup { [ZeroDcQuoteRequestMessage EXCEPT !.dCQuoteRequestMessageNonModifiableShortCodesGroups = one] : one \in CheckedDCQuoteRequestMessageNonModifiableShortCodesGroups }
-        \cup { [ZeroDcQuoteRequestMessage EXCEPT !.dCQuoteRequestMessageShortCodesDetailsNonModifiableGroups = one] : one \in CheckedDCQuoteRequestMessageShortCodesDetailsNonModifiableGroups }
+        \cup { [ZeroDcQuoteRequestMessage EXCEPT !.nonModifiableShortCodesGroups = one] : one \in CheckedNonModifiableShortCodesGroups3 }
+        \cup { [ZeroDcQuoteRequestMessage EXCEPT !.shortCodesDetailsNonModifiableGroups = one] : one \in CheckedShortCodesDetailsNonModifiableGroups3 }
 
 (***************************************************************************)
 (* Dc Clear Book Message: 37 bytes                                         *)
@@ -6362,34 +6358,34 @@ RoundTripLongOrderNonModifiableOptFieldsGroups ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Long Order Non Modifiable Short Codes Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripLongOrderNonModifiableShortCodesGroup ==
-    \A message \in CheckedLongOrderNonModifiableShortCodesGroup :
-        LET read == DecodeLongOrderNonModifiableShortCodesGroup(EncodeLongOrderNonModifiableShortCodesGroup(message))
+(* Every Non Modifiable Short Codes Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripNonModifiableShortCodesGroup ==
+    \A message \in CheckedNonModifiableShortCodesGroup :
+        LET read == DecodeNonModifiableShortCodesGroup(EncodeNonModifiableShortCodesGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Long Order Non Modifiable Short Codes Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripLongOrderNonModifiableShortCodesGroups ==
-    \A message \in CheckedLongOrderNonModifiableShortCodesGroups :
-        LET read == DecodeLongOrderNonModifiableShortCodesGroups(EncodeLongOrderNonModifiableShortCodesGroups(message))
+(* Every Non Modifiable Short Codes Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripNonModifiableShortCodesGroups ==
+    \A message \in CheckedNonModifiableShortCodesGroups :
+        LET read == DecodeNonModifiableShortCodesGroups(EncodeNonModifiableShortCodesGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Long Order Modifiable Short Codes Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripLongOrderModifiableShortCodesGroup ==
-    \A message \in CheckedLongOrderModifiableShortCodesGroup :
-        LET read == DecodeLongOrderModifiableShortCodesGroup(EncodeLongOrderModifiableShortCodesGroup(message))
+(* Every Modifiable Short Codes Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripModifiableShortCodesGroup ==
+    \A message \in CheckedModifiableShortCodesGroup :
+        LET read == DecodeModifiableShortCodesGroup(EncodeModifiableShortCodesGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Long Order Modifiable Short Codes Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripLongOrderModifiableShortCodesGroups ==
-    \A message \in CheckedLongOrderModifiableShortCodesGroups :
-        LET read == DecodeLongOrderModifiableShortCodesGroups(EncodeLongOrderModifiableShortCodesGroups(message))
+(* Every Modifiable Short Codes Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripModifiableShortCodesGroups ==
+    \A message \in CheckedModifiableShortCodesGroups :
+        LET read == DecodeModifiableShortCodesGroups(EncodeModifiableShortCodesGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -6506,34 +6502,34 @@ RoundTripLongOrderAdditionalInfosGroups ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Long Order Short Codes Details Non Modifiable Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripLongOrderShortCodesDetailsNonModifiableGroup ==
-    \A message \in CheckedLongOrderShortCodesDetailsNonModifiableGroup :
-        LET read == DecodeLongOrderShortCodesDetailsNonModifiableGroup(EncodeLongOrderShortCodesDetailsNonModifiableGroup(message))
+(* Every Short Codes Details Non Modifiable Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripShortCodesDetailsNonModifiableGroup ==
+    \A message \in CheckedShortCodesDetailsNonModifiableGroup :
+        LET read == DecodeShortCodesDetailsNonModifiableGroup(EncodeShortCodesDetailsNonModifiableGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Long Order Short Codes Details Non Modifiable Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripLongOrderShortCodesDetailsNonModifiableGroups ==
-    \A message \in CheckedLongOrderShortCodesDetailsNonModifiableGroups :
-        LET read == DecodeLongOrderShortCodesDetailsNonModifiableGroups(EncodeLongOrderShortCodesDetailsNonModifiableGroups(message))
+(* Every Short Codes Details Non Modifiable Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripShortCodesDetailsNonModifiableGroups ==
+    \A message \in CheckedShortCodesDetailsNonModifiableGroups :
+        LET read == DecodeShortCodesDetailsNonModifiableGroups(EncodeShortCodesDetailsNonModifiableGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Long Order Short Codes Details Modifiable Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripLongOrderShortCodesDetailsModifiableGroup ==
-    \A message \in CheckedLongOrderShortCodesDetailsModifiableGroup :
-        LET read == DecodeLongOrderShortCodesDetailsModifiableGroup(EncodeLongOrderShortCodesDetailsModifiableGroup(message))
+(* Every Short Codes Details Modifiable Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripShortCodesDetailsModifiableGroup ==
+    \A message \in CheckedShortCodesDetailsModifiableGroup :
+        LET read == DecodeShortCodesDetailsModifiableGroup(EncodeShortCodesDetailsModifiableGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Long Order Short Codes Details Modifiable Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripLongOrderShortCodesDetailsModifiableGroups ==
-    \A message \in CheckedLongOrderShortCodesDetailsModifiableGroups :
-        LET read == DecodeLongOrderShortCodesDetailsModifiableGroups(EncodeLongOrderShortCodesDetailsModifiableGroups(message))
+(* Every Short Codes Details Modifiable Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripShortCodesDetailsModifiableGroups ==
+    \A message \in CheckedShortCodesDetailsModifiableGroups :
+        LET read == DecodeShortCodesDetailsModifiableGroups(EncodeShortCodesDetailsModifiableGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -6546,34 +6542,34 @@ RoundTripLongOrderMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every D C Short Order Reject Message Modifiable Short Codes Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripDCShortOrderRejectMessageModifiableShortCodesGroup ==
-    \A message \in CheckedDCShortOrderRejectMessageModifiableShortCodesGroup :
-        LET read == DecodeDCShortOrderRejectMessageModifiableShortCodesGroup(EncodeDCShortOrderRejectMessageModifiableShortCodesGroup(message))
+(* Every Modifiable Short Codes Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripModifiableShortCodesGroup2 ==
+    \A message \in CheckedModifiableShortCodesGroup2 :
+        LET read == DecodeModifiableShortCodesGroup2(EncodeModifiableShortCodesGroup2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every D C Short Order Reject Message Modifiable Short Codes Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripDCShortOrderRejectMessageModifiableShortCodesGroups ==
-    \A message \in CheckedDCShortOrderRejectMessageModifiableShortCodesGroups :
-        LET read == DecodeDCShortOrderRejectMessageModifiableShortCodesGroups(EncodeDCShortOrderRejectMessageModifiableShortCodesGroups(message))
+(* Every Modifiable Short Codes Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripModifiableShortCodesGroups2 ==
+    \A message \in CheckedModifiableShortCodesGroups2 :
+        LET read == DecodeModifiableShortCodesGroups2(EncodeModifiableShortCodesGroups2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every D C Short Order Reject Message Short Codes Details Modifiable Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripDCShortOrderRejectMessageShortCodesDetailsModifiableGroup ==
-    \A message \in CheckedDCShortOrderRejectMessageShortCodesDetailsModifiableGroup :
-        LET read == DecodeDCShortOrderRejectMessageShortCodesDetailsModifiableGroup(EncodeDCShortOrderRejectMessageShortCodesDetailsModifiableGroup(message))
+(* Every Short Codes Details Modifiable Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripShortCodesDetailsModifiableGroup2 ==
+    \A message \in CheckedShortCodesDetailsModifiableGroup2 :
+        LET read == DecodeShortCodesDetailsModifiableGroup2(EncodeShortCodesDetailsModifiableGroup2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every D C Short Order Reject Message Short Codes Details Modifiable Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripDCShortOrderRejectMessageShortCodesDetailsModifiableGroups ==
-    \A message \in CheckedDCShortOrderRejectMessageShortCodesDetailsModifiableGroups :
-        LET read == DecodeDCShortOrderRejectMessageShortCodesDetailsModifiableGroups(EncodeDCShortOrderRejectMessageShortCodesDetailsModifiableGroups(message))
+(* Every Short Codes Details Modifiable Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripShortCodesDetailsModifiableGroups2 ==
+    \A message \in CheckedShortCodesDetailsModifiableGroups2 :
+        LET read == DecodeShortCodesDetailsModifiableGroups2(EncodeShortCodesDetailsModifiableGroups2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -6594,18 +6590,18 @@ RoundTripDcShortTradeCancellationMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every D C Static Collars Message Static Collarsrep Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripDCStaticCollarsMessageStaticCollarsrepGroup ==
-    \A message \in CheckedDCStaticCollarsMessageStaticCollarsrepGroup :
-        LET read == DecodeDCStaticCollarsMessageStaticCollarsrepGroup(EncodeDCStaticCollarsMessageStaticCollarsrepGroup(message))
+(* Every Static Collars Rep Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripStaticCollarsRepGroup ==
+    \A message \in CheckedStaticCollarsRepGroup :
+        LET read == DecodeStaticCollarsRepGroup(EncodeStaticCollarsRepGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every D C Static Collars Message Static Collarsrep Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripDCStaticCollarsMessageStaticCollarsrepGroups ==
-    \A message \in CheckedDCStaticCollarsMessageStaticCollarsrepGroups :
-        LET read == DecodeDCStaticCollarsMessageStaticCollarsrepGroups(EncodeDCStaticCollarsMessageStaticCollarsrepGroups(message))
+(* Every Static Collars Rep Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripStaticCollarsRepGroups ==
+    \A message \in CheckedStaticCollarsRepGroups :
+        LET read == DecodeStaticCollarsRepGroups(EncodeStaticCollarsRepGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -6618,34 +6614,34 @@ RoundTripDcStaticCollarsMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Trade Bust Notification Short Codes Details Non Modifiable Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripTradeBustNotificationShortCodesDetailsNonModifiableGroup ==
-    \A message \in CheckedTradeBustNotificationShortCodesDetailsNonModifiableGroup :
-        LET read == DecodeTradeBustNotificationShortCodesDetailsNonModifiableGroup(EncodeTradeBustNotificationShortCodesDetailsNonModifiableGroup(message))
+(* Every Short Codes Details Non Modifiable Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripShortCodesDetailsNonModifiableGroup2 ==
+    \A message \in CheckedShortCodesDetailsNonModifiableGroup2 :
+        LET read == DecodeShortCodesDetailsNonModifiableGroup2(EncodeShortCodesDetailsNonModifiableGroup2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Trade Bust Notification Short Codes Details Non Modifiable Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripTradeBustNotificationShortCodesDetailsNonModifiableGroups ==
-    \A message \in CheckedTradeBustNotificationShortCodesDetailsNonModifiableGroups :
-        LET read == DecodeTradeBustNotificationShortCodesDetailsNonModifiableGroups(EncodeTradeBustNotificationShortCodesDetailsNonModifiableGroups(message))
+(* Every Short Codes Details Non Modifiable Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripShortCodesDetailsNonModifiableGroups2 ==
+    \A message \in CheckedShortCodesDetailsNonModifiableGroups2 :
+        LET read == DecodeShortCodesDetailsNonModifiableGroups2(EncodeShortCodesDetailsNonModifiableGroups2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Trade Bust Notification Short Codes Details Modifiable Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripTradeBustNotificationShortCodesDetailsModifiableGroup ==
-    \A message \in CheckedTradeBustNotificationShortCodesDetailsModifiableGroup :
-        LET read == DecodeTradeBustNotificationShortCodesDetailsModifiableGroup(EncodeTradeBustNotificationShortCodesDetailsModifiableGroup(message))
+(* Every Short Codes Details Modifiable Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripShortCodesDetailsModifiableGroup3 ==
+    \A message \in CheckedShortCodesDetailsModifiableGroup3 :
+        LET read == DecodeShortCodesDetailsModifiableGroup3(EncodeShortCodesDetailsModifiableGroup3(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Trade Bust Notification Short Codes Details Modifiable Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripTradeBustNotificationShortCodesDetailsModifiableGroups ==
-    \A message \in CheckedTradeBustNotificationShortCodesDetailsModifiableGroups :
-        LET read == DecodeTradeBustNotificationShortCodesDetailsModifiableGroups(EncodeTradeBustNotificationShortCodesDetailsModifiableGroups(message))
+(* Every Short Codes Details Modifiable Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripShortCodesDetailsModifiableGroups3 ==
+    \A message \in CheckedShortCodesDetailsModifiableGroups3 :
+        LET read == DecodeShortCodesDetailsModifiableGroups3(EncodeShortCodesDetailsModifiableGroups3(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -6658,82 +6654,82 @@ RoundTripTradeBustNotificationMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every D C Quote Message Bid Quoterep Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripDCQuoteMessageBidQuoterepGroup ==
-    \A message \in CheckedDCQuoteMessageBidQuoterepGroup :
-        LET read == DecodeDCQuoteMessageBidQuoterepGroup(EncodeDCQuoteMessageBidQuoterepGroup(message))
+(* Every Bid Quote Rep Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripBidQuoteRepGroup ==
+    \A message \in CheckedBidQuoteRepGroup :
+        LET read == DecodeBidQuoteRepGroup(EncodeBidQuoteRepGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every D C Quote Message Bid Quoterep Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripDCQuoteMessageBidQuoterepGroups ==
-    \A message \in CheckedDCQuoteMessageBidQuoterepGroups :
-        LET read == DecodeDCQuoteMessageBidQuoterepGroups(EncodeDCQuoteMessageBidQuoterepGroups(message))
+(* Every Bid Quote Rep Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripBidQuoteRepGroups ==
+    \A message \in CheckedBidQuoteRepGroups :
+        LET read == DecodeBidQuoteRepGroups(EncodeBidQuoteRepGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every D C Quote Message Offer Quoterep Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripDCQuoteMessageOfferQuoterepGroup ==
-    \A message \in CheckedDCQuoteMessageOfferQuoterepGroup :
-        LET read == DecodeDCQuoteMessageOfferQuoterepGroup(EncodeDCQuoteMessageOfferQuoterepGroup(message))
+(* Every Offer Quote Rep Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripOfferQuoteRepGroup ==
+    \A message \in CheckedOfferQuoteRepGroup :
+        LET read == DecodeOfferQuoteRepGroup(EncodeOfferQuoteRepGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every D C Quote Message Offer Quoterep Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripDCQuoteMessageOfferQuoterepGroups ==
-    \A message \in CheckedDCQuoteMessageOfferQuoterepGroups :
-        LET read == DecodeDCQuoteMessageOfferQuoterepGroups(EncodeDCQuoteMessageOfferQuoterepGroups(message))
+(* Every Offer Quote Rep Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripOfferQuoteRepGroups ==
+    \A message \in CheckedOfferQuoteRepGroups :
+        LET read == DecodeOfferQuoteRepGroups(EncodeOfferQuoteRepGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every D C Quote Message Clearing Dataset Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripDCQuoteMessageClearingDatasetGroup ==
-    \A message \in CheckedDCQuoteMessageClearingDatasetGroup :
-        LET read == DecodeDCQuoteMessageClearingDatasetGroup(EncodeDCQuoteMessageClearingDatasetGroup(message))
+(* Every Clearing Dataset Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripClearingDatasetGroup ==
+    \A message \in CheckedClearingDatasetGroup :
+        LET read == DecodeClearingDatasetGroup(EncodeClearingDatasetGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every D C Quote Message Clearing Dataset Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripDCQuoteMessageClearingDatasetGroups ==
-    \A message \in CheckedDCQuoteMessageClearingDatasetGroups :
-        LET read == DecodeDCQuoteMessageClearingDatasetGroups(EncodeDCQuoteMessageClearingDatasetGroups(message))
+(* Every Clearing Dataset Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripClearingDatasetGroups ==
+    \A message \in CheckedClearingDatasetGroups :
+        LET read == DecodeClearingDatasetGroups(EncodeClearingDatasetGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every D C Quote Message Non Modifiable Short Codes Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripDCQuoteMessageNonModifiableShortCodesGroup ==
-    \A message \in CheckedDCQuoteMessageNonModifiableShortCodesGroup :
-        LET read == DecodeDCQuoteMessageNonModifiableShortCodesGroup(EncodeDCQuoteMessageNonModifiableShortCodesGroup(message))
+(* Every Non Modifiable Short Codes Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripNonModifiableShortCodesGroup2 ==
+    \A message \in CheckedNonModifiableShortCodesGroup2 :
+        LET read == DecodeNonModifiableShortCodesGroup2(EncodeNonModifiableShortCodesGroup2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every D C Quote Message Non Modifiable Short Codes Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripDCQuoteMessageNonModifiableShortCodesGroups ==
-    \A message \in CheckedDCQuoteMessageNonModifiableShortCodesGroups :
-        LET read == DecodeDCQuoteMessageNonModifiableShortCodesGroups(EncodeDCQuoteMessageNonModifiableShortCodesGroups(message))
+(* Every Non Modifiable Short Codes Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripNonModifiableShortCodesGroups2 ==
+    \A message \in CheckedNonModifiableShortCodesGroups2 :
+        LET read == DecodeNonModifiableShortCodesGroups2(EncodeNonModifiableShortCodesGroups2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every D C Quote Message Modifiable Short Codes Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripDCQuoteMessageModifiableShortCodesGroup ==
-    \A message \in CheckedDCQuoteMessageModifiableShortCodesGroup :
-        LET read == DecodeDCQuoteMessageModifiableShortCodesGroup(EncodeDCQuoteMessageModifiableShortCodesGroup(message))
+(* Every Modifiable Short Codes Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripModifiableShortCodesGroup3 ==
+    \A message \in CheckedModifiableShortCodesGroup3 :
+        LET read == DecodeModifiableShortCodesGroup3(EncodeModifiableShortCodesGroup3(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every D C Quote Message Modifiable Short Codes Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripDCQuoteMessageModifiableShortCodesGroups ==
-    \A message \in CheckedDCQuoteMessageModifiableShortCodesGroups :
-        LET read == DecodeDCQuoteMessageModifiableShortCodesGroups(EncodeDCQuoteMessageModifiableShortCodesGroups(message))
+(* Every Modifiable Short Codes Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripModifiableShortCodesGroups3 ==
+    \A message \in CheckedModifiableShortCodesGroups3 :
+        LET read == DecodeModifiableShortCodesGroups3(EncodeModifiableShortCodesGroups3(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -6778,18 +6774,18 @@ RoundTripDcShortDeclarationCancelMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every D C Short Trade Declaration Message Short Trade Declarations Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripDCShortTradeDeclarationMessageShortTradeDeclarationsGroup ==
-    \A message \in CheckedDCShortTradeDeclarationMessageShortTradeDeclarationsGroup :
-        LET read == DecodeDCShortTradeDeclarationMessageShortTradeDeclarationsGroup(EncodeDCShortTradeDeclarationMessageShortTradeDeclarationsGroup(message))
+(* Every Short Trade Declarations Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripShortTradeDeclarationsGroup ==
+    \A message \in CheckedShortTradeDeclarationsGroup :
+        LET read == DecodeShortTradeDeclarationsGroup(EncodeShortTradeDeclarationsGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every D C Short Trade Declaration Message Short Trade Declarations Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripDCShortTradeDeclarationMessageShortTradeDeclarationsGroups ==
-    \A message \in CheckedDCShortTradeDeclarationMessageShortTradeDeclarationsGroups :
-        LET read == DecodeDCShortTradeDeclarationMessageShortTradeDeclarationsGroups(EncodeDCShortTradeDeclarationMessageShortTradeDeclarationsGroups(message))
+(* Every Short Trade Declarations Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripShortTradeDeclarationsGroups ==
+    \A message \in CheckedShortTradeDeclarationsGroups :
+        LET read == DecodeShortTradeDeclarationsGroups(EncodeShortTradeDeclarationsGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -6818,34 +6814,34 @@ RoundTripDcTradeBustDeclarationMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every D C Trade Message Matched Orders Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripDCTradeMessageMatchedOrdersGroup ==
-    \A message \in CheckedDCTradeMessageMatchedOrdersGroup :
-        LET read == DecodeDCTradeMessageMatchedOrdersGroup(EncodeDCTradeMessageMatchedOrdersGroup(message))
+(* Every Matched Orders Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripMatchedOrdersGroup ==
+    \A message \in CheckedMatchedOrdersGroup :
+        LET read == DecodeMatchedOrdersGroup(EncodeMatchedOrdersGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every D C Trade Message Matched Orders Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripDCTradeMessageMatchedOrdersGroups ==
-    \A message \in CheckedDCTradeMessageMatchedOrdersGroups :
-        LET read == DecodeDCTradeMessageMatchedOrdersGroups(EncodeDCTradeMessageMatchedOrdersGroups(message))
+(* Every Matched Orders Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripMatchedOrdersGroups ==
+    \A message \in CheckedMatchedOrdersGroups :
+        LET read == DecodeMatchedOrdersGroups(EncodeMatchedOrdersGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every D C Trade Message Matched Declarations Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripDCTradeMessageMatchedDeclarationsGroup ==
-    \A message \in CheckedDCTradeMessageMatchedDeclarationsGroup :
-        LET read == DecodeDCTradeMessageMatchedDeclarationsGroup(EncodeDCTradeMessageMatchedDeclarationsGroup(message))
+(* Every Matched Declarations Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripMatchedDeclarationsGroup ==
+    \A message \in CheckedMatchedDeclarationsGroup :
+        LET read == DecodeMatchedDeclarationsGroup(EncodeMatchedDeclarationsGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every D C Trade Message Matched Declarations Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripDCTradeMessageMatchedDeclarationsGroups ==
-    \A message \in CheckedDCTradeMessageMatchedDeclarationsGroups :
-        LET read == DecodeDCTradeMessageMatchedDeclarationsGroups(EncodeDCTradeMessageMatchedDeclarationsGroups(message))
+(* Every Matched Declarations Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripMatchedDeclarationsGroups ==
+    \A message \in CheckedMatchedDeclarationsGroups :
+        LET read == DecodeMatchedDeclarationsGroups(EncodeMatchedDeclarationsGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -6866,34 +6862,34 @@ RoundTripDcShortDeclarationFillMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every D C Quote Request Message Non Modifiable Short Codes Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripDCQuoteRequestMessageNonModifiableShortCodesGroup ==
-    \A message \in CheckedDCQuoteRequestMessageNonModifiableShortCodesGroup :
-        LET read == DecodeDCQuoteRequestMessageNonModifiableShortCodesGroup(EncodeDCQuoteRequestMessageNonModifiableShortCodesGroup(message))
+(* Every Non Modifiable Short Codes Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripNonModifiableShortCodesGroup3 ==
+    \A message \in CheckedNonModifiableShortCodesGroup3 :
+        LET read == DecodeNonModifiableShortCodesGroup3(EncodeNonModifiableShortCodesGroup3(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every D C Quote Request Message Non Modifiable Short Codes Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripDCQuoteRequestMessageNonModifiableShortCodesGroups ==
-    \A message \in CheckedDCQuoteRequestMessageNonModifiableShortCodesGroups :
-        LET read == DecodeDCQuoteRequestMessageNonModifiableShortCodesGroups(EncodeDCQuoteRequestMessageNonModifiableShortCodesGroups(message))
+(* Every Non Modifiable Short Codes Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripNonModifiableShortCodesGroups3 ==
+    \A message \in CheckedNonModifiableShortCodesGroups3 :
+        LET read == DecodeNonModifiableShortCodesGroups3(EncodeNonModifiableShortCodesGroups3(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every D C Quote Request Message Short Codes Details Non Modifiable Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripDCQuoteRequestMessageShortCodesDetailsNonModifiableGroup ==
-    \A message \in CheckedDCQuoteRequestMessageShortCodesDetailsNonModifiableGroup :
-        LET read == DecodeDCQuoteRequestMessageShortCodesDetailsNonModifiableGroup(EncodeDCQuoteRequestMessageShortCodesDetailsNonModifiableGroup(message))
+(* Every Short Codes Details Non Modifiable Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripShortCodesDetailsNonModifiableGroup3 ==
+    \A message \in CheckedShortCodesDetailsNonModifiableGroup3 :
+        LET read == DecodeShortCodesDetailsNonModifiableGroup3(EncodeShortCodesDetailsNonModifiableGroup3(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every D C Quote Request Message Short Codes Details Non Modifiable Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripDCQuoteRequestMessageShortCodesDetailsNonModifiableGroups ==
-    \A message \in CheckedDCQuoteRequestMessageShortCodesDetailsNonModifiableGroups :
-        LET read == DecodeDCQuoteRequestMessageShortCodesDetailsNonModifiableGroups(EncodeDCQuoteRequestMessageShortCodesDetailsNonModifiableGroups(message))
+(* Every Short Codes Details Non Modifiable Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripShortCodesDetailsNonModifiableGroups3 ==
+    \A message \in CheckedShortCodesDetailsNonModifiableGroups3 :
+        LET read == DecodeShortCodesDetailsNonModifiableGroups3(EncodeShortCodesDetailsNonModifiableGroups3(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>

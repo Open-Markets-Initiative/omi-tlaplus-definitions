@@ -235,24 +235,24 @@ CheckedIncrementalPacketHeader ==
         \cup { [ZeroIncrementalPacketHeader EXCEPT !.exchangeTradingSessionIdOptional = one] : one \in Sample(4) }
 
 (***************************************************************************)
-(* Best Prices Message No Md Entries Group: 36 bytes                       *)
+(* Best Prices Md Entries Group: 36 bytes                                  *)
 (***************************************************************************)
 
-BestPricesMessageNoMdEntriesGroup ==
+BestPricesMdEntriesGroup ==
     [ mktBidPx     : Sample(8),
       mktOfferPx   : Sample(8),
       mktBidSize   : Sample(8),
       mktOfferSize : Sample(8),
       securityId   : Sample(4) ]
 
-EncodeBestPricesMessageNoMdEntriesGroup(message) ==
+EncodeBestPricesMdEntriesGroup(message) ==
     message.mktBidPx
         \o message.mktOfferPx
         \o message.mktBidSize
         \o message.mktOfferSize
         \o message.securityId
 
-DecodeBestPricesMessageNoMdEntriesGroup(bytes) ==
+DecodeBestPricesMdEntriesGroup(bytes) ==
     LET mktBidPx == ReadBytes(bytes, 8) IN IF ~mktBidPx.ok THEN Fail ELSE
     LET mktOfferPx == ReadBytes(mktBidPx.rest, 8) IN IF ~mktOfferPx.ok THEN Fail ELSE
     LET mktBidSize == ReadBytes(mktOfferPx.rest, 8) IN IF ~mktBidSize.ok THEN Fail ELSE
@@ -264,94 +264,94 @@ DecodeBestPricesMessageNoMdEntriesGroup(bytes) ==
          mktOfferSize |-> mktOfferSize.value,
          securityId   |-> securityId.value ], securityId.rest)
 
-ZeroBestPricesMessageNoMdEntriesGroup ==
+ZeroBestPricesMdEntriesGroup ==
     [ mktBidPx     |-> [i \in 1 .. 8 |-> 0],
       mktOfferPx   |-> [i \in 1 .. 8 |-> 0],
       mktBidSize   |-> [i \in 1 .. 8 |-> 0],
       mktOfferSize |-> [i \in 1 .. 8 |-> 0],
       securityId   |-> [i \in 1 .. 4 |-> 0] ]
 
-(* Best Prices Message No Md Entries Group at zero, then each field in turn at the values it is checked at *)
-CheckedBestPricesMessageNoMdEntriesGroup ==
-    { ZeroBestPricesMessageNoMdEntriesGroup }
-        \cup { [ZeroBestPricesMessageNoMdEntriesGroup EXCEPT !.mktBidPx = one] : one \in Sample(8) }
-        \cup { [ZeroBestPricesMessageNoMdEntriesGroup EXCEPT !.mktOfferPx = one] : one \in Sample(8) }
-        \cup { [ZeroBestPricesMessageNoMdEntriesGroup EXCEPT !.mktBidSize = one] : one \in Sample(8) }
-        \cup { [ZeroBestPricesMessageNoMdEntriesGroup EXCEPT !.mktOfferSize = one] : one \in Sample(8) }
-        \cup { [ZeroBestPricesMessageNoMdEntriesGroup EXCEPT !.securityId = one] : one \in Sample(4) }
+(* Best Prices Md Entries Group at zero, then each field in turn at the values it is checked at *)
+CheckedBestPricesMdEntriesGroup ==
+    { ZeroBestPricesMdEntriesGroup }
+        \cup { [ZeroBestPricesMdEntriesGroup EXCEPT !.mktBidPx = one] : one \in Sample(8) }
+        \cup { [ZeroBestPricesMdEntriesGroup EXCEPT !.mktOfferPx = one] : one \in Sample(8) }
+        \cup { [ZeroBestPricesMdEntriesGroup EXCEPT !.mktBidSize = one] : one \in Sample(8) }
+        \cup { [ZeroBestPricesMdEntriesGroup EXCEPT !.mktOfferSize = one] : one \in Sample(8) }
+        \cup { [ZeroBestPricesMdEntriesGroup EXCEPT !.securityId = one] : one \in Sample(4) }
 
-(* A run of Best Prices Message No Md Entries Group, written one after another *)
-RECURSIVE EncodeBestPricesMessageNoMdEntriesGroupList(_)
-EncodeBestPricesMessageNoMdEntriesGroupList(messages) ==
+(* A run of Best Prices Md Entries Group, written one after another *)
+RECURSIVE EncodeBestPricesMdEntriesGroupList(_)
+EncodeBestPricesMdEntriesGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeBestPricesMessageNoMdEntriesGroup(Head(messages)) \o EncodeBestPricesMessageNoMdEntriesGroupList(Tail(messages))
+    ELSE EncodeBestPricesMdEntriesGroup(Head(messages)) \o EncodeBestPricesMdEntriesGroupList(Tail(messages))
 
-(* As many Best Prices Message No Md Entries Group as the field that counts them says *)
-RECURSIVE ReadBestPricesMessageNoMdEntriesGroupList(_, _)
-ReadBestPricesMessageNoMdEntriesGroupList(bytes, count) ==
+(* As many Best Prices Md Entries Group as the field that counts them says *)
+RECURSIVE ReadBestPricesMdEntriesGroupList(_, _)
+ReadBestPricesMdEntriesGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeBestPricesMessageNoMdEntriesGroup(bytes)
+    ELSE LET one == DecodeBestPricesMdEntriesGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadBestPricesMessageNoMdEntriesGroupList(one.rest, count - 1)
+             ELSE LET more == ReadBestPricesMdEntriesGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Best Prices Message No Md Entries Group of each kind, for the lists that carry them *)
-OneBestPricesMessageNoMdEntriesGroup == { ZeroBestPricesMessageNoMdEntriesGroup }
+(* One Best Prices Md Entries Group of each kind, for the lists that carry them *)
+OneBestPricesMdEntriesGroup == { ZeroBestPricesMdEntriesGroup }
 
 (***************************************************************************)
-(* Best Prices Message No Md Entries Groups                                *)
+(* Best Prices Md Entries Groups                                           *)
 (***************************************************************************)
 
-BestPricesMessageNoMdEntriesGroups ==
-    [ blockLength                       : Sample(2),
-      bestPricesMessageNoMdEntriesGroup : SampleLists(OneBestPricesMessageNoMdEntriesGroup) ]
+BestPricesMdEntriesGroups ==
+    [ blockLength              : Sample(2),
+      bestPricesMdEntriesGroup : SampleLists(OneBestPricesMdEntriesGroup) ]
 
-EncodeBestPricesMessageNoMdEntriesGroups(message) ==
+EncodeBestPricesMdEntriesGroups(message) ==
     message.blockLength
-        \o EncodeUIntBE(Len(message.bestPricesMessageNoMdEntriesGroup), 1)
-        \o EncodeBestPricesMessageNoMdEntriesGroupList(message.bestPricesMessageNoMdEntriesGroup)
+        \o EncodeUIntBE(Len(message.bestPricesMdEntriesGroup), 1)
+        \o EncodeBestPricesMdEntriesGroupList(message.bestPricesMdEntriesGroup)
 
-DecodeBestPricesMessageNoMdEntriesGroups(bytes) ==
+DecodeBestPricesMdEntriesGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroupUint8 == ReadUIntBE(blockLength.rest, 1) IN IF ~numInGroupUint8.ok THEN Fail ELSE
-    LET bestPricesMessageNoMdEntriesGroup == ReadBestPricesMessageNoMdEntriesGroupList(numInGroupUint8.rest, numInGroupUint8.value) IN IF ~bestPricesMessageNoMdEntriesGroup.ok THEN Fail ELSE
-    Ok([ blockLength                       |-> blockLength.value,
-         bestPricesMessageNoMdEntriesGroup |-> bestPricesMessageNoMdEntriesGroup.value ], bestPricesMessageNoMdEntriesGroup.rest)
+    LET bestPricesMdEntriesGroup == ReadBestPricesMdEntriesGroupList(numInGroupUint8.rest, numInGroupUint8.value) IN IF ~bestPricesMdEntriesGroup.ok THEN Fail ELSE
+    Ok([ blockLength              |-> blockLength.value,
+         bestPricesMdEntriesGroup |-> bestPricesMdEntriesGroup.value ], bestPricesMdEntriesGroup.rest)
 
-ZeroBestPricesMessageNoMdEntriesGroups ==
-    [ blockLength                       |-> [i \in 1 .. 2 |-> 0],
-      bestPricesMessageNoMdEntriesGroup |-> << >> ]
+ZeroBestPricesMdEntriesGroups ==
+    [ blockLength              |-> [i \in 1 .. 2 |-> 0],
+      bestPricesMdEntriesGroup |-> << >> ]
 
-(* Best Prices Message No Md Entries Groups at zero, then each field in turn at the values it is checked at *)
-CheckedBestPricesMessageNoMdEntriesGroups ==
-    { ZeroBestPricesMessageNoMdEntriesGroups }
-        \cup { [ZeroBestPricesMessageNoMdEntriesGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroBestPricesMessageNoMdEntriesGroups EXCEPT !.bestPricesMessageNoMdEntriesGroup = one] : one \in SampleLists(OneBestPricesMessageNoMdEntriesGroup) }
+(* Best Prices Md Entries Groups at zero, then each field in turn at the values it is checked at *)
+CheckedBestPricesMdEntriesGroups ==
+    { ZeroBestPricesMdEntriesGroups }
+        \cup { [ZeroBestPricesMdEntriesGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroBestPricesMdEntriesGroups EXCEPT !.bestPricesMdEntriesGroup = one] : one \in SampleLists(OneBestPricesMdEntriesGroup) }
 
 (***************************************************************************)
 (* Best Prices Message                                                     *)
 (***************************************************************************)
 
 BestPricesMessage ==
-    [ bestPricesMessageNoMdEntriesGroups : BestPricesMessageNoMdEntriesGroups ]
+    [ bestPricesMdEntriesGroups : BestPricesMdEntriesGroups ]
 
 EncodeBestPricesMessage(message) ==
-    EncodeBestPricesMessageNoMdEntriesGroups(message.bestPricesMessageNoMdEntriesGroups)
+    EncodeBestPricesMdEntriesGroups(message.bestPricesMdEntriesGroups)
 
 DecodeBestPricesMessage(bytes) ==
-    LET bestPricesMessageNoMdEntriesGroups == DecodeBestPricesMessageNoMdEntriesGroups(bytes) IN IF ~bestPricesMessageNoMdEntriesGroups.ok THEN Fail ELSE
-    Ok([ bestPricesMessageNoMdEntriesGroups |-> bestPricesMessageNoMdEntriesGroups.value ], bestPricesMessageNoMdEntriesGroups.rest)
+    LET bestPricesMdEntriesGroups == DecodeBestPricesMdEntriesGroups(bytes) IN IF ~bestPricesMdEntriesGroups.ok THEN Fail ELSE
+    Ok([ bestPricesMdEntriesGroups |-> bestPricesMdEntriesGroups.value ], bestPricesMdEntriesGroups.rest)
 
 ZeroBestPricesMessage ==
-    [ bestPricesMessageNoMdEntriesGroups |-> ZeroBestPricesMessageNoMdEntriesGroups ]
+    [ bestPricesMdEntriesGroups |-> ZeroBestPricesMdEntriesGroups ]
 
 (* Best Prices Message at zero, then each field in turn at the values it is checked at *)
 CheckedBestPricesMessage ==
     { ZeroBestPricesMessage }
-        \cup { [ZeroBestPricesMessage EXCEPT !.bestPricesMessageNoMdEntriesGroups = one] : one \in CheckedBestPricesMessageNoMdEntriesGroups }
+        \cup { [ZeroBestPricesMessage EXCEPT !.bestPricesMdEntriesGroups = one] : one \in CheckedBestPricesMdEntriesGroups }
 
 (***************************************************************************)
 (* Empty Book Message: 4 bytes                                             *)
@@ -846,18 +846,18 @@ RoundTripIncrementalPacketHeader ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Best Prices Message No Md Entries Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripBestPricesMessageNoMdEntriesGroup ==
-    \A message \in CheckedBestPricesMessageNoMdEntriesGroup :
-        LET read == DecodeBestPricesMessageNoMdEntriesGroup(EncodeBestPricesMessageNoMdEntriesGroup(message))
+(* Every Best Prices Md Entries Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripBestPricesMdEntriesGroup ==
+    \A message \in CheckedBestPricesMdEntriesGroup :
+        LET read == DecodeBestPricesMdEntriesGroup(EncodeBestPricesMdEntriesGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Best Prices Message No Md Entries Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripBestPricesMessageNoMdEntriesGroups ==
-    \A message \in CheckedBestPricesMessageNoMdEntriesGroups :
-        LET read == DecodeBestPricesMessageNoMdEntriesGroups(EncodeBestPricesMessageNoMdEntriesGroups(message))
+(* Every Best Prices Md Entries Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripBestPricesMdEntriesGroups ==
+    \A message \in CheckedBestPricesMdEntriesGroups :
+        LET read == DecodeBestPricesMdEntriesGroups(EncodeBestPricesMdEntriesGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>

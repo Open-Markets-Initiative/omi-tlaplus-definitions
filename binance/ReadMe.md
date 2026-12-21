@@ -5,8 +5,8 @@
 
 | Division | [Protocol][Omi.Binance.Protocol.Definitions] | [Encoding][Omi.Encoding.Definitions] | Version | Date | Size | [Deployment][Omi.Glossary.Deployment] | [Testing][Omi.Glossary.Testing] | [Documentation][Omi.Binance.Specifications] |
 | --- | --- | --- | --- | ---: | ---: | --- | --- | --- |
-| [BinanceSpot][BinanceSpot.Exchange] | [FixApi][Binance.BinanceSpot.FixApi] | [Sbe][Omi.Encoding.Sbe] | [1.1][Binance.BinanceSpot.FixApi.Sbe.v1.1.Definition] | 3/25/2026 | 6,768 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Binance.BinanceSpot.FixApi.Sbe.v1.1.Md] |
-| [BinanceSpot][BinanceSpot.Exchange] | [FixApi][Binance.BinanceSpot.FixApi] | [Sbe][Omi.Encoding.Sbe] | [1.2][Binance.BinanceSpot.FixApi.Sbe.v1.2.Definition] | 11/11/2026 | 6,798 | [Pending][Omi.Glossary.Deployment.Pending] | [Untested][Omi.Glossary.Testing.Untested] | [url][Binance.BinanceSpot.FixApi.Sbe.v1.2.Md] |
+| [BinanceSpot][BinanceSpot.Exchange] | [FixApi][Binance.BinanceSpot.FixApi] | [Sbe][Omi.Encoding.Sbe] | [1.1][Binance.BinanceSpot.FixApi.Sbe.v1.1.Definition] | 3/25/2026 | 6,766 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Binance.BinanceSpot.FixApi.Sbe.v1.1.Md] |
+| [BinanceSpot][BinanceSpot.Exchange] | [FixApi][Binance.BinanceSpot.FixApi] | [Sbe][Omi.Encoding.Sbe] | [1.2][Binance.BinanceSpot.FixApi.Sbe.v1.2.Definition] | 11/11/2026 | 6,796 | [Pending][Omi.Glossary.Deployment.Pending] | [Untested][Omi.Glossary.Testing.Untested] | [url][Binance.BinanceSpot.FixApi.Sbe.v1.2.Md] |
 | [BinanceSpot][BinanceSpot.Exchange] | [MarketData][Binance.BinanceSpot.MarketData] | [Sbe][Omi.Encoding.Sbe] | [1.0][Binance.BinanceSpot.MarketData.Sbe.v1.0.Definition] | 9/18/2026 | 1,142 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Binance.BinanceSpot.MarketData.Sbe.v1.0.Url] |
 
 

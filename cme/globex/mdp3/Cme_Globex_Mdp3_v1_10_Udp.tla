@@ -6516,190 +6516,190 @@ CheckedTerminate ==
         \cup { [ZeroTerminate EXCEPT !.padding5 = one] : one \in Sample(5) }
 
 (***************************************************************************)
-(* Market Data Request Security Group: 6 bytes                             *)
+(* Requested Security Group: 6 bytes                                       *)
 (***************************************************************************)
 
-MarketDataRequestSecurityGroup ==
+RequestedSecurityGroup ==
     [ securityGroup : Sample(6) ]
 
-EncodeMarketDataRequestSecurityGroup(message) ==
+EncodeRequestedSecurityGroup(message) ==
     message.securityGroup
 
-DecodeMarketDataRequestSecurityGroup(bytes) ==
+DecodeRequestedSecurityGroup(bytes) ==
     LET securityGroup == ReadBytes(bytes, 6) IN IF ~securityGroup.ok THEN Fail ELSE
     Ok([ securityGroup |-> securityGroup.value ], securityGroup.rest)
 
-ZeroMarketDataRequestSecurityGroup ==
+ZeroRequestedSecurityGroup ==
     [ securityGroup |-> [i \in 1 .. 6 |-> 0] ]
 
-(* Market Data Request Security Group at zero, then each field in turn at the values it is checked at *)
-CheckedMarketDataRequestSecurityGroup ==
-    { ZeroMarketDataRequestSecurityGroup }
-        \cup { [ZeroMarketDataRequestSecurityGroup EXCEPT !.securityGroup = one] : one \in Sample(6) }
+(* Requested Security Group at zero, then each field in turn at the values it is checked at *)
+CheckedRequestedSecurityGroup ==
+    { ZeroRequestedSecurityGroup }
+        \cup { [ZeroRequestedSecurityGroup EXCEPT !.securityGroup = one] : one \in Sample(6) }
 
-(* A run of Market Data Request Security Group, written one after another *)
-RECURSIVE EncodeMarketDataRequestSecurityGroupList(_)
-EncodeMarketDataRequestSecurityGroupList(messages) ==
+(* A run of Requested Security Group, written one after another *)
+RECURSIVE EncodeRequestedSecurityGroupList(_)
+EncodeRequestedSecurityGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeMarketDataRequestSecurityGroup(Head(messages)) \o EncodeMarketDataRequestSecurityGroupList(Tail(messages))
+    ELSE EncodeRequestedSecurityGroup(Head(messages)) \o EncodeRequestedSecurityGroupList(Tail(messages))
 
-(* As many Market Data Request Security Group as the field that counts them says *)
-RECURSIVE ReadMarketDataRequestSecurityGroupList(_, _)
-ReadMarketDataRequestSecurityGroupList(bytes, count) ==
+(* As many Requested Security Group as the field that counts them says *)
+RECURSIVE ReadRequestedSecurityGroupList(_, _)
+ReadRequestedSecurityGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeMarketDataRequestSecurityGroup(bytes)
+    ELSE LET one == DecodeRequestedSecurityGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadMarketDataRequestSecurityGroupList(one.rest, count - 1)
+             ELSE LET more == ReadRequestedSecurityGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Market Data Request Security Group of each kind, for the lists that carry them *)
-OneMarketDataRequestSecurityGroup == { ZeroMarketDataRequestSecurityGroup }
+(* One Requested Security Group of each kind, for the lists that carry them *)
+OneRequestedSecurityGroup == { ZeroRequestedSecurityGroup }
 
 (***************************************************************************)
-(* Market Data Request Security Groups                                     *)
+(* Requested Security Groups                                               *)
 (***************************************************************************)
 
-MarketDataRequestSecurityGroups ==
-    [ blockLength                    : Sample(2),
-      marketDataRequestSecurityGroup : SampleLists(OneMarketDataRequestSecurityGroup) ]
+RequestedSecurityGroups ==
+    [ blockLength            : Sample(2),
+      requestedSecurityGroup : SampleLists(OneRequestedSecurityGroup) ]
 
-EncodeMarketDataRequestSecurityGroups(message) ==
+EncodeRequestedSecurityGroups(message) ==
     message.blockLength
-        \o EncodeUIntBE(Len(message.marketDataRequestSecurityGroup), 1)
-        \o EncodeMarketDataRequestSecurityGroupList(message.marketDataRequestSecurityGroup)
+        \o EncodeUIntBE(Len(message.requestedSecurityGroup), 1)
+        \o EncodeRequestedSecurityGroupList(message.requestedSecurityGroup)
 
-DecodeMarketDataRequestSecurityGroups(bytes) ==
+DecodeRequestedSecurityGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLength.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET marketDataRequestSecurityGroup == ReadMarketDataRequestSecurityGroupList(numInGroup.rest, numInGroup.value) IN IF ~marketDataRequestSecurityGroup.ok THEN Fail ELSE
-    Ok([ blockLength                    |-> blockLength.value,
-         marketDataRequestSecurityGroup |-> marketDataRequestSecurityGroup.value ], marketDataRequestSecurityGroup.rest)
+    LET requestedSecurityGroup == ReadRequestedSecurityGroupList(numInGroup.rest, numInGroup.value) IN IF ~requestedSecurityGroup.ok THEN Fail ELSE
+    Ok([ blockLength            |-> blockLength.value,
+         requestedSecurityGroup |-> requestedSecurityGroup.value ], requestedSecurityGroup.rest)
 
-ZeroMarketDataRequestSecurityGroups ==
-    [ blockLength                    |-> [i \in 1 .. 2 |-> 0],
-      marketDataRequestSecurityGroup |-> << >> ]
+ZeroRequestedSecurityGroups ==
+    [ blockLength            |-> [i \in 1 .. 2 |-> 0],
+      requestedSecurityGroup |-> << >> ]
 
-(* Market Data Request Security Groups at zero, then each field in turn at the values it is checked at *)
-CheckedMarketDataRequestSecurityGroups ==
-    { ZeroMarketDataRequestSecurityGroups }
-        \cup { [ZeroMarketDataRequestSecurityGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroMarketDataRequestSecurityGroups EXCEPT !.marketDataRequestSecurityGroup = one] : one \in SampleLists(OneMarketDataRequestSecurityGroup) }
+(* Requested Security Groups at zero, then each field in turn at the values it is checked at *)
+CheckedRequestedSecurityGroups ==
+    { ZeroRequestedSecurityGroups }
+        \cup { [ZeroRequestedSecurityGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroRequestedSecurityGroups EXCEPT !.requestedSecurityGroup = one] : one \in SampleLists(OneRequestedSecurityGroup) }
 
 (***************************************************************************)
-(* Market Data Request Related Symbol Group: 4 bytes                       *)
+(* Related Symbol Group: 4 bytes                                           *)
 (***************************************************************************)
 
-MarketDataRequestRelatedSymbolGroup ==
+RelatedSymbolGroup ==
     [ securityId : Sample(4) ]
 
-EncodeMarketDataRequestRelatedSymbolGroup(message) ==
+EncodeRelatedSymbolGroup(message) ==
     message.securityId
 
-DecodeMarketDataRequestRelatedSymbolGroup(bytes) ==
+DecodeRelatedSymbolGroup(bytes) ==
     LET securityId == ReadBytes(bytes, 4) IN IF ~securityId.ok THEN Fail ELSE
     Ok([ securityId |-> securityId.value ], securityId.rest)
 
-ZeroMarketDataRequestRelatedSymbolGroup ==
+ZeroRelatedSymbolGroup ==
     [ securityId |-> [i \in 1 .. 4 |-> 0] ]
 
-(* Market Data Request Related Symbol Group at zero, then each field in turn at the values it is checked at *)
-CheckedMarketDataRequestRelatedSymbolGroup ==
-    { ZeroMarketDataRequestRelatedSymbolGroup }
-        \cup { [ZeroMarketDataRequestRelatedSymbolGroup EXCEPT !.securityId = one] : one \in Sample(4) }
+(* Related Symbol Group at zero, then each field in turn at the values it is checked at *)
+CheckedRelatedSymbolGroup ==
+    { ZeroRelatedSymbolGroup }
+        \cup { [ZeroRelatedSymbolGroup EXCEPT !.securityId = one] : one \in Sample(4) }
 
-(* A run of Market Data Request Related Symbol Group, written one after another *)
-RECURSIVE EncodeMarketDataRequestRelatedSymbolGroupList(_)
-EncodeMarketDataRequestRelatedSymbolGroupList(messages) ==
+(* A run of Related Symbol Group, written one after another *)
+RECURSIVE EncodeRelatedSymbolGroupList(_)
+EncodeRelatedSymbolGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeMarketDataRequestRelatedSymbolGroup(Head(messages)) \o EncodeMarketDataRequestRelatedSymbolGroupList(Tail(messages))
+    ELSE EncodeRelatedSymbolGroup(Head(messages)) \o EncodeRelatedSymbolGroupList(Tail(messages))
 
-(* As many Market Data Request Related Symbol Group as the field that counts them says *)
-RECURSIVE ReadMarketDataRequestRelatedSymbolGroupList(_, _)
-ReadMarketDataRequestRelatedSymbolGroupList(bytes, count) ==
+(* As many Related Symbol Group as the field that counts them says *)
+RECURSIVE ReadRelatedSymbolGroupList(_, _)
+ReadRelatedSymbolGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeMarketDataRequestRelatedSymbolGroup(bytes)
+    ELSE LET one == DecodeRelatedSymbolGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadMarketDataRequestRelatedSymbolGroupList(one.rest, count - 1)
+             ELSE LET more == ReadRelatedSymbolGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Market Data Request Related Symbol Group of each kind, for the lists that carry them *)
-OneMarketDataRequestRelatedSymbolGroup == { ZeroMarketDataRequestRelatedSymbolGroup }
+(* One Related Symbol Group of each kind, for the lists that carry them *)
+OneRelatedSymbolGroup == { ZeroRelatedSymbolGroup }
 
 (***************************************************************************)
-(* Market Data Request Related Symbol Groups                               *)
+(* Related Symbol Groups                                                   *)
 (***************************************************************************)
 
-MarketDataRequestRelatedSymbolGroups ==
-    [ blockLength                         : Sample(2),
-      marketDataRequestRelatedSymbolGroup : SampleLists(OneMarketDataRequestRelatedSymbolGroup) ]
+RelatedSymbolGroups ==
+    [ blockLength        : Sample(2),
+      relatedSymbolGroup : SampleLists(OneRelatedSymbolGroup) ]
 
-EncodeMarketDataRequestRelatedSymbolGroups(message) ==
+EncodeRelatedSymbolGroups(message) ==
     message.blockLength
-        \o EncodeUIntBE(Len(message.marketDataRequestRelatedSymbolGroup), 1)
-        \o EncodeMarketDataRequestRelatedSymbolGroupList(message.marketDataRequestRelatedSymbolGroup)
+        \o EncodeUIntBE(Len(message.relatedSymbolGroup), 1)
+        \o EncodeRelatedSymbolGroupList(message.relatedSymbolGroup)
 
-DecodeMarketDataRequestRelatedSymbolGroups(bytes) ==
+DecodeRelatedSymbolGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLength.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET marketDataRequestRelatedSymbolGroup == ReadMarketDataRequestRelatedSymbolGroupList(numInGroup.rest, numInGroup.value) IN IF ~marketDataRequestRelatedSymbolGroup.ok THEN Fail ELSE
-    Ok([ blockLength                         |-> blockLength.value,
-         marketDataRequestRelatedSymbolGroup |-> marketDataRequestRelatedSymbolGroup.value ], marketDataRequestRelatedSymbolGroup.rest)
+    LET relatedSymbolGroup == ReadRelatedSymbolGroupList(numInGroup.rest, numInGroup.value) IN IF ~relatedSymbolGroup.ok THEN Fail ELSE
+    Ok([ blockLength        |-> blockLength.value,
+         relatedSymbolGroup |-> relatedSymbolGroup.value ], relatedSymbolGroup.rest)
 
-ZeroMarketDataRequestRelatedSymbolGroups ==
-    [ blockLength                         |-> [i \in 1 .. 2 |-> 0],
-      marketDataRequestRelatedSymbolGroup |-> << >> ]
+ZeroRelatedSymbolGroups ==
+    [ blockLength        |-> [i \in 1 .. 2 |-> 0],
+      relatedSymbolGroup |-> << >> ]
 
-(* Market Data Request Related Symbol Groups at zero, then each field in turn at the values it is checked at *)
-CheckedMarketDataRequestRelatedSymbolGroups ==
-    { ZeroMarketDataRequestRelatedSymbolGroups }
-        \cup { [ZeroMarketDataRequestRelatedSymbolGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroMarketDataRequestRelatedSymbolGroups EXCEPT !.marketDataRequestRelatedSymbolGroup = one] : one \in SampleLists(OneMarketDataRequestRelatedSymbolGroup) }
+(* Related Symbol Groups at zero, then each field in turn at the values it is checked at *)
+CheckedRelatedSymbolGroups ==
+    { ZeroRelatedSymbolGroups }
+        \cup { [ZeroRelatedSymbolGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroRelatedSymbolGroups EXCEPT !.relatedSymbolGroup = one] : one \in SampleLists(OneRelatedSymbolGroup) }
 
 (***************************************************************************)
 (* Market Data Request                                                     *)
 (***************************************************************************)
 
 MarketDataRequest ==
-    [ mdReqId                              : Sample(4),
-      subscriptionReqType                  : Sample(1),
-      marketDataRequestSecurityGroups      : MarketDataRequestSecurityGroups,
-      marketDataRequestRelatedSymbolGroups : MarketDataRequestRelatedSymbolGroups ]
+    [ mdReqId                 : Sample(4),
+      subscriptionReqType     : Sample(1),
+      requestedSecurityGroups : RequestedSecurityGroups,
+      relatedSymbolGroups     : RelatedSymbolGroups ]
 
 EncodeMarketDataRequest(message) ==
     message.mdReqId
         \o message.subscriptionReqType
-        \o EncodeMarketDataRequestSecurityGroups(message.marketDataRequestSecurityGroups)
-        \o EncodeMarketDataRequestRelatedSymbolGroups(message.marketDataRequestRelatedSymbolGroups)
+        \o EncodeRequestedSecurityGroups(message.requestedSecurityGroups)
+        \o EncodeRelatedSymbolGroups(message.relatedSymbolGroups)
 
 DecodeMarketDataRequest(bytes) ==
     LET mdReqId == ReadBytes(bytes, 4) IN IF ~mdReqId.ok THEN Fail ELSE
     LET subscriptionReqType == ReadBytes(mdReqId.rest, 1) IN IF ~subscriptionReqType.ok THEN Fail ELSE
-    LET marketDataRequestSecurityGroups == DecodeMarketDataRequestSecurityGroups(subscriptionReqType.rest) IN IF ~marketDataRequestSecurityGroups.ok THEN Fail ELSE
-    LET marketDataRequestRelatedSymbolGroups == DecodeMarketDataRequestRelatedSymbolGroups(marketDataRequestSecurityGroups.rest) IN IF ~marketDataRequestRelatedSymbolGroups.ok THEN Fail ELSE
-    Ok([ mdReqId                              |-> mdReqId.value,
-         subscriptionReqType                  |-> subscriptionReqType.value,
-         marketDataRequestSecurityGroups      |-> marketDataRequestSecurityGroups.value,
-         marketDataRequestRelatedSymbolGroups |-> marketDataRequestRelatedSymbolGroups.value ], marketDataRequestRelatedSymbolGroups.rest)
+    LET requestedSecurityGroups == DecodeRequestedSecurityGroups(subscriptionReqType.rest) IN IF ~requestedSecurityGroups.ok THEN Fail ELSE
+    LET relatedSymbolGroups == DecodeRelatedSymbolGroups(requestedSecurityGroups.rest) IN IF ~relatedSymbolGroups.ok THEN Fail ELSE
+    Ok([ mdReqId                 |-> mdReqId.value,
+         subscriptionReqType     |-> subscriptionReqType.value,
+         requestedSecurityGroups |-> requestedSecurityGroups.value,
+         relatedSymbolGroups     |-> relatedSymbolGroups.value ], relatedSymbolGroups.rest)
 
 ZeroMarketDataRequest ==
-    [ mdReqId                              |-> [i \in 1 .. 4 |-> 0],
-      subscriptionReqType                  |-> [i \in 1 .. 1 |-> 0],
-      marketDataRequestSecurityGroups      |-> ZeroMarketDataRequestSecurityGroups,
-      marketDataRequestRelatedSymbolGroups |-> ZeroMarketDataRequestRelatedSymbolGroups ]
+    [ mdReqId                 |-> [i \in 1 .. 4 |-> 0],
+      subscriptionReqType     |-> [i \in 1 .. 1 |-> 0],
+      requestedSecurityGroups |-> ZeroRequestedSecurityGroups,
+      relatedSymbolGroups     |-> ZeroRelatedSymbolGroups ]
 
 (* Market Data Request at zero, then each field in turn at the values it is checked at *)
 CheckedMarketDataRequest ==
     { ZeroMarketDataRequest }
         \cup { [ZeroMarketDataRequest EXCEPT !.mdReqId = one] : one \in Sample(4) }
         \cup { [ZeroMarketDataRequest EXCEPT !.subscriptionReqType = one] : one \in Sample(1) }
-        \cup { [ZeroMarketDataRequest EXCEPT !.marketDataRequestSecurityGroups = one] : one \in CheckedMarketDataRequestSecurityGroups }
-        \cup { [ZeroMarketDataRequest EXCEPT !.marketDataRequestRelatedSymbolGroups = one] : one \in CheckedMarketDataRequestRelatedSymbolGroups }
+        \cup { [ZeroMarketDataRequest EXCEPT !.requestedSecurityGroups = one] : one \in CheckedRequestedSecurityGroups }
+        \cup { [ZeroMarketDataRequest EXCEPT !.relatedSymbolGroups = one] : one \in CheckedRelatedSymbolGroups }
 
 (***************************************************************************)
 (* Request Ack Security Group: 6 bytes                                     *)
@@ -6928,376 +6928,376 @@ CheckedRequestReject ==
         \cup { [ZeroRequestReject EXCEPT !.sessionText = one] : one \in Sample(100) }
 
 (***************************************************************************)
-(* Security List Request Security Group: 6 bytes                           *)
+(* Requested Security Group: 6 bytes                                       *)
 (***************************************************************************)
 
-SecurityListRequestSecurityGroup ==
+RequestedSecurityGroup2 ==
     [ securityGroup : Sample(6) ]
 
-EncodeSecurityListRequestSecurityGroup(message) ==
+EncodeRequestedSecurityGroup2(message) ==
     message.securityGroup
 
-DecodeSecurityListRequestSecurityGroup(bytes) ==
+DecodeRequestedSecurityGroup2(bytes) ==
     LET securityGroup == ReadBytes(bytes, 6) IN IF ~securityGroup.ok THEN Fail ELSE
     Ok([ securityGroup |-> securityGroup.value ], securityGroup.rest)
 
-ZeroSecurityListRequestSecurityGroup ==
+ZeroRequestedSecurityGroup2 ==
     [ securityGroup |-> [i \in 1 .. 6 |-> 0] ]
 
-(* Security List Request Security Group at zero, then each field in turn at the values it is checked at *)
-CheckedSecurityListRequestSecurityGroup ==
-    { ZeroSecurityListRequestSecurityGroup }
-        \cup { [ZeroSecurityListRequestSecurityGroup EXCEPT !.securityGroup = one] : one \in Sample(6) }
+(* Requested Security Group at zero, then each field in turn at the values it is checked at *)
+CheckedRequestedSecurityGroup2 ==
+    { ZeroRequestedSecurityGroup2 }
+        \cup { [ZeroRequestedSecurityGroup2 EXCEPT !.securityGroup = one] : one \in Sample(6) }
 
-(* A run of Security List Request Security Group, written one after another *)
-RECURSIVE EncodeSecurityListRequestSecurityGroupList(_)
-EncodeSecurityListRequestSecurityGroupList(messages) ==
+(* A run of Requested Security Group, written one after another *)
+RECURSIVE EncodeRequestedSecurityGroup2List(_)
+EncodeRequestedSecurityGroup2List(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeSecurityListRequestSecurityGroup(Head(messages)) \o EncodeSecurityListRequestSecurityGroupList(Tail(messages))
+    ELSE EncodeRequestedSecurityGroup2(Head(messages)) \o EncodeRequestedSecurityGroup2List(Tail(messages))
 
-(* As many Security List Request Security Group as the field that counts them says *)
-RECURSIVE ReadSecurityListRequestSecurityGroupList(_, _)
-ReadSecurityListRequestSecurityGroupList(bytes, count) ==
+(* As many Requested Security Group as the field that counts them says *)
+RECURSIVE ReadRequestedSecurityGroup2List(_, _)
+ReadRequestedSecurityGroup2List(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeSecurityListRequestSecurityGroup(bytes)
+    ELSE LET one == DecodeRequestedSecurityGroup2(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadSecurityListRequestSecurityGroupList(one.rest, count - 1)
+             ELSE LET more == ReadRequestedSecurityGroup2List(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Security List Request Security Group of each kind, for the lists that carry them *)
-OneSecurityListRequestSecurityGroup == { ZeroSecurityListRequestSecurityGroup }
+(* One Requested Security Group of each kind, for the lists that carry them *)
+OneRequestedSecurityGroup2 == { ZeroRequestedSecurityGroup2 }
 
 (***************************************************************************)
-(* Security List Request Security Groups                                   *)
+(* Requested Security Groups                                               *)
 (***************************************************************************)
 
-SecurityListRequestSecurityGroups ==
-    [ blockLength                      : Sample(2),
-      securityListRequestSecurityGroup : SampleLists(OneSecurityListRequestSecurityGroup) ]
+RequestedSecurityGroups2 ==
+    [ blockLength            : Sample(2),
+      requestedSecurityGroup : SampleLists(OneRequestedSecurityGroup2) ]
 
-EncodeSecurityListRequestSecurityGroups(message) ==
+EncodeRequestedSecurityGroups2(message) ==
     message.blockLength
-        \o EncodeUIntBE(Len(message.securityListRequestSecurityGroup), 1)
-        \o EncodeSecurityListRequestSecurityGroupList(message.securityListRequestSecurityGroup)
+        \o EncodeUIntBE(Len(message.requestedSecurityGroup), 1)
+        \o EncodeRequestedSecurityGroup2List(message.requestedSecurityGroup)
 
-DecodeSecurityListRequestSecurityGroups(bytes) ==
+DecodeRequestedSecurityGroups2(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLength.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET securityListRequestSecurityGroup == ReadSecurityListRequestSecurityGroupList(numInGroup.rest, numInGroup.value) IN IF ~securityListRequestSecurityGroup.ok THEN Fail ELSE
-    Ok([ blockLength                      |-> blockLength.value,
-         securityListRequestSecurityGroup |-> securityListRequestSecurityGroup.value ], securityListRequestSecurityGroup.rest)
+    LET requestedSecurityGroup == ReadRequestedSecurityGroup2List(numInGroup.rest, numInGroup.value) IN IF ~requestedSecurityGroup.ok THEN Fail ELSE
+    Ok([ blockLength            |-> blockLength.value,
+         requestedSecurityGroup |-> requestedSecurityGroup.value ], requestedSecurityGroup.rest)
 
-ZeroSecurityListRequestSecurityGroups ==
-    [ blockLength                      |-> [i \in 1 .. 2 |-> 0],
-      securityListRequestSecurityGroup |-> << >> ]
+ZeroRequestedSecurityGroups2 ==
+    [ blockLength            |-> [i \in 1 .. 2 |-> 0],
+      requestedSecurityGroup |-> << >> ]
 
-(* Security List Request Security Groups at zero, then each field in turn at the values it is checked at *)
-CheckedSecurityListRequestSecurityGroups ==
-    { ZeroSecurityListRequestSecurityGroups }
-        \cup { [ZeroSecurityListRequestSecurityGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroSecurityListRequestSecurityGroups EXCEPT !.securityListRequestSecurityGroup = one] : one \in SampleLists(OneSecurityListRequestSecurityGroup) }
+(* Requested Security Groups at zero, then each field in turn at the values it is checked at *)
+CheckedRequestedSecurityGroups2 ==
+    { ZeroRequestedSecurityGroups2 }
+        \cup { [ZeroRequestedSecurityGroups2 EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroRequestedSecurityGroups2 EXCEPT !.requestedSecurityGroup = one] : one \in SampleLists(OneRequestedSecurityGroup2) }
 
 (***************************************************************************)
-(* Security List Request Related Symbol Group: 4 bytes                     *)
+(* Related Symbol Group: 4 bytes                                           *)
 (***************************************************************************)
 
-SecurityListRequestRelatedSymbolGroup ==
+RelatedSymbolGroup2 ==
     [ securityId : Sample(4) ]
 
-EncodeSecurityListRequestRelatedSymbolGroup(message) ==
+EncodeRelatedSymbolGroup2(message) ==
     message.securityId
 
-DecodeSecurityListRequestRelatedSymbolGroup(bytes) ==
+DecodeRelatedSymbolGroup2(bytes) ==
     LET securityId == ReadBytes(bytes, 4) IN IF ~securityId.ok THEN Fail ELSE
     Ok([ securityId |-> securityId.value ], securityId.rest)
 
-ZeroSecurityListRequestRelatedSymbolGroup ==
+ZeroRelatedSymbolGroup2 ==
     [ securityId |-> [i \in 1 .. 4 |-> 0] ]
 
-(* Security List Request Related Symbol Group at zero, then each field in turn at the values it is checked at *)
-CheckedSecurityListRequestRelatedSymbolGroup ==
-    { ZeroSecurityListRequestRelatedSymbolGroup }
-        \cup { [ZeroSecurityListRequestRelatedSymbolGroup EXCEPT !.securityId = one] : one \in Sample(4) }
+(* Related Symbol Group at zero, then each field in turn at the values it is checked at *)
+CheckedRelatedSymbolGroup2 ==
+    { ZeroRelatedSymbolGroup2 }
+        \cup { [ZeroRelatedSymbolGroup2 EXCEPT !.securityId = one] : one \in Sample(4) }
 
-(* A run of Security List Request Related Symbol Group, written one after another *)
-RECURSIVE EncodeSecurityListRequestRelatedSymbolGroupList(_)
-EncodeSecurityListRequestRelatedSymbolGroupList(messages) ==
+(* A run of Related Symbol Group, written one after another *)
+RECURSIVE EncodeRelatedSymbolGroup2List(_)
+EncodeRelatedSymbolGroup2List(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeSecurityListRequestRelatedSymbolGroup(Head(messages)) \o EncodeSecurityListRequestRelatedSymbolGroupList(Tail(messages))
+    ELSE EncodeRelatedSymbolGroup2(Head(messages)) \o EncodeRelatedSymbolGroup2List(Tail(messages))
 
-(* As many Security List Request Related Symbol Group as the field that counts them says *)
-RECURSIVE ReadSecurityListRequestRelatedSymbolGroupList(_, _)
-ReadSecurityListRequestRelatedSymbolGroupList(bytes, count) ==
+(* As many Related Symbol Group as the field that counts them says *)
+RECURSIVE ReadRelatedSymbolGroup2List(_, _)
+ReadRelatedSymbolGroup2List(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeSecurityListRequestRelatedSymbolGroup(bytes)
+    ELSE LET one == DecodeRelatedSymbolGroup2(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadSecurityListRequestRelatedSymbolGroupList(one.rest, count - 1)
+             ELSE LET more == ReadRelatedSymbolGroup2List(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Security List Request Related Symbol Group of each kind, for the lists that carry them *)
-OneSecurityListRequestRelatedSymbolGroup == { ZeroSecurityListRequestRelatedSymbolGroup }
+(* One Related Symbol Group of each kind, for the lists that carry them *)
+OneRelatedSymbolGroup2 == { ZeroRelatedSymbolGroup2 }
 
 (***************************************************************************)
-(* Security List Request Related Symbol Groups                             *)
+(* Related Symbol Groups                                                   *)
 (***************************************************************************)
 
-SecurityListRequestRelatedSymbolGroups ==
-    [ blockLength                           : Sample(2),
-      securityListRequestRelatedSymbolGroup : SampleLists(OneSecurityListRequestRelatedSymbolGroup) ]
+RelatedSymbolGroups2 ==
+    [ blockLength        : Sample(2),
+      relatedSymbolGroup : SampleLists(OneRelatedSymbolGroup2) ]
 
-EncodeSecurityListRequestRelatedSymbolGroups(message) ==
+EncodeRelatedSymbolGroups2(message) ==
     message.blockLength
-        \o EncodeUIntBE(Len(message.securityListRequestRelatedSymbolGroup), 1)
-        \o EncodeSecurityListRequestRelatedSymbolGroupList(message.securityListRequestRelatedSymbolGroup)
+        \o EncodeUIntBE(Len(message.relatedSymbolGroup), 1)
+        \o EncodeRelatedSymbolGroup2List(message.relatedSymbolGroup)
 
-DecodeSecurityListRequestRelatedSymbolGroups(bytes) ==
+DecodeRelatedSymbolGroups2(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLength.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET securityListRequestRelatedSymbolGroup == ReadSecurityListRequestRelatedSymbolGroupList(numInGroup.rest, numInGroup.value) IN IF ~securityListRequestRelatedSymbolGroup.ok THEN Fail ELSE
-    Ok([ blockLength                           |-> blockLength.value,
-         securityListRequestRelatedSymbolGroup |-> securityListRequestRelatedSymbolGroup.value ], securityListRequestRelatedSymbolGroup.rest)
+    LET relatedSymbolGroup == ReadRelatedSymbolGroup2List(numInGroup.rest, numInGroup.value) IN IF ~relatedSymbolGroup.ok THEN Fail ELSE
+    Ok([ blockLength        |-> blockLength.value,
+         relatedSymbolGroup |-> relatedSymbolGroup.value ], relatedSymbolGroup.rest)
 
-ZeroSecurityListRequestRelatedSymbolGroups ==
-    [ blockLength                           |-> [i \in 1 .. 2 |-> 0],
-      securityListRequestRelatedSymbolGroup |-> << >> ]
+ZeroRelatedSymbolGroups2 ==
+    [ blockLength        |-> [i \in 1 .. 2 |-> 0],
+      relatedSymbolGroup |-> << >> ]
 
-(* Security List Request Related Symbol Groups at zero, then each field in turn at the values it is checked at *)
-CheckedSecurityListRequestRelatedSymbolGroups ==
-    { ZeroSecurityListRequestRelatedSymbolGroups }
-        \cup { [ZeroSecurityListRequestRelatedSymbolGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroSecurityListRequestRelatedSymbolGroups EXCEPT !.securityListRequestRelatedSymbolGroup = one] : one \in SampleLists(OneSecurityListRequestRelatedSymbolGroup) }
+(* Related Symbol Groups at zero, then each field in turn at the values it is checked at *)
+CheckedRelatedSymbolGroups2 ==
+    { ZeroRelatedSymbolGroups2 }
+        \cup { [ZeroRelatedSymbolGroups2 EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroRelatedSymbolGroups2 EXCEPT !.relatedSymbolGroup = one] : one \in SampleLists(OneRelatedSymbolGroup2) }
 
 (***************************************************************************)
 (* Security List Request                                                   *)
 (***************************************************************************)
 
 SecurityListRequest ==
-    [ mdReqId                                : Sample(4),
-      subscriptionReqType                    : Sample(1),
-      securityListRequestSecurityGroups      : SecurityListRequestSecurityGroups,
-      securityListRequestRelatedSymbolGroups : SecurityListRequestRelatedSymbolGroups ]
+    [ mdReqId                 : Sample(4),
+      subscriptionReqType     : Sample(1),
+      requestedSecurityGroups : RequestedSecurityGroups2,
+      relatedSymbolGroups     : RelatedSymbolGroups2 ]
 
 EncodeSecurityListRequest(message) ==
     message.mdReqId
         \o message.subscriptionReqType
-        \o EncodeSecurityListRequestSecurityGroups(message.securityListRequestSecurityGroups)
-        \o EncodeSecurityListRequestRelatedSymbolGroups(message.securityListRequestRelatedSymbolGroups)
+        \o EncodeRequestedSecurityGroups2(message.requestedSecurityGroups)
+        \o EncodeRelatedSymbolGroups2(message.relatedSymbolGroups)
 
 DecodeSecurityListRequest(bytes) ==
     LET mdReqId == ReadBytes(bytes, 4) IN IF ~mdReqId.ok THEN Fail ELSE
     LET subscriptionReqType == ReadBytes(mdReqId.rest, 1) IN IF ~subscriptionReqType.ok THEN Fail ELSE
-    LET securityListRequestSecurityGroups == DecodeSecurityListRequestSecurityGroups(subscriptionReqType.rest) IN IF ~securityListRequestSecurityGroups.ok THEN Fail ELSE
-    LET securityListRequestRelatedSymbolGroups == DecodeSecurityListRequestRelatedSymbolGroups(securityListRequestSecurityGroups.rest) IN IF ~securityListRequestRelatedSymbolGroups.ok THEN Fail ELSE
-    Ok([ mdReqId                                |-> mdReqId.value,
-         subscriptionReqType                    |-> subscriptionReqType.value,
-         securityListRequestSecurityGroups      |-> securityListRequestSecurityGroups.value,
-         securityListRequestRelatedSymbolGroups |-> securityListRequestRelatedSymbolGroups.value ], securityListRequestRelatedSymbolGroups.rest)
+    LET requestedSecurityGroups == DecodeRequestedSecurityGroups2(subscriptionReqType.rest) IN IF ~requestedSecurityGroups.ok THEN Fail ELSE
+    LET relatedSymbolGroups == DecodeRelatedSymbolGroups2(requestedSecurityGroups.rest) IN IF ~relatedSymbolGroups.ok THEN Fail ELSE
+    Ok([ mdReqId                 |-> mdReqId.value,
+         subscriptionReqType     |-> subscriptionReqType.value,
+         requestedSecurityGroups |-> requestedSecurityGroups.value,
+         relatedSymbolGroups     |-> relatedSymbolGroups.value ], relatedSymbolGroups.rest)
 
 ZeroSecurityListRequest ==
-    [ mdReqId                                |-> [i \in 1 .. 4 |-> 0],
-      subscriptionReqType                    |-> [i \in 1 .. 1 |-> 0],
-      securityListRequestSecurityGroups      |-> ZeroSecurityListRequestSecurityGroups,
-      securityListRequestRelatedSymbolGroups |-> ZeroSecurityListRequestRelatedSymbolGroups ]
+    [ mdReqId                 |-> [i \in 1 .. 4 |-> 0],
+      subscriptionReqType     |-> [i \in 1 .. 1 |-> 0],
+      requestedSecurityGroups |-> ZeroRequestedSecurityGroups2,
+      relatedSymbolGroups     |-> ZeroRelatedSymbolGroups2 ]
 
 (* Security List Request at zero, then each field in turn at the values it is checked at *)
 CheckedSecurityListRequest ==
     { ZeroSecurityListRequest }
         \cup { [ZeroSecurityListRequest EXCEPT !.mdReqId = one] : one \in Sample(4) }
         \cup { [ZeroSecurityListRequest EXCEPT !.subscriptionReqType = one] : one \in Sample(1) }
-        \cup { [ZeroSecurityListRequest EXCEPT !.securityListRequestSecurityGroups = one] : one \in CheckedSecurityListRequestSecurityGroups }
-        \cup { [ZeroSecurityListRequest EXCEPT !.securityListRequestRelatedSymbolGroups = one] : one \in CheckedSecurityListRequestRelatedSymbolGroups }
+        \cup { [ZeroSecurityListRequest EXCEPT !.requestedSecurityGroups = one] : one \in CheckedRequestedSecurityGroups2 }
+        \cup { [ZeroSecurityListRequest EXCEPT !.relatedSymbolGroups = one] : one \in CheckedRelatedSymbolGroups2 }
 
 (***************************************************************************)
-(* Security Status Request Security Group: 6 bytes                         *)
+(* Requested Security Group: 6 bytes                                       *)
 (***************************************************************************)
 
-SecurityStatusRequestSecurityGroup ==
+RequestedSecurityGroup3 ==
     [ securityGroup : Sample(6) ]
 
-EncodeSecurityStatusRequestSecurityGroup(message) ==
+EncodeRequestedSecurityGroup3(message) ==
     message.securityGroup
 
-DecodeSecurityStatusRequestSecurityGroup(bytes) ==
+DecodeRequestedSecurityGroup3(bytes) ==
     LET securityGroup == ReadBytes(bytes, 6) IN IF ~securityGroup.ok THEN Fail ELSE
     Ok([ securityGroup |-> securityGroup.value ], securityGroup.rest)
 
-ZeroSecurityStatusRequestSecurityGroup ==
+ZeroRequestedSecurityGroup3 ==
     [ securityGroup |-> [i \in 1 .. 6 |-> 0] ]
 
-(* Security Status Request Security Group at zero, then each field in turn at the values it is checked at *)
-CheckedSecurityStatusRequestSecurityGroup ==
-    { ZeroSecurityStatusRequestSecurityGroup }
-        \cup { [ZeroSecurityStatusRequestSecurityGroup EXCEPT !.securityGroup = one] : one \in Sample(6) }
+(* Requested Security Group at zero, then each field in turn at the values it is checked at *)
+CheckedRequestedSecurityGroup3 ==
+    { ZeroRequestedSecurityGroup3 }
+        \cup { [ZeroRequestedSecurityGroup3 EXCEPT !.securityGroup = one] : one \in Sample(6) }
 
-(* A run of Security Status Request Security Group, written one after another *)
-RECURSIVE EncodeSecurityStatusRequestSecurityGroupList(_)
-EncodeSecurityStatusRequestSecurityGroupList(messages) ==
+(* A run of Requested Security Group, written one after another *)
+RECURSIVE EncodeRequestedSecurityGroup3List(_)
+EncodeRequestedSecurityGroup3List(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeSecurityStatusRequestSecurityGroup(Head(messages)) \o EncodeSecurityStatusRequestSecurityGroupList(Tail(messages))
+    ELSE EncodeRequestedSecurityGroup3(Head(messages)) \o EncodeRequestedSecurityGroup3List(Tail(messages))
 
-(* As many Security Status Request Security Group as the field that counts them says *)
-RECURSIVE ReadSecurityStatusRequestSecurityGroupList(_, _)
-ReadSecurityStatusRequestSecurityGroupList(bytes, count) ==
+(* As many Requested Security Group as the field that counts them says *)
+RECURSIVE ReadRequestedSecurityGroup3List(_, _)
+ReadRequestedSecurityGroup3List(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeSecurityStatusRequestSecurityGroup(bytes)
+    ELSE LET one == DecodeRequestedSecurityGroup3(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadSecurityStatusRequestSecurityGroupList(one.rest, count - 1)
+             ELSE LET more == ReadRequestedSecurityGroup3List(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Security Status Request Security Group of each kind, for the lists that carry them *)
-OneSecurityStatusRequestSecurityGroup == { ZeroSecurityStatusRequestSecurityGroup }
+(* One Requested Security Group of each kind, for the lists that carry them *)
+OneRequestedSecurityGroup3 == { ZeroRequestedSecurityGroup3 }
 
 (***************************************************************************)
-(* Security Status Request Security Groups                                 *)
+(* Requested Security Groups                                               *)
 (***************************************************************************)
 
-SecurityStatusRequestSecurityGroups ==
-    [ blockLength                        : Sample(2),
-      securityStatusRequestSecurityGroup : SampleLists(OneSecurityStatusRequestSecurityGroup) ]
+RequestedSecurityGroups3 ==
+    [ blockLength            : Sample(2),
+      requestedSecurityGroup : SampleLists(OneRequestedSecurityGroup3) ]
 
-EncodeSecurityStatusRequestSecurityGroups(message) ==
+EncodeRequestedSecurityGroups3(message) ==
     message.blockLength
-        \o EncodeUIntBE(Len(message.securityStatusRequestSecurityGroup), 1)
-        \o EncodeSecurityStatusRequestSecurityGroupList(message.securityStatusRequestSecurityGroup)
+        \o EncodeUIntBE(Len(message.requestedSecurityGroup), 1)
+        \o EncodeRequestedSecurityGroup3List(message.requestedSecurityGroup)
 
-DecodeSecurityStatusRequestSecurityGroups(bytes) ==
+DecodeRequestedSecurityGroups3(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLength.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET securityStatusRequestSecurityGroup == ReadSecurityStatusRequestSecurityGroupList(numInGroup.rest, numInGroup.value) IN IF ~securityStatusRequestSecurityGroup.ok THEN Fail ELSE
-    Ok([ blockLength                        |-> blockLength.value,
-         securityStatusRequestSecurityGroup |-> securityStatusRequestSecurityGroup.value ], securityStatusRequestSecurityGroup.rest)
+    LET requestedSecurityGroup == ReadRequestedSecurityGroup3List(numInGroup.rest, numInGroup.value) IN IF ~requestedSecurityGroup.ok THEN Fail ELSE
+    Ok([ blockLength            |-> blockLength.value,
+         requestedSecurityGroup |-> requestedSecurityGroup.value ], requestedSecurityGroup.rest)
 
-ZeroSecurityStatusRequestSecurityGroups ==
-    [ blockLength                        |-> [i \in 1 .. 2 |-> 0],
-      securityStatusRequestSecurityGroup |-> << >> ]
+ZeroRequestedSecurityGroups3 ==
+    [ blockLength            |-> [i \in 1 .. 2 |-> 0],
+      requestedSecurityGroup |-> << >> ]
 
-(* Security Status Request Security Groups at zero, then each field in turn at the values it is checked at *)
-CheckedSecurityStatusRequestSecurityGroups ==
-    { ZeroSecurityStatusRequestSecurityGroups }
-        \cup { [ZeroSecurityStatusRequestSecurityGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroSecurityStatusRequestSecurityGroups EXCEPT !.securityStatusRequestSecurityGroup = one] : one \in SampleLists(OneSecurityStatusRequestSecurityGroup) }
+(* Requested Security Groups at zero, then each field in turn at the values it is checked at *)
+CheckedRequestedSecurityGroups3 ==
+    { ZeroRequestedSecurityGroups3 }
+        \cup { [ZeroRequestedSecurityGroups3 EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroRequestedSecurityGroups3 EXCEPT !.requestedSecurityGroup = one] : one \in SampleLists(OneRequestedSecurityGroup3) }
 
 (***************************************************************************)
-(* Security Status Request Related Symbol Group: 4 bytes                   *)
+(* Related Symbol Group: 4 bytes                                           *)
 (***************************************************************************)
 
-SecurityStatusRequestRelatedSymbolGroup ==
+RelatedSymbolGroup3 ==
     [ securityId : Sample(4) ]
 
-EncodeSecurityStatusRequestRelatedSymbolGroup(message) ==
+EncodeRelatedSymbolGroup3(message) ==
     message.securityId
 
-DecodeSecurityStatusRequestRelatedSymbolGroup(bytes) ==
+DecodeRelatedSymbolGroup3(bytes) ==
     LET securityId == ReadBytes(bytes, 4) IN IF ~securityId.ok THEN Fail ELSE
     Ok([ securityId |-> securityId.value ], securityId.rest)
 
-ZeroSecurityStatusRequestRelatedSymbolGroup ==
+ZeroRelatedSymbolGroup3 ==
     [ securityId |-> [i \in 1 .. 4 |-> 0] ]
 
-(* Security Status Request Related Symbol Group at zero, then each field in turn at the values it is checked at *)
-CheckedSecurityStatusRequestRelatedSymbolGroup ==
-    { ZeroSecurityStatusRequestRelatedSymbolGroup }
-        \cup { [ZeroSecurityStatusRequestRelatedSymbolGroup EXCEPT !.securityId = one] : one \in Sample(4) }
+(* Related Symbol Group at zero, then each field in turn at the values it is checked at *)
+CheckedRelatedSymbolGroup3 ==
+    { ZeroRelatedSymbolGroup3 }
+        \cup { [ZeroRelatedSymbolGroup3 EXCEPT !.securityId = one] : one \in Sample(4) }
 
-(* A run of Security Status Request Related Symbol Group, written one after another *)
-RECURSIVE EncodeSecurityStatusRequestRelatedSymbolGroupList(_)
-EncodeSecurityStatusRequestRelatedSymbolGroupList(messages) ==
+(* A run of Related Symbol Group, written one after another *)
+RECURSIVE EncodeRelatedSymbolGroup3List(_)
+EncodeRelatedSymbolGroup3List(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeSecurityStatusRequestRelatedSymbolGroup(Head(messages)) \o EncodeSecurityStatusRequestRelatedSymbolGroupList(Tail(messages))
+    ELSE EncodeRelatedSymbolGroup3(Head(messages)) \o EncodeRelatedSymbolGroup3List(Tail(messages))
 
-(* As many Security Status Request Related Symbol Group as the field that counts them says *)
-RECURSIVE ReadSecurityStatusRequestRelatedSymbolGroupList(_, _)
-ReadSecurityStatusRequestRelatedSymbolGroupList(bytes, count) ==
+(* As many Related Symbol Group as the field that counts them says *)
+RECURSIVE ReadRelatedSymbolGroup3List(_, _)
+ReadRelatedSymbolGroup3List(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeSecurityStatusRequestRelatedSymbolGroup(bytes)
+    ELSE LET one == DecodeRelatedSymbolGroup3(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadSecurityStatusRequestRelatedSymbolGroupList(one.rest, count - 1)
+             ELSE LET more == ReadRelatedSymbolGroup3List(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Security Status Request Related Symbol Group of each kind, for the lists that carry them *)
-OneSecurityStatusRequestRelatedSymbolGroup == { ZeroSecurityStatusRequestRelatedSymbolGroup }
+(* One Related Symbol Group of each kind, for the lists that carry them *)
+OneRelatedSymbolGroup3 == { ZeroRelatedSymbolGroup3 }
 
 (***************************************************************************)
-(* Security Status Request Related Symbol Groups                           *)
+(* Related Symbol Groups                                                   *)
 (***************************************************************************)
 
-SecurityStatusRequestRelatedSymbolGroups ==
-    [ blockLength                             : Sample(2),
-      securityStatusRequestRelatedSymbolGroup : SampleLists(OneSecurityStatusRequestRelatedSymbolGroup) ]
+RelatedSymbolGroups3 ==
+    [ blockLength        : Sample(2),
+      relatedSymbolGroup : SampleLists(OneRelatedSymbolGroup3) ]
 
-EncodeSecurityStatusRequestRelatedSymbolGroups(message) ==
+EncodeRelatedSymbolGroups3(message) ==
     message.blockLength
-        \o EncodeUIntBE(Len(message.securityStatusRequestRelatedSymbolGroup), 1)
-        \o EncodeSecurityStatusRequestRelatedSymbolGroupList(message.securityStatusRequestRelatedSymbolGroup)
+        \o EncodeUIntBE(Len(message.relatedSymbolGroup), 1)
+        \o EncodeRelatedSymbolGroup3List(message.relatedSymbolGroup)
 
-DecodeSecurityStatusRequestRelatedSymbolGroups(bytes) ==
+DecodeRelatedSymbolGroups3(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLength.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET securityStatusRequestRelatedSymbolGroup == ReadSecurityStatusRequestRelatedSymbolGroupList(numInGroup.rest, numInGroup.value) IN IF ~securityStatusRequestRelatedSymbolGroup.ok THEN Fail ELSE
-    Ok([ blockLength                             |-> blockLength.value,
-         securityStatusRequestRelatedSymbolGroup |-> securityStatusRequestRelatedSymbolGroup.value ], securityStatusRequestRelatedSymbolGroup.rest)
+    LET relatedSymbolGroup == ReadRelatedSymbolGroup3List(numInGroup.rest, numInGroup.value) IN IF ~relatedSymbolGroup.ok THEN Fail ELSE
+    Ok([ blockLength        |-> blockLength.value,
+         relatedSymbolGroup |-> relatedSymbolGroup.value ], relatedSymbolGroup.rest)
 
-ZeroSecurityStatusRequestRelatedSymbolGroups ==
-    [ blockLength                             |-> [i \in 1 .. 2 |-> 0],
-      securityStatusRequestRelatedSymbolGroup |-> << >> ]
+ZeroRelatedSymbolGroups3 ==
+    [ blockLength        |-> [i \in 1 .. 2 |-> 0],
+      relatedSymbolGroup |-> << >> ]
 
-(* Security Status Request Related Symbol Groups at zero, then each field in turn at the values it is checked at *)
-CheckedSecurityStatusRequestRelatedSymbolGroups ==
-    { ZeroSecurityStatusRequestRelatedSymbolGroups }
-        \cup { [ZeroSecurityStatusRequestRelatedSymbolGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroSecurityStatusRequestRelatedSymbolGroups EXCEPT !.securityStatusRequestRelatedSymbolGroup = one] : one \in SampleLists(OneSecurityStatusRequestRelatedSymbolGroup) }
+(* Related Symbol Groups at zero, then each field in turn at the values it is checked at *)
+CheckedRelatedSymbolGroups3 ==
+    { ZeroRelatedSymbolGroups3 }
+        \cup { [ZeroRelatedSymbolGroups3 EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroRelatedSymbolGroups3 EXCEPT !.relatedSymbolGroup = one] : one \in SampleLists(OneRelatedSymbolGroup3) }
 
 (***************************************************************************)
 (* Security Status Request                                                 *)
 (***************************************************************************)
 
 SecurityStatusRequest ==
-    [ mdReqId                                  : Sample(4),
-      subscriptionReqType                      : Sample(1),
-      securityStatusRequestSecurityGroups      : SecurityStatusRequestSecurityGroups,
-      securityStatusRequestRelatedSymbolGroups : SecurityStatusRequestRelatedSymbolGroups ]
+    [ mdReqId                 : Sample(4),
+      subscriptionReqType     : Sample(1),
+      requestedSecurityGroups : RequestedSecurityGroups3,
+      relatedSymbolGroups     : RelatedSymbolGroups3 ]
 
 EncodeSecurityStatusRequest(message) ==
     message.mdReqId
         \o message.subscriptionReqType
-        \o EncodeSecurityStatusRequestSecurityGroups(message.securityStatusRequestSecurityGroups)
-        \o EncodeSecurityStatusRequestRelatedSymbolGroups(message.securityStatusRequestRelatedSymbolGroups)
+        \o EncodeRequestedSecurityGroups3(message.requestedSecurityGroups)
+        \o EncodeRelatedSymbolGroups3(message.relatedSymbolGroups)
 
 DecodeSecurityStatusRequest(bytes) ==
     LET mdReqId == ReadBytes(bytes, 4) IN IF ~mdReqId.ok THEN Fail ELSE
     LET subscriptionReqType == ReadBytes(mdReqId.rest, 1) IN IF ~subscriptionReqType.ok THEN Fail ELSE
-    LET securityStatusRequestSecurityGroups == DecodeSecurityStatusRequestSecurityGroups(subscriptionReqType.rest) IN IF ~securityStatusRequestSecurityGroups.ok THEN Fail ELSE
-    LET securityStatusRequestRelatedSymbolGroups == DecodeSecurityStatusRequestRelatedSymbolGroups(securityStatusRequestSecurityGroups.rest) IN IF ~securityStatusRequestRelatedSymbolGroups.ok THEN Fail ELSE
-    Ok([ mdReqId                                  |-> mdReqId.value,
-         subscriptionReqType                      |-> subscriptionReqType.value,
-         securityStatusRequestSecurityGroups      |-> securityStatusRequestSecurityGroups.value,
-         securityStatusRequestRelatedSymbolGroups |-> securityStatusRequestRelatedSymbolGroups.value ], securityStatusRequestRelatedSymbolGroups.rest)
+    LET requestedSecurityGroups == DecodeRequestedSecurityGroups3(subscriptionReqType.rest) IN IF ~requestedSecurityGroups.ok THEN Fail ELSE
+    LET relatedSymbolGroups == DecodeRelatedSymbolGroups3(requestedSecurityGroups.rest) IN IF ~relatedSymbolGroups.ok THEN Fail ELSE
+    Ok([ mdReqId                 |-> mdReqId.value,
+         subscriptionReqType     |-> subscriptionReqType.value,
+         requestedSecurityGroups |-> requestedSecurityGroups.value,
+         relatedSymbolGroups     |-> relatedSymbolGroups.value ], relatedSymbolGroups.rest)
 
 ZeroSecurityStatusRequest ==
-    [ mdReqId                                  |-> [i \in 1 .. 4 |-> 0],
-      subscriptionReqType                      |-> [i \in 1 .. 1 |-> 0],
-      securityStatusRequestSecurityGroups      |-> ZeroSecurityStatusRequestSecurityGroups,
-      securityStatusRequestRelatedSymbolGroups |-> ZeroSecurityStatusRequestRelatedSymbolGroups ]
+    [ mdReqId                 |-> [i \in 1 .. 4 |-> 0],
+      subscriptionReqType     |-> [i \in 1 .. 1 |-> 0],
+      requestedSecurityGroups |-> ZeroRequestedSecurityGroups3,
+      relatedSymbolGroups     |-> ZeroRelatedSymbolGroups3 ]
 
 (* Security Status Request at zero, then each field in turn at the values it is checked at *)
 CheckedSecurityStatusRequest ==
     { ZeroSecurityStatusRequest }
         \cup { [ZeroSecurityStatusRequest EXCEPT !.mdReqId = one] : one \in Sample(4) }
         \cup { [ZeroSecurityStatusRequest EXCEPT !.subscriptionReqType = one] : one \in Sample(1) }
-        \cup { [ZeroSecurityStatusRequest EXCEPT !.securityStatusRequestSecurityGroups = one] : one \in CheckedSecurityStatusRequestSecurityGroups }
-        \cup { [ZeroSecurityStatusRequest EXCEPT !.securityStatusRequestRelatedSymbolGroups = one] : one \in CheckedSecurityStatusRequestRelatedSymbolGroups }
+        \cup { [ZeroSecurityStatusRequest EXCEPT !.requestedSecurityGroups = one] : one \in CheckedRequestedSecurityGroups3 }
+        \cup { [ZeroSecurityStatusRequest EXCEPT !.relatedSymbolGroups = one] : one \in CheckedRelatedSymbolGroups3 }
 
 (***************************************************************************)
 (* Payload, selected by Schema Id and Template Id                          *)
@@ -8531,34 +8531,34 @@ RoundTripTerminate ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Market Data Request Security Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripMarketDataRequestSecurityGroup ==
-    \A message \in CheckedMarketDataRequestSecurityGroup :
-        LET read == DecodeMarketDataRequestSecurityGroup(EncodeMarketDataRequestSecurityGroup(message))
+(* Every Requested Security Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripRequestedSecurityGroup ==
+    \A message \in CheckedRequestedSecurityGroup :
+        LET read == DecodeRequestedSecurityGroup(EncodeRequestedSecurityGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Market Data Request Security Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripMarketDataRequestSecurityGroups ==
-    \A message \in CheckedMarketDataRequestSecurityGroups :
-        LET read == DecodeMarketDataRequestSecurityGroups(EncodeMarketDataRequestSecurityGroups(message))
+(* Every Requested Security Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripRequestedSecurityGroups ==
+    \A message \in CheckedRequestedSecurityGroups :
+        LET read == DecodeRequestedSecurityGroups(EncodeRequestedSecurityGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Market Data Request Related Symbol Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripMarketDataRequestRelatedSymbolGroup ==
-    \A message \in CheckedMarketDataRequestRelatedSymbolGroup :
-        LET read == DecodeMarketDataRequestRelatedSymbolGroup(EncodeMarketDataRequestRelatedSymbolGroup(message))
+(* Every Related Symbol Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripRelatedSymbolGroup ==
+    \A message \in CheckedRelatedSymbolGroup :
+        LET read == DecodeRelatedSymbolGroup(EncodeRelatedSymbolGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Market Data Request Related Symbol Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripMarketDataRequestRelatedSymbolGroups ==
-    \A message \in CheckedMarketDataRequestRelatedSymbolGroups :
-        LET read == DecodeMarketDataRequestRelatedSymbolGroups(EncodeMarketDataRequestRelatedSymbolGroups(message))
+(* Every Related Symbol Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripRelatedSymbolGroups ==
+    \A message \in CheckedRelatedSymbolGroups :
+        LET read == DecodeRelatedSymbolGroups(EncodeRelatedSymbolGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -8619,34 +8619,34 @@ RoundTripRequestReject ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Security List Request Security Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripSecurityListRequestSecurityGroup ==
-    \A message \in CheckedSecurityListRequestSecurityGroup :
-        LET read == DecodeSecurityListRequestSecurityGroup(EncodeSecurityListRequestSecurityGroup(message))
+(* Every Requested Security Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripRequestedSecurityGroup2 ==
+    \A message \in CheckedRequestedSecurityGroup2 :
+        LET read == DecodeRequestedSecurityGroup2(EncodeRequestedSecurityGroup2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Security List Request Security Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripSecurityListRequestSecurityGroups ==
-    \A message \in CheckedSecurityListRequestSecurityGroups :
-        LET read == DecodeSecurityListRequestSecurityGroups(EncodeSecurityListRequestSecurityGroups(message))
+(* Every Requested Security Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripRequestedSecurityGroups2 ==
+    \A message \in CheckedRequestedSecurityGroups2 :
+        LET read == DecodeRequestedSecurityGroups2(EncodeRequestedSecurityGroups2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Security List Request Related Symbol Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripSecurityListRequestRelatedSymbolGroup ==
-    \A message \in CheckedSecurityListRequestRelatedSymbolGroup :
-        LET read == DecodeSecurityListRequestRelatedSymbolGroup(EncodeSecurityListRequestRelatedSymbolGroup(message))
+(* Every Related Symbol Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripRelatedSymbolGroup2 ==
+    \A message \in CheckedRelatedSymbolGroup2 :
+        LET read == DecodeRelatedSymbolGroup2(EncodeRelatedSymbolGroup2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Security List Request Related Symbol Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripSecurityListRequestRelatedSymbolGroups ==
-    \A message \in CheckedSecurityListRequestRelatedSymbolGroups :
-        LET read == DecodeSecurityListRequestRelatedSymbolGroups(EncodeSecurityListRequestRelatedSymbolGroups(message))
+(* Every Related Symbol Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripRelatedSymbolGroups2 ==
+    \A message \in CheckedRelatedSymbolGroups2 :
+        LET read == DecodeRelatedSymbolGroups2(EncodeRelatedSymbolGroups2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -8659,34 +8659,34 @@ RoundTripSecurityListRequest ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Security Status Request Security Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripSecurityStatusRequestSecurityGroup ==
-    \A message \in CheckedSecurityStatusRequestSecurityGroup :
-        LET read == DecodeSecurityStatusRequestSecurityGroup(EncodeSecurityStatusRequestSecurityGroup(message))
+(* Every Requested Security Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripRequestedSecurityGroup3 ==
+    \A message \in CheckedRequestedSecurityGroup3 :
+        LET read == DecodeRequestedSecurityGroup3(EncodeRequestedSecurityGroup3(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Security Status Request Security Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripSecurityStatusRequestSecurityGroups ==
-    \A message \in CheckedSecurityStatusRequestSecurityGroups :
-        LET read == DecodeSecurityStatusRequestSecurityGroups(EncodeSecurityStatusRequestSecurityGroups(message))
+(* Every Requested Security Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripRequestedSecurityGroups3 ==
+    \A message \in CheckedRequestedSecurityGroups3 :
+        LET read == DecodeRequestedSecurityGroups3(EncodeRequestedSecurityGroups3(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Security Status Request Related Symbol Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripSecurityStatusRequestRelatedSymbolGroup ==
-    \A message \in CheckedSecurityStatusRequestRelatedSymbolGroup :
-        LET read == DecodeSecurityStatusRequestRelatedSymbolGroup(EncodeSecurityStatusRequestRelatedSymbolGroup(message))
+(* Every Related Symbol Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripRelatedSymbolGroup3 ==
+    \A message \in CheckedRelatedSymbolGroup3 :
+        LET read == DecodeRelatedSymbolGroup3(EncodeRelatedSymbolGroup3(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Security Status Request Related Symbol Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripSecurityStatusRequestRelatedSymbolGroups ==
-    \A message \in CheckedSecurityStatusRequestRelatedSymbolGroups :
-        LET read == DecodeSecurityStatusRequestRelatedSymbolGroups(EncodeSecurityStatusRequestRelatedSymbolGroups(message))
+(* Every Related Symbol Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripRelatedSymbolGroups3 ==
+    \A message \in CheckedRelatedSymbolGroups3 :
+        LET read == DecodeRelatedSymbolGroups3(EncodeRelatedSymbolGroups3(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>

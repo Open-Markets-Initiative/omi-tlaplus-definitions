@@ -97,77 +97,77 @@ SampleLists(entries) ==
         \cup { <<one, one>> : one \in entries }
 
 (***************************************************************************)
-(* New Order Message Free Text Section Group: 18 bytes                     *)
+(* Free Text Group: 18 bytes                                               *)
 (***************************************************************************)
 
-NewOrderMessageFreeTextSectionGroup ==
+FreeTextGroup ==
     [ freeText : Sample(18) ]
 
-EncodeNewOrderMessageFreeTextSectionGroup(message) ==
+EncodeFreeTextGroup(message) ==
     message.freeText
 
-DecodeNewOrderMessageFreeTextSectionGroup(bytes) ==
+DecodeFreeTextGroup(bytes) ==
     LET freeText == ReadBytes(bytes, 18) IN IF ~freeText.ok THEN Fail ELSE
     Ok([ freeText |-> freeText.value ], freeText.rest)
 
-ZeroNewOrderMessageFreeTextSectionGroup ==
+ZeroFreeTextGroup ==
     [ freeText |-> [i \in 1 .. 18 |-> 0] ]
 
-(* New Order Message Free Text Section Group at zero, then each field in turn at the values it is checked at *)
-CheckedNewOrderMessageFreeTextSectionGroup ==
-    { ZeroNewOrderMessageFreeTextSectionGroup }
-        \cup { [ZeroNewOrderMessageFreeTextSectionGroup EXCEPT !.freeText = one] : one \in Sample(18) }
+(* Free Text Group at zero, then each field in turn at the values it is checked at *)
+CheckedFreeTextGroup ==
+    { ZeroFreeTextGroup }
+        \cup { [ZeroFreeTextGroup EXCEPT !.freeText = one] : one \in Sample(18) }
 
-(* A run of New Order Message Free Text Section Group, written one after another *)
-RECURSIVE EncodeNewOrderMessageFreeTextSectionGroupList(_)
-EncodeNewOrderMessageFreeTextSectionGroupList(messages) ==
+(* A run of Free Text Group, written one after another *)
+RECURSIVE EncodeFreeTextGroupList(_)
+EncodeFreeTextGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeNewOrderMessageFreeTextSectionGroup(Head(messages)) \o EncodeNewOrderMessageFreeTextSectionGroupList(Tail(messages))
+    ELSE EncodeFreeTextGroup(Head(messages)) \o EncodeFreeTextGroupList(Tail(messages))
 
-(* As many New Order Message Free Text Section Group as the field that counts them says *)
-RECURSIVE ReadNewOrderMessageFreeTextSectionGroupList(_, _)
-ReadNewOrderMessageFreeTextSectionGroupList(bytes, count) ==
+(* As many Free Text Group as the field that counts them says *)
+RECURSIVE ReadFreeTextGroupList(_, _)
+ReadFreeTextGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeNewOrderMessageFreeTextSectionGroup(bytes)
+    ELSE LET one == DecodeFreeTextGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadNewOrderMessageFreeTextSectionGroupList(one.rest, count - 1)
+             ELSE LET more == ReadFreeTextGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One New Order Message Free Text Section Group of each kind, for the lists that carry them *)
-OneNewOrderMessageFreeTextSectionGroup == { ZeroNewOrderMessageFreeTextSectionGroup }
+(* One Free Text Group of each kind, for the lists that carry them *)
+OneFreeTextGroup == { ZeroFreeTextGroup }
 
 (***************************************************************************)
 (* Free Text Groups                                                        *)
 (***************************************************************************)
 
 FreeTextGroups ==
-    [ blockLengthShort                    : Sample(1),
-      newOrderMessageFreeTextSectionGroup : SampleLists(OneNewOrderMessageFreeTextSectionGroup) ]
+    [ blockLengthShort : Sample(1),
+      freeTextGroup    : SampleLists(OneFreeTextGroup) ]
 
 EncodeFreeTextGroups(message) ==
     message.blockLengthShort
-        \o EncodeUIntBE(Len(message.newOrderMessageFreeTextSectionGroup), 1)
-        \o EncodeNewOrderMessageFreeTextSectionGroupList(message.newOrderMessageFreeTextSectionGroup)
+        \o EncodeUIntBE(Len(message.freeTextGroup), 1)
+        \o EncodeFreeTextGroupList(message.freeTextGroup)
 
 DecodeFreeTextGroups(bytes) ==
     LET blockLengthShort == ReadBytes(bytes, 1) IN IF ~blockLengthShort.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLengthShort.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET newOrderMessageFreeTextSectionGroup == ReadNewOrderMessageFreeTextSectionGroupList(numInGroup.rest, numInGroup.value) IN IF ~newOrderMessageFreeTextSectionGroup.ok THEN Fail ELSE
-    Ok([ blockLengthShort                    |-> blockLengthShort.value,
-         newOrderMessageFreeTextSectionGroup |-> newOrderMessageFreeTextSectionGroup.value ], newOrderMessageFreeTextSectionGroup.rest)
+    LET freeTextGroup == ReadFreeTextGroupList(numInGroup.rest, numInGroup.value) IN IF ~freeTextGroup.ok THEN Fail ELSE
+    Ok([ blockLengthShort |-> blockLengthShort.value,
+         freeTextGroup    |-> freeTextGroup.value ], freeTextGroup.rest)
 
 ZeroFreeTextGroups ==
-    [ blockLengthShort                    |-> [i \in 1 .. 1 |-> 0],
-      newOrderMessageFreeTextSectionGroup |-> << >> ]
+    [ blockLengthShort |-> [i \in 1 .. 1 |-> 0],
+      freeTextGroup    |-> << >> ]
 
 (* Free Text Groups at zero, then each field in turn at the values it is checked at *)
 CheckedFreeTextGroups ==
     { ZeroFreeTextGroups }
         \cup { [ZeroFreeTextGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
-        \cup { [ZeroFreeTextGroups EXCEPT !.newOrderMessageFreeTextSectionGroup = one] : one \in SampleLists(OneNewOrderMessageFreeTextSectionGroup) }
+        \cup { [ZeroFreeTextGroups EXCEPT !.freeTextGroup = one] : one \in SampleLists(OneFreeTextGroup) }
 
 (***************************************************************************)
 (* Mifid Short Codes Group: 12 bytes                                       *)
@@ -1788,77 +1788,77 @@ CheckedKillMessage ==
         \cup { [ZeroKillMessage EXCEPT !.mifidFieldsGroups = one] : one \in CheckedMifidFieldsGroups3 }
 
 (***************************************************************************)
-(* New Order Message Free Text Section Group: 18 bytes                     *)
+(* Free Text Group: 18 bytes                                               *)
 (***************************************************************************)
 
-NewOrderMessageFreeTextSectionGroup2 ==
+FreeTextGroup2 ==
     [ freeText : Sample(18) ]
 
-EncodeNewOrderMessageFreeTextSectionGroup2(message) ==
+EncodeFreeTextGroup2(message) ==
     message.freeText
 
-DecodeNewOrderMessageFreeTextSectionGroup2(bytes) ==
+DecodeFreeTextGroup2(bytes) ==
     LET freeText == ReadBytes(bytes, 18) IN IF ~freeText.ok THEN Fail ELSE
     Ok([ freeText |-> freeText.value ], freeText.rest)
 
-ZeroNewOrderMessageFreeTextSectionGroup2 ==
+ZeroFreeTextGroup2 ==
     [ freeText |-> [i \in 1 .. 18 |-> 0] ]
 
-(* New Order Message Free Text Section Group at zero, then each field in turn at the values it is checked at *)
-CheckedNewOrderMessageFreeTextSectionGroup2 ==
-    { ZeroNewOrderMessageFreeTextSectionGroup2 }
-        \cup { [ZeroNewOrderMessageFreeTextSectionGroup2 EXCEPT !.freeText = one] : one \in Sample(18) }
+(* Free Text Group at zero, then each field in turn at the values it is checked at *)
+CheckedFreeTextGroup2 ==
+    { ZeroFreeTextGroup2 }
+        \cup { [ZeroFreeTextGroup2 EXCEPT !.freeText = one] : one \in Sample(18) }
 
-(* A run of New Order Message Free Text Section Group, written one after another *)
-RECURSIVE EncodeNewOrderMessageFreeTextSectionGroup2List(_)
-EncodeNewOrderMessageFreeTextSectionGroup2List(messages) ==
+(* A run of Free Text Group, written one after another *)
+RECURSIVE EncodeFreeTextGroup2List(_)
+EncodeFreeTextGroup2List(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeNewOrderMessageFreeTextSectionGroup2(Head(messages)) \o EncodeNewOrderMessageFreeTextSectionGroup2List(Tail(messages))
+    ELSE EncodeFreeTextGroup2(Head(messages)) \o EncodeFreeTextGroup2List(Tail(messages))
 
-(* As many New Order Message Free Text Section Group as the field that counts them says *)
-RECURSIVE ReadNewOrderMessageFreeTextSectionGroup2List(_, _)
-ReadNewOrderMessageFreeTextSectionGroup2List(bytes, count) ==
+(* As many Free Text Group as the field that counts them says *)
+RECURSIVE ReadFreeTextGroup2List(_, _)
+ReadFreeTextGroup2List(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeNewOrderMessageFreeTextSectionGroup2(bytes)
+    ELSE LET one == DecodeFreeTextGroup2(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadNewOrderMessageFreeTextSectionGroup2List(one.rest, count - 1)
+             ELSE LET more == ReadFreeTextGroup2List(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One New Order Message Free Text Section Group of each kind, for the lists that carry them *)
-OneNewOrderMessageFreeTextSectionGroup2 == { ZeroNewOrderMessageFreeTextSectionGroup2 }
+(* One Free Text Group of each kind, for the lists that carry them *)
+OneFreeTextGroup2 == { ZeroFreeTextGroup2 }
 
 (***************************************************************************)
 (* Free Text Groups                                                        *)
 (***************************************************************************)
 
 FreeTextGroups2 ==
-    [ blockLengthShort                    : Sample(1),
-      newOrderMessageFreeTextSectionGroup : SampleLists(OneNewOrderMessageFreeTextSectionGroup2) ]
+    [ blockLengthShort : Sample(1),
+      freeTextGroup    : SampleLists(OneFreeTextGroup2) ]
 
 EncodeFreeTextGroups2(message) ==
     message.blockLengthShort
-        \o EncodeUIntBE(Len(message.newOrderMessageFreeTextSectionGroup), 1)
-        \o EncodeNewOrderMessageFreeTextSectionGroup2List(message.newOrderMessageFreeTextSectionGroup)
+        \o EncodeUIntBE(Len(message.freeTextGroup), 1)
+        \o EncodeFreeTextGroup2List(message.freeTextGroup)
 
 DecodeFreeTextGroups2(bytes) ==
     LET blockLengthShort == ReadBytes(bytes, 1) IN IF ~blockLengthShort.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLengthShort.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET newOrderMessageFreeTextSectionGroup == ReadNewOrderMessageFreeTextSectionGroup2List(numInGroup.rest, numInGroup.value) IN IF ~newOrderMessageFreeTextSectionGroup.ok THEN Fail ELSE
-    Ok([ blockLengthShort                    |-> blockLengthShort.value,
-         newOrderMessageFreeTextSectionGroup |-> newOrderMessageFreeTextSectionGroup.value ], newOrderMessageFreeTextSectionGroup.rest)
+    LET freeTextGroup == ReadFreeTextGroup2List(numInGroup.rest, numInGroup.value) IN IF ~freeTextGroup.ok THEN Fail ELSE
+    Ok([ blockLengthShort |-> blockLengthShort.value,
+         freeTextGroup    |-> freeTextGroup.value ], freeTextGroup.rest)
 
 ZeroFreeTextGroups2 ==
-    [ blockLengthShort                    |-> [i \in 1 .. 1 |-> 0],
-      newOrderMessageFreeTextSectionGroup |-> << >> ]
+    [ blockLengthShort |-> [i \in 1 .. 1 |-> 0],
+      freeTextGroup    |-> << >> ]
 
 (* Free Text Groups at zero, then each field in turn at the values it is checked at *)
 CheckedFreeTextGroups2 ==
     { ZeroFreeTextGroups2 }
         \cup { [ZeroFreeTextGroups2 EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
-        \cup { [ZeroFreeTextGroups2 EXCEPT !.newOrderMessageFreeTextSectionGroup = one] : one \in SampleLists(OneNewOrderMessageFreeTextSectionGroup2) }
+        \cup { [ZeroFreeTextGroups2 EXCEPT !.freeTextGroup = one] : one \in SampleLists(OneFreeTextGroup2) }
 
 (***************************************************************************)
 (* Cancel Replace Optional Field Group: 34 bytes                           *)
@@ -6973,77 +6973,77 @@ CheckedRequestForImpliedExecutionMessage ==
         \cup { [ZeroRequestForImpliedExecutionMessage EXCEPT !.mifidIndicators = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* New Order Message Free Text Section Group: 18 bytes                     *)
+(* Free Text Group: 18 bytes                                               *)
 (***************************************************************************)
 
-NewOrderMessageFreeTextSectionGroup3 ==
+FreeTextGroup3 ==
     [ freeText : Sample(18) ]
 
-EncodeNewOrderMessageFreeTextSectionGroup3(message) ==
+EncodeFreeTextGroup3(message) ==
     message.freeText
 
-DecodeNewOrderMessageFreeTextSectionGroup3(bytes) ==
+DecodeFreeTextGroup3(bytes) ==
     LET freeText == ReadBytes(bytes, 18) IN IF ~freeText.ok THEN Fail ELSE
     Ok([ freeText |-> freeText.value ], freeText.rest)
 
-ZeroNewOrderMessageFreeTextSectionGroup3 ==
+ZeroFreeTextGroup3 ==
     [ freeText |-> [i \in 1 .. 18 |-> 0] ]
 
-(* New Order Message Free Text Section Group at zero, then each field in turn at the values it is checked at *)
-CheckedNewOrderMessageFreeTextSectionGroup3 ==
-    { ZeroNewOrderMessageFreeTextSectionGroup3 }
-        \cup { [ZeroNewOrderMessageFreeTextSectionGroup3 EXCEPT !.freeText = one] : one \in Sample(18) }
+(* Free Text Group at zero, then each field in turn at the values it is checked at *)
+CheckedFreeTextGroup3 ==
+    { ZeroFreeTextGroup3 }
+        \cup { [ZeroFreeTextGroup3 EXCEPT !.freeText = one] : one \in Sample(18) }
 
-(* A run of New Order Message Free Text Section Group, written one after another *)
-RECURSIVE EncodeNewOrderMessageFreeTextSectionGroup3List(_)
-EncodeNewOrderMessageFreeTextSectionGroup3List(messages) ==
+(* A run of Free Text Group, written one after another *)
+RECURSIVE EncodeFreeTextGroup3List(_)
+EncodeFreeTextGroup3List(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeNewOrderMessageFreeTextSectionGroup3(Head(messages)) \o EncodeNewOrderMessageFreeTextSectionGroup3List(Tail(messages))
+    ELSE EncodeFreeTextGroup3(Head(messages)) \o EncodeFreeTextGroup3List(Tail(messages))
 
-(* As many New Order Message Free Text Section Group as the field that counts them says *)
-RECURSIVE ReadNewOrderMessageFreeTextSectionGroup3List(_, _)
-ReadNewOrderMessageFreeTextSectionGroup3List(bytes, count) ==
+(* As many Free Text Group as the field that counts them says *)
+RECURSIVE ReadFreeTextGroup3List(_, _)
+ReadFreeTextGroup3List(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeNewOrderMessageFreeTextSectionGroup3(bytes)
+    ELSE LET one == DecodeFreeTextGroup3(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadNewOrderMessageFreeTextSectionGroup3List(one.rest, count - 1)
+             ELSE LET more == ReadFreeTextGroup3List(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One New Order Message Free Text Section Group of each kind, for the lists that carry them *)
-OneNewOrderMessageFreeTextSectionGroup3 == { ZeroNewOrderMessageFreeTextSectionGroup3 }
+(* One Free Text Group of each kind, for the lists that carry them *)
+OneFreeTextGroup3 == { ZeroFreeTextGroup3 }
 
 (***************************************************************************)
 (* Free Text Groups                                                        *)
 (***************************************************************************)
 
 FreeTextGroups3 ==
-    [ blockLengthShort                    : Sample(1),
-      newOrderMessageFreeTextSectionGroup : SampleLists(OneNewOrderMessageFreeTextSectionGroup3) ]
+    [ blockLengthShort : Sample(1),
+      freeTextGroup    : SampleLists(OneFreeTextGroup3) ]
 
 EncodeFreeTextGroups3(message) ==
     message.blockLengthShort
-        \o EncodeUIntBE(Len(message.newOrderMessageFreeTextSectionGroup), 1)
-        \o EncodeNewOrderMessageFreeTextSectionGroup3List(message.newOrderMessageFreeTextSectionGroup)
+        \o EncodeUIntBE(Len(message.freeTextGroup), 1)
+        \o EncodeFreeTextGroup3List(message.freeTextGroup)
 
 DecodeFreeTextGroups3(bytes) ==
     LET blockLengthShort == ReadBytes(bytes, 1) IN IF ~blockLengthShort.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLengthShort.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET newOrderMessageFreeTextSectionGroup == ReadNewOrderMessageFreeTextSectionGroup3List(numInGroup.rest, numInGroup.value) IN IF ~newOrderMessageFreeTextSectionGroup.ok THEN Fail ELSE
-    Ok([ blockLengthShort                    |-> blockLengthShort.value,
-         newOrderMessageFreeTextSectionGroup |-> newOrderMessageFreeTextSectionGroup.value ], newOrderMessageFreeTextSectionGroup.rest)
+    LET freeTextGroup == ReadFreeTextGroup3List(numInGroup.rest, numInGroup.value) IN IF ~freeTextGroup.ok THEN Fail ELSE
+    Ok([ blockLengthShort |-> blockLengthShort.value,
+         freeTextGroup    |-> freeTextGroup.value ], freeTextGroup.rest)
 
 ZeroFreeTextGroups3 ==
-    [ blockLengthShort                    |-> [i \in 1 .. 1 |-> 0],
-      newOrderMessageFreeTextSectionGroup |-> << >> ]
+    [ blockLengthShort |-> [i \in 1 .. 1 |-> 0],
+      freeTextGroup    |-> << >> ]
 
 (* Free Text Groups at zero, then each field in turn at the values it is checked at *)
 CheckedFreeTextGroups3 ==
     { ZeroFreeTextGroups3 }
         \cup { [ZeroFreeTextGroups3 EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
-        \cup { [ZeroFreeTextGroups3 EXCEPT !.newOrderMessageFreeTextSectionGroup = one] : one \in SampleLists(OneNewOrderMessageFreeTextSectionGroup3) }
+        \cup { [ZeroFreeTextGroups3 EXCEPT !.freeTextGroup = one] : one \in SampleLists(OneFreeTextGroup3) }
 
 (***************************************************************************)
 (* Mifid Short Codes Group: 12 bytes                                       *)
@@ -9547,10 +9547,10 @@ RoundTripUIntLE ==
                 /\ \A i \in 1 .. width : EncodeUIntLE(value, width)[i] \in Byte
                 /\ \A i \in 1 .. width : EncodeUIntBE(value, width)[i] \in Byte
 
-(* Every New Order Message Free Text Section Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripNewOrderMessageFreeTextSectionGroup ==
-    \A message \in CheckedNewOrderMessageFreeTextSectionGroup :
-        LET read == DecodeNewOrderMessageFreeTextSectionGroup(EncodeNewOrderMessageFreeTextSectionGroup(message))
+(* Every Free Text Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripFreeTextGroup ==
+    \A message \in CheckedFreeTextGroup :
+        LET read == DecodeFreeTextGroup(EncodeFreeTextGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -9771,10 +9771,10 @@ RoundTripKillMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every New Order Message Free Text Section Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripNewOrderMessageFreeTextSectionGroup2 ==
-    \A message \in CheckedNewOrderMessageFreeTextSectionGroup2 :
-        LET read == DecodeNewOrderMessageFreeTextSectionGroup2(EncodeNewOrderMessageFreeTextSectionGroup2(message))
+(* Every Free Text Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripFreeTextGroup2 ==
+    \A message \in CheckedFreeTextGroup2 :
+        LET read == DecodeFreeTextGroup2(EncodeFreeTextGroup2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -10387,10 +10387,10 @@ RoundTripRequestForImpliedExecutionMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every New Order Message Free Text Section Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripNewOrderMessageFreeTextSectionGroup3 ==
-    \A message \in CheckedNewOrderMessageFreeTextSectionGroup3 :
-        LET read == DecodeNewOrderMessageFreeTextSectionGroup3(EncodeNewOrderMessageFreeTextSectionGroup3(message))
+(* Every Free Text Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripFreeTextGroup3 ==
+    \A message \in CheckedFreeTextGroup3 :
+        LET read == DecodeFreeTextGroup3(EncodeFreeTextGroup3(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>

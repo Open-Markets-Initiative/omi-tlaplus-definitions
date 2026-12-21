@@ -1153,109 +1153,109 @@ CheckedMessage ==
         \cup { [ZeroMessage EXCEPT !.messageData = one] : one \in SampleBytes }
 
 (***************************************************************************)
-(* Sequenced Packet Message Messages Group                                 *)
+(* Messages Group                                                          *)
 (***************************************************************************)
 
-SequencedPacketMessageMessagesGroup ==
+MessagesGroup ==
     [ message : Message ]
 
-EncodeSequencedPacketMessageMessagesGroup(message) ==
+EncodeMessagesGroup(message) ==
     EncodeMessage(message.message)
 
-DecodeSequencedPacketMessageMessagesGroup(bytes) ==
+DecodeMessagesGroup(bytes) ==
     LET message == DecodeMessage(bytes) IN IF ~message.ok THEN Fail ELSE
     Ok([ message |-> message.value ], message.rest)
 
-ZeroSequencedPacketMessageMessagesGroup ==
+ZeroMessagesGroup ==
     [ message |-> ZeroMessage ]
 
-(* Sequenced Packet Message Messages Group at zero, then each field in turn at the values it is checked at *)
-CheckedSequencedPacketMessageMessagesGroup ==
-    { ZeroSequencedPacketMessageMessagesGroup }
-        \cup { [ZeroSequencedPacketMessageMessagesGroup EXCEPT !.message = one] : one \in CheckedMessage }
+(* Messages Group at zero, then each field in turn at the values it is checked at *)
+CheckedMessagesGroup ==
+    { ZeroMessagesGroup }
+        \cup { [ZeroMessagesGroup EXCEPT !.message = one] : one \in CheckedMessage }
 
-(* A run of Sequenced Packet Message Messages Group, written one after another *)
-RECURSIVE EncodeSequencedPacketMessageMessagesGroupList(_)
-EncodeSequencedPacketMessageMessagesGroupList(messages) ==
+(* A run of Messages Group, written one after another *)
+RECURSIVE EncodeMessagesGroupList(_)
+EncodeMessagesGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeSequencedPacketMessageMessagesGroup(Head(messages)) \o EncodeSequencedPacketMessageMessagesGroupList(Tail(messages))
+    ELSE EncodeMessagesGroup(Head(messages)) \o EncodeMessagesGroupList(Tail(messages))
 
-(* As many Sequenced Packet Message Messages Group as the field that counts them says *)
-RECURSIVE ReadSequencedPacketMessageMessagesGroupList(_, _)
-ReadSequencedPacketMessageMessagesGroupList(bytes, count) ==
+(* As many Messages Group as the field that counts them says *)
+RECURSIVE ReadMessagesGroupList(_, _)
+ReadMessagesGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeSequencedPacketMessageMessagesGroup(bytes)
+    ELSE LET one == DecodeMessagesGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadSequencedPacketMessageMessagesGroupList(one.rest, count - 1)
+             ELSE LET more == ReadMessagesGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Sequenced Packet Message Messages Group of each kind, for the lists that carry them *)
-OneSequencedPacketMessageMessagesGroup == { ZeroSequencedPacketMessageMessagesGroup }
+(* One Messages Group of each kind, for the lists that carry them *)
+OneMessagesGroup == { ZeroMessagesGroup }
 
 (***************************************************************************)
-(* Sequenced Packet Message Messages Groups                                *)
+(* Messages Groups                                                         *)
 (***************************************************************************)
 
-SequencedPacketMessageMessagesGroups ==
-    [ blockLengthShort                    : Sample(1),
-      sequencedPacketMessageMessagesGroup : SampleLists(OneSequencedPacketMessageMessagesGroup) ]
+MessagesGroups ==
+    [ blockLengthShort : Sample(1),
+      messagesGroup    : SampleLists(OneMessagesGroup) ]
 
-EncodeSequencedPacketMessageMessagesGroups(message) ==
+EncodeMessagesGroups(message) ==
     message.blockLengthShort
-        \o EncodeUIntBE(Len(message.sequencedPacketMessageMessagesGroup), 1)
-        \o EncodeSequencedPacketMessageMessagesGroupList(message.sequencedPacketMessageMessagesGroup)
+        \o EncodeUIntBE(Len(message.messagesGroup), 1)
+        \o EncodeMessagesGroupList(message.messagesGroup)
 
-DecodeSequencedPacketMessageMessagesGroups(bytes) ==
+DecodeMessagesGroups(bytes) ==
     LET blockLengthShort == ReadBytes(bytes, 1) IN IF ~blockLengthShort.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLengthShort.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET sequencedPacketMessageMessagesGroup == ReadSequencedPacketMessageMessagesGroupList(numInGroup.rest, numInGroup.value) IN IF ~sequencedPacketMessageMessagesGroup.ok THEN Fail ELSE
-    Ok([ blockLengthShort                    |-> blockLengthShort.value,
-         sequencedPacketMessageMessagesGroup |-> sequencedPacketMessageMessagesGroup.value ], sequencedPacketMessageMessagesGroup.rest)
+    LET messagesGroup == ReadMessagesGroupList(numInGroup.rest, numInGroup.value) IN IF ~messagesGroup.ok THEN Fail ELSE
+    Ok([ blockLengthShort |-> blockLengthShort.value,
+         messagesGroup    |-> messagesGroup.value ], messagesGroup.rest)
 
-ZeroSequencedPacketMessageMessagesGroups ==
-    [ blockLengthShort                    |-> [i \in 1 .. 1 |-> 0],
-      sequencedPacketMessageMessagesGroup |-> << >> ]
+ZeroMessagesGroups ==
+    [ blockLengthShort |-> [i \in 1 .. 1 |-> 0],
+      messagesGroup    |-> << >> ]
 
-(* Sequenced Packet Message Messages Groups at zero, then each field in turn at the values it is checked at *)
-CheckedSequencedPacketMessageMessagesGroups ==
-    { ZeroSequencedPacketMessageMessagesGroups }
-        \cup { [ZeroSequencedPacketMessageMessagesGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
-        \cup { [ZeroSequencedPacketMessageMessagesGroups EXCEPT !.sequencedPacketMessageMessagesGroup = one] : one \in SampleLists(OneSequencedPacketMessageMessagesGroup) }
+(* Messages Groups at zero, then each field in turn at the values it is checked at *)
+CheckedMessagesGroups ==
+    { ZeroMessagesGroups }
+        \cup { [ZeroMessagesGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
+        \cup { [ZeroMessagesGroups EXCEPT !.messagesGroup = one] : one \in SampleLists(OneMessagesGroup) }
 
 (***************************************************************************)
 (* Sequenced Packet Message                                                *)
 (***************************************************************************)
 
 SequencedPacketMessage ==
-    [ channelId                            : Sample(4),
-      sequenceNumber                       : Sample(8),
-      sequenceTime                         : Sample(8),
-      sequencedPacketMessageMessagesGroups : SequencedPacketMessageMessagesGroups ]
+    [ channelId      : Sample(4),
+      sequenceNumber : Sample(8),
+      sequenceTime   : Sample(8),
+      messagesGroups : MessagesGroups ]
 
 EncodeSequencedPacketMessage(message) ==
     message.channelId
         \o message.sequenceNumber
         \o message.sequenceTime
-        \o EncodeSequencedPacketMessageMessagesGroups(message.sequencedPacketMessageMessagesGroups)
+        \o EncodeMessagesGroups(message.messagesGroups)
 
 DecodeSequencedPacketMessage(bytes) ==
     LET channelId == ReadBytes(bytes, 4) IN IF ~channelId.ok THEN Fail ELSE
     LET sequenceNumber == ReadBytes(channelId.rest, 8) IN IF ~sequenceNumber.ok THEN Fail ELSE
     LET sequenceTime == ReadBytes(sequenceNumber.rest, 8) IN IF ~sequenceTime.ok THEN Fail ELSE
-    LET sequencedPacketMessageMessagesGroups == DecodeSequencedPacketMessageMessagesGroups(sequenceTime.rest) IN IF ~sequencedPacketMessageMessagesGroups.ok THEN Fail ELSE
-    Ok([ channelId                            |-> channelId.value,
-         sequenceNumber                       |-> sequenceNumber.value,
-         sequenceTime                         |-> sequenceTime.value,
-         sequencedPacketMessageMessagesGroups |-> sequencedPacketMessageMessagesGroups.value ], sequencedPacketMessageMessagesGroups.rest)
+    LET messagesGroups == DecodeMessagesGroups(sequenceTime.rest) IN IF ~messagesGroups.ok THEN Fail ELSE
+    Ok([ channelId      |-> channelId.value,
+         sequenceNumber |-> sequenceNumber.value,
+         sequenceTime   |-> sequenceTime.value,
+         messagesGroups |-> messagesGroups.value ], messagesGroups.rest)
 
 ZeroSequencedPacketMessage ==
-    [ channelId                            |-> [i \in 1 .. 4 |-> 0],
-      sequenceNumber                       |-> [i \in 1 .. 8 |-> 0],
-      sequenceTime                         |-> [i \in 1 .. 8 |-> 0],
-      sequencedPacketMessageMessagesGroups |-> ZeroSequencedPacketMessageMessagesGroups ]
+    [ channelId      |-> [i \in 1 .. 4 |-> 0],
+      sequenceNumber |-> [i \in 1 .. 8 |-> 0],
+      sequenceTime   |-> [i \in 1 .. 8 |-> 0],
+      messagesGroups |-> ZeroMessagesGroups ]
 
 (* Sequenced Packet Message at zero, then each field in turn at the values it is checked at *)
 CheckedSequencedPacketMessage ==
@@ -1263,7 +1263,7 @@ CheckedSequencedPacketMessage ==
         \cup { [ZeroSequencedPacketMessage EXCEPT !.channelId = one] : one \in Sample(4) }
         \cup { [ZeroSequencedPacketMessage EXCEPT !.sequenceNumber = one] : one \in Sample(8) }
         \cup { [ZeroSequencedPacketMessage EXCEPT !.sequenceTime = one] : one \in Sample(8) }
-        \cup { [ZeroSequencedPacketMessage EXCEPT !.sequencedPacketMessageMessagesGroups = one] : one \in CheckedSequencedPacketMessageMessagesGroups }
+        \cup { [ZeroSequencedPacketMessage EXCEPT !.messagesGroups = one] : one \in CheckedMessagesGroups }
 
 (***************************************************************************)
 (* Session Shutdown Message: 12 bytes                                      *)
@@ -1951,18 +1951,18 @@ RoundTripMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Sequenced Packet Message Messages Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripSequencedPacketMessageMessagesGroup ==
-    \A message \in CheckedSequencedPacketMessageMessagesGroup :
-        LET read == DecodeSequencedPacketMessageMessagesGroup(EncodeSequencedPacketMessageMessagesGroup(message))
+(* Every Messages Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripMessagesGroup ==
+    \A message \in CheckedMessagesGroup :
+        LET read == DecodeMessagesGroup(EncodeMessagesGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Sequenced Packet Message Messages Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripSequencedPacketMessageMessagesGroups ==
-    \A message \in CheckedSequencedPacketMessageMessagesGroups :
-        LET read == DecodeSequencedPacketMessageMessagesGroups(EncodeSequencedPacketMessageMessagesGroups(message))
+(* Every Messages Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripMessagesGroups ==
+    \A message \in CheckedMessagesGroups :
+        LET read == DecodeMessagesGroups(EncodeMessagesGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>

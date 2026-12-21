@@ -97,22 +97,22 @@ SampleLists(entries) ==
         \cup { <<one, one>> : one \in entries }
 
 (***************************************************************************)
-(* Trades Stream Event Message Trades Group: 25 bytes                      *)
+(* Trades Group: 25 bytes                                                  *)
 (***************************************************************************)
 
-TradesStreamEventMessageTradesGroup ==
+TradesGroup ==
     [ id           : Sample(8),
       price        : Sample(8),
       qty          : Sample(8),
       isBuyerMaker : Sample(1) ]
 
-EncodeTradesStreamEventMessageTradesGroup(message) ==
+EncodeTradesGroup(message) ==
     message.id
         \o message.price
         \o message.qty
         \o message.isBuyerMaker
 
-DecodeTradesStreamEventMessageTradesGroup(bytes) ==
+DecodeTradesGroup(bytes) ==
     LET id == ReadBytes(bytes, 8) IN IF ~id.ok THEN Fail ELSE
     LET price == ReadBytes(id.rest, 8) IN IF ~price.ok THEN Fail ELSE
     LET qty == ReadBytes(price.rest, 8) IN IF ~qty.ok THEN Fail ELSE
@@ -122,70 +122,70 @@ DecodeTradesStreamEventMessageTradesGroup(bytes) ==
          qty          |-> qty.value,
          isBuyerMaker |-> isBuyerMaker.value ], isBuyerMaker.rest)
 
-ZeroTradesStreamEventMessageTradesGroup ==
+ZeroTradesGroup ==
     [ id           |-> [i \in 1 .. 8 |-> 0],
       price        |-> [i \in 1 .. 8 |-> 0],
       qty          |-> [i \in 1 .. 8 |-> 0],
       isBuyerMaker |-> [i \in 1 .. 1 |-> 0] ]
 
-(* Trades Stream Event Message Trades Group at zero, then each field in turn at the values it is checked at *)
-CheckedTradesStreamEventMessageTradesGroup ==
-    { ZeroTradesStreamEventMessageTradesGroup }
-        \cup { [ZeroTradesStreamEventMessageTradesGroup EXCEPT !.id = one] : one \in Sample(8) }
-        \cup { [ZeroTradesStreamEventMessageTradesGroup EXCEPT !.price = one] : one \in Sample(8) }
-        \cup { [ZeroTradesStreamEventMessageTradesGroup EXCEPT !.qty = one] : one \in Sample(8) }
-        \cup { [ZeroTradesStreamEventMessageTradesGroup EXCEPT !.isBuyerMaker = one] : one \in Sample(1) }
+(* Trades Group at zero, then each field in turn at the values it is checked at *)
+CheckedTradesGroup ==
+    { ZeroTradesGroup }
+        \cup { [ZeroTradesGroup EXCEPT !.id = one] : one \in Sample(8) }
+        \cup { [ZeroTradesGroup EXCEPT !.price = one] : one \in Sample(8) }
+        \cup { [ZeroTradesGroup EXCEPT !.qty = one] : one \in Sample(8) }
+        \cup { [ZeroTradesGroup EXCEPT !.isBuyerMaker = one] : one \in Sample(1) }
 
-(* A run of Trades Stream Event Message Trades Group, written one after another *)
-RECURSIVE EncodeTradesStreamEventMessageTradesGroupList(_)
-EncodeTradesStreamEventMessageTradesGroupList(messages) ==
+(* A run of Trades Group, written one after another *)
+RECURSIVE EncodeTradesGroupList(_)
+EncodeTradesGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeTradesStreamEventMessageTradesGroup(Head(messages)) \o EncodeTradesStreamEventMessageTradesGroupList(Tail(messages))
+    ELSE EncodeTradesGroup(Head(messages)) \o EncodeTradesGroupList(Tail(messages))
 
-(* As many Trades Stream Event Message Trades Group as the field that counts them says *)
-RECURSIVE ReadTradesStreamEventMessageTradesGroupList(_, _)
-ReadTradesStreamEventMessageTradesGroupList(bytes, count) ==
+(* As many Trades Group as the field that counts them says *)
+RECURSIVE ReadTradesGroupList(_, _)
+ReadTradesGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeTradesStreamEventMessageTradesGroup(bytes)
+    ELSE LET one == DecodeTradesGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadTradesStreamEventMessageTradesGroupList(one.rest, count - 1)
+             ELSE LET more == ReadTradesGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Trades Stream Event Message Trades Group of each kind, for the lists that carry them *)
-OneTradesStreamEventMessageTradesGroup == { ZeroTradesStreamEventMessageTradesGroup }
+(* One Trades Group of each kind, for the lists that carry them *)
+OneTradesGroup == { ZeroTradesGroup }
 
 (***************************************************************************)
-(* Trades Stream Event Message Trades Groups                               *)
+(* Trades Groups                                                           *)
 (***************************************************************************)
 
-TradesStreamEventMessageTradesGroups ==
-    [ blockLength                         : Sample(2),
-      tradesStreamEventMessageTradesGroup : SampleLists(OneTradesStreamEventMessageTradesGroup) ]
+TradesGroups ==
+    [ blockLength : Sample(2),
+      tradesGroup : SampleLists(OneTradesGroup) ]
 
-EncodeTradesStreamEventMessageTradesGroups(message) ==
+EncodeTradesGroups(message) ==
     message.blockLength
-        \o EncodeUIntLE(Len(message.tradesStreamEventMessageTradesGroup), 4)
-        \o EncodeTradesStreamEventMessageTradesGroupList(message.tradesStreamEventMessageTradesGroup)
+        \o EncodeUIntLE(Len(message.tradesGroup), 4)
+        \o EncodeTradesGroupList(message.tradesGroup)
 
-DecodeTradesStreamEventMessageTradesGroups(bytes) ==
+DecodeTradesGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroupUint32 == ReadUIntLE(blockLength.rest, 4) IN IF ~numInGroupUint32.ok THEN Fail ELSE
-    LET tradesStreamEventMessageTradesGroup == ReadTradesStreamEventMessageTradesGroupList(numInGroupUint32.rest, numInGroupUint32.value) IN IF ~tradesStreamEventMessageTradesGroup.ok THEN Fail ELSE
-    Ok([ blockLength                         |-> blockLength.value,
-         tradesStreamEventMessageTradesGroup |-> tradesStreamEventMessageTradesGroup.value ], tradesStreamEventMessageTradesGroup.rest)
+    LET tradesGroup == ReadTradesGroupList(numInGroupUint32.rest, numInGroupUint32.value) IN IF ~tradesGroup.ok THEN Fail ELSE
+    Ok([ blockLength |-> blockLength.value,
+         tradesGroup |-> tradesGroup.value ], tradesGroup.rest)
 
-ZeroTradesStreamEventMessageTradesGroups ==
-    [ blockLength                         |-> [i \in 1 .. 2 |-> 0],
-      tradesStreamEventMessageTradesGroup |-> << >> ]
+ZeroTradesGroups ==
+    [ blockLength |-> [i \in 1 .. 2 |-> 0],
+      tradesGroup |-> << >> ]
 
-(* Trades Stream Event Message Trades Groups at zero, then each field in turn at the values it is checked at *)
-CheckedTradesStreamEventMessageTradesGroups ==
-    { ZeroTradesStreamEventMessageTradesGroups }
-        \cup { [ZeroTradesStreamEventMessageTradesGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroTradesStreamEventMessageTradesGroups EXCEPT !.tradesStreamEventMessageTradesGroup = one] : one \in SampleLists(OneTradesStreamEventMessageTradesGroup) }
+(* Trades Groups at zero, then each field in turn at the values it is checked at *)
+CheckedTradesGroups ==
+    { ZeroTradesGroups }
+        \cup { [ZeroTradesGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroTradesGroups EXCEPT !.tradesGroup = one] : one \in SampleLists(OneTradesGroup) }
 
 (***************************************************************************)
 (* Symbol                                                                  *)
@@ -216,19 +216,19 @@ CheckedSymbol ==
 (***************************************************************************)
 
 TradesStreamEventMessage ==
-    [ eventTime                            : Sample(8),
-      transactTime                         : Sample(8),
-      priceExponent                        : Sample(1),
-      qtyExponent                          : Sample(1),
-      tradesStreamEventMessageTradesGroups : TradesStreamEventMessageTradesGroups,
-      symbol                               : Symbol ]
+    [ eventTime     : Sample(8),
+      transactTime  : Sample(8),
+      priceExponent : Sample(1),
+      qtyExponent   : Sample(1),
+      tradesGroups  : TradesGroups,
+      symbol        : Symbol ]
 
 EncodeTradesStreamEventMessage(message) ==
     message.eventTime
         \o message.transactTime
         \o message.priceExponent
         \o message.qtyExponent
-        \o EncodeTradesStreamEventMessageTradesGroups(message.tradesStreamEventMessageTradesGroups)
+        \o EncodeTradesGroups(message.tradesGroups)
         \o EncodeSymbol(message.symbol)
 
 DecodeTradesStreamEventMessage(bytes) ==
@@ -236,22 +236,22 @@ DecodeTradesStreamEventMessage(bytes) ==
     LET transactTime == ReadBytes(eventTime.rest, 8) IN IF ~transactTime.ok THEN Fail ELSE
     LET priceExponent == ReadBytes(transactTime.rest, 1) IN IF ~priceExponent.ok THEN Fail ELSE
     LET qtyExponent == ReadBytes(priceExponent.rest, 1) IN IF ~qtyExponent.ok THEN Fail ELSE
-    LET tradesStreamEventMessageTradesGroups == DecodeTradesStreamEventMessageTradesGroups(qtyExponent.rest) IN IF ~tradesStreamEventMessageTradesGroups.ok THEN Fail ELSE
-    LET symbol == DecodeSymbol(tradesStreamEventMessageTradesGroups.rest) IN IF ~symbol.ok THEN Fail ELSE
-    Ok([ eventTime                            |-> eventTime.value,
-         transactTime                         |-> transactTime.value,
-         priceExponent                        |-> priceExponent.value,
-         qtyExponent                          |-> qtyExponent.value,
-         tradesStreamEventMessageTradesGroups |-> tradesStreamEventMessageTradesGroups.value,
-         symbol                               |-> symbol.value ], symbol.rest)
+    LET tradesGroups == DecodeTradesGroups(qtyExponent.rest) IN IF ~tradesGroups.ok THEN Fail ELSE
+    LET symbol == DecodeSymbol(tradesGroups.rest) IN IF ~symbol.ok THEN Fail ELSE
+    Ok([ eventTime     |-> eventTime.value,
+         transactTime  |-> transactTime.value,
+         priceExponent |-> priceExponent.value,
+         qtyExponent   |-> qtyExponent.value,
+         tradesGroups  |-> tradesGroups.value,
+         symbol        |-> symbol.value ], symbol.rest)
 
 ZeroTradesStreamEventMessage ==
-    [ eventTime                            |-> [i \in 1 .. 8 |-> 0],
-      transactTime                         |-> [i \in 1 .. 8 |-> 0],
-      priceExponent                        |-> [i \in 1 .. 1 |-> 0],
-      qtyExponent                          |-> [i \in 1 .. 1 |-> 0],
-      tradesStreamEventMessageTradesGroups |-> ZeroTradesStreamEventMessageTradesGroups,
-      symbol                               |-> ZeroSymbol ]
+    [ eventTime     |-> [i \in 1 .. 8 |-> 0],
+      transactTime  |-> [i \in 1 .. 8 |-> 0],
+      priceExponent |-> [i \in 1 .. 1 |-> 0],
+      qtyExponent   |-> [i \in 1 .. 1 |-> 0],
+      tradesGroups  |-> ZeroTradesGroups,
+      symbol        |-> ZeroSymbol ]
 
 (* Trades Stream Event Message at zero, then each field in turn at the values it is checked at *)
 CheckedTradesStreamEventMessage ==
@@ -260,7 +260,7 @@ CheckedTradesStreamEventMessage ==
         \cup { [ZeroTradesStreamEventMessage EXCEPT !.transactTime = one] : one \in Sample(8) }
         \cup { [ZeroTradesStreamEventMessage EXCEPT !.priceExponent = one] : one \in Sample(1) }
         \cup { [ZeroTradesStreamEventMessage EXCEPT !.qtyExponent = one] : one \in Sample(1) }
-        \cup { [ZeroTradesStreamEventMessage EXCEPT !.tradesStreamEventMessageTradesGroups = one] : one \in CheckedTradesStreamEventMessageTradesGroups }
+        \cup { [ZeroTradesStreamEventMessage EXCEPT !.tradesGroups = one] : one \in CheckedTradesGroups }
         \cup { [ZeroTradesStreamEventMessage EXCEPT !.symbol = one] : one \in CheckedSymbol }
 
 (***************************************************************************)
@@ -358,162 +358,162 @@ CheckedBestBidAskStreamEventMessage ==
         \cup { [ZeroBestBidAskStreamEventMessage EXCEPT !.symbol = one] : one \in CheckedSymbol2 }
 
 (***************************************************************************)
-(* Depth Snapshot Stream Event Message Bids Group: 16 bytes                *)
+(* Bids Group: 16 bytes                                                    *)
 (***************************************************************************)
 
-DepthSnapshotStreamEventMessageBidsGroup ==
+BidsGroup ==
     [ price : Sample(8),
       qty   : Sample(8) ]
 
-EncodeDepthSnapshotStreamEventMessageBidsGroup(message) ==
+EncodeBidsGroup(message) ==
     message.price
         \o message.qty
 
-DecodeDepthSnapshotStreamEventMessageBidsGroup(bytes) ==
+DecodeBidsGroup(bytes) ==
     LET price == ReadBytes(bytes, 8) IN IF ~price.ok THEN Fail ELSE
     LET qty == ReadBytes(price.rest, 8) IN IF ~qty.ok THEN Fail ELSE
     Ok([ price |-> price.value,
          qty   |-> qty.value ], qty.rest)
 
-ZeroDepthSnapshotStreamEventMessageBidsGroup ==
+ZeroBidsGroup ==
     [ price |-> [i \in 1 .. 8 |-> 0],
       qty   |-> [i \in 1 .. 8 |-> 0] ]
 
-(* Depth Snapshot Stream Event Message Bids Group at zero, then each field in turn at the values it is checked at *)
-CheckedDepthSnapshotStreamEventMessageBidsGroup ==
-    { ZeroDepthSnapshotStreamEventMessageBidsGroup }
-        \cup { [ZeroDepthSnapshotStreamEventMessageBidsGroup EXCEPT !.price = one] : one \in Sample(8) }
-        \cup { [ZeroDepthSnapshotStreamEventMessageBidsGroup EXCEPT !.qty = one] : one \in Sample(8) }
+(* Bids Group at zero, then each field in turn at the values it is checked at *)
+CheckedBidsGroup ==
+    { ZeroBidsGroup }
+        \cup { [ZeroBidsGroup EXCEPT !.price = one] : one \in Sample(8) }
+        \cup { [ZeroBidsGroup EXCEPT !.qty = one] : one \in Sample(8) }
 
-(* A run of Depth Snapshot Stream Event Message Bids Group, written one after another *)
-RECURSIVE EncodeDepthSnapshotStreamEventMessageBidsGroupList(_)
-EncodeDepthSnapshotStreamEventMessageBidsGroupList(messages) ==
+(* A run of Bids Group, written one after another *)
+RECURSIVE EncodeBidsGroupList(_)
+EncodeBidsGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeDepthSnapshotStreamEventMessageBidsGroup(Head(messages)) \o EncodeDepthSnapshotStreamEventMessageBidsGroupList(Tail(messages))
+    ELSE EncodeBidsGroup(Head(messages)) \o EncodeBidsGroupList(Tail(messages))
 
-(* As many Depth Snapshot Stream Event Message Bids Group as the field that counts them says *)
-RECURSIVE ReadDepthSnapshotStreamEventMessageBidsGroupList(_, _)
-ReadDepthSnapshotStreamEventMessageBidsGroupList(bytes, count) ==
+(* As many Bids Group as the field that counts them says *)
+RECURSIVE ReadBidsGroupList(_, _)
+ReadBidsGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeDepthSnapshotStreamEventMessageBidsGroup(bytes)
+    ELSE LET one == DecodeBidsGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadDepthSnapshotStreamEventMessageBidsGroupList(one.rest, count - 1)
+             ELSE LET more == ReadBidsGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Depth Snapshot Stream Event Message Bids Group of each kind, for the lists that carry them *)
-OneDepthSnapshotStreamEventMessageBidsGroup == { ZeroDepthSnapshotStreamEventMessageBidsGroup }
+(* One Bids Group of each kind, for the lists that carry them *)
+OneBidsGroup == { ZeroBidsGroup }
 
 (***************************************************************************)
-(* Depth Snapshot Stream Event Message Bids Groups                         *)
+(* Bids Groups                                                             *)
 (***************************************************************************)
 
-DepthSnapshotStreamEventMessageBidsGroups ==
-    [ blockLength                              : Sample(2),
-      depthSnapshotStreamEventMessageBidsGroup : SampleLists(OneDepthSnapshotStreamEventMessageBidsGroup) ]
+BidsGroups ==
+    [ blockLength : Sample(2),
+      bidsGroup   : SampleLists(OneBidsGroup) ]
 
-EncodeDepthSnapshotStreamEventMessageBidsGroups(message) ==
+EncodeBidsGroups(message) ==
     message.blockLength
-        \o EncodeUIntLE(Len(message.depthSnapshotStreamEventMessageBidsGroup), 2)
-        \o EncodeDepthSnapshotStreamEventMessageBidsGroupList(message.depthSnapshotStreamEventMessageBidsGroup)
+        \o EncodeUIntLE(Len(message.bidsGroup), 2)
+        \o EncodeBidsGroupList(message.bidsGroup)
 
-DecodeDepthSnapshotStreamEventMessageBidsGroups(bytes) ==
+DecodeBidsGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroupUint16 == ReadUIntLE(blockLength.rest, 2) IN IF ~numInGroupUint16.ok THEN Fail ELSE
-    LET depthSnapshotStreamEventMessageBidsGroup == ReadDepthSnapshotStreamEventMessageBidsGroupList(numInGroupUint16.rest, numInGroupUint16.value) IN IF ~depthSnapshotStreamEventMessageBidsGroup.ok THEN Fail ELSE
-    Ok([ blockLength                              |-> blockLength.value,
-         depthSnapshotStreamEventMessageBidsGroup |-> depthSnapshotStreamEventMessageBidsGroup.value ], depthSnapshotStreamEventMessageBidsGroup.rest)
+    LET bidsGroup == ReadBidsGroupList(numInGroupUint16.rest, numInGroupUint16.value) IN IF ~bidsGroup.ok THEN Fail ELSE
+    Ok([ blockLength |-> blockLength.value,
+         bidsGroup   |-> bidsGroup.value ], bidsGroup.rest)
 
-ZeroDepthSnapshotStreamEventMessageBidsGroups ==
-    [ blockLength                              |-> [i \in 1 .. 2 |-> 0],
-      depthSnapshotStreamEventMessageBidsGroup |-> << >> ]
+ZeroBidsGroups ==
+    [ blockLength |-> [i \in 1 .. 2 |-> 0],
+      bidsGroup   |-> << >> ]
 
-(* Depth Snapshot Stream Event Message Bids Groups at zero, then each field in turn at the values it is checked at *)
-CheckedDepthSnapshotStreamEventMessageBidsGroups ==
-    { ZeroDepthSnapshotStreamEventMessageBidsGroups }
-        \cup { [ZeroDepthSnapshotStreamEventMessageBidsGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroDepthSnapshotStreamEventMessageBidsGroups EXCEPT !.depthSnapshotStreamEventMessageBidsGroup = one] : one \in SampleLists(OneDepthSnapshotStreamEventMessageBidsGroup) }
+(* Bids Groups at zero, then each field in turn at the values it is checked at *)
+CheckedBidsGroups ==
+    { ZeroBidsGroups }
+        \cup { [ZeroBidsGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroBidsGroups EXCEPT !.bidsGroup = one] : one \in SampleLists(OneBidsGroup) }
 
 (***************************************************************************)
-(* Depth Snapshot Stream Event Message Asks Group: 16 bytes                *)
+(* Asks Group: 16 bytes                                                    *)
 (***************************************************************************)
 
-DepthSnapshotStreamEventMessageAsksGroup ==
+AsksGroup ==
     [ price : Sample(8),
       qty   : Sample(8) ]
 
-EncodeDepthSnapshotStreamEventMessageAsksGroup(message) ==
+EncodeAsksGroup(message) ==
     message.price
         \o message.qty
 
-DecodeDepthSnapshotStreamEventMessageAsksGroup(bytes) ==
+DecodeAsksGroup(bytes) ==
     LET price == ReadBytes(bytes, 8) IN IF ~price.ok THEN Fail ELSE
     LET qty == ReadBytes(price.rest, 8) IN IF ~qty.ok THEN Fail ELSE
     Ok([ price |-> price.value,
          qty   |-> qty.value ], qty.rest)
 
-ZeroDepthSnapshotStreamEventMessageAsksGroup ==
+ZeroAsksGroup ==
     [ price |-> [i \in 1 .. 8 |-> 0],
       qty   |-> [i \in 1 .. 8 |-> 0] ]
 
-(* Depth Snapshot Stream Event Message Asks Group at zero, then each field in turn at the values it is checked at *)
-CheckedDepthSnapshotStreamEventMessageAsksGroup ==
-    { ZeroDepthSnapshotStreamEventMessageAsksGroup }
-        \cup { [ZeroDepthSnapshotStreamEventMessageAsksGroup EXCEPT !.price = one] : one \in Sample(8) }
-        \cup { [ZeroDepthSnapshotStreamEventMessageAsksGroup EXCEPT !.qty = one] : one \in Sample(8) }
+(* Asks Group at zero, then each field in turn at the values it is checked at *)
+CheckedAsksGroup ==
+    { ZeroAsksGroup }
+        \cup { [ZeroAsksGroup EXCEPT !.price = one] : one \in Sample(8) }
+        \cup { [ZeroAsksGroup EXCEPT !.qty = one] : one \in Sample(8) }
 
-(* A run of Depth Snapshot Stream Event Message Asks Group, written one after another *)
-RECURSIVE EncodeDepthSnapshotStreamEventMessageAsksGroupList(_)
-EncodeDepthSnapshotStreamEventMessageAsksGroupList(messages) ==
+(* A run of Asks Group, written one after another *)
+RECURSIVE EncodeAsksGroupList(_)
+EncodeAsksGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeDepthSnapshotStreamEventMessageAsksGroup(Head(messages)) \o EncodeDepthSnapshotStreamEventMessageAsksGroupList(Tail(messages))
+    ELSE EncodeAsksGroup(Head(messages)) \o EncodeAsksGroupList(Tail(messages))
 
-(* As many Depth Snapshot Stream Event Message Asks Group as the field that counts them says *)
-RECURSIVE ReadDepthSnapshotStreamEventMessageAsksGroupList(_, _)
-ReadDepthSnapshotStreamEventMessageAsksGroupList(bytes, count) ==
+(* As many Asks Group as the field that counts them says *)
+RECURSIVE ReadAsksGroupList(_, _)
+ReadAsksGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeDepthSnapshotStreamEventMessageAsksGroup(bytes)
+    ELSE LET one == DecodeAsksGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadDepthSnapshotStreamEventMessageAsksGroupList(one.rest, count - 1)
+             ELSE LET more == ReadAsksGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Depth Snapshot Stream Event Message Asks Group of each kind, for the lists that carry them *)
-OneDepthSnapshotStreamEventMessageAsksGroup == { ZeroDepthSnapshotStreamEventMessageAsksGroup }
+(* One Asks Group of each kind, for the lists that carry them *)
+OneAsksGroup == { ZeroAsksGroup }
 
 (***************************************************************************)
-(* Depth Snapshot Stream Event Message Asks Groups                         *)
+(* Asks Groups                                                             *)
 (***************************************************************************)
 
-DepthSnapshotStreamEventMessageAsksGroups ==
-    [ blockLength                              : Sample(2),
-      depthSnapshotStreamEventMessageAsksGroup : SampleLists(OneDepthSnapshotStreamEventMessageAsksGroup) ]
+AsksGroups ==
+    [ blockLength : Sample(2),
+      asksGroup   : SampleLists(OneAsksGroup) ]
 
-EncodeDepthSnapshotStreamEventMessageAsksGroups(message) ==
+EncodeAsksGroups(message) ==
     message.blockLength
-        \o EncodeUIntLE(Len(message.depthSnapshotStreamEventMessageAsksGroup), 2)
-        \o EncodeDepthSnapshotStreamEventMessageAsksGroupList(message.depthSnapshotStreamEventMessageAsksGroup)
+        \o EncodeUIntLE(Len(message.asksGroup), 2)
+        \o EncodeAsksGroupList(message.asksGroup)
 
-DecodeDepthSnapshotStreamEventMessageAsksGroups(bytes) ==
+DecodeAsksGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroupUint16 == ReadUIntLE(blockLength.rest, 2) IN IF ~numInGroupUint16.ok THEN Fail ELSE
-    LET depthSnapshotStreamEventMessageAsksGroup == ReadDepthSnapshotStreamEventMessageAsksGroupList(numInGroupUint16.rest, numInGroupUint16.value) IN IF ~depthSnapshotStreamEventMessageAsksGroup.ok THEN Fail ELSE
-    Ok([ blockLength                              |-> blockLength.value,
-         depthSnapshotStreamEventMessageAsksGroup |-> depthSnapshotStreamEventMessageAsksGroup.value ], depthSnapshotStreamEventMessageAsksGroup.rest)
+    LET asksGroup == ReadAsksGroupList(numInGroupUint16.rest, numInGroupUint16.value) IN IF ~asksGroup.ok THEN Fail ELSE
+    Ok([ blockLength |-> blockLength.value,
+         asksGroup   |-> asksGroup.value ], asksGroup.rest)
 
-ZeroDepthSnapshotStreamEventMessageAsksGroups ==
-    [ blockLength                              |-> [i \in 1 .. 2 |-> 0],
-      depthSnapshotStreamEventMessageAsksGroup |-> << >> ]
+ZeroAsksGroups ==
+    [ blockLength |-> [i \in 1 .. 2 |-> 0],
+      asksGroup   |-> << >> ]
 
-(* Depth Snapshot Stream Event Message Asks Groups at zero, then each field in turn at the values it is checked at *)
-CheckedDepthSnapshotStreamEventMessageAsksGroups ==
-    { ZeroDepthSnapshotStreamEventMessageAsksGroups }
-        \cup { [ZeroDepthSnapshotStreamEventMessageAsksGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroDepthSnapshotStreamEventMessageAsksGroups EXCEPT !.depthSnapshotStreamEventMessageAsksGroup = one] : one \in SampleLists(OneDepthSnapshotStreamEventMessageAsksGroup) }
+(* Asks Groups at zero, then each field in turn at the values it is checked at *)
+CheckedAsksGroups ==
+    { ZeroAsksGroups }
+        \cup { [ZeroAsksGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroAsksGroups EXCEPT !.asksGroup = one] : one \in SampleLists(OneAsksGroup) }
 
 (***************************************************************************)
 (* Symbol                                                                  *)
@@ -544,21 +544,21 @@ CheckedSymbol3 ==
 (***************************************************************************)
 
 DepthSnapshotStreamEventMessage ==
-    [ eventTime                                 : Sample(8),
-      bookUpdateId                              : Sample(8),
-      priceExponent                             : Sample(1),
-      qtyExponent                               : Sample(1),
-      depthSnapshotStreamEventMessageBidsGroups : DepthSnapshotStreamEventMessageBidsGroups,
-      depthSnapshotStreamEventMessageAsksGroups : DepthSnapshotStreamEventMessageAsksGroups,
-      symbol                                    : Symbol3 ]
+    [ eventTime     : Sample(8),
+      bookUpdateId  : Sample(8),
+      priceExponent : Sample(1),
+      qtyExponent   : Sample(1),
+      bidsGroups    : BidsGroups,
+      asksGroups    : AsksGroups,
+      symbol        : Symbol3 ]
 
 EncodeDepthSnapshotStreamEventMessage(message) ==
     message.eventTime
         \o message.bookUpdateId
         \o message.priceExponent
         \o message.qtyExponent
-        \o EncodeDepthSnapshotStreamEventMessageBidsGroups(message.depthSnapshotStreamEventMessageBidsGroups)
-        \o EncodeDepthSnapshotStreamEventMessageAsksGroups(message.depthSnapshotStreamEventMessageAsksGroups)
+        \o EncodeBidsGroups(message.bidsGroups)
+        \o EncodeAsksGroups(message.asksGroups)
         \o EncodeSymbol3(message.symbol)
 
 DecodeDepthSnapshotStreamEventMessage(bytes) ==
@@ -566,25 +566,25 @@ DecodeDepthSnapshotStreamEventMessage(bytes) ==
     LET bookUpdateId == ReadBytes(eventTime.rest, 8) IN IF ~bookUpdateId.ok THEN Fail ELSE
     LET priceExponent == ReadBytes(bookUpdateId.rest, 1) IN IF ~priceExponent.ok THEN Fail ELSE
     LET qtyExponent == ReadBytes(priceExponent.rest, 1) IN IF ~qtyExponent.ok THEN Fail ELSE
-    LET depthSnapshotStreamEventMessageBidsGroups == DecodeDepthSnapshotStreamEventMessageBidsGroups(qtyExponent.rest) IN IF ~depthSnapshotStreamEventMessageBidsGroups.ok THEN Fail ELSE
-    LET depthSnapshotStreamEventMessageAsksGroups == DecodeDepthSnapshotStreamEventMessageAsksGroups(depthSnapshotStreamEventMessageBidsGroups.rest) IN IF ~depthSnapshotStreamEventMessageAsksGroups.ok THEN Fail ELSE
-    LET symbol == DecodeSymbol3(depthSnapshotStreamEventMessageAsksGroups.rest) IN IF ~symbol.ok THEN Fail ELSE
-    Ok([ eventTime                                 |-> eventTime.value,
-         bookUpdateId                              |-> bookUpdateId.value,
-         priceExponent                             |-> priceExponent.value,
-         qtyExponent                               |-> qtyExponent.value,
-         depthSnapshotStreamEventMessageBidsGroups |-> depthSnapshotStreamEventMessageBidsGroups.value,
-         depthSnapshotStreamEventMessageAsksGroups |-> depthSnapshotStreamEventMessageAsksGroups.value,
-         symbol                                    |-> symbol.value ], symbol.rest)
+    LET bidsGroups == DecodeBidsGroups(qtyExponent.rest) IN IF ~bidsGroups.ok THEN Fail ELSE
+    LET asksGroups == DecodeAsksGroups(bidsGroups.rest) IN IF ~asksGroups.ok THEN Fail ELSE
+    LET symbol == DecodeSymbol3(asksGroups.rest) IN IF ~symbol.ok THEN Fail ELSE
+    Ok([ eventTime     |-> eventTime.value,
+         bookUpdateId  |-> bookUpdateId.value,
+         priceExponent |-> priceExponent.value,
+         qtyExponent   |-> qtyExponent.value,
+         bidsGroups    |-> bidsGroups.value,
+         asksGroups    |-> asksGroups.value,
+         symbol        |-> symbol.value ], symbol.rest)
 
 ZeroDepthSnapshotStreamEventMessage ==
-    [ eventTime                                 |-> [i \in 1 .. 8 |-> 0],
-      bookUpdateId                              |-> [i \in 1 .. 8 |-> 0],
-      priceExponent                             |-> [i \in 1 .. 1 |-> 0],
-      qtyExponent                               |-> [i \in 1 .. 1 |-> 0],
-      depthSnapshotStreamEventMessageBidsGroups |-> ZeroDepthSnapshotStreamEventMessageBidsGroups,
-      depthSnapshotStreamEventMessageAsksGroups |-> ZeroDepthSnapshotStreamEventMessageAsksGroups,
-      symbol                                    |-> ZeroSymbol3 ]
+    [ eventTime     |-> [i \in 1 .. 8 |-> 0],
+      bookUpdateId  |-> [i \in 1 .. 8 |-> 0],
+      priceExponent |-> [i \in 1 .. 1 |-> 0],
+      qtyExponent   |-> [i \in 1 .. 1 |-> 0],
+      bidsGroups    |-> ZeroBidsGroups,
+      asksGroups    |-> ZeroAsksGroups,
+      symbol        |-> ZeroSymbol3 ]
 
 (* Depth Snapshot Stream Event Message at zero, then each field in turn at the values it is checked at *)
 CheckedDepthSnapshotStreamEventMessage ==
@@ -593,167 +593,167 @@ CheckedDepthSnapshotStreamEventMessage ==
         \cup { [ZeroDepthSnapshotStreamEventMessage EXCEPT !.bookUpdateId = one] : one \in Sample(8) }
         \cup { [ZeroDepthSnapshotStreamEventMessage EXCEPT !.priceExponent = one] : one \in Sample(1) }
         \cup { [ZeroDepthSnapshotStreamEventMessage EXCEPT !.qtyExponent = one] : one \in Sample(1) }
-        \cup { [ZeroDepthSnapshotStreamEventMessage EXCEPT !.depthSnapshotStreamEventMessageBidsGroups = one] : one \in CheckedDepthSnapshotStreamEventMessageBidsGroups }
-        \cup { [ZeroDepthSnapshotStreamEventMessage EXCEPT !.depthSnapshotStreamEventMessageAsksGroups = one] : one \in CheckedDepthSnapshotStreamEventMessageAsksGroups }
+        \cup { [ZeroDepthSnapshotStreamEventMessage EXCEPT !.bidsGroups = one] : one \in CheckedBidsGroups }
+        \cup { [ZeroDepthSnapshotStreamEventMessage EXCEPT !.asksGroups = one] : one \in CheckedAsksGroups }
         \cup { [ZeroDepthSnapshotStreamEventMessage EXCEPT !.symbol = one] : one \in CheckedSymbol3 }
 
 (***************************************************************************)
-(* Depth Diff Stream Event Message Bids Group: 16 bytes                    *)
+(* Bids Group: 16 bytes                                                    *)
 (***************************************************************************)
 
-DepthDiffStreamEventMessageBidsGroup ==
+BidsGroup2 ==
     [ price : Sample(8),
       qty   : Sample(8) ]
 
-EncodeDepthDiffStreamEventMessageBidsGroup(message) ==
+EncodeBidsGroup2(message) ==
     message.price
         \o message.qty
 
-DecodeDepthDiffStreamEventMessageBidsGroup(bytes) ==
+DecodeBidsGroup2(bytes) ==
     LET price == ReadBytes(bytes, 8) IN IF ~price.ok THEN Fail ELSE
     LET qty == ReadBytes(price.rest, 8) IN IF ~qty.ok THEN Fail ELSE
     Ok([ price |-> price.value,
          qty   |-> qty.value ], qty.rest)
 
-ZeroDepthDiffStreamEventMessageBidsGroup ==
+ZeroBidsGroup2 ==
     [ price |-> [i \in 1 .. 8 |-> 0],
       qty   |-> [i \in 1 .. 8 |-> 0] ]
 
-(* Depth Diff Stream Event Message Bids Group at zero, then each field in turn at the values it is checked at *)
-CheckedDepthDiffStreamEventMessageBidsGroup ==
-    { ZeroDepthDiffStreamEventMessageBidsGroup }
-        \cup { [ZeroDepthDiffStreamEventMessageBidsGroup EXCEPT !.price = one] : one \in Sample(8) }
-        \cup { [ZeroDepthDiffStreamEventMessageBidsGroup EXCEPT !.qty = one] : one \in Sample(8) }
+(* Bids Group at zero, then each field in turn at the values it is checked at *)
+CheckedBidsGroup2 ==
+    { ZeroBidsGroup2 }
+        \cup { [ZeroBidsGroup2 EXCEPT !.price = one] : one \in Sample(8) }
+        \cup { [ZeroBidsGroup2 EXCEPT !.qty = one] : one \in Sample(8) }
 
-(* A run of Depth Diff Stream Event Message Bids Group, written one after another *)
-RECURSIVE EncodeDepthDiffStreamEventMessageBidsGroupList(_)
-EncodeDepthDiffStreamEventMessageBidsGroupList(messages) ==
+(* A run of Bids Group, written one after another *)
+RECURSIVE EncodeBidsGroup2List(_)
+EncodeBidsGroup2List(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeDepthDiffStreamEventMessageBidsGroup(Head(messages)) \o EncodeDepthDiffStreamEventMessageBidsGroupList(Tail(messages))
+    ELSE EncodeBidsGroup2(Head(messages)) \o EncodeBidsGroup2List(Tail(messages))
 
-(* As many Depth Diff Stream Event Message Bids Group as the field that counts them says *)
-RECURSIVE ReadDepthDiffStreamEventMessageBidsGroupList(_, _)
-ReadDepthDiffStreamEventMessageBidsGroupList(bytes, count) ==
+(* As many Bids Group as the field that counts them says *)
+RECURSIVE ReadBidsGroup2List(_, _)
+ReadBidsGroup2List(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeDepthDiffStreamEventMessageBidsGroup(bytes)
+    ELSE LET one == DecodeBidsGroup2(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadDepthDiffStreamEventMessageBidsGroupList(one.rest, count - 1)
+             ELSE LET more == ReadBidsGroup2List(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Depth Diff Stream Event Message Bids Group of each kind, for the lists that carry them *)
-OneDepthDiffStreamEventMessageBidsGroup == { ZeroDepthDiffStreamEventMessageBidsGroup }
+(* One Bids Group of each kind, for the lists that carry them *)
+OneBidsGroup2 == { ZeroBidsGroup2 }
 
 (***************************************************************************)
-(* Depth Diff Stream Event Message Bids Groups                             *)
+(* Bids Groups                                                             *)
 (***************************************************************************)
 
-DepthDiffStreamEventMessageBidsGroups ==
-    [ blockLength                          : Sample(2),
-      depthDiffStreamEventMessageBidsGroup : SampleLists(OneDepthDiffStreamEventMessageBidsGroup) ]
+BidsGroups2 ==
+    [ blockLength : Sample(2),
+      bidsGroup   : SampleLists(OneBidsGroup2) ]
 
-EncodeDepthDiffStreamEventMessageBidsGroups(message) ==
+EncodeBidsGroups2(message) ==
     message.blockLength
-        \o EncodeUIntLE(Len(message.depthDiffStreamEventMessageBidsGroup), 2)
-        \o EncodeDepthDiffStreamEventMessageBidsGroupList(message.depthDiffStreamEventMessageBidsGroup)
+        \o EncodeUIntLE(Len(message.bidsGroup), 2)
+        \o EncodeBidsGroup2List(message.bidsGroup)
 
-DecodeDepthDiffStreamEventMessageBidsGroups(bytes) ==
+DecodeBidsGroups2(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroupUint16 == ReadUIntLE(blockLength.rest, 2) IN IF ~numInGroupUint16.ok THEN Fail ELSE
-    LET depthDiffStreamEventMessageBidsGroup == ReadDepthDiffStreamEventMessageBidsGroupList(numInGroupUint16.rest, numInGroupUint16.value) IN IF ~depthDiffStreamEventMessageBidsGroup.ok THEN Fail ELSE
-    Ok([ blockLength                          |-> blockLength.value,
-         depthDiffStreamEventMessageBidsGroup |-> depthDiffStreamEventMessageBidsGroup.value ], depthDiffStreamEventMessageBidsGroup.rest)
+    LET bidsGroup == ReadBidsGroup2List(numInGroupUint16.rest, numInGroupUint16.value) IN IF ~bidsGroup.ok THEN Fail ELSE
+    Ok([ blockLength |-> blockLength.value,
+         bidsGroup   |-> bidsGroup.value ], bidsGroup.rest)
 
-ZeroDepthDiffStreamEventMessageBidsGroups ==
-    [ blockLength                          |-> [i \in 1 .. 2 |-> 0],
-      depthDiffStreamEventMessageBidsGroup |-> << >> ]
+ZeroBidsGroups2 ==
+    [ blockLength |-> [i \in 1 .. 2 |-> 0],
+      bidsGroup   |-> << >> ]
 
-(* Depth Diff Stream Event Message Bids Groups at zero, then each field in turn at the values it is checked at *)
-CheckedDepthDiffStreamEventMessageBidsGroups ==
-    { ZeroDepthDiffStreamEventMessageBidsGroups }
-        \cup { [ZeroDepthDiffStreamEventMessageBidsGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroDepthDiffStreamEventMessageBidsGroups EXCEPT !.depthDiffStreamEventMessageBidsGroup = one] : one \in SampleLists(OneDepthDiffStreamEventMessageBidsGroup) }
+(* Bids Groups at zero, then each field in turn at the values it is checked at *)
+CheckedBidsGroups2 ==
+    { ZeroBidsGroups2 }
+        \cup { [ZeroBidsGroups2 EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroBidsGroups2 EXCEPT !.bidsGroup = one] : one \in SampleLists(OneBidsGroup2) }
 
 (***************************************************************************)
-(* Depth Diff Stream Event Message Asks Group: 16 bytes                    *)
+(* Asks Group: 16 bytes                                                    *)
 (***************************************************************************)
 
-DepthDiffStreamEventMessageAsksGroup ==
+AsksGroup2 ==
     [ price : Sample(8),
       qty   : Sample(8) ]
 
-EncodeDepthDiffStreamEventMessageAsksGroup(message) ==
+EncodeAsksGroup2(message) ==
     message.price
         \o message.qty
 
-DecodeDepthDiffStreamEventMessageAsksGroup(bytes) ==
+DecodeAsksGroup2(bytes) ==
     LET price == ReadBytes(bytes, 8) IN IF ~price.ok THEN Fail ELSE
     LET qty == ReadBytes(price.rest, 8) IN IF ~qty.ok THEN Fail ELSE
     Ok([ price |-> price.value,
          qty   |-> qty.value ], qty.rest)
 
-ZeroDepthDiffStreamEventMessageAsksGroup ==
+ZeroAsksGroup2 ==
     [ price |-> [i \in 1 .. 8 |-> 0],
       qty   |-> [i \in 1 .. 8 |-> 0] ]
 
-(* Depth Diff Stream Event Message Asks Group at zero, then each field in turn at the values it is checked at *)
-CheckedDepthDiffStreamEventMessageAsksGroup ==
-    { ZeroDepthDiffStreamEventMessageAsksGroup }
-        \cup { [ZeroDepthDiffStreamEventMessageAsksGroup EXCEPT !.price = one] : one \in Sample(8) }
-        \cup { [ZeroDepthDiffStreamEventMessageAsksGroup EXCEPT !.qty = one] : one \in Sample(8) }
+(* Asks Group at zero, then each field in turn at the values it is checked at *)
+CheckedAsksGroup2 ==
+    { ZeroAsksGroup2 }
+        \cup { [ZeroAsksGroup2 EXCEPT !.price = one] : one \in Sample(8) }
+        \cup { [ZeroAsksGroup2 EXCEPT !.qty = one] : one \in Sample(8) }
 
-(* A run of Depth Diff Stream Event Message Asks Group, written one after another *)
-RECURSIVE EncodeDepthDiffStreamEventMessageAsksGroupList(_)
-EncodeDepthDiffStreamEventMessageAsksGroupList(messages) ==
+(* A run of Asks Group, written one after another *)
+RECURSIVE EncodeAsksGroup2List(_)
+EncodeAsksGroup2List(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeDepthDiffStreamEventMessageAsksGroup(Head(messages)) \o EncodeDepthDiffStreamEventMessageAsksGroupList(Tail(messages))
+    ELSE EncodeAsksGroup2(Head(messages)) \o EncodeAsksGroup2List(Tail(messages))
 
-(* As many Depth Diff Stream Event Message Asks Group as the field that counts them says *)
-RECURSIVE ReadDepthDiffStreamEventMessageAsksGroupList(_, _)
-ReadDepthDiffStreamEventMessageAsksGroupList(bytes, count) ==
+(* As many Asks Group as the field that counts them says *)
+RECURSIVE ReadAsksGroup2List(_, _)
+ReadAsksGroup2List(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeDepthDiffStreamEventMessageAsksGroup(bytes)
+    ELSE LET one == DecodeAsksGroup2(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadDepthDiffStreamEventMessageAsksGroupList(one.rest, count - 1)
+             ELSE LET more == ReadAsksGroup2List(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Depth Diff Stream Event Message Asks Group of each kind, for the lists that carry them *)
-OneDepthDiffStreamEventMessageAsksGroup == { ZeroDepthDiffStreamEventMessageAsksGroup }
+(* One Asks Group of each kind, for the lists that carry them *)
+OneAsksGroup2 == { ZeroAsksGroup2 }
 
 (***************************************************************************)
-(* Depth Diff Stream Event Message Asks Groups                             *)
+(* Asks Groups                                                             *)
 (***************************************************************************)
 
-DepthDiffStreamEventMessageAsksGroups ==
-    [ blockLength                          : Sample(2),
-      depthDiffStreamEventMessageAsksGroup : SampleLists(OneDepthDiffStreamEventMessageAsksGroup) ]
+AsksGroups2 ==
+    [ blockLength : Sample(2),
+      asksGroup   : SampleLists(OneAsksGroup2) ]
 
-EncodeDepthDiffStreamEventMessageAsksGroups(message) ==
+EncodeAsksGroups2(message) ==
     message.blockLength
-        \o EncodeUIntLE(Len(message.depthDiffStreamEventMessageAsksGroup), 2)
-        \o EncodeDepthDiffStreamEventMessageAsksGroupList(message.depthDiffStreamEventMessageAsksGroup)
+        \o EncodeUIntLE(Len(message.asksGroup), 2)
+        \o EncodeAsksGroup2List(message.asksGroup)
 
-DecodeDepthDiffStreamEventMessageAsksGroups(bytes) ==
+DecodeAsksGroups2(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroupUint16 == ReadUIntLE(blockLength.rest, 2) IN IF ~numInGroupUint16.ok THEN Fail ELSE
-    LET depthDiffStreamEventMessageAsksGroup == ReadDepthDiffStreamEventMessageAsksGroupList(numInGroupUint16.rest, numInGroupUint16.value) IN IF ~depthDiffStreamEventMessageAsksGroup.ok THEN Fail ELSE
-    Ok([ blockLength                          |-> blockLength.value,
-         depthDiffStreamEventMessageAsksGroup |-> depthDiffStreamEventMessageAsksGroup.value ], depthDiffStreamEventMessageAsksGroup.rest)
+    LET asksGroup == ReadAsksGroup2List(numInGroupUint16.rest, numInGroupUint16.value) IN IF ~asksGroup.ok THEN Fail ELSE
+    Ok([ blockLength |-> blockLength.value,
+         asksGroup   |-> asksGroup.value ], asksGroup.rest)
 
-ZeroDepthDiffStreamEventMessageAsksGroups ==
-    [ blockLength                          |-> [i \in 1 .. 2 |-> 0],
-      depthDiffStreamEventMessageAsksGroup |-> << >> ]
+ZeroAsksGroups2 ==
+    [ blockLength |-> [i \in 1 .. 2 |-> 0],
+      asksGroup   |-> << >> ]
 
-(* Depth Diff Stream Event Message Asks Groups at zero, then each field in turn at the values it is checked at *)
-CheckedDepthDiffStreamEventMessageAsksGroups ==
-    { ZeroDepthDiffStreamEventMessageAsksGroups }
-        \cup { [ZeroDepthDiffStreamEventMessageAsksGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroDepthDiffStreamEventMessageAsksGroups EXCEPT !.depthDiffStreamEventMessageAsksGroup = one] : one \in SampleLists(OneDepthDiffStreamEventMessageAsksGroup) }
+(* Asks Groups at zero, then each field in turn at the values it is checked at *)
+CheckedAsksGroups2 ==
+    { ZeroAsksGroups2 }
+        \cup { [ZeroAsksGroups2 EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroAsksGroups2 EXCEPT !.asksGroup = one] : one \in SampleLists(OneAsksGroup2) }
 
 (***************************************************************************)
 (* Symbol                                                                  *)
@@ -784,14 +784,14 @@ CheckedSymbol4 ==
 (***************************************************************************)
 
 DepthDiffStreamEventMessage ==
-    [ eventTime                             : Sample(8),
-      firstBookUpdateId                     : Sample(8),
-      lastBookUpdateId                      : Sample(8),
-      priceExponent                         : Sample(1),
-      qtyExponent                           : Sample(1),
-      depthDiffStreamEventMessageBidsGroups : DepthDiffStreamEventMessageBidsGroups,
-      depthDiffStreamEventMessageAsksGroups : DepthDiffStreamEventMessageAsksGroups,
-      symbol                                : Symbol4 ]
+    [ eventTime         : Sample(8),
+      firstBookUpdateId : Sample(8),
+      lastBookUpdateId  : Sample(8),
+      priceExponent     : Sample(1),
+      qtyExponent       : Sample(1),
+      bidsGroups        : BidsGroups2,
+      asksGroups        : AsksGroups2,
+      symbol            : Symbol4 ]
 
 EncodeDepthDiffStreamEventMessage(message) ==
     message.eventTime
@@ -799,8 +799,8 @@ EncodeDepthDiffStreamEventMessage(message) ==
         \o message.lastBookUpdateId
         \o message.priceExponent
         \o message.qtyExponent
-        \o EncodeDepthDiffStreamEventMessageBidsGroups(message.depthDiffStreamEventMessageBidsGroups)
-        \o EncodeDepthDiffStreamEventMessageAsksGroups(message.depthDiffStreamEventMessageAsksGroups)
+        \o EncodeBidsGroups2(message.bidsGroups)
+        \o EncodeAsksGroups2(message.asksGroups)
         \o EncodeSymbol4(message.symbol)
 
 DecodeDepthDiffStreamEventMessage(bytes) ==
@@ -809,27 +809,27 @@ DecodeDepthDiffStreamEventMessage(bytes) ==
     LET lastBookUpdateId == ReadBytes(firstBookUpdateId.rest, 8) IN IF ~lastBookUpdateId.ok THEN Fail ELSE
     LET priceExponent == ReadBytes(lastBookUpdateId.rest, 1) IN IF ~priceExponent.ok THEN Fail ELSE
     LET qtyExponent == ReadBytes(priceExponent.rest, 1) IN IF ~qtyExponent.ok THEN Fail ELSE
-    LET depthDiffStreamEventMessageBidsGroups == DecodeDepthDiffStreamEventMessageBidsGroups(qtyExponent.rest) IN IF ~depthDiffStreamEventMessageBidsGroups.ok THEN Fail ELSE
-    LET depthDiffStreamEventMessageAsksGroups == DecodeDepthDiffStreamEventMessageAsksGroups(depthDiffStreamEventMessageBidsGroups.rest) IN IF ~depthDiffStreamEventMessageAsksGroups.ok THEN Fail ELSE
-    LET symbol == DecodeSymbol4(depthDiffStreamEventMessageAsksGroups.rest) IN IF ~symbol.ok THEN Fail ELSE
-    Ok([ eventTime                             |-> eventTime.value,
-         firstBookUpdateId                     |-> firstBookUpdateId.value,
-         lastBookUpdateId                      |-> lastBookUpdateId.value,
-         priceExponent                         |-> priceExponent.value,
-         qtyExponent                           |-> qtyExponent.value,
-         depthDiffStreamEventMessageBidsGroups |-> depthDiffStreamEventMessageBidsGroups.value,
-         depthDiffStreamEventMessageAsksGroups |-> depthDiffStreamEventMessageAsksGroups.value,
-         symbol                                |-> symbol.value ], symbol.rest)
+    LET bidsGroups == DecodeBidsGroups2(qtyExponent.rest) IN IF ~bidsGroups.ok THEN Fail ELSE
+    LET asksGroups == DecodeAsksGroups2(bidsGroups.rest) IN IF ~asksGroups.ok THEN Fail ELSE
+    LET symbol == DecodeSymbol4(asksGroups.rest) IN IF ~symbol.ok THEN Fail ELSE
+    Ok([ eventTime         |-> eventTime.value,
+         firstBookUpdateId |-> firstBookUpdateId.value,
+         lastBookUpdateId  |-> lastBookUpdateId.value,
+         priceExponent     |-> priceExponent.value,
+         qtyExponent       |-> qtyExponent.value,
+         bidsGroups        |-> bidsGroups.value,
+         asksGroups        |-> asksGroups.value,
+         symbol            |-> symbol.value ], symbol.rest)
 
 ZeroDepthDiffStreamEventMessage ==
-    [ eventTime                             |-> [i \in 1 .. 8 |-> 0],
-      firstBookUpdateId                     |-> [i \in 1 .. 8 |-> 0],
-      lastBookUpdateId                      |-> [i \in 1 .. 8 |-> 0],
-      priceExponent                         |-> [i \in 1 .. 1 |-> 0],
-      qtyExponent                           |-> [i \in 1 .. 1 |-> 0],
-      depthDiffStreamEventMessageBidsGroups |-> ZeroDepthDiffStreamEventMessageBidsGroups,
-      depthDiffStreamEventMessageAsksGroups |-> ZeroDepthDiffStreamEventMessageAsksGroups,
-      symbol                                |-> ZeroSymbol4 ]
+    [ eventTime         |-> [i \in 1 .. 8 |-> 0],
+      firstBookUpdateId |-> [i \in 1 .. 8 |-> 0],
+      lastBookUpdateId  |-> [i \in 1 .. 8 |-> 0],
+      priceExponent     |-> [i \in 1 .. 1 |-> 0],
+      qtyExponent       |-> [i \in 1 .. 1 |-> 0],
+      bidsGroups        |-> ZeroBidsGroups2,
+      asksGroups        |-> ZeroAsksGroups2,
+      symbol            |-> ZeroSymbol4 ]
 
 (* Depth Diff Stream Event Message at zero, then each field in turn at the values it is checked at *)
 CheckedDepthDiffStreamEventMessage ==
@@ -839,8 +839,8 @@ CheckedDepthDiffStreamEventMessage ==
         \cup { [ZeroDepthDiffStreamEventMessage EXCEPT !.lastBookUpdateId = one] : one \in Sample(8) }
         \cup { [ZeroDepthDiffStreamEventMessage EXCEPT !.priceExponent = one] : one \in Sample(1) }
         \cup { [ZeroDepthDiffStreamEventMessage EXCEPT !.qtyExponent = one] : one \in Sample(1) }
-        \cup { [ZeroDepthDiffStreamEventMessage EXCEPT !.depthDiffStreamEventMessageBidsGroups = one] : one \in CheckedDepthDiffStreamEventMessageBidsGroups }
-        \cup { [ZeroDepthDiffStreamEventMessage EXCEPT !.depthDiffStreamEventMessageAsksGroups = one] : one \in CheckedDepthDiffStreamEventMessageAsksGroups }
+        \cup { [ZeroDepthDiffStreamEventMessage EXCEPT !.bidsGroups = one] : one \in CheckedBidsGroups2 }
+        \cup { [ZeroDepthDiffStreamEventMessage EXCEPT !.asksGroups = one] : one \in CheckedAsksGroups2 }
         \cup { [ZeroDepthDiffStreamEventMessage EXCEPT !.symbol = one] : one \in CheckedSymbol4 }
 
 (***************************************************************************)
@@ -962,18 +962,18 @@ RoundTripUIntLE ==
                 /\ \A i \in 1 .. width : EncodeUIntLE(value, width)[i] \in Byte
                 /\ \A i \in 1 .. width : EncodeUIntBE(value, width)[i] \in Byte
 
-(* Every Trades Stream Event Message Trades Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripTradesStreamEventMessageTradesGroup ==
-    \A message \in CheckedTradesStreamEventMessageTradesGroup :
-        LET read == DecodeTradesStreamEventMessageTradesGroup(EncodeTradesStreamEventMessageTradesGroup(message))
+(* Every Trades Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripTradesGroup ==
+    \A message \in CheckedTradesGroup :
+        LET read == DecodeTradesGroup(EncodeTradesGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Trades Stream Event Message Trades Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripTradesStreamEventMessageTradesGroups ==
-    \A message \in CheckedTradesStreamEventMessageTradesGroups :
-        LET read == DecodeTradesStreamEventMessageTradesGroups(EncodeTradesStreamEventMessageTradesGroups(message))
+(* Every Trades Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripTradesGroups ==
+    \A message \in CheckedTradesGroups :
+        LET read == DecodeTradesGroups(EncodeTradesGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -1010,34 +1010,34 @@ RoundTripBestBidAskStreamEventMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Depth Snapshot Stream Event Message Bids Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripDepthSnapshotStreamEventMessageBidsGroup ==
-    \A message \in CheckedDepthSnapshotStreamEventMessageBidsGroup :
-        LET read == DecodeDepthSnapshotStreamEventMessageBidsGroup(EncodeDepthSnapshotStreamEventMessageBidsGroup(message))
+(* Every Bids Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripBidsGroup ==
+    \A message \in CheckedBidsGroup :
+        LET read == DecodeBidsGroup(EncodeBidsGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Depth Snapshot Stream Event Message Bids Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripDepthSnapshotStreamEventMessageBidsGroups ==
-    \A message \in CheckedDepthSnapshotStreamEventMessageBidsGroups :
-        LET read == DecodeDepthSnapshotStreamEventMessageBidsGroups(EncodeDepthSnapshotStreamEventMessageBidsGroups(message))
+(* Every Bids Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripBidsGroups ==
+    \A message \in CheckedBidsGroups :
+        LET read == DecodeBidsGroups(EncodeBidsGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Depth Snapshot Stream Event Message Asks Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripDepthSnapshotStreamEventMessageAsksGroup ==
-    \A message \in CheckedDepthSnapshotStreamEventMessageAsksGroup :
-        LET read == DecodeDepthSnapshotStreamEventMessageAsksGroup(EncodeDepthSnapshotStreamEventMessageAsksGroup(message))
+(* Every Asks Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripAsksGroup ==
+    \A message \in CheckedAsksGroup :
+        LET read == DecodeAsksGroup(EncodeAsksGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Depth Snapshot Stream Event Message Asks Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripDepthSnapshotStreamEventMessageAsksGroups ==
-    \A message \in CheckedDepthSnapshotStreamEventMessageAsksGroups :
-        LET read == DecodeDepthSnapshotStreamEventMessageAsksGroups(EncodeDepthSnapshotStreamEventMessageAsksGroups(message))
+(* Every Asks Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripAsksGroups ==
+    \A message \in CheckedAsksGroups :
+        LET read == DecodeAsksGroups(EncodeAsksGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -1058,34 +1058,34 @@ RoundTripDepthSnapshotStreamEventMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Depth Diff Stream Event Message Bids Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripDepthDiffStreamEventMessageBidsGroup ==
-    \A message \in CheckedDepthDiffStreamEventMessageBidsGroup :
-        LET read == DecodeDepthDiffStreamEventMessageBidsGroup(EncodeDepthDiffStreamEventMessageBidsGroup(message))
+(* Every Bids Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripBidsGroup2 ==
+    \A message \in CheckedBidsGroup2 :
+        LET read == DecodeBidsGroup2(EncodeBidsGroup2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Depth Diff Stream Event Message Bids Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripDepthDiffStreamEventMessageBidsGroups ==
-    \A message \in CheckedDepthDiffStreamEventMessageBidsGroups :
-        LET read == DecodeDepthDiffStreamEventMessageBidsGroups(EncodeDepthDiffStreamEventMessageBidsGroups(message))
+(* Every Bids Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripBidsGroups2 ==
+    \A message \in CheckedBidsGroups2 :
+        LET read == DecodeBidsGroups2(EncodeBidsGroups2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Depth Diff Stream Event Message Asks Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripDepthDiffStreamEventMessageAsksGroup ==
-    \A message \in CheckedDepthDiffStreamEventMessageAsksGroup :
-        LET read == DecodeDepthDiffStreamEventMessageAsksGroup(EncodeDepthDiffStreamEventMessageAsksGroup(message))
+(* Every Asks Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripAsksGroup2 ==
+    \A message \in CheckedAsksGroup2 :
+        LET read == DecodeAsksGroup2(EncodeAsksGroup2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Depth Diff Stream Event Message Asks Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripDepthDiffStreamEventMessageAsksGroups ==
-    \A message \in CheckedDepthDiffStreamEventMessageAsksGroups :
-        LET read == DecodeDepthDiffStreamEventMessageAsksGroups(EncodeDepthDiffStreamEventMessageAsksGroups(message))
+(* Every Asks Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripAsksGroups2 ==
+    \A message \in CheckedAsksGroups2 :
+        LET read == DecodeAsksGroups2(EncodeAsksGroups2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>

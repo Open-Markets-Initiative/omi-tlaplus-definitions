@@ -7371,10 +7371,10 @@ CheckedIncrementalRefreshBookLongGroups ==
         \cup { [ZeroIncrementalRefreshBookLongGroups EXCEPT !.incrementalRefreshBookLongGroup = one] : one \in SampleLists(OneIncrementalRefreshBookLongGroup) }
 
 (***************************************************************************)
-(* Incremental Refresh Book Long Order Id Group: 24 bytes                  *)
+(* Incremental Refresh Book Order Id Group: 24 bytes                       *)
 (***************************************************************************)
 
-IncrementalRefreshBookLongOrderIdGroup ==
+IncrementalRefreshBookOrderIdGroup2 ==
     [ orderId                 : Sample(8),
       mdOrderPriorityOptional : Sample(8),
       mdDisplayQtyOptional    : Sample(4),
@@ -7382,7 +7382,7 @@ IncrementalRefreshBookLongOrderIdGroup ==
       orderUpdateAction       : Sample(1),
       padding2                : Sample(2) ]
 
-EncodeIncrementalRefreshBookLongOrderIdGroup(message) ==
+EncodeIncrementalRefreshBookOrderIdGroup2(message) ==
     message.orderId
         \o message.mdOrderPriorityOptional
         \o message.mdDisplayQtyOptional
@@ -7390,7 +7390,7 @@ EncodeIncrementalRefreshBookLongOrderIdGroup(message) ==
         \o message.orderUpdateAction
         \o message.padding2
 
-DecodeIncrementalRefreshBookLongOrderIdGroup(bytes) ==
+DecodeIncrementalRefreshBookOrderIdGroup2(bytes) ==
     LET orderId == ReadBytes(bytes, 8) IN IF ~orderId.ok THEN Fail ELSE
     LET mdOrderPriorityOptional == ReadBytes(orderId.rest, 8) IN IF ~mdOrderPriorityOptional.ok THEN Fail ELSE
     LET mdDisplayQtyOptional == ReadBytes(mdOrderPriorityOptional.rest, 4) IN IF ~mdDisplayQtyOptional.ok THEN Fail ELSE
@@ -7404,7 +7404,7 @@ DecodeIncrementalRefreshBookLongOrderIdGroup(bytes) ==
          orderUpdateAction       |-> orderUpdateAction.value,
          padding2                |-> padding2.value ], padding2.rest)
 
-ZeroIncrementalRefreshBookLongOrderIdGroup ==
+ZeroIncrementalRefreshBookOrderIdGroup2 ==
     [ orderId                 |-> [i \in 1 .. 8 |-> 0],
       mdOrderPriorityOptional |-> [i \in 1 .. 8 |-> 0],
       mdDisplayQtyOptional    |-> [i \in 1 .. 4 |-> 0],
@@ -7412,109 +7412,109 @@ ZeroIncrementalRefreshBookLongOrderIdGroup ==
       orderUpdateAction       |-> [i \in 1 .. 1 |-> 0],
       padding2                |-> [i \in 1 .. 2 |-> 0] ]
 
-(* Incremental Refresh Book Long Order Id Group at zero, then each field in turn at the values it is checked at *)
-CheckedIncrementalRefreshBookLongOrderIdGroup ==
-    { ZeroIncrementalRefreshBookLongOrderIdGroup }
-        \cup { [ZeroIncrementalRefreshBookLongOrderIdGroup EXCEPT !.orderId = one] : one \in Sample(8) }
-        \cup { [ZeroIncrementalRefreshBookLongOrderIdGroup EXCEPT !.mdOrderPriorityOptional = one] : one \in Sample(8) }
-        \cup { [ZeroIncrementalRefreshBookLongOrderIdGroup EXCEPT !.mdDisplayQtyOptional = one] : one \in Sample(4) }
-        \cup { [ZeroIncrementalRefreshBookLongOrderIdGroup EXCEPT !.referenceId = one] : one \in Sample(1) }
-        \cup { [ZeroIncrementalRefreshBookLongOrderIdGroup EXCEPT !.orderUpdateAction = one] : one \in Sample(1) }
-        \cup { [ZeroIncrementalRefreshBookLongOrderIdGroup EXCEPT !.padding2 = one] : one \in Sample(2) }
+(* Incremental Refresh Book Order Id Group at zero, then each field in turn at the values it is checked at *)
+CheckedIncrementalRefreshBookOrderIdGroup2 ==
+    { ZeroIncrementalRefreshBookOrderIdGroup2 }
+        \cup { [ZeroIncrementalRefreshBookOrderIdGroup2 EXCEPT !.orderId = one] : one \in Sample(8) }
+        \cup { [ZeroIncrementalRefreshBookOrderIdGroup2 EXCEPT !.mdOrderPriorityOptional = one] : one \in Sample(8) }
+        \cup { [ZeroIncrementalRefreshBookOrderIdGroup2 EXCEPT !.mdDisplayQtyOptional = one] : one \in Sample(4) }
+        \cup { [ZeroIncrementalRefreshBookOrderIdGroup2 EXCEPT !.referenceId = one] : one \in Sample(1) }
+        \cup { [ZeroIncrementalRefreshBookOrderIdGroup2 EXCEPT !.orderUpdateAction = one] : one \in Sample(1) }
+        \cup { [ZeroIncrementalRefreshBookOrderIdGroup2 EXCEPT !.padding2 = one] : one \in Sample(2) }
 
-(* A run of Incremental Refresh Book Long Order Id Group, written one after another *)
-RECURSIVE EncodeIncrementalRefreshBookLongOrderIdGroupList(_)
-EncodeIncrementalRefreshBookLongOrderIdGroupList(messages) ==
+(* A run of Incremental Refresh Book Order Id Group, written one after another *)
+RECURSIVE EncodeIncrementalRefreshBookOrderIdGroup2List(_)
+EncodeIncrementalRefreshBookOrderIdGroup2List(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeIncrementalRefreshBookLongOrderIdGroup(Head(messages)) \o EncodeIncrementalRefreshBookLongOrderIdGroupList(Tail(messages))
+    ELSE EncodeIncrementalRefreshBookOrderIdGroup2(Head(messages)) \o EncodeIncrementalRefreshBookOrderIdGroup2List(Tail(messages))
 
-(* As many Incremental Refresh Book Long Order Id Group as the field that counts them says *)
-RECURSIVE ReadIncrementalRefreshBookLongOrderIdGroupList(_, _)
-ReadIncrementalRefreshBookLongOrderIdGroupList(bytes, count) ==
+(* As many Incremental Refresh Book Order Id Group as the field that counts them says *)
+RECURSIVE ReadIncrementalRefreshBookOrderIdGroup2List(_, _)
+ReadIncrementalRefreshBookOrderIdGroup2List(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeIncrementalRefreshBookLongOrderIdGroup(bytes)
+    ELSE LET one == DecodeIncrementalRefreshBookOrderIdGroup2(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadIncrementalRefreshBookLongOrderIdGroupList(one.rest, count - 1)
+             ELSE LET more == ReadIncrementalRefreshBookOrderIdGroup2List(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Incremental Refresh Book Long Order Id Group of each kind, for the lists that carry them *)
-OneIncrementalRefreshBookLongOrderIdGroup == { ZeroIncrementalRefreshBookLongOrderIdGroup }
+(* One Incremental Refresh Book Order Id Group of each kind, for the lists that carry them *)
+OneIncrementalRefreshBookOrderIdGroup2 == { ZeroIncrementalRefreshBookOrderIdGroup2 }
 
 (***************************************************************************)
-(* Incremental Refresh Book Long Order Id Groups                           *)
+(* Incremental Refresh Book Order Id Groups                                *)
 (***************************************************************************)
 
-IncrementalRefreshBookLongOrderIdGroups ==
-    [ blockLength                            : Sample(2),
-      padding5                               : Sample(5),
-      incrementalRefreshBookLongOrderIdGroup : SampleLists(OneIncrementalRefreshBookLongOrderIdGroup) ]
+IncrementalRefreshBookOrderIdGroups2 ==
+    [ blockLength                        : Sample(2),
+      padding5                           : Sample(5),
+      incrementalRefreshBookOrderIdGroup : SampleLists(OneIncrementalRefreshBookOrderIdGroup2) ]
 
-EncodeIncrementalRefreshBookLongOrderIdGroups(message) ==
+EncodeIncrementalRefreshBookOrderIdGroups2(message) ==
     message.blockLength
         \o message.padding5
-        \o EncodeUIntBE(Len(message.incrementalRefreshBookLongOrderIdGroup), 1)
-        \o EncodeIncrementalRefreshBookLongOrderIdGroupList(message.incrementalRefreshBookLongOrderIdGroup)
+        \o EncodeUIntBE(Len(message.incrementalRefreshBookOrderIdGroup), 1)
+        \o EncodeIncrementalRefreshBookOrderIdGroup2List(message.incrementalRefreshBookOrderIdGroup)
 
-DecodeIncrementalRefreshBookLongOrderIdGroups(bytes) ==
+DecodeIncrementalRefreshBookOrderIdGroups2(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET padding5 == ReadBytes(blockLength.rest, 5) IN IF ~padding5.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(padding5.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET incrementalRefreshBookLongOrderIdGroup == ReadIncrementalRefreshBookLongOrderIdGroupList(numInGroup.rest, numInGroup.value) IN IF ~incrementalRefreshBookLongOrderIdGroup.ok THEN Fail ELSE
-    Ok([ blockLength                            |-> blockLength.value,
-         padding5                               |-> padding5.value,
-         incrementalRefreshBookLongOrderIdGroup |-> incrementalRefreshBookLongOrderIdGroup.value ], incrementalRefreshBookLongOrderIdGroup.rest)
+    LET incrementalRefreshBookOrderIdGroup == ReadIncrementalRefreshBookOrderIdGroup2List(numInGroup.rest, numInGroup.value) IN IF ~incrementalRefreshBookOrderIdGroup.ok THEN Fail ELSE
+    Ok([ blockLength                        |-> blockLength.value,
+         padding5                           |-> padding5.value,
+         incrementalRefreshBookOrderIdGroup |-> incrementalRefreshBookOrderIdGroup.value ], incrementalRefreshBookOrderIdGroup.rest)
 
-ZeroIncrementalRefreshBookLongOrderIdGroups ==
-    [ blockLength                            |-> [i \in 1 .. 2 |-> 0],
-      padding5                               |-> [i \in 1 .. 5 |-> 0],
-      incrementalRefreshBookLongOrderIdGroup |-> << >> ]
+ZeroIncrementalRefreshBookOrderIdGroups2 ==
+    [ blockLength                        |-> [i \in 1 .. 2 |-> 0],
+      padding5                           |-> [i \in 1 .. 5 |-> 0],
+      incrementalRefreshBookOrderIdGroup |-> << >> ]
 
-(* Incremental Refresh Book Long Order Id Groups at zero, then each field in turn at the values it is checked at *)
-CheckedIncrementalRefreshBookLongOrderIdGroups ==
-    { ZeroIncrementalRefreshBookLongOrderIdGroups }
-        \cup { [ZeroIncrementalRefreshBookLongOrderIdGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroIncrementalRefreshBookLongOrderIdGroups EXCEPT !.padding5 = one] : one \in Sample(5) }
-        \cup { [ZeroIncrementalRefreshBookLongOrderIdGroups EXCEPT !.incrementalRefreshBookLongOrderIdGroup = one] : one \in SampleLists(OneIncrementalRefreshBookLongOrderIdGroup) }
+(* Incremental Refresh Book Order Id Groups at zero, then each field in turn at the values it is checked at *)
+CheckedIncrementalRefreshBookOrderIdGroups2 ==
+    { ZeroIncrementalRefreshBookOrderIdGroups2 }
+        \cup { [ZeroIncrementalRefreshBookOrderIdGroups2 EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroIncrementalRefreshBookOrderIdGroups2 EXCEPT !.padding5 = one] : one \in Sample(5) }
+        \cup { [ZeroIncrementalRefreshBookOrderIdGroups2 EXCEPT !.incrementalRefreshBookOrderIdGroup = one] : one \in SampleLists(OneIncrementalRefreshBookOrderIdGroup2) }
 
 (***************************************************************************)
 (* Md Incremental Refresh Book Long Qty                                    *)
 (***************************************************************************)
 
 MdIncrementalRefreshBookLongQty ==
-    [ transactTime                            : Sample(8),
-      matchEventIndicator                     : Sample(1),
-      padding2                                : Sample(2),
-      incrementalRefreshBookLongGroups        : IncrementalRefreshBookLongGroups,
-      incrementalRefreshBookLongOrderIdGroups : IncrementalRefreshBookLongOrderIdGroups ]
+    [ transactTime                        : Sample(8),
+      matchEventIndicator                 : Sample(1),
+      padding2                            : Sample(2),
+      incrementalRefreshBookLongGroups    : IncrementalRefreshBookLongGroups,
+      incrementalRefreshBookOrderIdGroups : IncrementalRefreshBookOrderIdGroups2 ]
 
 EncodeMdIncrementalRefreshBookLongQty(message) ==
     message.transactTime
         \o message.matchEventIndicator
         \o message.padding2
         \o EncodeIncrementalRefreshBookLongGroups(message.incrementalRefreshBookLongGroups)
-        \o EncodeIncrementalRefreshBookLongOrderIdGroups(message.incrementalRefreshBookLongOrderIdGroups)
+        \o EncodeIncrementalRefreshBookOrderIdGroups2(message.incrementalRefreshBookOrderIdGroups)
 
 DecodeMdIncrementalRefreshBookLongQty(bytes) ==
     LET transactTime == ReadBytes(bytes, 8) IN IF ~transactTime.ok THEN Fail ELSE
     LET matchEventIndicator == ReadBytes(transactTime.rest, 1) IN IF ~matchEventIndicator.ok THEN Fail ELSE
     LET padding2 == ReadBytes(matchEventIndicator.rest, 2) IN IF ~padding2.ok THEN Fail ELSE
     LET incrementalRefreshBookLongGroups == DecodeIncrementalRefreshBookLongGroups(padding2.rest) IN IF ~incrementalRefreshBookLongGroups.ok THEN Fail ELSE
-    LET incrementalRefreshBookLongOrderIdGroups == DecodeIncrementalRefreshBookLongOrderIdGroups(incrementalRefreshBookLongGroups.rest) IN IF ~incrementalRefreshBookLongOrderIdGroups.ok THEN Fail ELSE
-    Ok([ transactTime                            |-> transactTime.value,
-         matchEventIndicator                     |-> matchEventIndicator.value,
-         padding2                                |-> padding2.value,
-         incrementalRefreshBookLongGroups        |-> incrementalRefreshBookLongGroups.value,
-         incrementalRefreshBookLongOrderIdGroups |-> incrementalRefreshBookLongOrderIdGroups.value ], incrementalRefreshBookLongOrderIdGroups.rest)
+    LET incrementalRefreshBookOrderIdGroups == DecodeIncrementalRefreshBookOrderIdGroups2(incrementalRefreshBookLongGroups.rest) IN IF ~incrementalRefreshBookOrderIdGroups.ok THEN Fail ELSE
+    Ok([ transactTime                        |-> transactTime.value,
+         matchEventIndicator                 |-> matchEventIndicator.value,
+         padding2                            |-> padding2.value,
+         incrementalRefreshBookLongGroups    |-> incrementalRefreshBookLongGroups.value,
+         incrementalRefreshBookOrderIdGroups |-> incrementalRefreshBookOrderIdGroups.value ], incrementalRefreshBookOrderIdGroups.rest)
 
 ZeroMdIncrementalRefreshBookLongQty ==
-    [ transactTime                            |-> [i \in 1 .. 8 |-> 0],
-      matchEventIndicator                     |-> [i \in 1 .. 1 |-> 0],
-      padding2                                |-> [i \in 1 .. 2 |-> 0],
-      incrementalRefreshBookLongGroups        |-> ZeroIncrementalRefreshBookLongGroups,
-      incrementalRefreshBookLongOrderIdGroups |-> ZeroIncrementalRefreshBookLongOrderIdGroups ]
+    [ transactTime                        |-> [i \in 1 .. 8 |-> 0],
+      matchEventIndicator                 |-> [i \in 1 .. 1 |-> 0],
+      padding2                            |-> [i \in 1 .. 2 |-> 0],
+      incrementalRefreshBookLongGroups    |-> ZeroIncrementalRefreshBookLongGroups,
+      incrementalRefreshBookOrderIdGroups |-> ZeroIncrementalRefreshBookOrderIdGroups2 ]
 
 (* Md Incremental Refresh Book Long Qty at zero, then each field in turn at the values it is checked at *)
 CheckedMdIncrementalRefreshBookLongQty ==
@@ -7523,7 +7523,7 @@ CheckedMdIncrementalRefreshBookLongQty ==
         \cup { [ZeroMdIncrementalRefreshBookLongQty EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
         \cup { [ZeroMdIncrementalRefreshBookLongQty EXCEPT !.padding2 = one] : one \in Sample(2) }
         \cup { [ZeroMdIncrementalRefreshBookLongQty EXCEPT !.incrementalRefreshBookLongGroups = one] : one \in CheckedIncrementalRefreshBookLongGroups }
-        \cup { [ZeroMdIncrementalRefreshBookLongQty EXCEPT !.incrementalRefreshBookLongOrderIdGroups = one] : one \in CheckedIncrementalRefreshBookLongOrderIdGroups }
+        \cup { [ZeroMdIncrementalRefreshBookLongQty EXCEPT !.incrementalRefreshBookOrderIdGroups = one] : one \in CheckedIncrementalRefreshBookOrderIdGroups2 }
 
 (***************************************************************************)
 (* Incremental Refresh Trade Summary Long Group: 40 bytes                  *)
@@ -7647,20 +7647,20 @@ CheckedIncrementalRefreshTradeSummaryLongGroups ==
         \cup { [ZeroIncrementalRefreshTradeSummaryLongGroups EXCEPT !.incrementalRefreshTradeSummaryLongGroup = one] : one \in SampleLists(OneIncrementalRefreshTradeSummaryLongGroup) }
 
 (***************************************************************************)
-(* Incremental Refresh Trade Summary Long Order Id Group: 16 bytes         *)
+(* Incremental Refresh Trade Summary Order Id Group: 16 bytes              *)
 (***************************************************************************)
 
-IncrementalRefreshTradeSummaryLongOrderIdGroup ==
+IncrementalRefreshTradeSummaryOrderIdGroup2 ==
     [ orderId  : Sample(8),
       lastQty  : Sample(4),
       padding4 : Sample(4) ]
 
-EncodeIncrementalRefreshTradeSummaryLongOrderIdGroup(message) ==
+EncodeIncrementalRefreshTradeSummaryOrderIdGroup2(message) ==
     message.orderId
         \o message.lastQty
         \o message.padding4
 
-DecodeIncrementalRefreshTradeSummaryLongOrderIdGroup(bytes) ==
+DecodeIncrementalRefreshTradeSummaryOrderIdGroup2(bytes) ==
     LET orderId == ReadBytes(bytes, 8) IN IF ~orderId.ok THEN Fail ELSE
     LET lastQty == ReadBytes(orderId.rest, 4) IN IF ~lastQty.ok THEN Fail ELSE
     LET padding4 == ReadBytes(lastQty.rest, 4) IN IF ~padding4.ok THEN Fail ELSE
@@ -7668,111 +7668,111 @@ DecodeIncrementalRefreshTradeSummaryLongOrderIdGroup(bytes) ==
          lastQty  |-> lastQty.value,
          padding4 |-> padding4.value ], padding4.rest)
 
-ZeroIncrementalRefreshTradeSummaryLongOrderIdGroup ==
+ZeroIncrementalRefreshTradeSummaryOrderIdGroup2 ==
     [ orderId  |-> [i \in 1 .. 8 |-> 0],
       lastQty  |-> [i \in 1 .. 4 |-> 0],
       padding4 |-> [i \in 1 .. 4 |-> 0] ]
 
-(* Incremental Refresh Trade Summary Long Order Id Group at zero, then each field in turn at the values it is checked at *)
-CheckedIncrementalRefreshTradeSummaryLongOrderIdGroup ==
-    { ZeroIncrementalRefreshTradeSummaryLongOrderIdGroup }
-        \cup { [ZeroIncrementalRefreshTradeSummaryLongOrderIdGroup EXCEPT !.orderId = one] : one \in Sample(8) }
-        \cup { [ZeroIncrementalRefreshTradeSummaryLongOrderIdGroup EXCEPT !.lastQty = one] : one \in Sample(4) }
-        \cup { [ZeroIncrementalRefreshTradeSummaryLongOrderIdGroup EXCEPT !.padding4 = one] : one \in Sample(4) }
+(* Incremental Refresh Trade Summary Order Id Group at zero, then each field in turn at the values it is checked at *)
+CheckedIncrementalRefreshTradeSummaryOrderIdGroup2 ==
+    { ZeroIncrementalRefreshTradeSummaryOrderIdGroup2 }
+        \cup { [ZeroIncrementalRefreshTradeSummaryOrderIdGroup2 EXCEPT !.orderId = one] : one \in Sample(8) }
+        \cup { [ZeroIncrementalRefreshTradeSummaryOrderIdGroup2 EXCEPT !.lastQty = one] : one \in Sample(4) }
+        \cup { [ZeroIncrementalRefreshTradeSummaryOrderIdGroup2 EXCEPT !.padding4 = one] : one \in Sample(4) }
 
-(* A run of Incremental Refresh Trade Summary Long Order Id Group, written one after another *)
-RECURSIVE EncodeIncrementalRefreshTradeSummaryLongOrderIdGroupList(_)
-EncodeIncrementalRefreshTradeSummaryLongOrderIdGroupList(messages) ==
+(* A run of Incremental Refresh Trade Summary Order Id Group, written one after another *)
+RECURSIVE EncodeIncrementalRefreshTradeSummaryOrderIdGroup2List(_)
+EncodeIncrementalRefreshTradeSummaryOrderIdGroup2List(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeIncrementalRefreshTradeSummaryLongOrderIdGroup(Head(messages)) \o EncodeIncrementalRefreshTradeSummaryLongOrderIdGroupList(Tail(messages))
+    ELSE EncodeIncrementalRefreshTradeSummaryOrderIdGroup2(Head(messages)) \o EncodeIncrementalRefreshTradeSummaryOrderIdGroup2List(Tail(messages))
 
-(* As many Incremental Refresh Trade Summary Long Order Id Group as the field that counts them says *)
-RECURSIVE ReadIncrementalRefreshTradeSummaryLongOrderIdGroupList(_, _)
-ReadIncrementalRefreshTradeSummaryLongOrderIdGroupList(bytes, count) ==
+(* As many Incremental Refresh Trade Summary Order Id Group as the field that counts them says *)
+RECURSIVE ReadIncrementalRefreshTradeSummaryOrderIdGroup2List(_, _)
+ReadIncrementalRefreshTradeSummaryOrderIdGroup2List(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeIncrementalRefreshTradeSummaryLongOrderIdGroup(bytes)
+    ELSE LET one == DecodeIncrementalRefreshTradeSummaryOrderIdGroup2(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadIncrementalRefreshTradeSummaryLongOrderIdGroupList(one.rest, count - 1)
+             ELSE LET more == ReadIncrementalRefreshTradeSummaryOrderIdGroup2List(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Incremental Refresh Trade Summary Long Order Id Group of each kind, for the lists that carry them *)
-OneIncrementalRefreshTradeSummaryLongOrderIdGroup == { ZeroIncrementalRefreshTradeSummaryLongOrderIdGroup }
+(* One Incremental Refresh Trade Summary Order Id Group of each kind, for the lists that carry them *)
+OneIncrementalRefreshTradeSummaryOrderIdGroup2 == { ZeroIncrementalRefreshTradeSummaryOrderIdGroup2 }
 
 (***************************************************************************)
-(* Incremental Refresh Trade Summary Long Order Id Groups                  *)
+(* Incremental Refresh Trade Summary Order Id Groups                       *)
 (***************************************************************************)
 
-IncrementalRefreshTradeSummaryLongOrderIdGroups ==
-    [ blockLength                                    : Sample(2),
-      padding5                                       : Sample(5),
-      incrementalRefreshTradeSummaryLongOrderIdGroup : SampleLists(OneIncrementalRefreshTradeSummaryLongOrderIdGroup) ]
+IncrementalRefreshTradeSummaryOrderIdGroups2 ==
+    [ blockLength                                : Sample(2),
+      padding5                                   : Sample(5),
+      incrementalRefreshTradeSummaryOrderIdGroup : SampleLists(OneIncrementalRefreshTradeSummaryOrderIdGroup2) ]
 
-EncodeIncrementalRefreshTradeSummaryLongOrderIdGroups(message) ==
+EncodeIncrementalRefreshTradeSummaryOrderIdGroups2(message) ==
     message.blockLength
         \o message.padding5
-        \o EncodeUIntBE(Len(message.incrementalRefreshTradeSummaryLongOrderIdGroup), 1)
-        \o EncodeIncrementalRefreshTradeSummaryLongOrderIdGroupList(message.incrementalRefreshTradeSummaryLongOrderIdGroup)
+        \o EncodeUIntBE(Len(message.incrementalRefreshTradeSummaryOrderIdGroup), 1)
+        \o EncodeIncrementalRefreshTradeSummaryOrderIdGroup2List(message.incrementalRefreshTradeSummaryOrderIdGroup)
 
-DecodeIncrementalRefreshTradeSummaryLongOrderIdGroups(bytes) ==
+DecodeIncrementalRefreshTradeSummaryOrderIdGroups2(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET padding5 == ReadBytes(blockLength.rest, 5) IN IF ~padding5.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(padding5.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET incrementalRefreshTradeSummaryLongOrderIdGroup == ReadIncrementalRefreshTradeSummaryLongOrderIdGroupList(numInGroup.rest, numInGroup.value) IN IF ~incrementalRefreshTradeSummaryLongOrderIdGroup.ok THEN Fail ELSE
-    Ok([ blockLength                                    |-> blockLength.value,
-         padding5                                       |-> padding5.value,
-         incrementalRefreshTradeSummaryLongOrderIdGroup |-> incrementalRefreshTradeSummaryLongOrderIdGroup.value ], incrementalRefreshTradeSummaryLongOrderIdGroup.rest)
+    LET incrementalRefreshTradeSummaryOrderIdGroup == ReadIncrementalRefreshTradeSummaryOrderIdGroup2List(numInGroup.rest, numInGroup.value) IN IF ~incrementalRefreshTradeSummaryOrderIdGroup.ok THEN Fail ELSE
+    Ok([ blockLength                                |-> blockLength.value,
+         padding5                                   |-> padding5.value,
+         incrementalRefreshTradeSummaryOrderIdGroup |-> incrementalRefreshTradeSummaryOrderIdGroup.value ], incrementalRefreshTradeSummaryOrderIdGroup.rest)
 
-ZeroIncrementalRefreshTradeSummaryLongOrderIdGroups ==
-    [ blockLength                                    |-> [i \in 1 .. 2 |-> 0],
-      padding5                                       |-> [i \in 1 .. 5 |-> 0],
-      incrementalRefreshTradeSummaryLongOrderIdGroup |-> << >> ]
+ZeroIncrementalRefreshTradeSummaryOrderIdGroups2 ==
+    [ blockLength                                |-> [i \in 1 .. 2 |-> 0],
+      padding5                                   |-> [i \in 1 .. 5 |-> 0],
+      incrementalRefreshTradeSummaryOrderIdGroup |-> << >> ]
 
-(* Incremental Refresh Trade Summary Long Order Id Groups at zero, then each field in turn at the values it is checked at *)
-CheckedIncrementalRefreshTradeSummaryLongOrderIdGroups ==
-    { ZeroIncrementalRefreshTradeSummaryLongOrderIdGroups }
-        \cup { [ZeroIncrementalRefreshTradeSummaryLongOrderIdGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroIncrementalRefreshTradeSummaryLongOrderIdGroups EXCEPT !.padding5 = one] : one \in Sample(5) }
-        \cup { [ZeroIncrementalRefreshTradeSummaryLongOrderIdGroups EXCEPT !.incrementalRefreshTradeSummaryLongOrderIdGroup = one] : one \in SampleLists(OneIncrementalRefreshTradeSummaryLongOrderIdGroup) }
+(* Incremental Refresh Trade Summary Order Id Groups at zero, then each field in turn at the values it is checked at *)
+CheckedIncrementalRefreshTradeSummaryOrderIdGroups2 ==
+    { ZeroIncrementalRefreshTradeSummaryOrderIdGroups2 }
+        \cup { [ZeroIncrementalRefreshTradeSummaryOrderIdGroups2 EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroIncrementalRefreshTradeSummaryOrderIdGroups2 EXCEPT !.padding5 = one] : one \in Sample(5) }
+        \cup { [ZeroIncrementalRefreshTradeSummaryOrderIdGroups2 EXCEPT !.incrementalRefreshTradeSummaryOrderIdGroup = one] : one \in SampleLists(OneIncrementalRefreshTradeSummaryOrderIdGroup2) }
 
 (***************************************************************************)
 (* Md Incremental Refresh Trade Summary Long Qty                           *)
 (***************************************************************************)
 
 MdIncrementalRefreshTradeSummaryLongQty ==
-    [ transactTime                                    : Sample(8),
-      matchEventIndicator                             : Sample(1),
-      padding2                                        : Sample(2),
-      incrementalRefreshTradeSummaryLongGroups        : IncrementalRefreshTradeSummaryLongGroups,
-      incrementalRefreshTradeSummaryLongOrderIdGroups : IncrementalRefreshTradeSummaryLongOrderIdGroups ]
+    [ transactTime                                : Sample(8),
+      matchEventIndicator                         : Sample(1),
+      padding2                                    : Sample(2),
+      incrementalRefreshTradeSummaryLongGroups    : IncrementalRefreshTradeSummaryLongGroups,
+      incrementalRefreshTradeSummaryOrderIdGroups : IncrementalRefreshTradeSummaryOrderIdGroups2 ]
 
 EncodeMdIncrementalRefreshTradeSummaryLongQty(message) ==
     message.transactTime
         \o message.matchEventIndicator
         \o message.padding2
         \o EncodeIncrementalRefreshTradeSummaryLongGroups(message.incrementalRefreshTradeSummaryLongGroups)
-        \o EncodeIncrementalRefreshTradeSummaryLongOrderIdGroups(message.incrementalRefreshTradeSummaryLongOrderIdGroups)
+        \o EncodeIncrementalRefreshTradeSummaryOrderIdGroups2(message.incrementalRefreshTradeSummaryOrderIdGroups)
 
 DecodeMdIncrementalRefreshTradeSummaryLongQty(bytes) ==
     LET transactTime == ReadBytes(bytes, 8) IN IF ~transactTime.ok THEN Fail ELSE
     LET matchEventIndicator == ReadBytes(transactTime.rest, 1) IN IF ~matchEventIndicator.ok THEN Fail ELSE
     LET padding2 == ReadBytes(matchEventIndicator.rest, 2) IN IF ~padding2.ok THEN Fail ELSE
     LET incrementalRefreshTradeSummaryLongGroups == DecodeIncrementalRefreshTradeSummaryLongGroups(padding2.rest) IN IF ~incrementalRefreshTradeSummaryLongGroups.ok THEN Fail ELSE
-    LET incrementalRefreshTradeSummaryLongOrderIdGroups == DecodeIncrementalRefreshTradeSummaryLongOrderIdGroups(incrementalRefreshTradeSummaryLongGroups.rest) IN IF ~incrementalRefreshTradeSummaryLongOrderIdGroups.ok THEN Fail ELSE
-    Ok([ transactTime                                    |-> transactTime.value,
-         matchEventIndicator                             |-> matchEventIndicator.value,
-         padding2                                        |-> padding2.value,
-         incrementalRefreshTradeSummaryLongGroups        |-> incrementalRefreshTradeSummaryLongGroups.value,
-         incrementalRefreshTradeSummaryLongOrderIdGroups |-> incrementalRefreshTradeSummaryLongOrderIdGroups.value ], incrementalRefreshTradeSummaryLongOrderIdGroups.rest)
+    LET incrementalRefreshTradeSummaryOrderIdGroups == DecodeIncrementalRefreshTradeSummaryOrderIdGroups2(incrementalRefreshTradeSummaryLongGroups.rest) IN IF ~incrementalRefreshTradeSummaryOrderIdGroups.ok THEN Fail ELSE
+    Ok([ transactTime                                |-> transactTime.value,
+         matchEventIndicator                         |-> matchEventIndicator.value,
+         padding2                                    |-> padding2.value,
+         incrementalRefreshTradeSummaryLongGroups    |-> incrementalRefreshTradeSummaryLongGroups.value,
+         incrementalRefreshTradeSummaryOrderIdGroups |-> incrementalRefreshTradeSummaryOrderIdGroups.value ], incrementalRefreshTradeSummaryOrderIdGroups.rest)
 
 ZeroMdIncrementalRefreshTradeSummaryLongQty ==
-    [ transactTime                                    |-> [i \in 1 .. 8 |-> 0],
-      matchEventIndicator                             |-> [i \in 1 .. 1 |-> 0],
-      padding2                                        |-> [i \in 1 .. 2 |-> 0],
-      incrementalRefreshTradeSummaryLongGroups        |-> ZeroIncrementalRefreshTradeSummaryLongGroups,
-      incrementalRefreshTradeSummaryLongOrderIdGroups |-> ZeroIncrementalRefreshTradeSummaryLongOrderIdGroups ]
+    [ transactTime                                |-> [i \in 1 .. 8 |-> 0],
+      matchEventIndicator                         |-> [i \in 1 .. 1 |-> 0],
+      padding2                                    |-> [i \in 1 .. 2 |-> 0],
+      incrementalRefreshTradeSummaryLongGroups    |-> ZeroIncrementalRefreshTradeSummaryLongGroups,
+      incrementalRefreshTradeSummaryOrderIdGroups |-> ZeroIncrementalRefreshTradeSummaryOrderIdGroups2 ]
 
 (* Md Incremental Refresh Trade Summary Long Qty at zero, then each field in turn at the values it is checked at *)
 CheckedMdIncrementalRefreshTradeSummaryLongQty ==
@@ -7781,7 +7781,7 @@ CheckedMdIncrementalRefreshTradeSummaryLongQty ==
         \cup { [ZeroMdIncrementalRefreshTradeSummaryLongQty EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
         \cup { [ZeroMdIncrementalRefreshTradeSummaryLongQty EXCEPT !.padding2 = one] : one \in Sample(2) }
         \cup { [ZeroMdIncrementalRefreshTradeSummaryLongQty EXCEPT !.incrementalRefreshTradeSummaryLongGroups = one] : one \in CheckedIncrementalRefreshTradeSummaryLongGroups }
-        \cup { [ZeroMdIncrementalRefreshTradeSummaryLongQty EXCEPT !.incrementalRefreshTradeSummaryLongOrderIdGroups = one] : one \in CheckedIncrementalRefreshTradeSummaryLongOrderIdGroups }
+        \cup { [ZeroMdIncrementalRefreshTradeSummaryLongQty EXCEPT !.incrementalRefreshTradeSummaryOrderIdGroups = one] : one \in CheckedIncrementalRefreshTradeSummaryOrderIdGroups2 }
 
 (***************************************************************************)
 (* Incremental Refresh Volume Long Group: 24 bytes                         *)
@@ -8076,167 +8076,6 @@ CheckedMdIncrementalRefreshSessionStatisticsLongQty ==
         \cup { [ZeroMdIncrementalRefreshSessionStatisticsLongQty EXCEPT !.incrementalRefreshSessionStatisticsLongGroups = one] : one \in CheckedIncrementalRefreshSessionStatisticsLongGroups }
 
 (***************************************************************************)
-(* Snapshotfull Refresh Tcp Long Group: 23 bytes                           *)
-(***************************************************************************)
-
-SnapshotfullRefreshTcpLongGroup ==
-    [ mdEntryPxOptionalEx          : Sample(8),
-      mdEntrySizeOptional          : Sample(8),
-      numberOfOrdersOptional       : Sample(4),
-      mdPriceLevelUnsignedOptional : Sample(1),
-      openCloseSettlFlag           : Sample(1),
-      mdEntryType                  : Sample(1) ]
-
-EncodeSnapshotfullRefreshTcpLongGroup(message) ==
-    message.mdEntryPxOptionalEx
-        \o message.mdEntrySizeOptional
-        \o message.numberOfOrdersOptional
-        \o message.mdPriceLevelUnsignedOptional
-        \o message.openCloseSettlFlag
-        \o message.mdEntryType
-
-DecodeSnapshotfullRefreshTcpLongGroup(bytes) ==
-    LET mdEntryPxOptionalEx == ReadBytes(bytes, 8) IN IF ~mdEntryPxOptionalEx.ok THEN Fail ELSE
-    LET mdEntrySizeOptional == ReadBytes(mdEntryPxOptionalEx.rest, 8) IN IF ~mdEntrySizeOptional.ok THEN Fail ELSE
-    LET numberOfOrdersOptional == ReadBytes(mdEntrySizeOptional.rest, 4) IN IF ~numberOfOrdersOptional.ok THEN Fail ELSE
-    LET mdPriceLevelUnsignedOptional == ReadBytes(numberOfOrdersOptional.rest, 1) IN IF ~mdPriceLevelUnsignedOptional.ok THEN Fail ELSE
-    LET openCloseSettlFlag == ReadBytes(mdPriceLevelUnsignedOptional.rest, 1) IN IF ~openCloseSettlFlag.ok THEN Fail ELSE
-    LET mdEntryType == ReadBytes(openCloseSettlFlag.rest, 1) IN IF ~mdEntryType.ok THEN Fail ELSE
-    Ok([ mdEntryPxOptionalEx          |-> mdEntryPxOptionalEx.value,
-         mdEntrySizeOptional          |-> mdEntrySizeOptional.value,
-         numberOfOrdersOptional       |-> numberOfOrdersOptional.value,
-         mdPriceLevelUnsignedOptional |-> mdPriceLevelUnsignedOptional.value,
-         openCloseSettlFlag           |-> openCloseSettlFlag.value,
-         mdEntryType                  |-> mdEntryType.value ], mdEntryType.rest)
-
-ZeroSnapshotfullRefreshTcpLongGroup ==
-    [ mdEntryPxOptionalEx          |-> [i \in 1 .. 8 |-> 0],
-      mdEntrySizeOptional          |-> [i \in 1 .. 8 |-> 0],
-      numberOfOrdersOptional       |-> [i \in 1 .. 4 |-> 0],
-      mdPriceLevelUnsignedOptional |-> [i \in 1 .. 1 |-> 0],
-      openCloseSettlFlag           |-> [i \in 1 .. 1 |-> 0],
-      mdEntryType                  |-> [i \in 1 .. 1 |-> 0] ]
-
-(* Snapshotfull Refresh Tcp Long Group at zero, then each field in turn at the values it is checked at *)
-CheckedSnapshotfullRefreshTcpLongGroup ==
-    { ZeroSnapshotfullRefreshTcpLongGroup }
-        \cup { [ZeroSnapshotfullRefreshTcpLongGroup EXCEPT !.mdEntryPxOptionalEx = one] : one \in Sample(8) }
-        \cup { [ZeroSnapshotfullRefreshTcpLongGroup EXCEPT !.mdEntrySizeOptional = one] : one \in Sample(8) }
-        \cup { [ZeroSnapshotfullRefreshTcpLongGroup EXCEPT !.numberOfOrdersOptional = one] : one \in Sample(4) }
-        \cup { [ZeroSnapshotfullRefreshTcpLongGroup EXCEPT !.mdPriceLevelUnsignedOptional = one] : one \in Sample(1) }
-        \cup { [ZeroSnapshotfullRefreshTcpLongGroup EXCEPT !.openCloseSettlFlag = one] : one \in Sample(1) }
-        \cup { [ZeroSnapshotfullRefreshTcpLongGroup EXCEPT !.mdEntryType = one] : one \in Sample(1) }
-
-(* A run of Snapshotfull Refresh Tcp Long Group, written one after another *)
-RECURSIVE EncodeSnapshotfullRefreshTcpLongGroupList(_)
-EncodeSnapshotfullRefreshTcpLongGroupList(messages) ==
-    IF messages = << >>
-    THEN << >>
-    ELSE EncodeSnapshotfullRefreshTcpLongGroup(Head(messages)) \o EncodeSnapshotfullRefreshTcpLongGroupList(Tail(messages))
-
-(* As many Snapshotfull Refresh Tcp Long Group as the field that counts them says *)
-RECURSIVE ReadSnapshotfullRefreshTcpLongGroupList(_, _)
-ReadSnapshotfullRefreshTcpLongGroupList(bytes, count) ==
-    IF count = 0
-    THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeSnapshotfullRefreshTcpLongGroup(bytes)
-         IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadSnapshotfullRefreshTcpLongGroupList(one.rest, count - 1)
-                  IN  IF ~more.ok THEN Fail
-                      ELSE Ok(<<one.value>> \o more.value, more.rest)
-
-(* One Snapshotfull Refresh Tcp Long Group of each kind, for the lists that carry them *)
-OneSnapshotfullRefreshTcpLongGroup == { ZeroSnapshotfullRefreshTcpLongGroup }
-
-(***************************************************************************)
-(* Snapshotfull Refresh Tcp Long Groups                                    *)
-(***************************************************************************)
-
-SnapshotfullRefreshTcpLongGroups ==
-    [ blockLength                     : Sample(2),
-      snapshotfullRefreshTcpLongGroup : SampleLists(OneSnapshotfullRefreshTcpLongGroup) ]
-
-EncodeSnapshotfullRefreshTcpLongGroups(message) ==
-    message.blockLength
-        \o EncodeUIntBE(Len(message.snapshotfullRefreshTcpLongGroup), 1)
-        \o EncodeSnapshotfullRefreshTcpLongGroupList(message.snapshotfullRefreshTcpLongGroup)
-
-DecodeSnapshotfullRefreshTcpLongGroups(bytes) ==
-    LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
-    LET numInGroup == ReadUIntBE(blockLength.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET snapshotfullRefreshTcpLongGroup == ReadSnapshotfullRefreshTcpLongGroupList(numInGroup.rest, numInGroup.value) IN IF ~snapshotfullRefreshTcpLongGroup.ok THEN Fail ELSE
-    Ok([ blockLength                     |-> blockLength.value,
-         snapshotfullRefreshTcpLongGroup |-> snapshotfullRefreshTcpLongGroup.value ], snapshotfullRefreshTcpLongGroup.rest)
-
-ZeroSnapshotfullRefreshTcpLongGroups ==
-    [ blockLength                     |-> [i \in 1 .. 2 |-> 0],
-      snapshotfullRefreshTcpLongGroup |-> << >> ]
-
-(* Snapshotfull Refresh Tcp Long Groups at zero, then each field in turn at the values it is checked at *)
-CheckedSnapshotfullRefreshTcpLongGroups ==
-    { ZeroSnapshotfullRefreshTcpLongGroups }
-        \cup { [ZeroSnapshotfullRefreshTcpLongGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroSnapshotfullRefreshTcpLongGroups EXCEPT !.snapshotfullRefreshTcpLongGroup = one] : one \in SampleLists(OneSnapshotfullRefreshTcpLongGroup) }
-
-(***************************************************************************)
-(* Snapshot Full Refresh Tcp Long Qty                                      *)
-(***************************************************************************)
-
-SnapshotFullRefreshTcpLongQty ==
-    [ transactTime                     : Sample(8),
-      matchEventIndicator              : Sample(1),
-      securityId                       : Sample(4),
-      highLimitPrice                   : Sample(8),
-      lowLimitPrice                    : Sample(8),
-      maxPriceVariation                : Sample(8),
-      snapshotfullRefreshTcpLongGroups : SnapshotfullRefreshTcpLongGroups ]
-
-EncodeSnapshotFullRefreshTcpLongQty(message) ==
-    message.transactTime
-        \o message.matchEventIndicator
-        \o message.securityId
-        \o message.highLimitPrice
-        \o message.lowLimitPrice
-        \o message.maxPriceVariation
-        \o EncodeSnapshotfullRefreshTcpLongGroups(message.snapshotfullRefreshTcpLongGroups)
-
-DecodeSnapshotFullRefreshTcpLongQty(bytes) ==
-    LET transactTime == ReadBytes(bytes, 8) IN IF ~transactTime.ok THEN Fail ELSE
-    LET matchEventIndicator == ReadBytes(transactTime.rest, 1) IN IF ~matchEventIndicator.ok THEN Fail ELSE
-    LET securityId == ReadBytes(matchEventIndicator.rest, 4) IN IF ~securityId.ok THEN Fail ELSE
-    LET highLimitPrice == ReadBytes(securityId.rest, 8) IN IF ~highLimitPrice.ok THEN Fail ELSE
-    LET lowLimitPrice == ReadBytes(highLimitPrice.rest, 8) IN IF ~lowLimitPrice.ok THEN Fail ELSE
-    LET maxPriceVariation == ReadBytes(lowLimitPrice.rest, 8) IN IF ~maxPriceVariation.ok THEN Fail ELSE
-    LET snapshotfullRefreshTcpLongGroups == DecodeSnapshotfullRefreshTcpLongGroups(maxPriceVariation.rest) IN IF ~snapshotfullRefreshTcpLongGroups.ok THEN Fail ELSE
-    Ok([ transactTime                     |-> transactTime.value,
-         matchEventIndicator              |-> matchEventIndicator.value,
-         securityId                       |-> securityId.value,
-         highLimitPrice                   |-> highLimitPrice.value,
-         lowLimitPrice                    |-> lowLimitPrice.value,
-         maxPriceVariation                |-> maxPriceVariation.value,
-         snapshotfullRefreshTcpLongGroups |-> snapshotfullRefreshTcpLongGroups.value ], snapshotfullRefreshTcpLongGroups.rest)
-
-ZeroSnapshotFullRefreshTcpLongQty ==
-    [ transactTime                     |-> [i \in 1 .. 8 |-> 0],
-      matchEventIndicator              |-> [i \in 1 .. 1 |-> 0],
-      securityId                       |-> [i \in 1 .. 4 |-> 0],
-      highLimitPrice                   |-> [i \in 1 .. 8 |-> 0],
-      lowLimitPrice                    |-> [i \in 1 .. 8 |-> 0],
-      maxPriceVariation                |-> [i \in 1 .. 8 |-> 0],
-      snapshotfullRefreshTcpLongGroups |-> ZeroSnapshotfullRefreshTcpLongGroups ]
-
-(* Snapshot Full Refresh Tcp Long Qty at zero, then each field in turn at the values it is checked at *)
-CheckedSnapshotFullRefreshTcpLongQty ==
-    { ZeroSnapshotFullRefreshTcpLongQty }
-        \cup { [ZeroSnapshotFullRefreshTcpLongQty EXCEPT !.transactTime = one] : one \in Sample(8) }
-        \cup { [ZeroSnapshotFullRefreshTcpLongQty EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroSnapshotFullRefreshTcpLongQty EXCEPT !.securityId = one] : one \in Sample(4) }
-        \cup { [ZeroSnapshotFullRefreshTcpLongQty EXCEPT !.highLimitPrice = one] : one \in Sample(8) }
-        \cup { [ZeroSnapshotFullRefreshTcpLongQty EXCEPT !.lowLimitPrice = one] : one \in Sample(8) }
-        \cup { [ZeroSnapshotFullRefreshTcpLongQty EXCEPT !.maxPriceVariation = one] : one \in Sample(8) }
-        \cup { [ZeroSnapshotFullRefreshTcpLongQty EXCEPT !.snapshotfullRefreshTcpLongGroups = one] : one \in CheckedSnapshotfullRefreshTcpLongGroups }
-
-(***************************************************************************)
 (* Snapshot Full Refresh Long Group: 23 bytes                              *)
 (***************************************************************************)
 
@@ -8340,6 +8179,167 @@ CheckedSnapshotFullRefreshLongGroups ==
         \cup { [ZeroSnapshotFullRefreshLongGroups EXCEPT !.snapshotFullRefreshLongGroup = one] : one \in SampleLists(OneSnapshotFullRefreshLongGroup) }
 
 (***************************************************************************)
+(* Snapshot Full Refresh Tcp Long Qty                                      *)
+(***************************************************************************)
+
+SnapshotFullRefreshTcpLongQty ==
+    [ transactTime                  : Sample(8),
+      matchEventIndicator           : Sample(1),
+      securityId                    : Sample(4),
+      highLimitPrice                : Sample(8),
+      lowLimitPrice                 : Sample(8),
+      maxPriceVariation             : Sample(8),
+      snapshotFullRefreshLongGroups : SnapshotFullRefreshLongGroups ]
+
+EncodeSnapshotFullRefreshTcpLongQty(message) ==
+    message.transactTime
+        \o message.matchEventIndicator
+        \o message.securityId
+        \o message.highLimitPrice
+        \o message.lowLimitPrice
+        \o message.maxPriceVariation
+        \o EncodeSnapshotFullRefreshLongGroups(message.snapshotFullRefreshLongGroups)
+
+DecodeSnapshotFullRefreshTcpLongQty(bytes) ==
+    LET transactTime == ReadBytes(bytes, 8) IN IF ~transactTime.ok THEN Fail ELSE
+    LET matchEventIndicator == ReadBytes(transactTime.rest, 1) IN IF ~matchEventIndicator.ok THEN Fail ELSE
+    LET securityId == ReadBytes(matchEventIndicator.rest, 4) IN IF ~securityId.ok THEN Fail ELSE
+    LET highLimitPrice == ReadBytes(securityId.rest, 8) IN IF ~highLimitPrice.ok THEN Fail ELSE
+    LET lowLimitPrice == ReadBytes(highLimitPrice.rest, 8) IN IF ~lowLimitPrice.ok THEN Fail ELSE
+    LET maxPriceVariation == ReadBytes(lowLimitPrice.rest, 8) IN IF ~maxPriceVariation.ok THEN Fail ELSE
+    LET snapshotFullRefreshLongGroups == DecodeSnapshotFullRefreshLongGroups(maxPriceVariation.rest) IN IF ~snapshotFullRefreshLongGroups.ok THEN Fail ELSE
+    Ok([ transactTime                  |-> transactTime.value,
+         matchEventIndicator           |-> matchEventIndicator.value,
+         securityId                    |-> securityId.value,
+         highLimitPrice                |-> highLimitPrice.value,
+         lowLimitPrice                 |-> lowLimitPrice.value,
+         maxPriceVariation             |-> maxPriceVariation.value,
+         snapshotFullRefreshLongGroups |-> snapshotFullRefreshLongGroups.value ], snapshotFullRefreshLongGroups.rest)
+
+ZeroSnapshotFullRefreshTcpLongQty ==
+    [ transactTime                  |-> [i \in 1 .. 8 |-> 0],
+      matchEventIndicator           |-> [i \in 1 .. 1 |-> 0],
+      securityId                    |-> [i \in 1 .. 4 |-> 0],
+      highLimitPrice                |-> [i \in 1 .. 8 |-> 0],
+      lowLimitPrice                 |-> [i \in 1 .. 8 |-> 0],
+      maxPriceVariation             |-> [i \in 1 .. 8 |-> 0],
+      snapshotFullRefreshLongGroups |-> ZeroSnapshotFullRefreshLongGroups ]
+
+(* Snapshot Full Refresh Tcp Long Qty at zero, then each field in turn at the values it is checked at *)
+CheckedSnapshotFullRefreshTcpLongQty ==
+    { ZeroSnapshotFullRefreshTcpLongQty }
+        \cup { [ZeroSnapshotFullRefreshTcpLongQty EXCEPT !.transactTime = one] : one \in Sample(8) }
+        \cup { [ZeroSnapshotFullRefreshTcpLongQty EXCEPT !.matchEventIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroSnapshotFullRefreshTcpLongQty EXCEPT !.securityId = one] : one \in Sample(4) }
+        \cup { [ZeroSnapshotFullRefreshTcpLongQty EXCEPT !.highLimitPrice = one] : one \in Sample(8) }
+        \cup { [ZeroSnapshotFullRefreshTcpLongQty EXCEPT !.lowLimitPrice = one] : one \in Sample(8) }
+        \cup { [ZeroSnapshotFullRefreshTcpLongQty EXCEPT !.maxPriceVariation = one] : one \in Sample(8) }
+        \cup { [ZeroSnapshotFullRefreshTcpLongQty EXCEPT !.snapshotFullRefreshLongGroups = one] : one \in CheckedSnapshotFullRefreshLongGroups }
+
+(***************************************************************************)
+(* Snapshot Full Refresh Long Group: 23 bytes                              *)
+(***************************************************************************)
+
+SnapshotFullRefreshLongGroup2 ==
+    [ mdEntryPxOptionalEx          : Sample(8),
+      mdEntrySizeOptional          : Sample(8),
+      numberOfOrdersOptional       : Sample(4),
+      mdPriceLevelUnsignedOptional : Sample(1),
+      openCloseSettlFlag           : Sample(1),
+      mdEntryType                  : Sample(1) ]
+
+EncodeSnapshotFullRefreshLongGroup2(message) ==
+    message.mdEntryPxOptionalEx
+        \o message.mdEntrySizeOptional
+        \o message.numberOfOrdersOptional
+        \o message.mdPriceLevelUnsignedOptional
+        \o message.openCloseSettlFlag
+        \o message.mdEntryType
+
+DecodeSnapshotFullRefreshLongGroup2(bytes) ==
+    LET mdEntryPxOptionalEx == ReadBytes(bytes, 8) IN IF ~mdEntryPxOptionalEx.ok THEN Fail ELSE
+    LET mdEntrySizeOptional == ReadBytes(mdEntryPxOptionalEx.rest, 8) IN IF ~mdEntrySizeOptional.ok THEN Fail ELSE
+    LET numberOfOrdersOptional == ReadBytes(mdEntrySizeOptional.rest, 4) IN IF ~numberOfOrdersOptional.ok THEN Fail ELSE
+    LET mdPriceLevelUnsignedOptional == ReadBytes(numberOfOrdersOptional.rest, 1) IN IF ~mdPriceLevelUnsignedOptional.ok THEN Fail ELSE
+    LET openCloseSettlFlag == ReadBytes(mdPriceLevelUnsignedOptional.rest, 1) IN IF ~openCloseSettlFlag.ok THEN Fail ELSE
+    LET mdEntryType == ReadBytes(openCloseSettlFlag.rest, 1) IN IF ~mdEntryType.ok THEN Fail ELSE
+    Ok([ mdEntryPxOptionalEx          |-> mdEntryPxOptionalEx.value,
+         mdEntrySizeOptional          |-> mdEntrySizeOptional.value,
+         numberOfOrdersOptional       |-> numberOfOrdersOptional.value,
+         mdPriceLevelUnsignedOptional |-> mdPriceLevelUnsignedOptional.value,
+         openCloseSettlFlag           |-> openCloseSettlFlag.value,
+         mdEntryType                  |-> mdEntryType.value ], mdEntryType.rest)
+
+ZeroSnapshotFullRefreshLongGroup2 ==
+    [ mdEntryPxOptionalEx          |-> [i \in 1 .. 8 |-> 0],
+      mdEntrySizeOptional          |-> [i \in 1 .. 8 |-> 0],
+      numberOfOrdersOptional       |-> [i \in 1 .. 4 |-> 0],
+      mdPriceLevelUnsignedOptional |-> [i \in 1 .. 1 |-> 0],
+      openCloseSettlFlag           |-> [i \in 1 .. 1 |-> 0],
+      mdEntryType                  |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Snapshot Full Refresh Long Group at zero, then each field in turn at the values it is checked at *)
+CheckedSnapshotFullRefreshLongGroup2 ==
+    { ZeroSnapshotFullRefreshLongGroup2 }
+        \cup { [ZeroSnapshotFullRefreshLongGroup2 EXCEPT !.mdEntryPxOptionalEx = one] : one \in Sample(8) }
+        \cup { [ZeroSnapshotFullRefreshLongGroup2 EXCEPT !.mdEntrySizeOptional = one] : one \in Sample(8) }
+        \cup { [ZeroSnapshotFullRefreshLongGroup2 EXCEPT !.numberOfOrdersOptional = one] : one \in Sample(4) }
+        \cup { [ZeroSnapshotFullRefreshLongGroup2 EXCEPT !.mdPriceLevelUnsignedOptional = one] : one \in Sample(1) }
+        \cup { [ZeroSnapshotFullRefreshLongGroup2 EXCEPT !.openCloseSettlFlag = one] : one \in Sample(1) }
+        \cup { [ZeroSnapshotFullRefreshLongGroup2 EXCEPT !.mdEntryType = one] : one \in Sample(1) }
+
+(* A run of Snapshot Full Refresh Long Group, written one after another *)
+RECURSIVE EncodeSnapshotFullRefreshLongGroup2List(_)
+EncodeSnapshotFullRefreshLongGroup2List(messages) ==
+    IF messages = << >>
+    THEN << >>
+    ELSE EncodeSnapshotFullRefreshLongGroup2(Head(messages)) \o EncodeSnapshotFullRefreshLongGroup2List(Tail(messages))
+
+(* As many Snapshot Full Refresh Long Group as the field that counts them says *)
+RECURSIVE ReadSnapshotFullRefreshLongGroup2List(_, _)
+ReadSnapshotFullRefreshLongGroup2List(bytes, count) ==
+    IF count = 0
+    THEN Ok(<< >>, bytes)
+    ELSE LET one == DecodeSnapshotFullRefreshLongGroup2(bytes)
+         IN  IF ~one.ok THEN Fail
+             ELSE LET more == ReadSnapshotFullRefreshLongGroup2List(one.rest, count - 1)
+                  IN  IF ~more.ok THEN Fail
+                      ELSE Ok(<<one.value>> \o more.value, more.rest)
+
+(* One Snapshot Full Refresh Long Group of each kind, for the lists that carry them *)
+OneSnapshotFullRefreshLongGroup2 == { ZeroSnapshotFullRefreshLongGroup2 }
+
+(***************************************************************************)
+(* Snapshot Full Refresh Long Groups                                       *)
+(***************************************************************************)
+
+SnapshotFullRefreshLongGroups2 ==
+    [ blockLength                  : Sample(2),
+      snapshotFullRefreshLongGroup : SampleLists(OneSnapshotFullRefreshLongGroup2) ]
+
+EncodeSnapshotFullRefreshLongGroups2(message) ==
+    message.blockLength
+        \o EncodeUIntBE(Len(message.snapshotFullRefreshLongGroup), 1)
+        \o EncodeSnapshotFullRefreshLongGroup2List(message.snapshotFullRefreshLongGroup)
+
+DecodeSnapshotFullRefreshLongGroups2(bytes) ==
+    LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
+    LET numInGroup == ReadUIntBE(blockLength.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
+    LET snapshotFullRefreshLongGroup == ReadSnapshotFullRefreshLongGroup2List(numInGroup.rest, numInGroup.value) IN IF ~snapshotFullRefreshLongGroup.ok THEN Fail ELSE
+    Ok([ blockLength                  |-> blockLength.value,
+         snapshotFullRefreshLongGroup |-> snapshotFullRefreshLongGroup.value ], snapshotFullRefreshLongGroup.rest)
+
+ZeroSnapshotFullRefreshLongGroups2 ==
+    [ blockLength                  |-> [i \in 1 .. 2 |-> 0],
+      snapshotFullRefreshLongGroup |-> << >> ]
+
+(* Snapshot Full Refresh Long Groups at zero, then each field in turn at the values it is checked at *)
+CheckedSnapshotFullRefreshLongGroups2 ==
+    { ZeroSnapshotFullRefreshLongGroups2 }
+        \cup { [ZeroSnapshotFullRefreshLongGroups2 EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroSnapshotFullRefreshLongGroups2 EXCEPT !.snapshotFullRefreshLongGroup = one] : one \in SampleLists(OneSnapshotFullRefreshLongGroup2) }
+
+(***************************************************************************)
 (* Snapshot Full Refresh Long Qty                                          *)
 (***************************************************************************)
 
@@ -8355,7 +8355,7 @@ SnapshotFullRefreshLongQty ==
       highLimitPrice                : Sample(8),
       lowLimitPrice                 : Sample(8),
       maxPriceVariation             : Sample(8),
-      snapshotFullRefreshLongGroups : SnapshotFullRefreshLongGroups ]
+      snapshotFullRefreshLongGroups : SnapshotFullRefreshLongGroups2 ]
 
 EncodeSnapshotFullRefreshLongQty(message) ==
     message.lastMsgSeqNumProcessed
@@ -8369,7 +8369,7 @@ EncodeSnapshotFullRefreshLongQty(message) ==
         \o message.highLimitPrice
         \o message.lowLimitPrice
         \o message.maxPriceVariation
-        \o EncodeSnapshotFullRefreshLongGroups(message.snapshotFullRefreshLongGroups)
+        \o EncodeSnapshotFullRefreshLongGroups2(message.snapshotFullRefreshLongGroups)
 
 DecodeSnapshotFullRefreshLongQty(bytes) ==
     LET lastMsgSeqNumProcessed == ReadBytes(bytes, 4) IN IF ~lastMsgSeqNumProcessed.ok THEN Fail ELSE
@@ -8383,7 +8383,7 @@ DecodeSnapshotFullRefreshLongQty(bytes) ==
     LET highLimitPrice == ReadBytes(mdSecurityTradingStatus.rest, 8) IN IF ~highLimitPrice.ok THEN Fail ELSE
     LET lowLimitPrice == ReadBytes(highLimitPrice.rest, 8) IN IF ~lowLimitPrice.ok THEN Fail ELSE
     LET maxPriceVariation == ReadBytes(lowLimitPrice.rest, 8) IN IF ~maxPriceVariation.ok THEN Fail ELSE
-    LET snapshotFullRefreshLongGroups == DecodeSnapshotFullRefreshLongGroups(maxPriceVariation.rest) IN IF ~snapshotFullRefreshLongGroups.ok THEN Fail ELSE
+    LET snapshotFullRefreshLongGroups == DecodeSnapshotFullRefreshLongGroups2(maxPriceVariation.rest) IN IF ~snapshotFullRefreshLongGroups.ok THEN Fail ELSE
     Ok([ lastMsgSeqNumProcessed        |-> lastMsgSeqNumProcessed.value,
          totNumReports                 |-> totNumReports.value,
          securityId                    |-> securityId.value,
@@ -8409,7 +8409,7 @@ ZeroSnapshotFullRefreshLongQty ==
       highLimitPrice                |-> [i \in 1 .. 8 |-> 0],
       lowLimitPrice                 |-> [i \in 1 .. 8 |-> 0],
       maxPriceVariation             |-> [i \in 1 .. 8 |-> 0],
-      snapshotFullRefreshLongGroups |-> ZeroSnapshotFullRefreshLongGroups ]
+      snapshotFullRefreshLongGroups |-> ZeroSnapshotFullRefreshLongGroups2 ]
 
 (* Snapshot Full Refresh Long Qty at zero, then each field in turn at the values it is checked at *)
 CheckedSnapshotFullRefreshLongQty ==
@@ -8425,7 +8425,7 @@ CheckedSnapshotFullRefreshLongQty ==
         \cup { [ZeroSnapshotFullRefreshLongQty EXCEPT !.highLimitPrice = one] : one \in Sample(8) }
         \cup { [ZeroSnapshotFullRefreshLongQty EXCEPT !.lowLimitPrice = one] : one \in Sample(8) }
         \cup { [ZeroSnapshotFullRefreshLongQty EXCEPT !.maxPriceVariation = one] : one \in Sample(8) }
-        \cup { [ZeroSnapshotFullRefreshLongQty EXCEPT !.snapshotFullRefreshLongGroups = one] : one \in CheckedSnapshotFullRefreshLongGroups }
+        \cup { [ZeroSnapshotFullRefreshLongQty EXCEPT !.snapshotFullRefreshLongGroups = one] : one \in CheckedSnapshotFullRefreshLongGroups2 }
 
 (***************************************************************************)
 (* Negotiation Reject: 70 bytes                                            *)
@@ -10139,18 +10139,18 @@ RoundTripIncrementalRefreshBookLongGroups ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Incremental Refresh Book Long Order Id Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripIncrementalRefreshBookLongOrderIdGroup ==
-    \A message \in CheckedIncrementalRefreshBookLongOrderIdGroup :
-        LET read == DecodeIncrementalRefreshBookLongOrderIdGroup(EncodeIncrementalRefreshBookLongOrderIdGroup(message))
+(* Every Incremental Refresh Book Order Id Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripIncrementalRefreshBookOrderIdGroup2 ==
+    \A message \in CheckedIncrementalRefreshBookOrderIdGroup2 :
+        LET read == DecodeIncrementalRefreshBookOrderIdGroup2(EncodeIncrementalRefreshBookOrderIdGroup2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Incremental Refresh Book Long Order Id Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripIncrementalRefreshBookLongOrderIdGroups ==
-    \A message \in CheckedIncrementalRefreshBookLongOrderIdGroups :
-        LET read == DecodeIncrementalRefreshBookLongOrderIdGroups(EncodeIncrementalRefreshBookLongOrderIdGroups(message))
+(* Every Incremental Refresh Book Order Id Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripIncrementalRefreshBookOrderIdGroups2 ==
+    \A message \in CheckedIncrementalRefreshBookOrderIdGroups2 :
+        LET read == DecodeIncrementalRefreshBookOrderIdGroups2(EncodeIncrementalRefreshBookOrderIdGroups2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -10179,18 +10179,18 @@ RoundTripIncrementalRefreshTradeSummaryLongGroups ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Incremental Refresh Trade Summary Long Order Id Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripIncrementalRefreshTradeSummaryLongOrderIdGroup ==
-    \A message \in CheckedIncrementalRefreshTradeSummaryLongOrderIdGroup :
-        LET read == DecodeIncrementalRefreshTradeSummaryLongOrderIdGroup(EncodeIncrementalRefreshTradeSummaryLongOrderIdGroup(message))
+(* Every Incremental Refresh Trade Summary Order Id Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripIncrementalRefreshTradeSummaryOrderIdGroup2 ==
+    \A message \in CheckedIncrementalRefreshTradeSummaryOrderIdGroup2 :
+        LET read == DecodeIncrementalRefreshTradeSummaryOrderIdGroup2(EncodeIncrementalRefreshTradeSummaryOrderIdGroup2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Incremental Refresh Trade Summary Long Order Id Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripIncrementalRefreshTradeSummaryLongOrderIdGroups ==
-    \A message \in CheckedIncrementalRefreshTradeSummaryLongOrderIdGroups :
-        LET read == DecodeIncrementalRefreshTradeSummaryLongOrderIdGroups(EncodeIncrementalRefreshTradeSummaryLongOrderIdGroups(message))
+(* Every Incremental Refresh Trade Summary Order Id Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripIncrementalRefreshTradeSummaryOrderIdGroups2 ==
+    \A message \in CheckedIncrementalRefreshTradeSummaryOrderIdGroups2 :
+        LET read == DecodeIncrementalRefreshTradeSummaryOrderIdGroups2(EncodeIncrementalRefreshTradeSummaryOrderIdGroups2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -10251,18 +10251,18 @@ RoundTripMdIncrementalRefreshSessionStatisticsLongQty ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Snapshotfull Refresh Tcp Long Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripSnapshotfullRefreshTcpLongGroup ==
-    \A message \in CheckedSnapshotfullRefreshTcpLongGroup :
-        LET read == DecodeSnapshotfullRefreshTcpLongGroup(EncodeSnapshotfullRefreshTcpLongGroup(message))
+(* Every Snapshot Full Refresh Long Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripSnapshotFullRefreshLongGroup ==
+    \A message \in CheckedSnapshotFullRefreshLongGroup :
+        LET read == DecodeSnapshotFullRefreshLongGroup(EncodeSnapshotFullRefreshLongGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Snapshotfull Refresh Tcp Long Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripSnapshotfullRefreshTcpLongGroups ==
-    \A message \in CheckedSnapshotfullRefreshTcpLongGroups :
-        LET read == DecodeSnapshotfullRefreshTcpLongGroups(EncodeSnapshotfullRefreshTcpLongGroups(message))
+(* Every Snapshot Full Refresh Long Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripSnapshotFullRefreshLongGroups ==
+    \A message \in CheckedSnapshotFullRefreshLongGroups :
+        LET read == DecodeSnapshotFullRefreshLongGroups(EncodeSnapshotFullRefreshLongGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -10276,17 +10276,17 @@ RoundTripSnapshotFullRefreshTcpLongQty ==
             /\ read.rest = << >>
 
 (* Every Snapshot Full Refresh Long Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripSnapshotFullRefreshLongGroup ==
-    \A message \in CheckedSnapshotFullRefreshLongGroup :
-        LET read == DecodeSnapshotFullRefreshLongGroup(EncodeSnapshotFullRefreshLongGroup(message))
+RoundTripSnapshotFullRefreshLongGroup2 ==
+    \A message \in CheckedSnapshotFullRefreshLongGroup2 :
+        LET read == DecodeSnapshotFullRefreshLongGroup2(EncodeSnapshotFullRefreshLongGroup2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
 (* Every Snapshot Full Refresh Long Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripSnapshotFullRefreshLongGroups ==
-    \A message \in CheckedSnapshotFullRefreshLongGroups :
-        LET read == DecodeSnapshotFullRefreshLongGroups(EncodeSnapshotFullRefreshLongGroups(message))
+RoundTripSnapshotFullRefreshLongGroups2 ==
+    \A message \in CheckedSnapshotFullRefreshLongGroups2 :
+        LET read == DecodeSnapshotFullRefreshLongGroups2(EncodeSnapshotFullRefreshLongGroups2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>

@@ -557,10 +557,10 @@ CheckedOrderCancelRequestMessage ==
         \cup { [ZeroOrderCancelRequestMessage EXCEPT !.origClOrdId = one] : one \in Sample(8) }
 
 (***************************************************************************)
-(* New Bulk Quote Message Quote Updates Group: 15 bytes                    *)
+(* Quote Updates Group: 15 bytes                                           *)
 (***************************************************************************)
 
-NewBulkQuoteMessageQuoteUpdatesGroup ==
+QuoteUpdatesGroup ==
     [ instrumentId        : Sample(4),
       side                : Sample(1),
       pricePrice4Optional : Sample(4),
@@ -568,7 +568,7 @@ NewBulkQuoteMessageQuoteUpdatesGroup ==
       quoteType           : Sample(1),
       reserved            : Sample(1) ]
 
-EncodeNewBulkQuoteMessageQuoteUpdatesGroup(message) ==
+EncodeQuoteUpdatesGroup(message) ==
     message.instrumentId
         \o message.side
         \o message.pricePrice4Optional
@@ -576,7 +576,7 @@ EncodeNewBulkQuoteMessageQuoteUpdatesGroup(message) ==
         \o message.quoteType
         \o message.reserved
 
-DecodeNewBulkQuoteMessageQuoteUpdatesGroup(bytes) ==
+DecodeQuoteUpdatesGroup(bytes) ==
     LET instrumentId == ReadBytes(bytes, 4) IN IF ~instrumentId.ok THEN Fail ELSE
     LET side == ReadBytes(instrumentId.rest, 1) IN IF ~side.ok THEN Fail ELSE
     LET pricePrice4Optional == ReadBytes(side.rest, 4) IN IF ~pricePrice4Optional.ok THEN Fail ELSE
@@ -590,7 +590,7 @@ DecodeNewBulkQuoteMessageQuoteUpdatesGroup(bytes) ==
          quoteType           |-> quoteType.value,
          reserved            |-> reserved.value ], reserved.rest)
 
-ZeroNewBulkQuoteMessageQuoteUpdatesGroup ==
+ZeroQuoteUpdatesGroup ==
     [ instrumentId        |-> [i \in 1 .. 4 |-> 0],
       side                |-> [i \in 1 .. 1 |-> 0],
       pricePrice4Optional |-> [i \in 1 .. 4 |-> 0],
@@ -598,81 +598,81 @@ ZeroNewBulkQuoteMessageQuoteUpdatesGroup ==
       quoteType           |-> [i \in 1 .. 1 |-> 0],
       reserved            |-> [i \in 1 .. 1 |-> 0] ]
 
-(* New Bulk Quote Message Quote Updates Group at zero, then each field in turn at the values it is checked at *)
-CheckedNewBulkQuoteMessageQuoteUpdatesGroup ==
-    { ZeroNewBulkQuoteMessageQuoteUpdatesGroup }
-        \cup { [ZeroNewBulkQuoteMessageQuoteUpdatesGroup EXCEPT !.instrumentId = one] : one \in Sample(4) }
-        \cup { [ZeroNewBulkQuoteMessageQuoteUpdatesGroup EXCEPT !.side = one] : one \in Sample(1) }
-        \cup { [ZeroNewBulkQuoteMessageQuoteUpdatesGroup EXCEPT !.pricePrice4Optional = one] : one \in Sample(4) }
-        \cup { [ZeroNewBulkQuoteMessageQuoteUpdatesGroup EXCEPT !.orderQtyOptional = one] : one \in Sample(4) }
-        \cup { [ZeroNewBulkQuoteMessageQuoteUpdatesGroup EXCEPT !.quoteType = one] : one \in Sample(1) }
-        \cup { [ZeroNewBulkQuoteMessageQuoteUpdatesGroup EXCEPT !.reserved = one] : one \in Sample(1) }
+(* Quote Updates Group at zero, then each field in turn at the values it is checked at *)
+CheckedQuoteUpdatesGroup ==
+    { ZeroQuoteUpdatesGroup }
+        \cup { [ZeroQuoteUpdatesGroup EXCEPT !.instrumentId = one] : one \in Sample(4) }
+        \cup { [ZeroQuoteUpdatesGroup EXCEPT !.side = one] : one \in Sample(1) }
+        \cup { [ZeroQuoteUpdatesGroup EXCEPT !.pricePrice4Optional = one] : one \in Sample(4) }
+        \cup { [ZeroQuoteUpdatesGroup EXCEPT !.orderQtyOptional = one] : one \in Sample(4) }
+        \cup { [ZeroQuoteUpdatesGroup EXCEPT !.quoteType = one] : one \in Sample(1) }
+        \cup { [ZeroQuoteUpdatesGroup EXCEPT !.reserved = one] : one \in Sample(1) }
 
-(* A run of New Bulk Quote Message Quote Updates Group, written one after another *)
-RECURSIVE EncodeNewBulkQuoteMessageQuoteUpdatesGroupList(_)
-EncodeNewBulkQuoteMessageQuoteUpdatesGroupList(messages) ==
+(* A run of Quote Updates Group, written one after another *)
+RECURSIVE EncodeQuoteUpdatesGroupList(_)
+EncodeQuoteUpdatesGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeNewBulkQuoteMessageQuoteUpdatesGroup(Head(messages)) \o EncodeNewBulkQuoteMessageQuoteUpdatesGroupList(Tail(messages))
+    ELSE EncodeQuoteUpdatesGroup(Head(messages)) \o EncodeQuoteUpdatesGroupList(Tail(messages))
 
-(* As many New Bulk Quote Message Quote Updates Group as the field that counts them says *)
-RECURSIVE ReadNewBulkQuoteMessageQuoteUpdatesGroupList(_, _)
-ReadNewBulkQuoteMessageQuoteUpdatesGroupList(bytes, count) ==
+(* As many Quote Updates Group as the field that counts them says *)
+RECURSIVE ReadQuoteUpdatesGroupList(_, _)
+ReadQuoteUpdatesGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeNewBulkQuoteMessageQuoteUpdatesGroup(bytes)
+    ELSE LET one == DecodeQuoteUpdatesGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadNewBulkQuoteMessageQuoteUpdatesGroupList(one.rest, count - 1)
+             ELSE LET more == ReadQuoteUpdatesGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One New Bulk Quote Message Quote Updates Group of each kind, for the lists that carry them *)
-OneNewBulkQuoteMessageQuoteUpdatesGroup == { ZeroNewBulkQuoteMessageQuoteUpdatesGroup }
+(* One Quote Updates Group of each kind, for the lists that carry them *)
+OneQuoteUpdatesGroup == { ZeroQuoteUpdatesGroup }
 
 (***************************************************************************)
-(* New Bulk Quote Message Quote Updates Groups                             *)
+(* Quote Updates Groups                                                    *)
 (***************************************************************************)
 
-NewBulkQuoteMessageQuoteUpdatesGroups ==
-    [ blockLengthShort                     : Sample(1),
-      newBulkQuoteMessageQuoteUpdatesGroup : SampleLists(OneNewBulkQuoteMessageQuoteUpdatesGroup) ]
+QuoteUpdatesGroups ==
+    [ blockLengthShort  : Sample(1),
+      quoteUpdatesGroup : SampleLists(OneQuoteUpdatesGroup) ]
 
-EncodeNewBulkQuoteMessageQuoteUpdatesGroups(message) ==
+EncodeQuoteUpdatesGroups(message) ==
     message.blockLengthShort
-        \o EncodeUIntBE(Len(message.newBulkQuoteMessageQuoteUpdatesGroup), 1)
-        \o EncodeNewBulkQuoteMessageQuoteUpdatesGroupList(message.newBulkQuoteMessageQuoteUpdatesGroup)
+        \o EncodeUIntBE(Len(message.quoteUpdatesGroup), 1)
+        \o EncodeQuoteUpdatesGroupList(message.quoteUpdatesGroup)
 
-DecodeNewBulkQuoteMessageQuoteUpdatesGroups(bytes) ==
+DecodeQuoteUpdatesGroups(bytes) ==
     LET blockLengthShort == ReadBytes(bytes, 1) IN IF ~blockLengthShort.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLengthShort.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET newBulkQuoteMessageQuoteUpdatesGroup == ReadNewBulkQuoteMessageQuoteUpdatesGroupList(numInGroup.rest, numInGroup.value) IN IF ~newBulkQuoteMessageQuoteUpdatesGroup.ok THEN Fail ELSE
-    Ok([ blockLengthShort                     |-> blockLengthShort.value,
-         newBulkQuoteMessageQuoteUpdatesGroup |-> newBulkQuoteMessageQuoteUpdatesGroup.value ], newBulkQuoteMessageQuoteUpdatesGroup.rest)
+    LET quoteUpdatesGroup == ReadQuoteUpdatesGroupList(numInGroup.rest, numInGroup.value) IN IF ~quoteUpdatesGroup.ok THEN Fail ELSE
+    Ok([ blockLengthShort  |-> blockLengthShort.value,
+         quoteUpdatesGroup |-> quoteUpdatesGroup.value ], quoteUpdatesGroup.rest)
 
-ZeroNewBulkQuoteMessageQuoteUpdatesGroups ==
-    [ blockLengthShort                     |-> [i \in 1 .. 1 |-> 0],
-      newBulkQuoteMessageQuoteUpdatesGroup |-> << >> ]
+ZeroQuoteUpdatesGroups ==
+    [ blockLengthShort  |-> [i \in 1 .. 1 |-> 0],
+      quoteUpdatesGroup |-> << >> ]
 
-(* New Bulk Quote Message Quote Updates Groups at zero, then each field in turn at the values it is checked at *)
-CheckedNewBulkQuoteMessageQuoteUpdatesGroups ==
-    { ZeroNewBulkQuoteMessageQuoteUpdatesGroups }
-        \cup { [ZeroNewBulkQuoteMessageQuoteUpdatesGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
-        \cup { [ZeroNewBulkQuoteMessageQuoteUpdatesGroups EXCEPT !.newBulkQuoteMessageQuoteUpdatesGroup = one] : one \in SampleLists(OneNewBulkQuoteMessageQuoteUpdatesGroup) }
+(* Quote Updates Groups at zero, then each field in turn at the values it is checked at *)
+CheckedQuoteUpdatesGroups ==
+    { ZeroQuoteUpdatesGroups }
+        \cup { [ZeroQuoteUpdatesGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
+        \cup { [ZeroQuoteUpdatesGroups EXCEPT !.quoteUpdatesGroup = one] : one \in SampleLists(OneQuoteUpdatesGroup) }
 
 (***************************************************************************)
 (* New Bulk Quote Message                                                  *)
 (***************************************************************************)
 
 NewBulkQuoteMessage ==
-    [ marketParticipantIdOptional           : Sample(4),
-      customGroupIdOptional                 : Sample(2),
-      clOrdId                               : Sample(8),
-      clearingAccountOptional               : Sample(4),
-      cancelInsteadOfSlideOptional          : Sample(1),
-      sendTime                              : Sample(8),
-      aiq                                   : Sample(3),
-      timeInForce                           : Sample(1),
-      newBulkQuoteMessageQuoteUpdatesGroups : NewBulkQuoteMessageQuoteUpdatesGroups ]
+    [ marketParticipantIdOptional  : Sample(4),
+      customGroupIdOptional        : Sample(2),
+      clOrdId                      : Sample(8),
+      clearingAccountOptional      : Sample(4),
+      cancelInsteadOfSlideOptional : Sample(1),
+      sendTime                     : Sample(8),
+      aiq                          : Sample(3),
+      timeInForce                  : Sample(1),
+      quoteUpdatesGroups           : QuoteUpdatesGroups ]
 
 EncodeNewBulkQuoteMessage(message) ==
     message.marketParticipantIdOptional
@@ -683,7 +683,7 @@ EncodeNewBulkQuoteMessage(message) ==
         \o message.sendTime
         \o message.aiq
         \o message.timeInForce
-        \o EncodeNewBulkQuoteMessageQuoteUpdatesGroups(message.newBulkQuoteMessageQuoteUpdatesGroups)
+        \o EncodeQuoteUpdatesGroups(message.quoteUpdatesGroups)
 
 DecodeNewBulkQuoteMessage(bytes) ==
     LET marketParticipantIdOptional == ReadBytes(bytes, 4) IN IF ~marketParticipantIdOptional.ok THEN Fail ELSE
@@ -694,27 +694,27 @@ DecodeNewBulkQuoteMessage(bytes) ==
     LET sendTime == ReadBytes(cancelInsteadOfSlideOptional.rest, 8) IN IF ~sendTime.ok THEN Fail ELSE
     LET aiq == ReadBytes(sendTime.rest, 3) IN IF ~aiq.ok THEN Fail ELSE
     LET timeInForce == ReadBytes(aiq.rest, 1) IN IF ~timeInForce.ok THEN Fail ELSE
-    LET newBulkQuoteMessageQuoteUpdatesGroups == DecodeNewBulkQuoteMessageQuoteUpdatesGroups(timeInForce.rest) IN IF ~newBulkQuoteMessageQuoteUpdatesGroups.ok THEN Fail ELSE
-    Ok([ marketParticipantIdOptional           |-> marketParticipantIdOptional.value,
-         customGroupIdOptional                 |-> customGroupIdOptional.value,
-         clOrdId                               |-> clOrdId.value,
-         clearingAccountOptional               |-> clearingAccountOptional.value,
-         cancelInsteadOfSlideOptional          |-> cancelInsteadOfSlideOptional.value,
-         sendTime                              |-> sendTime.value,
-         aiq                                   |-> aiq.value,
-         timeInForce                           |-> timeInForce.value,
-         newBulkQuoteMessageQuoteUpdatesGroups |-> newBulkQuoteMessageQuoteUpdatesGroups.value ], newBulkQuoteMessageQuoteUpdatesGroups.rest)
+    LET quoteUpdatesGroups == DecodeQuoteUpdatesGroups(timeInForce.rest) IN IF ~quoteUpdatesGroups.ok THEN Fail ELSE
+    Ok([ marketParticipantIdOptional  |-> marketParticipantIdOptional.value,
+         customGroupIdOptional        |-> customGroupIdOptional.value,
+         clOrdId                      |-> clOrdId.value,
+         clearingAccountOptional      |-> clearingAccountOptional.value,
+         cancelInsteadOfSlideOptional |-> cancelInsteadOfSlideOptional.value,
+         sendTime                     |-> sendTime.value,
+         aiq                          |-> aiq.value,
+         timeInForce                  |-> timeInForce.value,
+         quoteUpdatesGroups           |-> quoteUpdatesGroups.value ], quoteUpdatesGroups.rest)
 
 ZeroNewBulkQuoteMessage ==
-    [ marketParticipantIdOptional           |-> [i \in 1 .. 4 |-> 0],
-      customGroupIdOptional                 |-> [i \in 1 .. 2 |-> 0],
-      clOrdId                               |-> [i \in 1 .. 8 |-> 0],
-      clearingAccountOptional               |-> [i \in 1 .. 4 |-> 0],
-      cancelInsteadOfSlideOptional          |-> [i \in 1 .. 1 |-> 0],
-      sendTime                              |-> [i \in 1 .. 8 |-> 0],
-      aiq                                   |-> [i \in 1 .. 3 |-> 0],
-      timeInForce                           |-> [i \in 1 .. 1 |-> 0],
-      newBulkQuoteMessageQuoteUpdatesGroups |-> ZeroNewBulkQuoteMessageQuoteUpdatesGroups ]
+    [ marketParticipantIdOptional  |-> [i \in 1 .. 4 |-> 0],
+      customGroupIdOptional        |-> [i \in 1 .. 2 |-> 0],
+      clOrdId                      |-> [i \in 1 .. 8 |-> 0],
+      clearingAccountOptional      |-> [i \in 1 .. 4 |-> 0],
+      cancelInsteadOfSlideOptional |-> [i \in 1 .. 1 |-> 0],
+      sendTime                     |-> [i \in 1 .. 8 |-> 0],
+      aiq                          |-> [i \in 1 .. 3 |-> 0],
+      timeInForce                  |-> [i \in 1 .. 1 |-> 0],
+      quoteUpdatesGroups           |-> ZeroQuoteUpdatesGroups ]
 
 (* New Bulk Quote Message at zero, then each field in turn at the values it is checked at *)
 CheckedNewBulkQuoteMessage ==
@@ -727,7 +727,7 @@ CheckedNewBulkQuoteMessage ==
         \cup { [ZeroNewBulkQuoteMessage EXCEPT !.sendTime = one] : one \in Sample(8) }
         \cup { [ZeroNewBulkQuoteMessage EXCEPT !.aiq = one] : one \in Sample(3) }
         \cup { [ZeroNewBulkQuoteMessage EXCEPT !.timeInForce = one] : one \in Sample(1) }
-        \cup { [ZeroNewBulkQuoteMessage EXCEPT !.newBulkQuoteMessageQuoteUpdatesGroups = one] : one \in CheckedNewBulkQuoteMessageQuoteUpdatesGroups }
+        \cup { [ZeroNewBulkQuoteMessage EXCEPT !.quoteUpdatesGroups = one] : one \in CheckedQuoteUpdatesGroups }
 
 (***************************************************************************)
 (* Mass Cancel Request Message: 27 bytes                                   *)
@@ -788,90 +788,90 @@ CheckedMassCancelRequestMessage ==
         \cup { [ZeroMassCancelRequestMessage EXCEPT !.bulkAction = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* Purge Request Message Custom Group Ids Group: 2 bytes                   *)
+(* Custom Group Ids Group: 2 bytes                                         *)
 (***************************************************************************)
 
-PurgeRequestMessageCustomGroupIdsGroup ==
+CustomGroupIdsGroup ==
     [ customGroupId : Sample(2) ]
 
-EncodePurgeRequestMessageCustomGroupIdsGroup(message) ==
+EncodeCustomGroupIdsGroup(message) ==
     message.customGroupId
 
-DecodePurgeRequestMessageCustomGroupIdsGroup(bytes) ==
+DecodeCustomGroupIdsGroup(bytes) ==
     LET customGroupId == ReadBytes(bytes, 2) IN IF ~customGroupId.ok THEN Fail ELSE
     Ok([ customGroupId |-> customGroupId.value ], customGroupId.rest)
 
-ZeroPurgeRequestMessageCustomGroupIdsGroup ==
+ZeroCustomGroupIdsGroup ==
     [ customGroupId |-> [i \in 1 .. 2 |-> 0] ]
 
-(* Purge Request Message Custom Group Ids Group at zero, then each field in turn at the values it is checked at *)
-CheckedPurgeRequestMessageCustomGroupIdsGroup ==
-    { ZeroPurgeRequestMessageCustomGroupIdsGroup }
-        \cup { [ZeroPurgeRequestMessageCustomGroupIdsGroup EXCEPT !.customGroupId = one] : one \in Sample(2) }
+(* Custom Group Ids Group at zero, then each field in turn at the values it is checked at *)
+CheckedCustomGroupIdsGroup ==
+    { ZeroCustomGroupIdsGroup }
+        \cup { [ZeroCustomGroupIdsGroup EXCEPT !.customGroupId = one] : one \in Sample(2) }
 
-(* A run of Purge Request Message Custom Group Ids Group, written one after another *)
-RECURSIVE EncodePurgeRequestMessageCustomGroupIdsGroupList(_)
-EncodePurgeRequestMessageCustomGroupIdsGroupList(messages) ==
+(* A run of Custom Group Ids Group, written one after another *)
+RECURSIVE EncodeCustomGroupIdsGroupList(_)
+EncodeCustomGroupIdsGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodePurgeRequestMessageCustomGroupIdsGroup(Head(messages)) \o EncodePurgeRequestMessageCustomGroupIdsGroupList(Tail(messages))
+    ELSE EncodeCustomGroupIdsGroup(Head(messages)) \o EncodeCustomGroupIdsGroupList(Tail(messages))
 
-(* As many Purge Request Message Custom Group Ids Group as the field that counts them says *)
-RECURSIVE ReadPurgeRequestMessageCustomGroupIdsGroupList(_, _)
-ReadPurgeRequestMessageCustomGroupIdsGroupList(bytes, count) ==
+(* As many Custom Group Ids Group as the field that counts them says *)
+RECURSIVE ReadCustomGroupIdsGroupList(_, _)
+ReadCustomGroupIdsGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodePurgeRequestMessageCustomGroupIdsGroup(bytes)
+    ELSE LET one == DecodeCustomGroupIdsGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadPurgeRequestMessageCustomGroupIdsGroupList(one.rest, count - 1)
+             ELSE LET more == ReadCustomGroupIdsGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Purge Request Message Custom Group Ids Group of each kind, for the lists that carry them *)
-OnePurgeRequestMessageCustomGroupIdsGroup == { ZeroPurgeRequestMessageCustomGroupIdsGroup }
+(* One Custom Group Ids Group of each kind, for the lists that carry them *)
+OneCustomGroupIdsGroup == { ZeroCustomGroupIdsGroup }
 
 (***************************************************************************)
-(* Purge Request Message Custom Group Ids Groups                           *)
+(* Custom Group Ids Groups                                                 *)
 (***************************************************************************)
 
-PurgeRequestMessageCustomGroupIdsGroups ==
-    [ blockLengthShort                       : Sample(1),
-      purgeRequestMessageCustomGroupIdsGroup : SampleLists(OnePurgeRequestMessageCustomGroupIdsGroup) ]
+CustomGroupIdsGroups ==
+    [ blockLengthShort    : Sample(1),
+      customGroupIdsGroup : SampleLists(OneCustomGroupIdsGroup) ]
 
-EncodePurgeRequestMessageCustomGroupIdsGroups(message) ==
+EncodeCustomGroupIdsGroups(message) ==
     message.blockLengthShort
-        \o EncodeUIntBE(Len(message.purgeRequestMessageCustomGroupIdsGroup), 1)
-        \o EncodePurgeRequestMessageCustomGroupIdsGroupList(message.purgeRequestMessageCustomGroupIdsGroup)
+        \o EncodeUIntBE(Len(message.customGroupIdsGroup), 1)
+        \o EncodeCustomGroupIdsGroupList(message.customGroupIdsGroup)
 
-DecodePurgeRequestMessageCustomGroupIdsGroups(bytes) ==
+DecodeCustomGroupIdsGroups(bytes) ==
     LET blockLengthShort == ReadBytes(bytes, 1) IN IF ~blockLengthShort.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLengthShort.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET purgeRequestMessageCustomGroupIdsGroup == ReadPurgeRequestMessageCustomGroupIdsGroupList(numInGroup.rest, numInGroup.value) IN IF ~purgeRequestMessageCustomGroupIdsGroup.ok THEN Fail ELSE
-    Ok([ blockLengthShort                       |-> blockLengthShort.value,
-         purgeRequestMessageCustomGroupIdsGroup |-> purgeRequestMessageCustomGroupIdsGroup.value ], purgeRequestMessageCustomGroupIdsGroup.rest)
+    LET customGroupIdsGroup == ReadCustomGroupIdsGroupList(numInGroup.rest, numInGroup.value) IN IF ~customGroupIdsGroup.ok THEN Fail ELSE
+    Ok([ blockLengthShort    |-> blockLengthShort.value,
+         customGroupIdsGroup |-> customGroupIdsGroup.value ], customGroupIdsGroup.rest)
 
-ZeroPurgeRequestMessageCustomGroupIdsGroups ==
-    [ blockLengthShort                       |-> [i \in 1 .. 1 |-> 0],
-      purgeRequestMessageCustomGroupIdsGroup |-> << >> ]
+ZeroCustomGroupIdsGroups ==
+    [ blockLengthShort    |-> [i \in 1 .. 1 |-> 0],
+      customGroupIdsGroup |-> << >> ]
 
-(* Purge Request Message Custom Group Ids Groups at zero, then each field in turn at the values it is checked at *)
-CheckedPurgeRequestMessageCustomGroupIdsGroups ==
-    { ZeroPurgeRequestMessageCustomGroupIdsGroups }
-        \cup { [ZeroPurgeRequestMessageCustomGroupIdsGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
-        \cup { [ZeroPurgeRequestMessageCustomGroupIdsGroups EXCEPT !.purgeRequestMessageCustomGroupIdsGroup = one] : one \in SampleLists(OnePurgeRequestMessageCustomGroupIdsGroup) }
+(* Custom Group Ids Groups at zero, then each field in turn at the values it is checked at *)
+CheckedCustomGroupIdsGroups ==
+    { ZeroCustomGroupIdsGroups }
+        \cup { [ZeroCustomGroupIdsGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
+        \cup { [ZeroCustomGroupIdsGroups EXCEPT !.customGroupIdsGroup = one] : one \in SampleLists(OneCustomGroupIdsGroup) }
 
 (***************************************************************************)
 (* Purge Request Message                                                   *)
 (***************************************************************************)
 
 PurgeRequestMessage ==
-    [ underlyingIdOptional                    : Sample(4),
-      marketParticipantIdOptional             : Sample(4),
-      clOrdId                                 : Sample(8),
-      sendTime                                : Sample(8),
-      ackStylePurgeRequestAckStyle            : Sample(1),
-      bulkAction                              : Sample(1),
-      purgeRequestMessageCustomGroupIdsGroups : PurgeRequestMessageCustomGroupIdsGroups ]
+    [ underlyingIdOptional         : Sample(4),
+      marketParticipantIdOptional  : Sample(4),
+      clOrdId                      : Sample(8),
+      sendTime                     : Sample(8),
+      ackStylePurgeRequestAckStyle : Sample(1),
+      bulkAction                   : Sample(1),
+      customGroupIdsGroups         : CustomGroupIdsGroups ]
 
 EncodePurgeRequestMessage(message) ==
     message.underlyingIdOptional
@@ -880,7 +880,7 @@ EncodePurgeRequestMessage(message) ==
         \o message.sendTime
         \o message.ackStylePurgeRequestAckStyle
         \o message.bulkAction
-        \o EncodePurgeRequestMessageCustomGroupIdsGroups(message.purgeRequestMessageCustomGroupIdsGroups)
+        \o EncodeCustomGroupIdsGroups(message.customGroupIdsGroups)
 
 DecodePurgeRequestMessage(bytes) ==
     LET underlyingIdOptional == ReadBytes(bytes, 4) IN IF ~underlyingIdOptional.ok THEN Fail ELSE
@@ -889,23 +889,23 @@ DecodePurgeRequestMessage(bytes) ==
     LET sendTime == ReadBytes(clOrdId.rest, 8) IN IF ~sendTime.ok THEN Fail ELSE
     LET ackStylePurgeRequestAckStyle == ReadBytes(sendTime.rest, 1) IN IF ~ackStylePurgeRequestAckStyle.ok THEN Fail ELSE
     LET bulkAction == ReadBytes(ackStylePurgeRequestAckStyle.rest, 1) IN IF ~bulkAction.ok THEN Fail ELSE
-    LET purgeRequestMessageCustomGroupIdsGroups == DecodePurgeRequestMessageCustomGroupIdsGroups(bulkAction.rest) IN IF ~purgeRequestMessageCustomGroupIdsGroups.ok THEN Fail ELSE
-    Ok([ underlyingIdOptional                    |-> underlyingIdOptional.value,
-         marketParticipantIdOptional             |-> marketParticipantIdOptional.value,
-         clOrdId                                 |-> clOrdId.value,
-         sendTime                                |-> sendTime.value,
-         ackStylePurgeRequestAckStyle            |-> ackStylePurgeRequestAckStyle.value,
-         bulkAction                              |-> bulkAction.value,
-         purgeRequestMessageCustomGroupIdsGroups |-> purgeRequestMessageCustomGroupIdsGroups.value ], purgeRequestMessageCustomGroupIdsGroups.rest)
+    LET customGroupIdsGroups == DecodeCustomGroupIdsGroups(bulkAction.rest) IN IF ~customGroupIdsGroups.ok THEN Fail ELSE
+    Ok([ underlyingIdOptional         |-> underlyingIdOptional.value,
+         marketParticipantIdOptional  |-> marketParticipantIdOptional.value,
+         clOrdId                      |-> clOrdId.value,
+         sendTime                     |-> sendTime.value,
+         ackStylePurgeRequestAckStyle |-> ackStylePurgeRequestAckStyle.value,
+         bulkAction                   |-> bulkAction.value,
+         customGroupIdsGroups         |-> customGroupIdsGroups.value ], customGroupIdsGroups.rest)
 
 ZeroPurgeRequestMessage ==
-    [ underlyingIdOptional                    |-> [i \in 1 .. 4 |-> 0],
-      marketParticipantIdOptional             |-> [i \in 1 .. 4 |-> 0],
-      clOrdId                                 |-> [i \in 1 .. 8 |-> 0],
-      sendTime                                |-> [i \in 1 .. 8 |-> 0],
-      ackStylePurgeRequestAckStyle            |-> [i \in 1 .. 1 |-> 0],
-      bulkAction                              |-> [i \in 1 .. 1 |-> 0],
-      purgeRequestMessageCustomGroupIdsGroups |-> ZeroPurgeRequestMessageCustomGroupIdsGroups ]
+    [ underlyingIdOptional         |-> [i \in 1 .. 4 |-> 0],
+      marketParticipantIdOptional  |-> [i \in 1 .. 4 |-> 0],
+      clOrdId                      |-> [i \in 1 .. 8 |-> 0],
+      sendTime                     |-> [i \in 1 .. 8 |-> 0],
+      ackStylePurgeRequestAckStyle |-> [i \in 1 .. 1 |-> 0],
+      bulkAction                   |-> [i \in 1 .. 1 |-> 0],
+      customGroupIdsGroups         |-> ZeroCustomGroupIdsGroups ]
 
 (* Purge Request Message at zero, then each field in turn at the values it is checked at *)
 CheckedPurgeRequestMessage ==
@@ -916,7 +916,7 @@ CheckedPurgeRequestMessage ==
         \cup { [ZeroPurgeRequestMessage EXCEPT !.sendTime = one] : one \in Sample(8) }
         \cup { [ZeroPurgeRequestMessage EXCEPT !.ackStylePurgeRequestAckStyle = one] : one \in Sample(1) }
         \cup { [ZeroPurgeRequestMessage EXCEPT !.bulkAction = one] : one \in Sample(1) }
-        \cup { [ZeroPurgeRequestMessage EXCEPT !.purgeRequestMessageCustomGroupIdsGroups = one] : one \in CheckedPurgeRequestMessageCustomGroupIdsGroups }
+        \cup { [ZeroPurgeRequestMessage EXCEPT !.customGroupIdsGroups = one] : one \in CheckedCustomGroupIdsGroups }
 
 (***************************************************************************)
 (* Risk Limit Update Request Message: 36 bytes                             *)
@@ -1318,18 +1318,18 @@ RoundTripOrderCancelRequestMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every New Bulk Quote Message Quote Updates Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripNewBulkQuoteMessageQuoteUpdatesGroup ==
-    \A message \in CheckedNewBulkQuoteMessageQuoteUpdatesGroup :
-        LET read == DecodeNewBulkQuoteMessageQuoteUpdatesGroup(EncodeNewBulkQuoteMessageQuoteUpdatesGroup(message))
+(* Every Quote Updates Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripQuoteUpdatesGroup ==
+    \A message \in CheckedQuoteUpdatesGroup :
+        LET read == DecodeQuoteUpdatesGroup(EncodeQuoteUpdatesGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every New Bulk Quote Message Quote Updates Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripNewBulkQuoteMessageQuoteUpdatesGroups ==
-    \A message \in CheckedNewBulkQuoteMessageQuoteUpdatesGroups :
-        LET read == DecodeNewBulkQuoteMessageQuoteUpdatesGroups(EncodeNewBulkQuoteMessageQuoteUpdatesGroups(message))
+(* Every Quote Updates Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripQuoteUpdatesGroups ==
+    \A message \in CheckedQuoteUpdatesGroups :
+        LET read == DecodeQuoteUpdatesGroups(EncodeQuoteUpdatesGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -1350,18 +1350,18 @@ RoundTripMassCancelRequestMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Purge Request Message Custom Group Ids Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripPurgeRequestMessageCustomGroupIdsGroup ==
-    \A message \in CheckedPurgeRequestMessageCustomGroupIdsGroup :
-        LET read == DecodePurgeRequestMessageCustomGroupIdsGroup(EncodePurgeRequestMessageCustomGroupIdsGroup(message))
+(* Every Custom Group Ids Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripCustomGroupIdsGroup ==
+    \A message \in CheckedCustomGroupIdsGroup :
+        LET read == DecodeCustomGroupIdsGroup(EncodeCustomGroupIdsGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Purge Request Message Custom Group Ids Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripPurgeRequestMessageCustomGroupIdsGroups ==
-    \A message \in CheckedPurgeRequestMessageCustomGroupIdsGroups :
-        LET read == DecodePurgeRequestMessageCustomGroupIdsGroups(EncodePurgeRequestMessageCustomGroupIdsGroups(message))
+(* Every Custom Group Ids Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripCustomGroupIdsGroups ==
+    \A message \in CheckedCustomGroupIdsGroups :
+        LET read == DecodeCustomGroupIdsGroups(EncodeCustomGroupIdsGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>

@@ -36,7 +36,23 @@ ModifyOrderMessageCapture ==
        31, 0, 101, 0, 224, 203, 35, 28, 64, 28, 0, 0, 101, 0, 0, 0,
        246, 6, 0, 0, 68, 18, 9, 0, 244, 1, 0, 0, 83, 0, 0 >>
 
-Captures == { AddOrderMessageCapture, DeleteOrderMessageCapture, ExecutionMessageCapture, ImbalanceMessageCapture, ModifyOrderMessageCapture }
+SecurityStatusMessageCapture ==
+    << 54, 0, 11, 2, 28, 9, 0, 0, 30, 125, 25, 83, 0, 9, 126, 10,
+       16, 0, 2, 0, 114, 96, 0, 0, 1, 0, 0, 0, 30, 125, 25, 83,
+       22, 0, 34, 0, 30, 125, 25, 83, 24, 23, 10, 8, 114, 96, 0, 0,
+       2, 0, 0, 0, 52, 126 >>
+
+SourceTimeReferenceMessageCapture ==
+    << 32, 0, 11, 1, 152, 44, 0, 0, 144, 138, 25, 83, 8, 80, 237, 30,
+       16, 0, 2, 0, 106, 122, 0, 0, 21, 0, 0, 0, 144, 138, 25, 83 >>
+
+TradingSessionChangeMessageCapture ==
+    << 53, 0, 11, 2, 108, 71, 0, 0, 144, 138, 25, 83, 144, 199, 36, 26,
+       21, 0, 33, 0, 144, 138, 25, 83, 48, 147, 107, 23, 64, 159, 0, 0,
+       2, 0, 0, 0, 1, 16, 0, 2, 0, 64, 159, 0, 0, 3, 0, 0,
+       0, 144, 138, 25, 83 >>
+
+Captures == { AddOrderMessageCapture, DeleteOrderMessageCapture, ExecutionMessageCapture, ImbalanceMessageCapture, ModifyOrderMessageCapture, SecurityStatusMessageCapture, SourceTimeReferenceMessageCapture, TradingSessionChangeMessageCapture }
 
 (* Every recorded packet reads, reads whole, and writes back unchanged *)
 CapturesRoundTrip ==

@@ -141,10 +141,10 @@ CheckedMarketDataPacketHeader ==
         \cup { [ZeroMarketDataPacketHeader EXCEPT !.sendingTime = one] : one \in Sample(8) }
 
 (***************************************************************************)
-(* Order Book Snapshot Message No M D Entries Group: 37 bytes              *)
+(* Order Book Snapshot Md Entries Group: 37 bytes                          *)
 (***************************************************************************)
 
-OrderBookSnapshotMessageNoMDEntriesGroup ==
+OrderBookSnapshotMdEntriesGroup ==
     [ mdEntryId    : Sample(8),
       transactTime : Sample(8),
       mdEntryPx    : Sample(8),
@@ -152,7 +152,7 @@ OrderBookSnapshotMessageNoMDEntriesGroup ==
       mdFlags      : Sample(4),
       mdEntryType  : Sample(1) ]
 
-EncodeOrderBookSnapshotMessageNoMDEntriesGroup(message) ==
+EncodeOrderBookSnapshotMdEntriesGroup(message) ==
     message.mdEntryId
         \o message.transactTime
         \o message.mdEntryPx
@@ -160,7 +160,7 @@ EncodeOrderBookSnapshotMessageNoMDEntriesGroup(message) ==
         \o message.mdFlags
         \o message.mdEntryType
 
-DecodeOrderBookSnapshotMessageNoMDEntriesGroup(bytes) ==
+DecodeOrderBookSnapshotMdEntriesGroup(bytes) ==
     LET mdEntryId == ReadBytes(bytes, 8) IN IF ~mdEntryId.ok THEN Fail ELSE
     LET transactTime == ReadBytes(mdEntryId.rest, 8) IN IF ~transactTime.ok THEN Fail ELSE
     LET mdEntryPx == ReadBytes(transactTime.rest, 8) IN IF ~mdEntryPx.ok THEN Fail ELSE
@@ -174,7 +174,7 @@ DecodeOrderBookSnapshotMessageNoMDEntriesGroup(bytes) ==
          mdFlags      |-> mdFlags.value,
          mdEntryType  |-> mdEntryType.value ], mdEntryType.rest)
 
-ZeroOrderBookSnapshotMessageNoMDEntriesGroup ==
+ZeroOrderBookSnapshotMdEntriesGroup ==
     [ mdEntryId    |-> [i \in 1 .. 8 |-> 0],
       transactTime |-> [i \in 1 .. 8 |-> 0],
       mdEntryPx    |-> [i \in 1 .. 8 |-> 0],
@@ -182,103 +182,103 @@ ZeroOrderBookSnapshotMessageNoMDEntriesGroup ==
       mdFlags      |-> [i \in 1 .. 4 |-> 0],
       mdEntryType  |-> [i \in 1 .. 1 |-> 0] ]
 
-(* Order Book Snapshot Message No M D Entries Group at zero, then each field in turn at the values it is checked at *)
-CheckedOrderBookSnapshotMessageNoMDEntriesGroup ==
-    { ZeroOrderBookSnapshotMessageNoMDEntriesGroup }
-        \cup { [ZeroOrderBookSnapshotMessageNoMDEntriesGroup EXCEPT !.mdEntryId = one] : one \in Sample(8) }
-        \cup { [ZeroOrderBookSnapshotMessageNoMDEntriesGroup EXCEPT !.transactTime = one] : one \in Sample(8) }
-        \cup { [ZeroOrderBookSnapshotMessageNoMDEntriesGroup EXCEPT !.mdEntryPx = one] : one \in Sample(8) }
-        \cup { [ZeroOrderBookSnapshotMessageNoMDEntriesGroup EXCEPT !.mdEntrySize = one] : one \in Sample(8) }
-        \cup { [ZeroOrderBookSnapshotMessageNoMDEntriesGroup EXCEPT !.mdFlags = one] : one \in Sample(4) }
-        \cup { [ZeroOrderBookSnapshotMessageNoMDEntriesGroup EXCEPT !.mdEntryType = one] : one \in Sample(1) }
+(* Order Book Snapshot Md Entries Group at zero, then each field in turn at the values it is checked at *)
+CheckedOrderBookSnapshotMdEntriesGroup ==
+    { ZeroOrderBookSnapshotMdEntriesGroup }
+        \cup { [ZeroOrderBookSnapshotMdEntriesGroup EXCEPT !.mdEntryId = one] : one \in Sample(8) }
+        \cup { [ZeroOrderBookSnapshotMdEntriesGroup EXCEPT !.transactTime = one] : one \in Sample(8) }
+        \cup { [ZeroOrderBookSnapshotMdEntriesGroup EXCEPT !.mdEntryPx = one] : one \in Sample(8) }
+        \cup { [ZeroOrderBookSnapshotMdEntriesGroup EXCEPT !.mdEntrySize = one] : one \in Sample(8) }
+        \cup { [ZeroOrderBookSnapshotMdEntriesGroup EXCEPT !.mdFlags = one] : one \in Sample(4) }
+        \cup { [ZeroOrderBookSnapshotMdEntriesGroup EXCEPT !.mdEntryType = one] : one \in Sample(1) }
 
-(* A run of Order Book Snapshot Message No M D Entries Group, written one after another *)
-RECURSIVE EncodeOrderBookSnapshotMessageNoMDEntriesGroupList(_)
-EncodeOrderBookSnapshotMessageNoMDEntriesGroupList(messages) ==
+(* A run of Order Book Snapshot Md Entries Group, written one after another *)
+RECURSIVE EncodeOrderBookSnapshotMdEntriesGroupList(_)
+EncodeOrderBookSnapshotMdEntriesGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeOrderBookSnapshotMessageNoMDEntriesGroup(Head(messages)) \o EncodeOrderBookSnapshotMessageNoMDEntriesGroupList(Tail(messages))
+    ELSE EncodeOrderBookSnapshotMdEntriesGroup(Head(messages)) \o EncodeOrderBookSnapshotMdEntriesGroupList(Tail(messages))
 
-(* As many Order Book Snapshot Message No M D Entries Group as the field that counts them says *)
-RECURSIVE ReadOrderBookSnapshotMessageNoMDEntriesGroupList(_, _)
-ReadOrderBookSnapshotMessageNoMDEntriesGroupList(bytes, count) ==
+(* As many Order Book Snapshot Md Entries Group as the field that counts them says *)
+RECURSIVE ReadOrderBookSnapshotMdEntriesGroupList(_, _)
+ReadOrderBookSnapshotMdEntriesGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeOrderBookSnapshotMessageNoMDEntriesGroup(bytes)
+    ELSE LET one == DecodeOrderBookSnapshotMdEntriesGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadOrderBookSnapshotMessageNoMDEntriesGroupList(one.rest, count - 1)
+             ELSE LET more == ReadOrderBookSnapshotMdEntriesGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Order Book Snapshot Message No M D Entries Group of each kind, for the lists that carry them *)
-OneOrderBookSnapshotMessageNoMDEntriesGroup == { ZeroOrderBookSnapshotMessageNoMDEntriesGroup }
+(* One Order Book Snapshot Md Entries Group of each kind, for the lists that carry them *)
+OneOrderBookSnapshotMdEntriesGroup == { ZeroOrderBookSnapshotMdEntriesGroup }
 
 (***************************************************************************)
-(* Order Book Snapshot Message No M D Entries Groups                       *)
+(* Order Book Snapshot Md Entries Groups                                   *)
 (***************************************************************************)
 
-OrderBookSnapshotMessageNoMDEntriesGroups ==
-    [ blockLength                              : Sample(2),
-      orderBookSnapshotMessageNoMDEntriesGroup : SampleLists(OneOrderBookSnapshotMessageNoMDEntriesGroup) ]
+OrderBookSnapshotMdEntriesGroups ==
+    [ blockLength                     : Sample(2),
+      orderBookSnapshotMdEntriesGroup : SampleLists(OneOrderBookSnapshotMdEntriesGroup) ]
 
-EncodeOrderBookSnapshotMessageNoMDEntriesGroups(message) ==
+EncodeOrderBookSnapshotMdEntriesGroups(message) ==
     message.blockLength
-        \o EncodeUIntBE(Len(message.orderBookSnapshotMessageNoMDEntriesGroup), 1)
-        \o EncodeOrderBookSnapshotMessageNoMDEntriesGroupList(message.orderBookSnapshotMessageNoMDEntriesGroup)
+        \o EncodeUIntBE(Len(message.orderBookSnapshotMdEntriesGroup), 1)
+        \o EncodeOrderBookSnapshotMdEntriesGroupList(message.orderBookSnapshotMdEntriesGroup)
 
-DecodeOrderBookSnapshotMessageNoMDEntriesGroups(bytes) ==
+DecodeOrderBookSnapshotMdEntriesGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLength.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET orderBookSnapshotMessageNoMDEntriesGroup == ReadOrderBookSnapshotMessageNoMDEntriesGroupList(numInGroup.rest, numInGroup.value) IN IF ~orderBookSnapshotMessageNoMDEntriesGroup.ok THEN Fail ELSE
-    Ok([ blockLength                              |-> blockLength.value,
-         orderBookSnapshotMessageNoMDEntriesGroup |-> orderBookSnapshotMessageNoMDEntriesGroup.value ], orderBookSnapshotMessageNoMDEntriesGroup.rest)
+    LET orderBookSnapshotMdEntriesGroup == ReadOrderBookSnapshotMdEntriesGroupList(numInGroup.rest, numInGroup.value) IN IF ~orderBookSnapshotMdEntriesGroup.ok THEN Fail ELSE
+    Ok([ blockLength                     |-> blockLength.value,
+         orderBookSnapshotMdEntriesGroup |-> orderBookSnapshotMdEntriesGroup.value ], orderBookSnapshotMdEntriesGroup.rest)
 
-ZeroOrderBookSnapshotMessageNoMDEntriesGroups ==
-    [ blockLength                              |-> [i \in 1 .. 2 |-> 0],
-      orderBookSnapshotMessageNoMDEntriesGroup |-> << >> ]
+ZeroOrderBookSnapshotMdEntriesGroups ==
+    [ blockLength                     |-> [i \in 1 .. 2 |-> 0],
+      orderBookSnapshotMdEntriesGroup |-> << >> ]
 
-(* Order Book Snapshot Message No M D Entries Groups at zero, then each field in turn at the values it is checked at *)
-CheckedOrderBookSnapshotMessageNoMDEntriesGroups ==
-    { ZeroOrderBookSnapshotMessageNoMDEntriesGroups }
-        \cup { [ZeroOrderBookSnapshotMessageNoMDEntriesGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroOrderBookSnapshotMessageNoMDEntriesGroups EXCEPT !.orderBookSnapshotMessageNoMDEntriesGroup = one] : one \in SampleLists(OneOrderBookSnapshotMessageNoMDEntriesGroup) }
+(* Order Book Snapshot Md Entries Groups at zero, then each field in turn at the values it is checked at *)
+CheckedOrderBookSnapshotMdEntriesGroups ==
+    { ZeroOrderBookSnapshotMdEntriesGroups }
+        \cup { [ZeroOrderBookSnapshotMdEntriesGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroOrderBookSnapshotMdEntriesGroups EXCEPT !.orderBookSnapshotMdEntriesGroup = one] : one \in SampleLists(OneOrderBookSnapshotMdEntriesGroup) }
 
 (***************************************************************************)
 (* Order Book Snapshot Message                                             *)
 (***************************************************************************)
 
 OrderBookSnapshotMessage ==
-    [ lastMsgSeqNumProcessed                    : Sample(4),
-      rptSeq                                    : Sample(4),
-      board                                     : Sample(4),
-      symbol                                    : Sample(12),
-      orderBookSnapshotMessageNoMDEntriesGroups : OrderBookSnapshotMessageNoMDEntriesGroups ]
+    [ lastMsgSeqNumProcessed           : Sample(4),
+      rptSeq                           : Sample(4),
+      board                            : Sample(4),
+      symbol                           : Sample(12),
+      orderBookSnapshotMdEntriesGroups : OrderBookSnapshotMdEntriesGroups ]
 
 EncodeOrderBookSnapshotMessage(message) ==
     message.lastMsgSeqNumProcessed
         \o message.rptSeq
         \o message.board
         \o message.symbol
-        \o EncodeOrderBookSnapshotMessageNoMDEntriesGroups(message.orderBookSnapshotMessageNoMDEntriesGroups)
+        \o EncodeOrderBookSnapshotMdEntriesGroups(message.orderBookSnapshotMdEntriesGroups)
 
 DecodeOrderBookSnapshotMessage(bytes) ==
     LET lastMsgSeqNumProcessed == ReadBytes(bytes, 4) IN IF ~lastMsgSeqNumProcessed.ok THEN Fail ELSE
     LET rptSeq == ReadBytes(lastMsgSeqNumProcessed.rest, 4) IN IF ~rptSeq.ok THEN Fail ELSE
     LET board == ReadBytes(rptSeq.rest, 4) IN IF ~board.ok THEN Fail ELSE
     LET symbol == ReadBytes(board.rest, 12) IN IF ~symbol.ok THEN Fail ELSE
-    LET orderBookSnapshotMessageNoMDEntriesGroups == DecodeOrderBookSnapshotMessageNoMDEntriesGroups(symbol.rest) IN IF ~orderBookSnapshotMessageNoMDEntriesGroups.ok THEN Fail ELSE
-    Ok([ lastMsgSeqNumProcessed                    |-> lastMsgSeqNumProcessed.value,
-         rptSeq                                    |-> rptSeq.value,
-         board                                     |-> board.value,
-         symbol                                    |-> symbol.value,
-         orderBookSnapshotMessageNoMDEntriesGroups |-> orderBookSnapshotMessageNoMDEntriesGroups.value ], orderBookSnapshotMessageNoMDEntriesGroups.rest)
+    LET orderBookSnapshotMdEntriesGroups == DecodeOrderBookSnapshotMdEntriesGroups(symbol.rest) IN IF ~orderBookSnapshotMdEntriesGroups.ok THEN Fail ELSE
+    Ok([ lastMsgSeqNumProcessed           |-> lastMsgSeqNumProcessed.value,
+         rptSeq                           |-> rptSeq.value,
+         board                            |-> board.value,
+         symbol                           |-> symbol.value,
+         orderBookSnapshotMdEntriesGroups |-> orderBookSnapshotMdEntriesGroups.value ], orderBookSnapshotMdEntriesGroups.rest)
 
 ZeroOrderBookSnapshotMessage ==
-    [ lastMsgSeqNumProcessed                    |-> [i \in 1 .. 4 |-> 0],
-      rptSeq                                    |-> [i \in 1 .. 4 |-> 0],
-      board                                     |-> [i \in 1 .. 4 |-> 0],
-      symbol                                    |-> [i \in 1 .. 12 |-> 0],
-      orderBookSnapshotMessageNoMDEntriesGroups |-> ZeroOrderBookSnapshotMessageNoMDEntriesGroups ]
+    [ lastMsgSeqNumProcessed           |-> [i \in 1 .. 4 |-> 0],
+      rptSeq                           |-> [i \in 1 .. 4 |-> 0],
+      board                            |-> [i \in 1 .. 4 |-> 0],
+      symbol                           |-> [i \in 1 .. 12 |-> 0],
+      orderBookSnapshotMdEntriesGroups |-> ZeroOrderBookSnapshotMdEntriesGroups ]
 
 (* Order Book Snapshot Message at zero, then each field in turn at the values it is checked at *)
 CheckedOrderBookSnapshotMessage ==
@@ -287,7 +287,7 @@ CheckedOrderBookSnapshotMessage ==
         \cup { [ZeroOrderBookSnapshotMessage EXCEPT !.rptSeq = one] : one \in Sample(4) }
         \cup { [ZeroOrderBookSnapshotMessage EXCEPT !.board = one] : one \in Sample(4) }
         \cup { [ZeroOrderBookSnapshotMessage EXCEPT !.symbol = one] : one \in Sample(12) }
-        \cup { [ZeroOrderBookSnapshotMessage EXCEPT !.orderBookSnapshotMessageNoMDEntriesGroups = one] : one \in CheckedOrderBookSnapshotMessageNoMDEntriesGroups }
+        \cup { [ZeroOrderBookSnapshotMessage EXCEPT !.orderBookSnapshotMdEntriesGroups = one] : one \in CheckedOrderBookSnapshotMdEntriesGroups }
 
 (***************************************************************************)
 (* Payload, selected by Template Id                                        *)
@@ -436,18 +436,18 @@ RoundTripMarketDataPacketHeader ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Order Book Snapshot Message No M D Entries Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripOrderBookSnapshotMessageNoMDEntriesGroup ==
-    \A message \in CheckedOrderBookSnapshotMessageNoMDEntriesGroup :
-        LET read == DecodeOrderBookSnapshotMessageNoMDEntriesGroup(EncodeOrderBookSnapshotMessageNoMDEntriesGroup(message))
+(* Every Order Book Snapshot Md Entries Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripOrderBookSnapshotMdEntriesGroup ==
+    \A message \in CheckedOrderBookSnapshotMdEntriesGroup :
+        LET read == DecodeOrderBookSnapshotMdEntriesGroup(EncodeOrderBookSnapshotMdEntriesGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Order Book Snapshot Message No M D Entries Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripOrderBookSnapshotMessageNoMDEntriesGroups ==
-    \A message \in CheckedOrderBookSnapshotMessageNoMDEntriesGroups :
-        LET read == DecodeOrderBookSnapshotMessageNoMDEntriesGroups(EncodeOrderBookSnapshotMessageNoMDEntriesGroups(message))
+(* Every Order Book Snapshot Md Entries Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripOrderBookSnapshotMdEntriesGroups ==
+    \A message \in CheckedOrderBookSnapshotMdEntriesGroups :
+        LET read == DecodeOrderBookSnapshotMdEntriesGroups(EncodeOrderBookSnapshotMdEntriesGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>

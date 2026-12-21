@@ -543,180 +543,180 @@ CheckedSecurityDefinitionRequestMessage ==
         \cup { [ZeroSecurityDefinitionRequestMessage EXCEPT !.securityRequestType = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* Market Data Request Message M D Entry Type Grp Group: 1 bytes           *)
+(* Md Entry Type Group: 1 bytes                                            *)
 (***************************************************************************)
 
-MarketDataRequestMessageMDEntryTypeGrpGroup ==
+MdEntryTypeGroup ==
     [ mdEntryTypeOptional : Sample(1) ]
 
-EncodeMarketDataRequestMessageMDEntryTypeGrpGroup(message) ==
+EncodeMdEntryTypeGroup(message) ==
     message.mdEntryTypeOptional
 
-DecodeMarketDataRequestMessageMDEntryTypeGrpGroup(bytes) ==
+DecodeMdEntryTypeGroup(bytes) ==
     LET mdEntryTypeOptional == ReadBytes(bytes, 1) IN IF ~mdEntryTypeOptional.ok THEN Fail ELSE
     Ok([ mdEntryTypeOptional |-> mdEntryTypeOptional.value ], mdEntryTypeOptional.rest)
 
-ZeroMarketDataRequestMessageMDEntryTypeGrpGroup ==
+ZeroMdEntryTypeGroup ==
     [ mdEntryTypeOptional |-> [i \in 1 .. 1 |-> 0] ]
 
-(* Market Data Request Message M D Entry Type Grp Group at zero, then each field in turn at the values it is checked at *)
-CheckedMarketDataRequestMessageMDEntryTypeGrpGroup ==
-    { ZeroMarketDataRequestMessageMDEntryTypeGrpGroup }
-        \cup { [ZeroMarketDataRequestMessageMDEntryTypeGrpGroup EXCEPT !.mdEntryTypeOptional = one] : one \in Sample(1) }
+(* Md Entry Type Group at zero, then each field in turn at the values it is checked at *)
+CheckedMdEntryTypeGroup ==
+    { ZeroMdEntryTypeGroup }
+        \cup { [ZeroMdEntryTypeGroup EXCEPT !.mdEntryTypeOptional = one] : one \in Sample(1) }
 
-(* A run of Market Data Request Message M D Entry Type Grp Group, written one after another *)
-RECURSIVE EncodeMarketDataRequestMessageMDEntryTypeGrpGroupList(_)
-EncodeMarketDataRequestMessageMDEntryTypeGrpGroupList(messages) ==
+(* A run of Md Entry Type Group, written one after another *)
+RECURSIVE EncodeMdEntryTypeGroupList(_)
+EncodeMdEntryTypeGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeMarketDataRequestMessageMDEntryTypeGrpGroup(Head(messages)) \o EncodeMarketDataRequestMessageMDEntryTypeGrpGroupList(Tail(messages))
+    ELSE EncodeMdEntryTypeGroup(Head(messages)) \o EncodeMdEntryTypeGroupList(Tail(messages))
 
-(* As many Market Data Request Message M D Entry Type Grp Group as the field that counts them says *)
-RECURSIVE ReadMarketDataRequestMessageMDEntryTypeGrpGroupList(_, _)
-ReadMarketDataRequestMessageMDEntryTypeGrpGroupList(bytes, count) ==
+(* As many Md Entry Type Group as the field that counts them says *)
+RECURSIVE ReadMdEntryTypeGroupList(_, _)
+ReadMdEntryTypeGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeMarketDataRequestMessageMDEntryTypeGrpGroup(bytes)
+    ELSE LET one == DecodeMdEntryTypeGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadMarketDataRequestMessageMDEntryTypeGrpGroupList(one.rest, count - 1)
+             ELSE LET more == ReadMdEntryTypeGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Market Data Request Message M D Entry Type Grp Group of each kind, for the lists that carry them *)
-OneMarketDataRequestMessageMDEntryTypeGrpGroup == { ZeroMarketDataRequestMessageMDEntryTypeGrpGroup }
+(* One Md Entry Type Group of each kind, for the lists that carry them *)
+OneMdEntryTypeGroup == { ZeroMdEntryTypeGroup }
 
 (***************************************************************************)
-(* Market Data Request Message M D Entry Type Grp Groups                   *)
+(* Md Entry Type Groups                                                    *)
 (***************************************************************************)
 
-MarketDataRequestMessageMDEntryTypeGrpGroups ==
-    [ blockLength                                 : Sample(2),
-      numGroups                                   : Sample(2),
-      numVarDataFields                            : Sample(2),
-      marketDataRequestMessageMDEntryTypeGrpGroup : SampleLists(OneMarketDataRequestMessageMDEntryTypeGrpGroup) ]
+MdEntryTypeGroups ==
+    [ blockLength      : Sample(2),
+      numGroups        : Sample(2),
+      numVarDataFields : Sample(2),
+      mdEntryTypeGroup : SampleLists(OneMdEntryTypeGroup) ]
 
-EncodeMarketDataRequestMessageMDEntryTypeGrpGroups(message) ==
+EncodeMdEntryTypeGroups(message) ==
     message.blockLength
-        \o EncodeUIntBE(Len(message.marketDataRequestMessageMDEntryTypeGrpGroup), 2)
+        \o EncodeUIntBE(Len(message.mdEntryTypeGroup), 2)
         \o message.numGroups
         \o message.numVarDataFields
-        \o EncodeMarketDataRequestMessageMDEntryTypeGrpGroupList(message.marketDataRequestMessageMDEntryTypeGrpGroup)
+        \o EncodeMdEntryTypeGroupList(message.mdEntryTypeGroup)
 
-DecodeMarketDataRequestMessageMDEntryTypeGrpGroups(bytes) ==
+DecodeMdEntryTypeGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLength.rest, 2) IN IF ~numInGroup.ok THEN Fail ELSE
     LET numGroups == ReadBytes(numInGroup.rest, 2) IN IF ~numGroups.ok THEN Fail ELSE
     LET numVarDataFields == ReadBytes(numGroups.rest, 2) IN IF ~numVarDataFields.ok THEN Fail ELSE
-    LET marketDataRequestMessageMDEntryTypeGrpGroup == ReadMarketDataRequestMessageMDEntryTypeGrpGroupList(numVarDataFields.rest, numInGroup.value) IN IF ~marketDataRequestMessageMDEntryTypeGrpGroup.ok THEN Fail ELSE
-    Ok([ blockLength                                 |-> blockLength.value,
-         numGroups                                   |-> numGroups.value,
-         numVarDataFields                            |-> numVarDataFields.value,
-         marketDataRequestMessageMDEntryTypeGrpGroup |-> marketDataRequestMessageMDEntryTypeGrpGroup.value ], marketDataRequestMessageMDEntryTypeGrpGroup.rest)
+    LET mdEntryTypeGroup == ReadMdEntryTypeGroupList(numVarDataFields.rest, numInGroup.value) IN IF ~mdEntryTypeGroup.ok THEN Fail ELSE
+    Ok([ blockLength      |-> blockLength.value,
+         numGroups        |-> numGroups.value,
+         numVarDataFields |-> numVarDataFields.value,
+         mdEntryTypeGroup |-> mdEntryTypeGroup.value ], mdEntryTypeGroup.rest)
 
-ZeroMarketDataRequestMessageMDEntryTypeGrpGroups ==
-    [ blockLength                                 |-> [i \in 1 .. 2 |-> 0],
-      numGroups                                   |-> [i \in 1 .. 2 |-> 0],
-      numVarDataFields                            |-> [i \in 1 .. 2 |-> 0],
-      marketDataRequestMessageMDEntryTypeGrpGroup |-> << >> ]
+ZeroMdEntryTypeGroups ==
+    [ blockLength      |-> [i \in 1 .. 2 |-> 0],
+      numGroups        |-> [i \in 1 .. 2 |-> 0],
+      numVarDataFields |-> [i \in 1 .. 2 |-> 0],
+      mdEntryTypeGroup |-> << >> ]
 
-(* Market Data Request Message M D Entry Type Grp Groups at zero, then each field in turn at the values it is checked at *)
-CheckedMarketDataRequestMessageMDEntryTypeGrpGroups ==
-    { ZeroMarketDataRequestMessageMDEntryTypeGrpGroups }
-        \cup { [ZeroMarketDataRequestMessageMDEntryTypeGrpGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroMarketDataRequestMessageMDEntryTypeGrpGroups EXCEPT !.numGroups = one] : one \in Sample(2) }
-        \cup { [ZeroMarketDataRequestMessageMDEntryTypeGrpGroups EXCEPT !.numVarDataFields = one] : one \in Sample(2) }
-        \cup { [ZeroMarketDataRequestMessageMDEntryTypeGrpGroups EXCEPT !.marketDataRequestMessageMDEntryTypeGrpGroup = one] : one \in SampleLists(OneMarketDataRequestMessageMDEntryTypeGrpGroup) }
+(* Md Entry Type Groups at zero, then each field in turn at the values it is checked at *)
+CheckedMdEntryTypeGroups ==
+    { ZeroMdEntryTypeGroups }
+        \cup { [ZeroMdEntryTypeGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroMdEntryTypeGroups EXCEPT !.numGroups = one] : one \in Sample(2) }
+        \cup { [ZeroMdEntryTypeGroups EXCEPT !.numVarDataFields = one] : one \in Sample(2) }
+        \cup { [ZeroMdEntryTypeGroups EXCEPT !.mdEntryTypeGroup = one] : one \in SampleLists(OneMdEntryTypeGroup) }
 
 (***************************************************************************)
-(* Market Data Request Message Related Sym Grp Group: 11 bytes             *)
+(* Related Sym Group: 11 bytes                                             *)
 (***************************************************************************)
 
-MarketDataRequestMessageRelatedSymGrpGroup ==
+RelatedSymGroup ==
     [ securityIdOptional    : Sample(10),
       screenedMdRequestType : Sample(1) ]
 
-EncodeMarketDataRequestMessageRelatedSymGrpGroup(message) ==
+EncodeRelatedSymGroup(message) ==
     message.securityIdOptional
         \o message.screenedMdRequestType
 
-DecodeMarketDataRequestMessageRelatedSymGrpGroup(bytes) ==
+DecodeRelatedSymGroup(bytes) ==
     LET securityIdOptional == ReadBytes(bytes, 10) IN IF ~securityIdOptional.ok THEN Fail ELSE
     LET screenedMdRequestType == ReadBytes(securityIdOptional.rest, 1) IN IF ~screenedMdRequestType.ok THEN Fail ELSE
     Ok([ securityIdOptional    |-> securityIdOptional.value,
          screenedMdRequestType |-> screenedMdRequestType.value ], screenedMdRequestType.rest)
 
-ZeroMarketDataRequestMessageRelatedSymGrpGroup ==
+ZeroRelatedSymGroup ==
     [ securityIdOptional    |-> [i \in 1 .. 10 |-> 0],
       screenedMdRequestType |-> [i \in 1 .. 1 |-> 0] ]
 
-(* Market Data Request Message Related Sym Grp Group at zero, then each field in turn at the values it is checked at *)
-CheckedMarketDataRequestMessageRelatedSymGrpGroup ==
-    { ZeroMarketDataRequestMessageRelatedSymGrpGroup }
-        \cup { [ZeroMarketDataRequestMessageRelatedSymGrpGroup EXCEPT !.securityIdOptional = one] : one \in Sample(10) }
-        \cup { [ZeroMarketDataRequestMessageRelatedSymGrpGroup EXCEPT !.screenedMdRequestType = one] : one \in Sample(1) }
+(* Related Sym Group at zero, then each field in turn at the values it is checked at *)
+CheckedRelatedSymGroup ==
+    { ZeroRelatedSymGroup }
+        \cup { [ZeroRelatedSymGroup EXCEPT !.securityIdOptional = one] : one \in Sample(10) }
+        \cup { [ZeroRelatedSymGroup EXCEPT !.screenedMdRequestType = one] : one \in Sample(1) }
 
-(* A run of Market Data Request Message Related Sym Grp Group, written one after another *)
-RECURSIVE EncodeMarketDataRequestMessageRelatedSymGrpGroupList(_)
-EncodeMarketDataRequestMessageRelatedSymGrpGroupList(messages) ==
+(* A run of Related Sym Group, written one after another *)
+RECURSIVE EncodeRelatedSymGroupList(_)
+EncodeRelatedSymGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeMarketDataRequestMessageRelatedSymGrpGroup(Head(messages)) \o EncodeMarketDataRequestMessageRelatedSymGrpGroupList(Tail(messages))
+    ELSE EncodeRelatedSymGroup(Head(messages)) \o EncodeRelatedSymGroupList(Tail(messages))
 
-(* As many Market Data Request Message Related Sym Grp Group as the field that counts them says *)
-RECURSIVE ReadMarketDataRequestMessageRelatedSymGrpGroupList(_, _)
-ReadMarketDataRequestMessageRelatedSymGrpGroupList(bytes, count) ==
+(* As many Related Sym Group as the field that counts them says *)
+RECURSIVE ReadRelatedSymGroupList(_, _)
+ReadRelatedSymGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeMarketDataRequestMessageRelatedSymGrpGroup(bytes)
+    ELSE LET one == DecodeRelatedSymGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadMarketDataRequestMessageRelatedSymGrpGroupList(one.rest, count - 1)
+             ELSE LET more == ReadRelatedSymGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Market Data Request Message Related Sym Grp Group of each kind, for the lists that carry them *)
-OneMarketDataRequestMessageRelatedSymGrpGroup == { ZeroMarketDataRequestMessageRelatedSymGrpGroup }
+(* One Related Sym Group of each kind, for the lists that carry them *)
+OneRelatedSymGroup == { ZeroRelatedSymGroup }
 
 (***************************************************************************)
-(* Market Data Request Message Related Sym Grp Groups                      *)
+(* Related Sym Groups                                                      *)
 (***************************************************************************)
 
-MarketDataRequestMessageRelatedSymGrpGroups ==
-    [ blockLength                                : Sample(2),
-      numGroups                                  : Sample(2),
-      numVarDataFields                           : Sample(2),
-      marketDataRequestMessageRelatedSymGrpGroup : SampleLists(OneMarketDataRequestMessageRelatedSymGrpGroup) ]
+RelatedSymGroups ==
+    [ blockLength      : Sample(2),
+      numGroups        : Sample(2),
+      numVarDataFields : Sample(2),
+      relatedSymGroup  : SampleLists(OneRelatedSymGroup) ]
 
-EncodeMarketDataRequestMessageRelatedSymGrpGroups(message) ==
+EncodeRelatedSymGroups(message) ==
     message.blockLength
-        \o EncodeUIntBE(Len(message.marketDataRequestMessageRelatedSymGrpGroup), 2)
+        \o EncodeUIntBE(Len(message.relatedSymGroup), 2)
         \o message.numGroups
         \o message.numVarDataFields
-        \o EncodeMarketDataRequestMessageRelatedSymGrpGroupList(message.marketDataRequestMessageRelatedSymGrpGroup)
+        \o EncodeRelatedSymGroupList(message.relatedSymGroup)
 
-DecodeMarketDataRequestMessageRelatedSymGrpGroups(bytes) ==
+DecodeRelatedSymGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLength.rest, 2) IN IF ~numInGroup.ok THEN Fail ELSE
     LET numGroups == ReadBytes(numInGroup.rest, 2) IN IF ~numGroups.ok THEN Fail ELSE
     LET numVarDataFields == ReadBytes(numGroups.rest, 2) IN IF ~numVarDataFields.ok THEN Fail ELSE
-    LET marketDataRequestMessageRelatedSymGrpGroup == ReadMarketDataRequestMessageRelatedSymGrpGroupList(numVarDataFields.rest, numInGroup.value) IN IF ~marketDataRequestMessageRelatedSymGrpGroup.ok THEN Fail ELSE
-    Ok([ blockLength                                |-> blockLength.value,
-         numGroups                                  |-> numGroups.value,
-         numVarDataFields                           |-> numVarDataFields.value,
-         marketDataRequestMessageRelatedSymGrpGroup |-> marketDataRequestMessageRelatedSymGrpGroup.value ], marketDataRequestMessageRelatedSymGrpGroup.rest)
+    LET relatedSymGroup == ReadRelatedSymGroupList(numVarDataFields.rest, numInGroup.value) IN IF ~relatedSymGroup.ok THEN Fail ELSE
+    Ok([ blockLength      |-> blockLength.value,
+         numGroups        |-> numGroups.value,
+         numVarDataFields |-> numVarDataFields.value,
+         relatedSymGroup  |-> relatedSymGroup.value ], relatedSymGroup.rest)
 
-ZeroMarketDataRequestMessageRelatedSymGrpGroups ==
-    [ blockLength                                |-> [i \in 1 .. 2 |-> 0],
-      numGroups                                  |-> [i \in 1 .. 2 |-> 0],
-      numVarDataFields                           |-> [i \in 1 .. 2 |-> 0],
-      marketDataRequestMessageRelatedSymGrpGroup |-> << >> ]
+ZeroRelatedSymGroups ==
+    [ blockLength      |-> [i \in 1 .. 2 |-> 0],
+      numGroups        |-> [i \in 1 .. 2 |-> 0],
+      numVarDataFields |-> [i \in 1 .. 2 |-> 0],
+      relatedSymGroup  |-> << >> ]
 
-(* Market Data Request Message Related Sym Grp Groups at zero, then each field in turn at the values it is checked at *)
-CheckedMarketDataRequestMessageRelatedSymGrpGroups ==
-    { ZeroMarketDataRequestMessageRelatedSymGrpGroups }
-        \cup { [ZeroMarketDataRequestMessageRelatedSymGrpGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroMarketDataRequestMessageRelatedSymGrpGroups EXCEPT !.numGroups = one] : one \in Sample(2) }
-        \cup { [ZeroMarketDataRequestMessageRelatedSymGrpGroups EXCEPT !.numVarDataFields = one] : one \in Sample(2) }
-        \cup { [ZeroMarketDataRequestMessageRelatedSymGrpGroups EXCEPT !.marketDataRequestMessageRelatedSymGrpGroup = one] : one \in SampleLists(OneMarketDataRequestMessageRelatedSymGrpGroup) }
+(* Related Sym Groups at zero, then each field in turn at the values it is checked at *)
+CheckedRelatedSymGroups ==
+    { ZeroRelatedSymGroups }
+        \cup { [ZeroRelatedSymGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroRelatedSymGroups EXCEPT !.numGroups = one] : one \in Sample(2) }
+        \cup { [ZeroRelatedSymGroups EXCEPT !.numVarDataFields = one] : one \in Sample(2) }
+        \cup { [ZeroRelatedSymGroups EXCEPT !.relatedSymGroup = one] : one \in SampleLists(OneRelatedSymGroup) }
 
 (***************************************************************************)
 (* Market Data Request Message                                             *)
@@ -725,38 +725,38 @@ CheckedMarketDataRequestMessageRelatedSymGrpGroups ==
 MarketDataRequestMessage ==
     [ mdReqId                                            : Sample(8),
       subscriptionRequestTypeSubscriptionRequestTypeEnum : Sample(1),
-      marketDataRequestMessageMDEntryTypeGrpGroups       : MarketDataRequestMessageMDEntryTypeGrpGroups,
-      marketDataRequestMessageRelatedSymGrpGroups        : MarketDataRequestMessageRelatedSymGrpGroups ]
+      mdEntryTypeGroups                                  : MdEntryTypeGroups,
+      relatedSymGroups                                   : RelatedSymGroups ]
 
 EncodeMarketDataRequestMessage(message) ==
     message.mdReqId
         \o message.subscriptionRequestTypeSubscriptionRequestTypeEnum
-        \o EncodeMarketDataRequestMessageMDEntryTypeGrpGroups(message.marketDataRequestMessageMDEntryTypeGrpGroups)
-        \o EncodeMarketDataRequestMessageRelatedSymGrpGroups(message.marketDataRequestMessageRelatedSymGrpGroups)
+        \o EncodeMdEntryTypeGroups(message.mdEntryTypeGroups)
+        \o EncodeRelatedSymGroups(message.relatedSymGroups)
 
 DecodeMarketDataRequestMessage(bytes) ==
     LET mdReqId == ReadBytes(bytes, 8) IN IF ~mdReqId.ok THEN Fail ELSE
     LET subscriptionRequestTypeSubscriptionRequestTypeEnum == ReadBytes(mdReqId.rest, 1) IN IF ~subscriptionRequestTypeSubscriptionRequestTypeEnum.ok THEN Fail ELSE
-    LET marketDataRequestMessageMDEntryTypeGrpGroups == DecodeMarketDataRequestMessageMDEntryTypeGrpGroups(subscriptionRequestTypeSubscriptionRequestTypeEnum.rest) IN IF ~marketDataRequestMessageMDEntryTypeGrpGroups.ok THEN Fail ELSE
-    LET marketDataRequestMessageRelatedSymGrpGroups == DecodeMarketDataRequestMessageRelatedSymGrpGroups(marketDataRequestMessageMDEntryTypeGrpGroups.rest) IN IF ~marketDataRequestMessageRelatedSymGrpGroups.ok THEN Fail ELSE
+    LET mdEntryTypeGroups == DecodeMdEntryTypeGroups(subscriptionRequestTypeSubscriptionRequestTypeEnum.rest) IN IF ~mdEntryTypeGroups.ok THEN Fail ELSE
+    LET relatedSymGroups == DecodeRelatedSymGroups(mdEntryTypeGroups.rest) IN IF ~relatedSymGroups.ok THEN Fail ELSE
     Ok([ mdReqId                                            |-> mdReqId.value,
          subscriptionRequestTypeSubscriptionRequestTypeEnum |-> subscriptionRequestTypeSubscriptionRequestTypeEnum.value,
-         marketDataRequestMessageMDEntryTypeGrpGroups       |-> marketDataRequestMessageMDEntryTypeGrpGroups.value,
-         marketDataRequestMessageRelatedSymGrpGroups        |-> marketDataRequestMessageRelatedSymGrpGroups.value ], marketDataRequestMessageRelatedSymGrpGroups.rest)
+         mdEntryTypeGroups                                  |-> mdEntryTypeGroups.value,
+         relatedSymGroups                                   |-> relatedSymGroups.value ], relatedSymGroups.rest)
 
 ZeroMarketDataRequestMessage ==
     [ mdReqId                                            |-> [i \in 1 .. 8 |-> 0],
       subscriptionRequestTypeSubscriptionRequestTypeEnum |-> [i \in 1 .. 1 |-> 0],
-      marketDataRequestMessageMDEntryTypeGrpGroups       |-> ZeroMarketDataRequestMessageMDEntryTypeGrpGroups,
-      marketDataRequestMessageRelatedSymGrpGroups        |-> ZeroMarketDataRequestMessageRelatedSymGrpGroups ]
+      mdEntryTypeGroups                                  |-> ZeroMdEntryTypeGroups,
+      relatedSymGroups                                   |-> ZeroRelatedSymGroups ]
 
 (* Market Data Request Message at zero, then each field in turn at the values it is checked at *)
 CheckedMarketDataRequestMessage ==
     { ZeroMarketDataRequestMessage }
         \cup { [ZeroMarketDataRequestMessage EXCEPT !.mdReqId = one] : one \in Sample(8) }
         \cup { [ZeroMarketDataRequestMessage EXCEPT !.subscriptionRequestTypeSubscriptionRequestTypeEnum = one] : one \in Sample(1) }
-        \cup { [ZeroMarketDataRequestMessage EXCEPT !.marketDataRequestMessageMDEntryTypeGrpGroups = one] : one \in CheckedMarketDataRequestMessageMDEntryTypeGrpGroups }
-        \cup { [ZeroMarketDataRequestMessage EXCEPT !.marketDataRequestMessageRelatedSymGrpGroups = one] : one \in CheckedMarketDataRequestMessageRelatedSymGrpGroups }
+        \cup { [ZeroMarketDataRequestMessage EXCEPT !.mdEntryTypeGroups = one] : one \in CheckedMdEntryTypeGroups }
+        \cup { [ZeroMarketDataRequestMessage EXCEPT !.relatedSymGroups = one] : one \in CheckedRelatedSymGroups }
 
 (***************************************************************************)
 (* Md Req Rej Reason                                                       *)
@@ -811,22 +811,22 @@ CheckedMarketDataRequestRejectionMessage ==
         \cup { [ZeroMarketDataRequestRejectionMessage EXCEPT !.mdReqRejReason = one] : one \in CheckedMdReqRejReason }
 
 (***************************************************************************)
-(* Security Definition Message Rate Precision Grp Group: 25 bytes          *)
+(* Rate Precision Group: 25 bytes                                          *)
 (***************************************************************************)
 
-SecurityDefinitionMessageRatePrecisionGrpGroup ==
+RatePrecisionGroup ==
     [ minimumValue  : Sample(8),
       maximumValue  : Sample(8),
       ratePrecision : Sample(8),
       rightDps      : Sample(1) ]
 
-EncodeSecurityDefinitionMessageRatePrecisionGrpGroup(message) ==
+EncodeRatePrecisionGroup(message) ==
     message.minimumValue
         \o message.maximumValue
         \o message.ratePrecision
         \o message.rightDps
 
-DecodeSecurityDefinitionMessageRatePrecisionGrpGroup(bytes) ==
+DecodeRatePrecisionGroup(bytes) ==
     LET minimumValue == ReadBytes(bytes, 8) IN IF ~minimumValue.ok THEN Fail ELSE
     LET maximumValue == ReadBytes(minimumValue.rest, 8) IN IF ~maximumValue.ok THEN Fail ELSE
     LET ratePrecision == ReadBytes(maximumValue.rest, 8) IN IF ~ratePrecision.ok THEN Fail ELSE
@@ -836,193 +836,193 @@ DecodeSecurityDefinitionMessageRatePrecisionGrpGroup(bytes) ==
          ratePrecision |-> ratePrecision.value,
          rightDps      |-> rightDps.value ], rightDps.rest)
 
-ZeroSecurityDefinitionMessageRatePrecisionGrpGroup ==
+ZeroRatePrecisionGroup ==
     [ minimumValue  |-> [i \in 1 .. 8 |-> 0],
       maximumValue  |-> [i \in 1 .. 8 |-> 0],
       ratePrecision |-> [i \in 1 .. 8 |-> 0],
       rightDps      |-> [i \in 1 .. 1 |-> 0] ]
 
-(* Security Definition Message Rate Precision Grp Group at zero, then each field in turn at the values it is checked at *)
-CheckedSecurityDefinitionMessageRatePrecisionGrpGroup ==
-    { ZeroSecurityDefinitionMessageRatePrecisionGrpGroup }
-        \cup { [ZeroSecurityDefinitionMessageRatePrecisionGrpGroup EXCEPT !.minimumValue = one] : one \in Sample(8) }
-        \cup { [ZeroSecurityDefinitionMessageRatePrecisionGrpGroup EXCEPT !.maximumValue = one] : one \in Sample(8) }
-        \cup { [ZeroSecurityDefinitionMessageRatePrecisionGrpGroup EXCEPT !.ratePrecision = one] : one \in Sample(8) }
-        \cup { [ZeroSecurityDefinitionMessageRatePrecisionGrpGroup EXCEPT !.rightDps = one] : one \in Sample(1) }
+(* Rate Precision Group at zero, then each field in turn at the values it is checked at *)
+CheckedRatePrecisionGroup ==
+    { ZeroRatePrecisionGroup }
+        \cup { [ZeroRatePrecisionGroup EXCEPT !.minimumValue = one] : one \in Sample(8) }
+        \cup { [ZeroRatePrecisionGroup EXCEPT !.maximumValue = one] : one \in Sample(8) }
+        \cup { [ZeroRatePrecisionGroup EXCEPT !.ratePrecision = one] : one \in Sample(8) }
+        \cup { [ZeroRatePrecisionGroup EXCEPT !.rightDps = one] : one \in Sample(1) }
 
-(* A run of Security Definition Message Rate Precision Grp Group, written one after another *)
-RECURSIVE EncodeSecurityDefinitionMessageRatePrecisionGrpGroupList(_)
-EncodeSecurityDefinitionMessageRatePrecisionGrpGroupList(messages) ==
+(* A run of Rate Precision Group, written one after another *)
+RECURSIVE EncodeRatePrecisionGroupList(_)
+EncodeRatePrecisionGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeSecurityDefinitionMessageRatePrecisionGrpGroup(Head(messages)) \o EncodeSecurityDefinitionMessageRatePrecisionGrpGroupList(Tail(messages))
+    ELSE EncodeRatePrecisionGroup(Head(messages)) \o EncodeRatePrecisionGroupList(Tail(messages))
 
-(* As many Security Definition Message Rate Precision Grp Group as the field that counts them says *)
-RECURSIVE ReadSecurityDefinitionMessageRatePrecisionGrpGroupList(_, _)
-ReadSecurityDefinitionMessageRatePrecisionGrpGroupList(bytes, count) ==
+(* As many Rate Precision Group as the field that counts them says *)
+RECURSIVE ReadRatePrecisionGroupList(_, _)
+ReadRatePrecisionGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeSecurityDefinitionMessageRatePrecisionGrpGroup(bytes)
+    ELSE LET one == DecodeRatePrecisionGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadSecurityDefinitionMessageRatePrecisionGrpGroupList(one.rest, count - 1)
+             ELSE LET more == ReadRatePrecisionGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Security Definition Message Rate Precision Grp Group of each kind, for the lists that carry them *)
-OneSecurityDefinitionMessageRatePrecisionGrpGroup == { ZeroSecurityDefinitionMessageRatePrecisionGrpGroup }
+(* One Rate Precision Group of each kind, for the lists that carry them *)
+OneRatePrecisionGroup == { ZeroRatePrecisionGroup }
 
 (***************************************************************************)
-(* Security Definition Message Rate Precision Grp Groups                   *)
+(* Rate Precision Groups                                                   *)
 (***************************************************************************)
 
-SecurityDefinitionMessageRatePrecisionGrpGroups ==
-    [ blockLength                                    : Sample(2),
-      numGroups                                      : Sample(2),
-      numVarDataFields                               : Sample(2),
-      securityDefinitionMessageRatePrecisionGrpGroup : SampleLists(OneSecurityDefinitionMessageRatePrecisionGrpGroup) ]
+RatePrecisionGroups ==
+    [ blockLength        : Sample(2),
+      numGroups          : Sample(2),
+      numVarDataFields   : Sample(2),
+      ratePrecisionGroup : SampleLists(OneRatePrecisionGroup) ]
 
-EncodeSecurityDefinitionMessageRatePrecisionGrpGroups(message) ==
+EncodeRatePrecisionGroups(message) ==
     message.blockLength
-        \o EncodeUIntBE(Len(message.securityDefinitionMessageRatePrecisionGrpGroup), 2)
+        \o EncodeUIntBE(Len(message.ratePrecisionGroup), 2)
         \o message.numGroups
         \o message.numVarDataFields
-        \o EncodeSecurityDefinitionMessageRatePrecisionGrpGroupList(message.securityDefinitionMessageRatePrecisionGrpGroup)
+        \o EncodeRatePrecisionGroupList(message.ratePrecisionGroup)
 
-DecodeSecurityDefinitionMessageRatePrecisionGrpGroups(bytes) ==
+DecodeRatePrecisionGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLength.rest, 2) IN IF ~numInGroup.ok THEN Fail ELSE
     LET numGroups == ReadBytes(numInGroup.rest, 2) IN IF ~numGroups.ok THEN Fail ELSE
     LET numVarDataFields == ReadBytes(numGroups.rest, 2) IN IF ~numVarDataFields.ok THEN Fail ELSE
-    LET securityDefinitionMessageRatePrecisionGrpGroup == ReadSecurityDefinitionMessageRatePrecisionGrpGroupList(numVarDataFields.rest, numInGroup.value) IN IF ~securityDefinitionMessageRatePrecisionGrpGroup.ok THEN Fail ELSE
-    Ok([ blockLength                                    |-> blockLength.value,
-         numGroups                                      |-> numGroups.value,
-         numVarDataFields                               |-> numVarDataFields.value,
-         securityDefinitionMessageRatePrecisionGrpGroup |-> securityDefinitionMessageRatePrecisionGrpGroup.value ], securityDefinitionMessageRatePrecisionGrpGroup.rest)
+    LET ratePrecisionGroup == ReadRatePrecisionGroupList(numVarDataFields.rest, numInGroup.value) IN IF ~ratePrecisionGroup.ok THEN Fail ELSE
+    Ok([ blockLength        |-> blockLength.value,
+         numGroups          |-> numGroups.value,
+         numVarDataFields   |-> numVarDataFields.value,
+         ratePrecisionGroup |-> ratePrecisionGroup.value ], ratePrecisionGroup.rest)
 
-ZeroSecurityDefinitionMessageRatePrecisionGrpGroups ==
-    [ blockLength                                    |-> [i \in 1 .. 2 |-> 0],
-      numGroups                                      |-> [i \in 1 .. 2 |-> 0],
-      numVarDataFields                               |-> [i \in 1 .. 2 |-> 0],
-      securityDefinitionMessageRatePrecisionGrpGroup |-> << >> ]
+ZeroRatePrecisionGroups ==
+    [ blockLength        |-> [i \in 1 .. 2 |-> 0],
+      numGroups          |-> [i \in 1 .. 2 |-> 0],
+      numVarDataFields   |-> [i \in 1 .. 2 |-> 0],
+      ratePrecisionGroup |-> << >> ]
 
-(* Security Definition Message Rate Precision Grp Groups at zero, then each field in turn at the values it is checked at *)
-CheckedSecurityDefinitionMessageRatePrecisionGrpGroups ==
-    { ZeroSecurityDefinitionMessageRatePrecisionGrpGroups }
-        \cup { [ZeroSecurityDefinitionMessageRatePrecisionGrpGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroSecurityDefinitionMessageRatePrecisionGrpGroups EXCEPT !.numGroups = one] : one \in Sample(2) }
-        \cup { [ZeroSecurityDefinitionMessageRatePrecisionGrpGroups EXCEPT !.numVarDataFields = one] : one \in Sample(2) }
-        \cup { [ZeroSecurityDefinitionMessageRatePrecisionGrpGroups EXCEPT !.securityDefinitionMessageRatePrecisionGrpGroup = one] : one \in SampleLists(OneSecurityDefinitionMessageRatePrecisionGrpGroup) }
+(* Rate Precision Groups at zero, then each field in turn at the values it is checked at *)
+CheckedRatePrecisionGroups ==
+    { ZeroRatePrecisionGroups }
+        \cup { [ZeroRatePrecisionGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroRatePrecisionGroups EXCEPT !.numGroups = one] : one \in Sample(2) }
+        \cup { [ZeroRatePrecisionGroups EXCEPT !.numVarDataFields = one] : one \in Sample(2) }
+        \cup { [ZeroRatePrecisionGroups EXCEPT !.ratePrecisionGroup = one] : one \in SampleLists(OneRatePrecisionGroup) }
 
 (***************************************************************************)
-(* Security Definition Message Sec Alt I D Grp Group: 13 bytes             *)
+(* Sec Alt Id Group: 13 bytes                                              *)
 (***************************************************************************)
 
-SecurityDefinitionMessageSecAltIDGrpGroup ==
+SecAltIdGroup ==
     [ securityAltId       : Sample(12),
       securityAltIdSource : Sample(1) ]
 
-EncodeSecurityDefinitionMessageSecAltIDGrpGroup(message) ==
+EncodeSecAltIdGroup(message) ==
     message.securityAltId
         \o message.securityAltIdSource
 
-DecodeSecurityDefinitionMessageSecAltIDGrpGroup(bytes) ==
+DecodeSecAltIdGroup(bytes) ==
     LET securityAltId == ReadBytes(bytes, 12) IN IF ~securityAltId.ok THEN Fail ELSE
     LET securityAltIdSource == ReadBytes(securityAltId.rest, 1) IN IF ~securityAltIdSource.ok THEN Fail ELSE
     Ok([ securityAltId       |-> securityAltId.value,
          securityAltIdSource |-> securityAltIdSource.value ], securityAltIdSource.rest)
 
-ZeroSecurityDefinitionMessageSecAltIDGrpGroup ==
+ZeroSecAltIdGroup ==
     [ securityAltId       |-> [i \in 1 .. 12 |-> 0],
       securityAltIdSource |-> [i \in 1 .. 1 |-> 0] ]
 
-(* Security Definition Message Sec Alt I D Grp Group at zero, then each field in turn at the values it is checked at *)
-CheckedSecurityDefinitionMessageSecAltIDGrpGroup ==
-    { ZeroSecurityDefinitionMessageSecAltIDGrpGroup }
-        \cup { [ZeroSecurityDefinitionMessageSecAltIDGrpGroup EXCEPT !.securityAltId = one] : one \in Sample(12) }
-        \cup { [ZeroSecurityDefinitionMessageSecAltIDGrpGroup EXCEPT !.securityAltIdSource = one] : one \in Sample(1) }
+(* Sec Alt Id Group at zero, then each field in turn at the values it is checked at *)
+CheckedSecAltIdGroup ==
+    { ZeroSecAltIdGroup }
+        \cup { [ZeroSecAltIdGroup EXCEPT !.securityAltId = one] : one \in Sample(12) }
+        \cup { [ZeroSecAltIdGroup EXCEPT !.securityAltIdSource = one] : one \in Sample(1) }
 
-(* A run of Security Definition Message Sec Alt I D Grp Group, written one after another *)
-RECURSIVE EncodeSecurityDefinitionMessageSecAltIDGrpGroupList(_)
-EncodeSecurityDefinitionMessageSecAltIDGrpGroupList(messages) ==
+(* A run of Sec Alt Id Group, written one after another *)
+RECURSIVE EncodeSecAltIdGroupList(_)
+EncodeSecAltIdGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeSecurityDefinitionMessageSecAltIDGrpGroup(Head(messages)) \o EncodeSecurityDefinitionMessageSecAltIDGrpGroupList(Tail(messages))
+    ELSE EncodeSecAltIdGroup(Head(messages)) \o EncodeSecAltIdGroupList(Tail(messages))
 
-(* As many Security Definition Message Sec Alt I D Grp Group as the field that counts them says *)
-RECURSIVE ReadSecurityDefinitionMessageSecAltIDGrpGroupList(_, _)
-ReadSecurityDefinitionMessageSecAltIDGrpGroupList(bytes, count) ==
+(* As many Sec Alt Id Group as the field that counts them says *)
+RECURSIVE ReadSecAltIdGroupList(_, _)
+ReadSecAltIdGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeSecurityDefinitionMessageSecAltIDGrpGroup(bytes)
+    ELSE LET one == DecodeSecAltIdGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadSecurityDefinitionMessageSecAltIDGrpGroupList(one.rest, count - 1)
+             ELSE LET more == ReadSecAltIdGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Security Definition Message Sec Alt I D Grp Group of each kind, for the lists that carry them *)
-OneSecurityDefinitionMessageSecAltIDGrpGroup == { ZeroSecurityDefinitionMessageSecAltIDGrpGroup }
+(* One Sec Alt Id Group of each kind, for the lists that carry them *)
+OneSecAltIdGroup == { ZeroSecAltIdGroup }
 
 (***************************************************************************)
-(* Security Definition Message Sec Alt I D Grp Groups                      *)
+(* Sec Alt Id Groups                                                       *)
 (***************************************************************************)
 
-SecurityDefinitionMessageSecAltIDGrpGroups ==
-    [ blockLength                               : Sample(2),
-      numGroups                                 : Sample(2),
-      numVarDataFields                          : Sample(2),
-      securityDefinitionMessageSecAltIDGrpGroup : SampleLists(OneSecurityDefinitionMessageSecAltIDGrpGroup) ]
+SecAltIdGroups ==
+    [ blockLength      : Sample(2),
+      numGroups        : Sample(2),
+      numVarDataFields : Sample(2),
+      secAltIdGroup    : SampleLists(OneSecAltIdGroup) ]
 
-EncodeSecurityDefinitionMessageSecAltIDGrpGroups(message) ==
+EncodeSecAltIdGroups(message) ==
     message.blockLength
-        \o EncodeUIntBE(Len(message.securityDefinitionMessageSecAltIDGrpGroup), 2)
+        \o EncodeUIntBE(Len(message.secAltIdGroup), 2)
         \o message.numGroups
         \o message.numVarDataFields
-        \o EncodeSecurityDefinitionMessageSecAltIDGrpGroupList(message.securityDefinitionMessageSecAltIDGrpGroup)
+        \o EncodeSecAltIdGroupList(message.secAltIdGroup)
 
-DecodeSecurityDefinitionMessageSecAltIDGrpGroups(bytes) ==
+DecodeSecAltIdGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLength.rest, 2) IN IF ~numInGroup.ok THEN Fail ELSE
     LET numGroups == ReadBytes(numInGroup.rest, 2) IN IF ~numGroups.ok THEN Fail ELSE
     LET numVarDataFields == ReadBytes(numGroups.rest, 2) IN IF ~numVarDataFields.ok THEN Fail ELSE
-    LET securityDefinitionMessageSecAltIDGrpGroup == ReadSecurityDefinitionMessageSecAltIDGrpGroupList(numVarDataFields.rest, numInGroup.value) IN IF ~securityDefinitionMessageSecAltIDGrpGroup.ok THEN Fail ELSE
-    Ok([ blockLength                               |-> blockLength.value,
-         numGroups                                 |-> numGroups.value,
-         numVarDataFields                          |-> numVarDataFields.value,
-         securityDefinitionMessageSecAltIDGrpGroup |-> securityDefinitionMessageSecAltIDGrpGroup.value ], securityDefinitionMessageSecAltIDGrpGroup.rest)
+    LET secAltIdGroup == ReadSecAltIdGroupList(numVarDataFields.rest, numInGroup.value) IN IF ~secAltIdGroup.ok THEN Fail ELSE
+    Ok([ blockLength      |-> blockLength.value,
+         numGroups        |-> numGroups.value,
+         numVarDataFields |-> numVarDataFields.value,
+         secAltIdGroup    |-> secAltIdGroup.value ], secAltIdGroup.rest)
 
-ZeroSecurityDefinitionMessageSecAltIDGrpGroups ==
-    [ blockLength                               |-> [i \in 1 .. 2 |-> 0],
-      numGroups                                 |-> [i \in 1 .. 2 |-> 0],
-      numVarDataFields                          |-> [i \in 1 .. 2 |-> 0],
-      securityDefinitionMessageSecAltIDGrpGroup |-> << >> ]
+ZeroSecAltIdGroups ==
+    [ blockLength      |-> [i \in 1 .. 2 |-> 0],
+      numGroups        |-> [i \in 1 .. 2 |-> 0],
+      numVarDataFields |-> [i \in 1 .. 2 |-> 0],
+      secAltIdGroup    |-> << >> ]
 
-(* Security Definition Message Sec Alt I D Grp Groups at zero, then each field in turn at the values it is checked at *)
-CheckedSecurityDefinitionMessageSecAltIDGrpGroups ==
-    { ZeroSecurityDefinitionMessageSecAltIDGrpGroups }
-        \cup { [ZeroSecurityDefinitionMessageSecAltIDGrpGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroSecurityDefinitionMessageSecAltIDGrpGroups EXCEPT !.numGroups = one] : one \in Sample(2) }
-        \cup { [ZeroSecurityDefinitionMessageSecAltIDGrpGroups EXCEPT !.numVarDataFields = one] : one \in Sample(2) }
-        \cup { [ZeroSecurityDefinitionMessageSecAltIDGrpGroups EXCEPT !.securityDefinitionMessageSecAltIDGrpGroup = one] : one \in SampleLists(OneSecurityDefinitionMessageSecAltIDGrpGroup) }
+(* Sec Alt Id Groups at zero, then each field in turn at the values it is checked at *)
+CheckedSecAltIdGroups ==
+    { ZeroSecAltIdGroups }
+        \cup { [ZeroSecAltIdGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroSecAltIdGroups EXCEPT !.numGroups = one] : one \in Sample(2) }
+        \cup { [ZeroSecAltIdGroups EXCEPT !.numVarDataFields = one] : one \in Sample(2) }
+        \cup { [ZeroSecAltIdGroups EXCEPT !.secAltIdGroup = one] : one \in SampleLists(OneSecAltIdGroup) }
 
 (***************************************************************************)
-(* Security Definition Message Legs Grp Group: 20 bytes                    *)
+(* Legs Group: 20 bytes                                                    *)
 (***************************************************************************)
 
-SecurityDefinitionMessageLegsGrpGroup ==
+LegsGroup ==
     [ legId               : Sample(1),
       legSettlType        : Sample(4),
       legSettlDate        : Sample(2),
       legSecurityId       : Sample(12),
       legSecurityIdSource : Sample(1) ]
 
-EncodeSecurityDefinitionMessageLegsGrpGroup(message) ==
+EncodeLegsGroup(message) ==
     message.legId
         \o message.legSettlType
         \o message.legSettlDate
         \o message.legSecurityId
         \o message.legSecurityIdSource
 
-DecodeSecurityDefinitionMessageLegsGrpGroup(bytes) ==
+DecodeLegsGroup(bytes) ==
     LET legId == ReadBytes(bytes, 1) IN IF ~legId.ok THEN Fail ELSE
     LET legSettlType == ReadBytes(legId.rest, 4) IN IF ~legSettlType.ok THEN Fail ELSE
     LET legSettlDate == ReadBytes(legSettlType.rest, 2) IN IF ~legSettlDate.ok THEN Fail ELSE
@@ -1034,100 +1034,100 @@ DecodeSecurityDefinitionMessageLegsGrpGroup(bytes) ==
          legSecurityId       |-> legSecurityId.value,
          legSecurityIdSource |-> legSecurityIdSource.value ], legSecurityIdSource.rest)
 
-ZeroSecurityDefinitionMessageLegsGrpGroup ==
+ZeroLegsGroup ==
     [ legId               |-> [i \in 1 .. 1 |-> 0],
       legSettlType        |-> [i \in 1 .. 4 |-> 0],
       legSettlDate        |-> [i \in 1 .. 2 |-> 0],
       legSecurityId       |-> [i \in 1 .. 12 |-> 0],
       legSecurityIdSource |-> [i \in 1 .. 1 |-> 0] ]
 
-(* Security Definition Message Legs Grp Group at zero, then each field in turn at the values it is checked at *)
-CheckedSecurityDefinitionMessageLegsGrpGroup ==
-    { ZeroSecurityDefinitionMessageLegsGrpGroup }
-        \cup { [ZeroSecurityDefinitionMessageLegsGrpGroup EXCEPT !.legId = one] : one \in Sample(1) }
-        \cup { [ZeroSecurityDefinitionMessageLegsGrpGroup EXCEPT !.legSettlType = one] : one \in Sample(4) }
-        \cup { [ZeroSecurityDefinitionMessageLegsGrpGroup EXCEPT !.legSettlDate = one] : one \in Sample(2) }
-        \cup { [ZeroSecurityDefinitionMessageLegsGrpGroup EXCEPT !.legSecurityId = one] : one \in Sample(12) }
-        \cup { [ZeroSecurityDefinitionMessageLegsGrpGroup EXCEPT !.legSecurityIdSource = one] : one \in Sample(1) }
+(* Legs Group at zero, then each field in turn at the values it is checked at *)
+CheckedLegsGroup ==
+    { ZeroLegsGroup }
+        \cup { [ZeroLegsGroup EXCEPT !.legId = one] : one \in Sample(1) }
+        \cup { [ZeroLegsGroup EXCEPT !.legSettlType = one] : one \in Sample(4) }
+        \cup { [ZeroLegsGroup EXCEPT !.legSettlDate = one] : one \in Sample(2) }
+        \cup { [ZeroLegsGroup EXCEPT !.legSecurityId = one] : one \in Sample(12) }
+        \cup { [ZeroLegsGroup EXCEPT !.legSecurityIdSource = one] : one \in Sample(1) }
 
-(* A run of Security Definition Message Legs Grp Group, written one after another *)
-RECURSIVE EncodeSecurityDefinitionMessageLegsGrpGroupList(_)
-EncodeSecurityDefinitionMessageLegsGrpGroupList(messages) ==
+(* A run of Legs Group, written one after another *)
+RECURSIVE EncodeLegsGroupList(_)
+EncodeLegsGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeSecurityDefinitionMessageLegsGrpGroup(Head(messages)) \o EncodeSecurityDefinitionMessageLegsGrpGroupList(Tail(messages))
+    ELSE EncodeLegsGroup(Head(messages)) \o EncodeLegsGroupList(Tail(messages))
 
-(* As many Security Definition Message Legs Grp Group as the field that counts them says *)
-RECURSIVE ReadSecurityDefinitionMessageLegsGrpGroupList(_, _)
-ReadSecurityDefinitionMessageLegsGrpGroupList(bytes, count) ==
+(* As many Legs Group as the field that counts them says *)
+RECURSIVE ReadLegsGroupList(_, _)
+ReadLegsGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeSecurityDefinitionMessageLegsGrpGroup(bytes)
+    ELSE LET one == DecodeLegsGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadSecurityDefinitionMessageLegsGrpGroupList(one.rest, count - 1)
+             ELSE LET more == ReadLegsGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Security Definition Message Legs Grp Group of each kind, for the lists that carry them *)
-OneSecurityDefinitionMessageLegsGrpGroup == { ZeroSecurityDefinitionMessageLegsGrpGroup }
+(* One Legs Group of each kind, for the lists that carry them *)
+OneLegsGroup == { ZeroLegsGroup }
 
 (***************************************************************************)
-(* Security Definition Message Legs Grp Groups                             *)
+(* Legs Groups                                                             *)
 (***************************************************************************)
 
-SecurityDefinitionMessageLegsGrpGroups ==
-    [ blockLength                           : Sample(2),
-      numGroups                             : Sample(2),
-      numVarDataFields                      : Sample(2),
-      securityDefinitionMessageLegsGrpGroup : SampleLists(OneSecurityDefinitionMessageLegsGrpGroup) ]
+LegsGroups ==
+    [ blockLength      : Sample(2),
+      numGroups        : Sample(2),
+      numVarDataFields : Sample(2),
+      legsGroup        : SampleLists(OneLegsGroup) ]
 
-EncodeSecurityDefinitionMessageLegsGrpGroups(message) ==
+EncodeLegsGroups(message) ==
     message.blockLength
-        \o EncodeUIntBE(Len(message.securityDefinitionMessageLegsGrpGroup), 2)
+        \o EncodeUIntBE(Len(message.legsGroup), 2)
         \o message.numGroups
         \o message.numVarDataFields
-        \o EncodeSecurityDefinitionMessageLegsGrpGroupList(message.securityDefinitionMessageLegsGrpGroup)
+        \o EncodeLegsGroupList(message.legsGroup)
 
-DecodeSecurityDefinitionMessageLegsGrpGroups(bytes) ==
+DecodeLegsGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLength.rest, 2) IN IF ~numInGroup.ok THEN Fail ELSE
     LET numGroups == ReadBytes(numInGroup.rest, 2) IN IF ~numGroups.ok THEN Fail ELSE
     LET numVarDataFields == ReadBytes(numGroups.rest, 2) IN IF ~numVarDataFields.ok THEN Fail ELSE
-    LET securityDefinitionMessageLegsGrpGroup == ReadSecurityDefinitionMessageLegsGrpGroupList(numVarDataFields.rest, numInGroup.value) IN IF ~securityDefinitionMessageLegsGrpGroup.ok THEN Fail ELSE
-    Ok([ blockLength                           |-> blockLength.value,
-         numGroups                             |-> numGroups.value,
-         numVarDataFields                      |-> numVarDataFields.value,
-         securityDefinitionMessageLegsGrpGroup |-> securityDefinitionMessageLegsGrpGroup.value ], securityDefinitionMessageLegsGrpGroup.rest)
+    LET legsGroup == ReadLegsGroupList(numVarDataFields.rest, numInGroup.value) IN IF ~legsGroup.ok THEN Fail ELSE
+    Ok([ blockLength      |-> blockLength.value,
+         numGroups        |-> numGroups.value,
+         numVarDataFields |-> numVarDataFields.value,
+         legsGroup        |-> legsGroup.value ], legsGroup.rest)
 
-ZeroSecurityDefinitionMessageLegsGrpGroups ==
-    [ blockLength                           |-> [i \in 1 .. 2 |-> 0],
-      numGroups                             |-> [i \in 1 .. 2 |-> 0],
-      numVarDataFields                      |-> [i \in 1 .. 2 |-> 0],
-      securityDefinitionMessageLegsGrpGroup |-> << >> ]
+ZeroLegsGroups ==
+    [ blockLength      |-> [i \in 1 .. 2 |-> 0],
+      numGroups        |-> [i \in 1 .. 2 |-> 0],
+      numVarDataFields |-> [i \in 1 .. 2 |-> 0],
+      legsGroup        |-> << >> ]
 
-(* Security Definition Message Legs Grp Groups at zero, then each field in turn at the values it is checked at *)
-CheckedSecurityDefinitionMessageLegsGrpGroups ==
-    { ZeroSecurityDefinitionMessageLegsGrpGroups }
-        \cup { [ZeroSecurityDefinitionMessageLegsGrpGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroSecurityDefinitionMessageLegsGrpGroups EXCEPT !.numGroups = one] : one \in Sample(2) }
-        \cup { [ZeroSecurityDefinitionMessageLegsGrpGroups EXCEPT !.numVarDataFields = one] : one \in Sample(2) }
-        \cup { [ZeroSecurityDefinitionMessageLegsGrpGroups EXCEPT !.securityDefinitionMessageLegsGrpGroup = one] : one \in SampleLists(OneSecurityDefinitionMessageLegsGrpGroup) }
+(* Legs Groups at zero, then each field in turn at the values it is checked at *)
+CheckedLegsGroups ==
+    { ZeroLegsGroups }
+        \cup { [ZeroLegsGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroLegsGroups EXCEPT !.numGroups = one] : one \in Sample(2) }
+        \cup { [ZeroLegsGroups EXCEPT !.numVarDataFields = one] : one \in Sample(2) }
+        \cup { [ZeroLegsGroups EXCEPT !.legsGroup = one] : one \in SampleLists(OneLegsGroup) }
 
 (***************************************************************************)
-(* Security Definition Message Iceberg Tip Delay Grp Group: 18 bytes       *)
+(* Iceberg Tip Delay Group: 18 bytes                                       *)
 (***************************************************************************)
 
-SecurityDefinitionMessageIcebergTipDelayGrpGroup ==
+IcebergTipDelayGroup ==
     [ icebergTipDelayId : Sample(10),
       minReplenishDelay : Sample(4),
       maxReplenishDelay : Sample(4) ]
 
-EncodeSecurityDefinitionMessageIcebergTipDelayGrpGroup(message) ==
+EncodeIcebergTipDelayGroup(message) ==
     message.icebergTipDelayId
         \o message.minReplenishDelay
         \o message.maxReplenishDelay
 
-DecodeSecurityDefinitionMessageIcebergTipDelayGrpGroup(bytes) ==
+DecodeIcebergTipDelayGroup(bytes) ==
     LET icebergTipDelayId == ReadBytes(bytes, 10) IN IF ~icebergTipDelayId.ok THEN Fail ELSE
     LET minReplenishDelay == ReadBytes(icebergTipDelayId.rest, 4) IN IF ~minReplenishDelay.ok THEN Fail ELSE
     LET maxReplenishDelay == ReadBytes(minReplenishDelay.rest, 4) IN IF ~maxReplenishDelay.ok THEN Fail ELSE
@@ -1135,117 +1135,117 @@ DecodeSecurityDefinitionMessageIcebergTipDelayGrpGroup(bytes) ==
          minReplenishDelay |-> minReplenishDelay.value,
          maxReplenishDelay |-> maxReplenishDelay.value ], maxReplenishDelay.rest)
 
-ZeroSecurityDefinitionMessageIcebergTipDelayGrpGroup ==
+ZeroIcebergTipDelayGroup ==
     [ icebergTipDelayId |-> [i \in 1 .. 10 |-> 0],
       minReplenishDelay |-> [i \in 1 .. 4 |-> 0],
       maxReplenishDelay |-> [i \in 1 .. 4 |-> 0] ]
 
-(* Security Definition Message Iceberg Tip Delay Grp Group at zero, then each field in turn at the values it is checked at *)
-CheckedSecurityDefinitionMessageIcebergTipDelayGrpGroup ==
-    { ZeroSecurityDefinitionMessageIcebergTipDelayGrpGroup }
-        \cup { [ZeroSecurityDefinitionMessageIcebergTipDelayGrpGroup EXCEPT !.icebergTipDelayId = one] : one \in Sample(10) }
-        \cup { [ZeroSecurityDefinitionMessageIcebergTipDelayGrpGroup EXCEPT !.minReplenishDelay = one] : one \in Sample(4) }
-        \cup { [ZeroSecurityDefinitionMessageIcebergTipDelayGrpGroup EXCEPT !.maxReplenishDelay = one] : one \in Sample(4) }
+(* Iceberg Tip Delay Group at zero, then each field in turn at the values it is checked at *)
+CheckedIcebergTipDelayGroup ==
+    { ZeroIcebergTipDelayGroup }
+        \cup { [ZeroIcebergTipDelayGroup EXCEPT !.icebergTipDelayId = one] : one \in Sample(10) }
+        \cup { [ZeroIcebergTipDelayGroup EXCEPT !.minReplenishDelay = one] : one \in Sample(4) }
+        \cup { [ZeroIcebergTipDelayGroup EXCEPT !.maxReplenishDelay = one] : one \in Sample(4) }
 
-(* A run of Security Definition Message Iceberg Tip Delay Grp Group, written one after another *)
-RECURSIVE EncodeSecurityDefinitionMessageIcebergTipDelayGrpGroupList(_)
-EncodeSecurityDefinitionMessageIcebergTipDelayGrpGroupList(messages) ==
+(* A run of Iceberg Tip Delay Group, written one after another *)
+RECURSIVE EncodeIcebergTipDelayGroupList(_)
+EncodeIcebergTipDelayGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeSecurityDefinitionMessageIcebergTipDelayGrpGroup(Head(messages)) \o EncodeSecurityDefinitionMessageIcebergTipDelayGrpGroupList(Tail(messages))
+    ELSE EncodeIcebergTipDelayGroup(Head(messages)) \o EncodeIcebergTipDelayGroupList(Tail(messages))
 
-(* As many Security Definition Message Iceberg Tip Delay Grp Group as the field that counts them says *)
-RECURSIVE ReadSecurityDefinitionMessageIcebergTipDelayGrpGroupList(_, _)
-ReadSecurityDefinitionMessageIcebergTipDelayGrpGroupList(bytes, count) ==
+(* As many Iceberg Tip Delay Group as the field that counts them says *)
+RECURSIVE ReadIcebergTipDelayGroupList(_, _)
+ReadIcebergTipDelayGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeSecurityDefinitionMessageIcebergTipDelayGrpGroup(bytes)
+    ELSE LET one == DecodeIcebergTipDelayGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadSecurityDefinitionMessageIcebergTipDelayGrpGroupList(one.rest, count - 1)
+             ELSE LET more == ReadIcebergTipDelayGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Security Definition Message Iceberg Tip Delay Grp Group of each kind, for the lists that carry them *)
-OneSecurityDefinitionMessageIcebergTipDelayGrpGroup == { ZeroSecurityDefinitionMessageIcebergTipDelayGrpGroup }
+(* One Iceberg Tip Delay Group of each kind, for the lists that carry them *)
+OneIcebergTipDelayGroup == { ZeroIcebergTipDelayGroup }
 
 (***************************************************************************)
-(* Security Definition Message Iceberg Tip Delay Grp Groups                *)
+(* Iceberg Tip Delay Groups                                                *)
 (***************************************************************************)
 
-SecurityDefinitionMessageIcebergTipDelayGrpGroups ==
-    [ blockLength                                      : Sample(2),
-      numGroups                                        : Sample(2),
-      numVarDataFields                                 : Sample(2),
-      securityDefinitionMessageIcebergTipDelayGrpGroup : SampleLists(OneSecurityDefinitionMessageIcebergTipDelayGrpGroup) ]
+IcebergTipDelayGroups ==
+    [ blockLength          : Sample(2),
+      numGroups            : Sample(2),
+      numVarDataFields     : Sample(2),
+      icebergTipDelayGroup : SampleLists(OneIcebergTipDelayGroup) ]
 
-EncodeSecurityDefinitionMessageIcebergTipDelayGrpGroups(message) ==
+EncodeIcebergTipDelayGroups(message) ==
     message.blockLength
-        \o EncodeUIntBE(Len(message.securityDefinitionMessageIcebergTipDelayGrpGroup), 2)
+        \o EncodeUIntBE(Len(message.icebergTipDelayGroup), 2)
         \o message.numGroups
         \o message.numVarDataFields
-        \o EncodeSecurityDefinitionMessageIcebergTipDelayGrpGroupList(message.securityDefinitionMessageIcebergTipDelayGrpGroup)
+        \o EncodeIcebergTipDelayGroupList(message.icebergTipDelayGroup)
 
-DecodeSecurityDefinitionMessageIcebergTipDelayGrpGroups(bytes) ==
+DecodeIcebergTipDelayGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLength.rest, 2) IN IF ~numInGroup.ok THEN Fail ELSE
     LET numGroups == ReadBytes(numInGroup.rest, 2) IN IF ~numGroups.ok THEN Fail ELSE
     LET numVarDataFields == ReadBytes(numGroups.rest, 2) IN IF ~numVarDataFields.ok THEN Fail ELSE
-    LET securityDefinitionMessageIcebergTipDelayGrpGroup == ReadSecurityDefinitionMessageIcebergTipDelayGrpGroupList(numVarDataFields.rest, numInGroup.value) IN IF ~securityDefinitionMessageIcebergTipDelayGrpGroup.ok THEN Fail ELSE
-    Ok([ blockLength                                      |-> blockLength.value,
-         numGroups                                        |-> numGroups.value,
-         numVarDataFields                                 |-> numVarDataFields.value,
-         securityDefinitionMessageIcebergTipDelayGrpGroup |-> securityDefinitionMessageIcebergTipDelayGrpGroup.value ], securityDefinitionMessageIcebergTipDelayGrpGroup.rest)
+    LET icebergTipDelayGroup == ReadIcebergTipDelayGroupList(numVarDataFields.rest, numInGroup.value) IN IF ~icebergTipDelayGroup.ok THEN Fail ELSE
+    Ok([ blockLength          |-> blockLength.value,
+         numGroups            |-> numGroups.value,
+         numVarDataFields     |-> numVarDataFields.value,
+         icebergTipDelayGroup |-> icebergTipDelayGroup.value ], icebergTipDelayGroup.rest)
 
-ZeroSecurityDefinitionMessageIcebergTipDelayGrpGroups ==
-    [ blockLength                                      |-> [i \in 1 .. 2 |-> 0],
-      numGroups                                        |-> [i \in 1 .. 2 |-> 0],
-      numVarDataFields                                 |-> [i \in 1 .. 2 |-> 0],
-      securityDefinitionMessageIcebergTipDelayGrpGroup |-> << >> ]
+ZeroIcebergTipDelayGroups ==
+    [ blockLength          |-> [i \in 1 .. 2 |-> 0],
+      numGroups            |-> [i \in 1 .. 2 |-> 0],
+      numVarDataFields     |-> [i \in 1 .. 2 |-> 0],
+      icebergTipDelayGroup |-> << >> ]
 
-(* Security Definition Message Iceberg Tip Delay Grp Groups at zero, then each field in turn at the values it is checked at *)
-CheckedSecurityDefinitionMessageIcebergTipDelayGrpGroups ==
-    { ZeroSecurityDefinitionMessageIcebergTipDelayGrpGroups }
-        \cup { [ZeroSecurityDefinitionMessageIcebergTipDelayGrpGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroSecurityDefinitionMessageIcebergTipDelayGrpGroups EXCEPT !.numGroups = one] : one \in Sample(2) }
-        \cup { [ZeroSecurityDefinitionMessageIcebergTipDelayGrpGroups EXCEPT !.numVarDataFields = one] : one \in Sample(2) }
-        \cup { [ZeroSecurityDefinitionMessageIcebergTipDelayGrpGroups EXCEPT !.securityDefinitionMessageIcebergTipDelayGrpGroup = one] : one \in SampleLists(OneSecurityDefinitionMessageIcebergTipDelayGrpGroup) }
+(* Iceberg Tip Delay Groups at zero, then each field in turn at the values it is checked at *)
+CheckedIcebergTipDelayGroups ==
+    { ZeroIcebergTipDelayGroups }
+        \cup { [ZeroIcebergTipDelayGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroIcebergTipDelayGroups EXCEPT !.numGroups = one] : one \in Sample(2) }
+        \cup { [ZeroIcebergTipDelayGroups EXCEPT !.numVarDataFields = one] : one \in Sample(2) }
+        \cup { [ZeroIcebergTipDelayGroups EXCEPT !.icebergTipDelayGroup = one] : one \in SampleLists(OneIcebergTipDelayGroup) }
 
 (***************************************************************************)
 (* Security Definition Message                                             *)
 (***************************************************************************)
 
 SecurityDefinitionMessage ==
-    [ applId                                            : Sample(8),
-      applSeqNo                                         : Sample(8),
-      lastRptRequested                                  : Sample(1),
-      securityStatus                                    : Sample(1),
-      securityType                                      : Sample(8),
-      settlType                                         : Sample(4),
-      settlDate                                         : Sample(2),
-      fixingDate                                        : Sample(2),
-      currency1                                         : Sample(3),
-      currency2                                         : Sample(3),
-      symbol                                            : Sample(7),
-      bookDepthPriceThreshold                           : Sample(8),
-      depthOfBook                                       : Sample(4),
-      mdPrimaryPort                                     : Sample(2),
-      mdSecondaryPort                                   : Sample(2),
-      minQty                                            : Sample(8),
-      lotSize                                           : Sample(8),
-      exDestination                                     : Sample(1),
-      marketSegmentId                                   : Sample(1),
-      mdSubBookTypeOptional                             : Sample(1),
-      securityResponseType                              : Sample(1),
-      securityRejectReason                              : Sample(1),
-      timedOrderMinDuration                             : Sample(4),
-      timedOrderMaxDuration                             : Sample(4),
-      minimumQuoteLife                                  : Sample(4),
-      minIcebergOrderTipSize                            : Sample(8),
-      maxIcebergOrderTipSize                            : Sample(8),
-      securityDefinitionMessageRatePrecisionGrpGroups   : SecurityDefinitionMessageRatePrecisionGrpGroups,
-      securityDefinitionMessageSecAltIDGrpGroups        : SecurityDefinitionMessageSecAltIDGrpGroups,
-      securityDefinitionMessageLegsGrpGroups            : SecurityDefinitionMessageLegsGrpGroups,
-      securityDefinitionMessageIcebergTipDelayGrpGroups : SecurityDefinitionMessageIcebergTipDelayGrpGroups ]
+    [ applId                  : Sample(8),
+      applSeqNo               : Sample(8),
+      lastRptRequested        : Sample(1),
+      securityStatus          : Sample(1),
+      securityType            : Sample(8),
+      settlType               : Sample(4),
+      settlDate               : Sample(2),
+      fixingDate              : Sample(2),
+      currency1               : Sample(3),
+      currency2               : Sample(3),
+      symbol                  : Sample(7),
+      bookDepthPriceThreshold : Sample(8),
+      depthOfBook             : Sample(4),
+      mdPrimaryPort           : Sample(2),
+      mdSecondaryPort         : Sample(2),
+      minQty                  : Sample(8),
+      lotSize                 : Sample(8),
+      exDestination           : Sample(1),
+      marketSegmentId         : Sample(1),
+      mdSubBookTypeOptional   : Sample(1),
+      securityResponseType    : Sample(1),
+      securityRejectReason    : Sample(1),
+      timedOrderMinDuration   : Sample(4),
+      timedOrderMaxDuration   : Sample(4),
+      minimumQuoteLife        : Sample(4),
+      minIcebergOrderTipSize  : Sample(8),
+      maxIcebergOrderTipSize  : Sample(8),
+      ratePrecisionGroups     : RatePrecisionGroups,
+      secAltIdGroups          : SecAltIdGroups,
+      legsGroups              : LegsGroups,
+      icebergTipDelayGroups   : IcebergTipDelayGroups ]
 
 EncodeSecurityDefinitionMessage(message) ==
     message.applId
@@ -1275,10 +1275,10 @@ EncodeSecurityDefinitionMessage(message) ==
         \o message.minimumQuoteLife
         \o message.minIcebergOrderTipSize
         \o message.maxIcebergOrderTipSize
-        \o EncodeSecurityDefinitionMessageRatePrecisionGrpGroups(message.securityDefinitionMessageRatePrecisionGrpGroups)
-        \o EncodeSecurityDefinitionMessageSecAltIDGrpGroups(message.securityDefinitionMessageSecAltIDGrpGroups)
-        \o EncodeSecurityDefinitionMessageLegsGrpGroups(message.securityDefinitionMessageLegsGrpGroups)
-        \o EncodeSecurityDefinitionMessageIcebergTipDelayGrpGroups(message.securityDefinitionMessageIcebergTipDelayGrpGroups)
+        \o EncodeRatePrecisionGroups(message.ratePrecisionGroups)
+        \o EncodeSecAltIdGroups(message.secAltIdGroups)
+        \o EncodeLegsGroups(message.legsGroups)
+        \o EncodeIcebergTipDelayGroups(message.icebergTipDelayGroups)
 
 DecodeSecurityDefinitionMessage(bytes) ==
     LET applId == ReadBytes(bytes, 8) IN IF ~applId.ok THEN Fail ELSE
@@ -1308,74 +1308,74 @@ DecodeSecurityDefinitionMessage(bytes) ==
     LET minimumQuoteLife == ReadBytes(timedOrderMaxDuration.rest, 4) IN IF ~minimumQuoteLife.ok THEN Fail ELSE
     LET minIcebergOrderTipSize == ReadBytes(minimumQuoteLife.rest, 8) IN IF ~minIcebergOrderTipSize.ok THEN Fail ELSE
     LET maxIcebergOrderTipSize == ReadBytes(minIcebergOrderTipSize.rest, 8) IN IF ~maxIcebergOrderTipSize.ok THEN Fail ELSE
-    LET securityDefinitionMessageRatePrecisionGrpGroups == DecodeSecurityDefinitionMessageRatePrecisionGrpGroups(maxIcebergOrderTipSize.rest) IN IF ~securityDefinitionMessageRatePrecisionGrpGroups.ok THEN Fail ELSE
-    LET securityDefinitionMessageSecAltIDGrpGroups == DecodeSecurityDefinitionMessageSecAltIDGrpGroups(securityDefinitionMessageRatePrecisionGrpGroups.rest) IN IF ~securityDefinitionMessageSecAltIDGrpGroups.ok THEN Fail ELSE
-    LET securityDefinitionMessageLegsGrpGroups == DecodeSecurityDefinitionMessageLegsGrpGroups(securityDefinitionMessageSecAltIDGrpGroups.rest) IN IF ~securityDefinitionMessageLegsGrpGroups.ok THEN Fail ELSE
-    LET securityDefinitionMessageIcebergTipDelayGrpGroups == DecodeSecurityDefinitionMessageIcebergTipDelayGrpGroups(securityDefinitionMessageLegsGrpGroups.rest) IN IF ~securityDefinitionMessageIcebergTipDelayGrpGroups.ok THEN Fail ELSE
-    Ok([ applId                                            |-> applId.value,
-         applSeqNo                                         |-> applSeqNo.value,
-         lastRptRequested                                  |-> lastRptRequested.value,
-         securityStatus                                    |-> securityStatus.value,
-         securityType                                      |-> securityType.value,
-         settlType                                         |-> settlType.value,
-         settlDate                                         |-> settlDate.value,
-         fixingDate                                        |-> fixingDate.value,
-         currency1                                         |-> currency1.value,
-         currency2                                         |-> currency2.value,
-         symbol                                            |-> symbol.value,
-         bookDepthPriceThreshold                           |-> bookDepthPriceThreshold.value,
-         depthOfBook                                       |-> depthOfBook.value,
-         mdPrimaryPort                                     |-> mdPrimaryPort.value,
-         mdSecondaryPort                                   |-> mdSecondaryPort.value,
-         minQty                                            |-> minQty.value,
-         lotSize                                           |-> lotSize.value,
-         exDestination                                     |-> exDestination.value,
-         marketSegmentId                                   |-> marketSegmentId.value,
-         mdSubBookTypeOptional                             |-> mdSubBookTypeOptional.value,
-         securityResponseType                              |-> securityResponseType.value,
-         securityRejectReason                              |-> securityRejectReason.value,
-         timedOrderMinDuration                             |-> timedOrderMinDuration.value,
-         timedOrderMaxDuration                             |-> timedOrderMaxDuration.value,
-         minimumQuoteLife                                  |-> minimumQuoteLife.value,
-         minIcebergOrderTipSize                            |-> minIcebergOrderTipSize.value,
-         maxIcebergOrderTipSize                            |-> maxIcebergOrderTipSize.value,
-         securityDefinitionMessageRatePrecisionGrpGroups   |-> securityDefinitionMessageRatePrecisionGrpGroups.value,
-         securityDefinitionMessageSecAltIDGrpGroups        |-> securityDefinitionMessageSecAltIDGrpGroups.value,
-         securityDefinitionMessageLegsGrpGroups            |-> securityDefinitionMessageLegsGrpGroups.value,
-         securityDefinitionMessageIcebergTipDelayGrpGroups |-> securityDefinitionMessageIcebergTipDelayGrpGroups.value ], securityDefinitionMessageIcebergTipDelayGrpGroups.rest)
+    LET ratePrecisionGroups == DecodeRatePrecisionGroups(maxIcebergOrderTipSize.rest) IN IF ~ratePrecisionGroups.ok THEN Fail ELSE
+    LET secAltIdGroups == DecodeSecAltIdGroups(ratePrecisionGroups.rest) IN IF ~secAltIdGroups.ok THEN Fail ELSE
+    LET legsGroups == DecodeLegsGroups(secAltIdGroups.rest) IN IF ~legsGroups.ok THEN Fail ELSE
+    LET icebergTipDelayGroups == DecodeIcebergTipDelayGroups(legsGroups.rest) IN IF ~icebergTipDelayGroups.ok THEN Fail ELSE
+    Ok([ applId                  |-> applId.value,
+         applSeqNo               |-> applSeqNo.value,
+         lastRptRequested        |-> lastRptRequested.value,
+         securityStatus          |-> securityStatus.value,
+         securityType            |-> securityType.value,
+         settlType               |-> settlType.value,
+         settlDate               |-> settlDate.value,
+         fixingDate              |-> fixingDate.value,
+         currency1               |-> currency1.value,
+         currency2               |-> currency2.value,
+         symbol                  |-> symbol.value,
+         bookDepthPriceThreshold |-> bookDepthPriceThreshold.value,
+         depthOfBook             |-> depthOfBook.value,
+         mdPrimaryPort           |-> mdPrimaryPort.value,
+         mdSecondaryPort         |-> mdSecondaryPort.value,
+         minQty                  |-> minQty.value,
+         lotSize                 |-> lotSize.value,
+         exDestination           |-> exDestination.value,
+         marketSegmentId         |-> marketSegmentId.value,
+         mdSubBookTypeOptional   |-> mdSubBookTypeOptional.value,
+         securityResponseType    |-> securityResponseType.value,
+         securityRejectReason    |-> securityRejectReason.value,
+         timedOrderMinDuration   |-> timedOrderMinDuration.value,
+         timedOrderMaxDuration   |-> timedOrderMaxDuration.value,
+         minimumQuoteLife        |-> minimumQuoteLife.value,
+         minIcebergOrderTipSize  |-> minIcebergOrderTipSize.value,
+         maxIcebergOrderTipSize  |-> maxIcebergOrderTipSize.value,
+         ratePrecisionGroups     |-> ratePrecisionGroups.value,
+         secAltIdGroups          |-> secAltIdGroups.value,
+         legsGroups              |-> legsGroups.value,
+         icebergTipDelayGroups   |-> icebergTipDelayGroups.value ], icebergTipDelayGroups.rest)
 
 ZeroSecurityDefinitionMessage ==
-    [ applId                                            |-> [i \in 1 .. 8 |-> 0],
-      applSeqNo                                         |-> [i \in 1 .. 8 |-> 0],
-      lastRptRequested                                  |-> [i \in 1 .. 1 |-> 0],
-      securityStatus                                    |-> [i \in 1 .. 1 |-> 0],
-      securityType                                      |-> [i \in 1 .. 8 |-> 0],
-      settlType                                         |-> [i \in 1 .. 4 |-> 0],
-      settlDate                                         |-> [i \in 1 .. 2 |-> 0],
-      fixingDate                                        |-> [i \in 1 .. 2 |-> 0],
-      currency1                                         |-> [i \in 1 .. 3 |-> 0],
-      currency2                                         |-> [i \in 1 .. 3 |-> 0],
-      symbol                                            |-> [i \in 1 .. 7 |-> 0],
-      bookDepthPriceThreshold                           |-> [i \in 1 .. 8 |-> 0],
-      depthOfBook                                       |-> [i \in 1 .. 4 |-> 0],
-      mdPrimaryPort                                     |-> [i \in 1 .. 2 |-> 0],
-      mdSecondaryPort                                   |-> [i \in 1 .. 2 |-> 0],
-      minQty                                            |-> [i \in 1 .. 8 |-> 0],
-      lotSize                                           |-> [i \in 1 .. 8 |-> 0],
-      exDestination                                     |-> [i \in 1 .. 1 |-> 0],
-      marketSegmentId                                   |-> [i \in 1 .. 1 |-> 0],
-      mdSubBookTypeOptional                             |-> [i \in 1 .. 1 |-> 0],
-      securityResponseType                              |-> [i \in 1 .. 1 |-> 0],
-      securityRejectReason                              |-> [i \in 1 .. 1 |-> 0],
-      timedOrderMinDuration                             |-> [i \in 1 .. 4 |-> 0],
-      timedOrderMaxDuration                             |-> [i \in 1 .. 4 |-> 0],
-      minimumQuoteLife                                  |-> [i \in 1 .. 4 |-> 0],
-      minIcebergOrderTipSize                            |-> [i \in 1 .. 8 |-> 0],
-      maxIcebergOrderTipSize                            |-> [i \in 1 .. 8 |-> 0],
-      securityDefinitionMessageRatePrecisionGrpGroups   |-> ZeroSecurityDefinitionMessageRatePrecisionGrpGroups,
-      securityDefinitionMessageSecAltIDGrpGroups        |-> ZeroSecurityDefinitionMessageSecAltIDGrpGroups,
-      securityDefinitionMessageLegsGrpGroups            |-> ZeroSecurityDefinitionMessageLegsGrpGroups,
-      securityDefinitionMessageIcebergTipDelayGrpGroups |-> ZeroSecurityDefinitionMessageIcebergTipDelayGrpGroups ]
+    [ applId                  |-> [i \in 1 .. 8 |-> 0],
+      applSeqNo               |-> [i \in 1 .. 8 |-> 0],
+      lastRptRequested        |-> [i \in 1 .. 1 |-> 0],
+      securityStatus          |-> [i \in 1 .. 1 |-> 0],
+      securityType            |-> [i \in 1 .. 8 |-> 0],
+      settlType               |-> [i \in 1 .. 4 |-> 0],
+      settlDate               |-> [i \in 1 .. 2 |-> 0],
+      fixingDate              |-> [i \in 1 .. 2 |-> 0],
+      currency1               |-> [i \in 1 .. 3 |-> 0],
+      currency2               |-> [i \in 1 .. 3 |-> 0],
+      symbol                  |-> [i \in 1 .. 7 |-> 0],
+      bookDepthPriceThreshold |-> [i \in 1 .. 8 |-> 0],
+      depthOfBook             |-> [i \in 1 .. 4 |-> 0],
+      mdPrimaryPort           |-> [i \in 1 .. 2 |-> 0],
+      mdSecondaryPort         |-> [i \in 1 .. 2 |-> 0],
+      minQty                  |-> [i \in 1 .. 8 |-> 0],
+      lotSize                 |-> [i \in 1 .. 8 |-> 0],
+      exDestination           |-> [i \in 1 .. 1 |-> 0],
+      marketSegmentId         |-> [i \in 1 .. 1 |-> 0],
+      mdSubBookTypeOptional   |-> [i \in 1 .. 1 |-> 0],
+      securityResponseType    |-> [i \in 1 .. 1 |-> 0],
+      securityRejectReason    |-> [i \in 1 .. 1 |-> 0],
+      timedOrderMinDuration   |-> [i \in 1 .. 4 |-> 0],
+      timedOrderMaxDuration   |-> [i \in 1 .. 4 |-> 0],
+      minimumQuoteLife        |-> [i \in 1 .. 4 |-> 0],
+      minIcebergOrderTipSize  |-> [i \in 1 .. 8 |-> 0],
+      maxIcebergOrderTipSize  |-> [i \in 1 .. 8 |-> 0],
+      ratePrecisionGroups     |-> ZeroRatePrecisionGroups,
+      secAltIdGroups          |-> ZeroSecAltIdGroups,
+      legsGroups              |-> ZeroLegsGroups,
+      icebergTipDelayGroups   |-> ZeroIcebergTipDelayGroups ]
 
 (* Security Definition Message at zero, then each field in turn at the values it is checked at *)
 CheckedSecurityDefinitionMessage ==
@@ -1407,26 +1407,26 @@ CheckedSecurityDefinitionMessage ==
         \cup { [ZeroSecurityDefinitionMessage EXCEPT !.minimumQuoteLife = one] : one \in Sample(4) }
         \cup { [ZeroSecurityDefinitionMessage EXCEPT !.minIcebergOrderTipSize = one] : one \in Sample(8) }
         \cup { [ZeroSecurityDefinitionMessage EXCEPT !.maxIcebergOrderTipSize = one] : one \in Sample(8) }
-        \cup { [ZeroSecurityDefinitionMessage EXCEPT !.securityDefinitionMessageRatePrecisionGrpGroups = one] : one \in CheckedSecurityDefinitionMessageRatePrecisionGrpGroups }
-        \cup { [ZeroSecurityDefinitionMessage EXCEPT !.securityDefinitionMessageSecAltIDGrpGroups = one] : one \in CheckedSecurityDefinitionMessageSecAltIDGrpGroups }
-        \cup { [ZeroSecurityDefinitionMessage EXCEPT !.securityDefinitionMessageLegsGrpGroups = one] : one \in CheckedSecurityDefinitionMessageLegsGrpGroups }
-        \cup { [ZeroSecurityDefinitionMessage EXCEPT !.securityDefinitionMessageIcebergTipDelayGrpGroups = one] : one \in CheckedSecurityDefinitionMessageIcebergTipDelayGrpGroups }
+        \cup { [ZeroSecurityDefinitionMessage EXCEPT !.ratePrecisionGroups = one] : one \in CheckedRatePrecisionGroups }
+        \cup { [ZeroSecurityDefinitionMessage EXCEPT !.secAltIdGroups = one] : one \in CheckedSecAltIdGroups }
+        \cup { [ZeroSecurityDefinitionMessage EXCEPT !.legsGroups = one] : one \in CheckedLegsGroups }
+        \cup { [ZeroSecurityDefinitionMessage EXCEPT !.icebergTipDelayGroups = one] : one \in CheckedIcebergTipDelayGroups }
 
 (***************************************************************************)
-(* Market Data Snapshot Full Refresh Message Parties Group: 10 bytes       *)
+(* Parties Group: 10 bytes                                                 *)
 (***************************************************************************)
 
-MarketDataSnapshotFullRefreshMessagePartiesGroup ==
+PartiesGroup ==
     [ partyId       : Sample(8),
       partyIdSource : Sample(1),
       partyRole     : Sample(1) ]
 
-EncodeMarketDataSnapshotFullRefreshMessagePartiesGroup(message) ==
+EncodePartiesGroup(message) ==
     message.partyId
         \o message.partyIdSource
         \o message.partyRole
 
-DecodeMarketDataSnapshotFullRefreshMessagePartiesGroup(bytes) ==
+DecodePartiesGroup(bytes) ==
     LET partyId == ReadBytes(bytes, 8) IN IF ~partyId.ok THEN Fail ELSE
     LET partyIdSource == ReadBytes(partyId.rest, 1) IN IF ~partyIdSource.ok THEN Fail ELSE
     LET partyRole == ReadBytes(partyIdSource.rest, 1) IN IF ~partyRole.ok THEN Fail ELSE
@@ -1434,103 +1434,103 @@ DecodeMarketDataSnapshotFullRefreshMessagePartiesGroup(bytes) ==
          partyIdSource |-> partyIdSource.value,
          partyRole     |-> partyRole.value ], partyRole.rest)
 
-ZeroMarketDataSnapshotFullRefreshMessagePartiesGroup ==
+ZeroPartiesGroup ==
     [ partyId       |-> [i \in 1 .. 8 |-> 0],
       partyIdSource |-> [i \in 1 .. 1 |-> 0],
       partyRole     |-> [i \in 1 .. 1 |-> 0] ]
 
-(* Market Data Snapshot Full Refresh Message Parties Group at zero, then each field in turn at the values it is checked at *)
-CheckedMarketDataSnapshotFullRefreshMessagePartiesGroup ==
-    { ZeroMarketDataSnapshotFullRefreshMessagePartiesGroup }
-        \cup { [ZeroMarketDataSnapshotFullRefreshMessagePartiesGroup EXCEPT !.partyId = one] : one \in Sample(8) }
-        \cup { [ZeroMarketDataSnapshotFullRefreshMessagePartiesGroup EXCEPT !.partyIdSource = one] : one \in Sample(1) }
-        \cup { [ZeroMarketDataSnapshotFullRefreshMessagePartiesGroup EXCEPT !.partyRole = one] : one \in Sample(1) }
+(* Parties Group at zero, then each field in turn at the values it is checked at *)
+CheckedPartiesGroup ==
+    { ZeroPartiesGroup }
+        \cup { [ZeroPartiesGroup EXCEPT !.partyId = one] : one \in Sample(8) }
+        \cup { [ZeroPartiesGroup EXCEPT !.partyIdSource = one] : one \in Sample(1) }
+        \cup { [ZeroPartiesGroup EXCEPT !.partyRole = one] : one \in Sample(1) }
 
-(* A run of Market Data Snapshot Full Refresh Message Parties Group, written one after another *)
-RECURSIVE EncodeMarketDataSnapshotFullRefreshMessagePartiesGroupList(_)
-EncodeMarketDataSnapshotFullRefreshMessagePartiesGroupList(messages) ==
+(* A run of Parties Group, written one after another *)
+RECURSIVE EncodePartiesGroupList(_)
+EncodePartiesGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeMarketDataSnapshotFullRefreshMessagePartiesGroup(Head(messages)) \o EncodeMarketDataSnapshotFullRefreshMessagePartiesGroupList(Tail(messages))
+    ELSE EncodePartiesGroup(Head(messages)) \o EncodePartiesGroupList(Tail(messages))
 
-(* As many Market Data Snapshot Full Refresh Message Parties Group as the field that counts them says *)
-RECURSIVE ReadMarketDataSnapshotFullRefreshMessagePartiesGroupList(_, _)
-ReadMarketDataSnapshotFullRefreshMessagePartiesGroupList(bytes, count) ==
+(* As many Parties Group as the field that counts them says *)
+RECURSIVE ReadPartiesGroupList(_, _)
+ReadPartiesGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeMarketDataSnapshotFullRefreshMessagePartiesGroup(bytes)
+    ELSE LET one == DecodePartiesGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadMarketDataSnapshotFullRefreshMessagePartiesGroupList(one.rest, count - 1)
+             ELSE LET more == ReadPartiesGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Market Data Snapshot Full Refresh Message Parties Group of each kind, for the lists that carry them *)
-OneMarketDataSnapshotFullRefreshMessagePartiesGroup == { ZeroMarketDataSnapshotFullRefreshMessagePartiesGroup }
+(* One Parties Group of each kind, for the lists that carry them *)
+OnePartiesGroup == { ZeroPartiesGroup }
 
 (***************************************************************************)
-(* Market Data Snapshot Full Refresh Message Parties Groups                *)
+(* Parties Groups                                                          *)
 (***************************************************************************)
 
-MarketDataSnapshotFullRefreshMessagePartiesGroups ==
-    [ blockLength                                      : Sample(2),
-      numGroups                                        : Sample(2),
-      numVarDataFields                                 : Sample(2),
-      marketDataSnapshotFullRefreshMessagePartiesGroup : SampleLists(OneMarketDataSnapshotFullRefreshMessagePartiesGroup) ]
+PartiesGroups ==
+    [ blockLength      : Sample(2),
+      numGroups        : Sample(2),
+      numVarDataFields : Sample(2),
+      partiesGroup     : SampleLists(OnePartiesGroup) ]
 
-EncodeMarketDataSnapshotFullRefreshMessagePartiesGroups(message) ==
+EncodePartiesGroups(message) ==
     message.blockLength
-        \o EncodeUIntBE(Len(message.marketDataSnapshotFullRefreshMessagePartiesGroup), 2)
+        \o EncodeUIntBE(Len(message.partiesGroup), 2)
         \o message.numGroups
         \o message.numVarDataFields
-        \o EncodeMarketDataSnapshotFullRefreshMessagePartiesGroupList(message.marketDataSnapshotFullRefreshMessagePartiesGroup)
+        \o EncodePartiesGroupList(message.partiesGroup)
 
-DecodeMarketDataSnapshotFullRefreshMessagePartiesGroups(bytes) ==
+DecodePartiesGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLength.rest, 2) IN IF ~numInGroup.ok THEN Fail ELSE
     LET numGroups == ReadBytes(numInGroup.rest, 2) IN IF ~numGroups.ok THEN Fail ELSE
     LET numVarDataFields == ReadBytes(numGroups.rest, 2) IN IF ~numVarDataFields.ok THEN Fail ELSE
-    LET marketDataSnapshotFullRefreshMessagePartiesGroup == ReadMarketDataSnapshotFullRefreshMessagePartiesGroupList(numVarDataFields.rest, numInGroup.value) IN IF ~marketDataSnapshotFullRefreshMessagePartiesGroup.ok THEN Fail ELSE
-    Ok([ blockLength                                      |-> blockLength.value,
-         numGroups                                        |-> numGroups.value,
-         numVarDataFields                                 |-> numVarDataFields.value,
-         marketDataSnapshotFullRefreshMessagePartiesGroup |-> marketDataSnapshotFullRefreshMessagePartiesGroup.value ], marketDataSnapshotFullRefreshMessagePartiesGroup.rest)
+    LET partiesGroup == ReadPartiesGroupList(numVarDataFields.rest, numInGroup.value) IN IF ~partiesGroup.ok THEN Fail ELSE
+    Ok([ blockLength      |-> blockLength.value,
+         numGroups        |-> numGroups.value,
+         numVarDataFields |-> numVarDataFields.value,
+         partiesGroup     |-> partiesGroup.value ], partiesGroup.rest)
 
-ZeroMarketDataSnapshotFullRefreshMessagePartiesGroups ==
-    [ blockLength                                      |-> [i \in 1 .. 2 |-> 0],
-      numGroups                                        |-> [i \in 1 .. 2 |-> 0],
-      numVarDataFields                                 |-> [i \in 1 .. 2 |-> 0],
-      marketDataSnapshotFullRefreshMessagePartiesGroup |-> << >> ]
+ZeroPartiesGroups ==
+    [ blockLength      |-> [i \in 1 .. 2 |-> 0],
+      numGroups        |-> [i \in 1 .. 2 |-> 0],
+      numVarDataFields |-> [i \in 1 .. 2 |-> 0],
+      partiesGroup     |-> << >> ]
 
-(* Market Data Snapshot Full Refresh Message Parties Groups at zero, then each field in turn at the values it is checked at *)
-CheckedMarketDataSnapshotFullRefreshMessagePartiesGroups ==
-    { ZeroMarketDataSnapshotFullRefreshMessagePartiesGroups }
-        \cup { [ZeroMarketDataSnapshotFullRefreshMessagePartiesGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroMarketDataSnapshotFullRefreshMessagePartiesGroups EXCEPT !.numGroups = one] : one \in Sample(2) }
-        \cup { [ZeroMarketDataSnapshotFullRefreshMessagePartiesGroups EXCEPT !.numVarDataFields = one] : one \in Sample(2) }
-        \cup { [ZeroMarketDataSnapshotFullRefreshMessagePartiesGroups EXCEPT !.marketDataSnapshotFullRefreshMessagePartiesGroup = one] : one \in SampleLists(OneMarketDataSnapshotFullRefreshMessagePartiesGroup) }
+(* Parties Groups at zero, then each field in turn at the values it is checked at *)
+CheckedPartiesGroups ==
+    { ZeroPartiesGroups }
+        \cup { [ZeroPartiesGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroPartiesGroups EXCEPT !.numGroups = one] : one \in Sample(2) }
+        \cup { [ZeroPartiesGroups EXCEPT !.numVarDataFields = one] : one \in Sample(2) }
+        \cup { [ZeroPartiesGroups EXCEPT !.partiesGroup = one] : one \in SampleLists(OnePartiesGroup) }
 
 (***************************************************************************)
-(* Market Data Snapshot Full Refresh Message M D Entries Group             *)
+(* Md Entries Group                                                        *)
 (***************************************************************************)
 
-MarketDataSnapshotFullRefreshMessageMDEntriesGroup ==
-    [ mdEntryType                                       : Sample(1),
-      mdEntryId                                         : Sample(20),
-      mdEntryPx                                         : Sample(8),
-      mdEntrySize                                       : Sample(8),
-      mdEntryTime                                       : Sample(8),
-      numberOfOrders                                    : Sample(4),
-      mdEntryPositionNo                                 : Sample(4),
-      mdPriceLevel                                      : Sample(4),
-      aggressorSide                                     : Sample(1),
-      screenedMdType                                    : Sample(1),
-      ordPFill                                          : Sample(1),
-      mdEntryCalculationPeriod                          : Sample(4),
-      mdEntryClosingTime                                : Sample(8),
-      creditCode                                        : Sample(4),
-      marketDataSnapshotFullRefreshMessagePartiesGroups : MarketDataSnapshotFullRefreshMessagePartiesGroups ]
+MdEntriesGroup ==
+    [ mdEntryType              : Sample(1),
+      mdEntryId                : Sample(20),
+      mdEntryPx                : Sample(8),
+      mdEntrySize              : Sample(8),
+      mdEntryTime              : Sample(8),
+      numberOfOrders           : Sample(4),
+      mdEntryPositionNo        : Sample(4),
+      mdPriceLevel             : Sample(4),
+      aggressorSide            : Sample(1),
+      screenedMdType           : Sample(1),
+      ordPFill                 : Sample(1),
+      mdEntryCalculationPeriod : Sample(4),
+      mdEntryClosingTime       : Sample(8),
+      creditCode               : Sample(4),
+      partiesGroups            : PartiesGroups ]
 
-EncodeMarketDataSnapshotFullRefreshMessageMDEntriesGroup(message) ==
+EncodeMdEntriesGroup(message) ==
     message.mdEntryType
         \o message.mdEntryId
         \o message.mdEntryPx
@@ -1545,9 +1545,9 @@ EncodeMarketDataSnapshotFullRefreshMessageMDEntriesGroup(message) ==
         \o message.mdEntryCalculationPeriod
         \o message.mdEntryClosingTime
         \o message.creditCode
-        \o EncodeMarketDataSnapshotFullRefreshMessagePartiesGroups(message.marketDataSnapshotFullRefreshMessagePartiesGroups)
+        \o EncodePartiesGroups(message.partiesGroups)
 
-DecodeMarketDataSnapshotFullRefreshMessageMDEntriesGroup(bytes) ==
+DecodeMdEntriesGroup(bytes) ==
     LET mdEntryType == ReadBytes(bytes, 1) IN IF ~mdEntryType.ok THEN Fail ELSE
     LET mdEntryId == ReadBytes(mdEntryType.rest, 20) IN IF ~mdEntryId.ok THEN Fail ELSE
     LET mdEntryPx == ReadBytes(mdEntryId.rest, 8) IN IF ~mdEntryPx.ok THEN Fail ELSE
@@ -1562,139 +1562,139 @@ DecodeMarketDataSnapshotFullRefreshMessageMDEntriesGroup(bytes) ==
     LET mdEntryCalculationPeriod == ReadBytes(ordPFill.rest, 4) IN IF ~mdEntryCalculationPeriod.ok THEN Fail ELSE
     LET mdEntryClosingTime == ReadBytes(mdEntryCalculationPeriod.rest, 8) IN IF ~mdEntryClosingTime.ok THEN Fail ELSE
     LET creditCode == ReadBytes(mdEntryClosingTime.rest, 4) IN IF ~creditCode.ok THEN Fail ELSE
-    LET marketDataSnapshotFullRefreshMessagePartiesGroups == DecodeMarketDataSnapshotFullRefreshMessagePartiesGroups(creditCode.rest) IN IF ~marketDataSnapshotFullRefreshMessagePartiesGroups.ok THEN Fail ELSE
-    Ok([ mdEntryType                                       |-> mdEntryType.value,
-         mdEntryId                                         |-> mdEntryId.value,
-         mdEntryPx                                         |-> mdEntryPx.value,
-         mdEntrySize                                       |-> mdEntrySize.value,
-         mdEntryTime                                       |-> mdEntryTime.value,
-         numberOfOrders                                    |-> numberOfOrders.value,
-         mdEntryPositionNo                                 |-> mdEntryPositionNo.value,
-         mdPriceLevel                                      |-> mdPriceLevel.value,
-         aggressorSide                                     |-> aggressorSide.value,
-         screenedMdType                                    |-> screenedMdType.value,
-         ordPFill                                          |-> ordPFill.value,
-         mdEntryCalculationPeriod                          |-> mdEntryCalculationPeriod.value,
-         mdEntryClosingTime                                |-> mdEntryClosingTime.value,
-         creditCode                                        |-> creditCode.value,
-         marketDataSnapshotFullRefreshMessagePartiesGroups |-> marketDataSnapshotFullRefreshMessagePartiesGroups.value ], marketDataSnapshotFullRefreshMessagePartiesGroups.rest)
+    LET partiesGroups == DecodePartiesGroups(creditCode.rest) IN IF ~partiesGroups.ok THEN Fail ELSE
+    Ok([ mdEntryType              |-> mdEntryType.value,
+         mdEntryId                |-> mdEntryId.value,
+         mdEntryPx                |-> mdEntryPx.value,
+         mdEntrySize              |-> mdEntrySize.value,
+         mdEntryTime              |-> mdEntryTime.value,
+         numberOfOrders           |-> numberOfOrders.value,
+         mdEntryPositionNo        |-> mdEntryPositionNo.value,
+         mdPriceLevel             |-> mdPriceLevel.value,
+         aggressorSide            |-> aggressorSide.value,
+         screenedMdType           |-> screenedMdType.value,
+         ordPFill                 |-> ordPFill.value,
+         mdEntryCalculationPeriod |-> mdEntryCalculationPeriod.value,
+         mdEntryClosingTime       |-> mdEntryClosingTime.value,
+         creditCode               |-> creditCode.value,
+         partiesGroups            |-> partiesGroups.value ], partiesGroups.rest)
 
-ZeroMarketDataSnapshotFullRefreshMessageMDEntriesGroup ==
-    [ mdEntryType                                       |-> [i \in 1 .. 1 |-> 0],
-      mdEntryId                                         |-> [i \in 1 .. 20 |-> 0],
-      mdEntryPx                                         |-> [i \in 1 .. 8 |-> 0],
-      mdEntrySize                                       |-> [i \in 1 .. 8 |-> 0],
-      mdEntryTime                                       |-> [i \in 1 .. 8 |-> 0],
-      numberOfOrders                                    |-> [i \in 1 .. 4 |-> 0],
-      mdEntryPositionNo                                 |-> [i \in 1 .. 4 |-> 0],
-      mdPriceLevel                                      |-> [i \in 1 .. 4 |-> 0],
-      aggressorSide                                     |-> [i \in 1 .. 1 |-> 0],
-      screenedMdType                                    |-> [i \in 1 .. 1 |-> 0],
-      ordPFill                                          |-> [i \in 1 .. 1 |-> 0],
-      mdEntryCalculationPeriod                          |-> [i \in 1 .. 4 |-> 0],
-      mdEntryClosingTime                                |-> [i \in 1 .. 8 |-> 0],
-      creditCode                                        |-> [i \in 1 .. 4 |-> 0],
-      marketDataSnapshotFullRefreshMessagePartiesGroups |-> ZeroMarketDataSnapshotFullRefreshMessagePartiesGroups ]
+ZeroMdEntriesGroup ==
+    [ mdEntryType              |-> [i \in 1 .. 1 |-> 0],
+      mdEntryId                |-> [i \in 1 .. 20 |-> 0],
+      mdEntryPx                |-> [i \in 1 .. 8 |-> 0],
+      mdEntrySize              |-> [i \in 1 .. 8 |-> 0],
+      mdEntryTime              |-> [i \in 1 .. 8 |-> 0],
+      numberOfOrders           |-> [i \in 1 .. 4 |-> 0],
+      mdEntryPositionNo        |-> [i \in 1 .. 4 |-> 0],
+      mdPriceLevel             |-> [i \in 1 .. 4 |-> 0],
+      aggressorSide            |-> [i \in 1 .. 1 |-> 0],
+      screenedMdType           |-> [i \in 1 .. 1 |-> 0],
+      ordPFill                 |-> [i \in 1 .. 1 |-> 0],
+      mdEntryCalculationPeriod |-> [i \in 1 .. 4 |-> 0],
+      mdEntryClosingTime       |-> [i \in 1 .. 8 |-> 0],
+      creditCode               |-> [i \in 1 .. 4 |-> 0],
+      partiesGroups            |-> ZeroPartiesGroups ]
 
-(* Market Data Snapshot Full Refresh Message M D Entries Group at zero, then each field in turn at the values it is checked at *)
-CheckedMarketDataSnapshotFullRefreshMessageMDEntriesGroup ==
-    { ZeroMarketDataSnapshotFullRefreshMessageMDEntriesGroup }
-        \cup { [ZeroMarketDataSnapshotFullRefreshMessageMDEntriesGroup EXCEPT !.mdEntryType = one] : one \in Sample(1) }
-        \cup { [ZeroMarketDataSnapshotFullRefreshMessageMDEntriesGroup EXCEPT !.mdEntryId = one] : one \in Sample(20) }
-        \cup { [ZeroMarketDataSnapshotFullRefreshMessageMDEntriesGroup EXCEPT !.mdEntryPx = one] : one \in Sample(8) }
-        \cup { [ZeroMarketDataSnapshotFullRefreshMessageMDEntriesGroup EXCEPT !.mdEntrySize = one] : one \in Sample(8) }
-        \cup { [ZeroMarketDataSnapshotFullRefreshMessageMDEntriesGroup EXCEPT !.mdEntryTime = one] : one \in Sample(8) }
-        \cup { [ZeroMarketDataSnapshotFullRefreshMessageMDEntriesGroup EXCEPT !.numberOfOrders = one] : one \in Sample(4) }
-        \cup { [ZeroMarketDataSnapshotFullRefreshMessageMDEntriesGroup EXCEPT !.mdEntryPositionNo = one] : one \in Sample(4) }
-        \cup { [ZeroMarketDataSnapshotFullRefreshMessageMDEntriesGroup EXCEPT !.mdPriceLevel = one] : one \in Sample(4) }
-        \cup { [ZeroMarketDataSnapshotFullRefreshMessageMDEntriesGroup EXCEPT !.aggressorSide = one] : one \in Sample(1) }
-        \cup { [ZeroMarketDataSnapshotFullRefreshMessageMDEntriesGroup EXCEPT !.screenedMdType = one] : one \in Sample(1) }
-        \cup { [ZeroMarketDataSnapshotFullRefreshMessageMDEntriesGroup EXCEPT !.ordPFill = one] : one \in Sample(1) }
-        \cup { [ZeroMarketDataSnapshotFullRefreshMessageMDEntriesGroup EXCEPT !.mdEntryCalculationPeriod = one] : one \in Sample(4) }
-        \cup { [ZeroMarketDataSnapshotFullRefreshMessageMDEntriesGroup EXCEPT !.mdEntryClosingTime = one] : one \in Sample(8) }
-        \cup { [ZeroMarketDataSnapshotFullRefreshMessageMDEntriesGroup EXCEPT !.creditCode = one] : one \in Sample(4) }
-        \cup { [ZeroMarketDataSnapshotFullRefreshMessageMDEntriesGroup EXCEPT !.marketDataSnapshotFullRefreshMessagePartiesGroups = one] : one \in CheckedMarketDataSnapshotFullRefreshMessagePartiesGroups }
+(* Md Entries Group at zero, then each field in turn at the values it is checked at *)
+CheckedMdEntriesGroup ==
+    { ZeroMdEntriesGroup }
+        \cup { [ZeroMdEntriesGroup EXCEPT !.mdEntryType = one] : one \in Sample(1) }
+        \cup { [ZeroMdEntriesGroup EXCEPT !.mdEntryId = one] : one \in Sample(20) }
+        \cup { [ZeroMdEntriesGroup EXCEPT !.mdEntryPx = one] : one \in Sample(8) }
+        \cup { [ZeroMdEntriesGroup EXCEPT !.mdEntrySize = one] : one \in Sample(8) }
+        \cup { [ZeroMdEntriesGroup EXCEPT !.mdEntryTime = one] : one \in Sample(8) }
+        \cup { [ZeroMdEntriesGroup EXCEPT !.numberOfOrders = one] : one \in Sample(4) }
+        \cup { [ZeroMdEntriesGroup EXCEPT !.mdEntryPositionNo = one] : one \in Sample(4) }
+        \cup { [ZeroMdEntriesGroup EXCEPT !.mdPriceLevel = one] : one \in Sample(4) }
+        \cup { [ZeroMdEntriesGroup EXCEPT !.aggressorSide = one] : one \in Sample(1) }
+        \cup { [ZeroMdEntriesGroup EXCEPT !.screenedMdType = one] : one \in Sample(1) }
+        \cup { [ZeroMdEntriesGroup EXCEPT !.ordPFill = one] : one \in Sample(1) }
+        \cup { [ZeroMdEntriesGroup EXCEPT !.mdEntryCalculationPeriod = one] : one \in Sample(4) }
+        \cup { [ZeroMdEntriesGroup EXCEPT !.mdEntryClosingTime = one] : one \in Sample(8) }
+        \cup { [ZeroMdEntriesGroup EXCEPT !.creditCode = one] : one \in Sample(4) }
+        \cup { [ZeroMdEntriesGroup EXCEPT !.partiesGroups = one] : one \in CheckedPartiesGroups }
 
-(* A run of Market Data Snapshot Full Refresh Message M D Entries Group, written one after another *)
-RECURSIVE EncodeMarketDataSnapshotFullRefreshMessageMDEntriesGroupList(_)
-EncodeMarketDataSnapshotFullRefreshMessageMDEntriesGroupList(messages) ==
+(* A run of Md Entries Group, written one after another *)
+RECURSIVE EncodeMdEntriesGroupList(_)
+EncodeMdEntriesGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeMarketDataSnapshotFullRefreshMessageMDEntriesGroup(Head(messages)) \o EncodeMarketDataSnapshotFullRefreshMessageMDEntriesGroupList(Tail(messages))
+    ELSE EncodeMdEntriesGroup(Head(messages)) \o EncodeMdEntriesGroupList(Tail(messages))
 
-(* As many Market Data Snapshot Full Refresh Message M D Entries Group as the field that counts them says *)
-RECURSIVE ReadMarketDataSnapshotFullRefreshMessageMDEntriesGroupList(_, _)
-ReadMarketDataSnapshotFullRefreshMessageMDEntriesGroupList(bytes, count) ==
+(* As many Md Entries Group as the field that counts them says *)
+RECURSIVE ReadMdEntriesGroupList(_, _)
+ReadMdEntriesGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeMarketDataSnapshotFullRefreshMessageMDEntriesGroup(bytes)
+    ELSE LET one == DecodeMdEntriesGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadMarketDataSnapshotFullRefreshMessageMDEntriesGroupList(one.rest, count - 1)
+             ELSE LET more == ReadMdEntriesGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Market Data Snapshot Full Refresh Message M D Entries Group of each kind, for the lists that carry them *)
-OneMarketDataSnapshotFullRefreshMessageMDEntriesGroup == { ZeroMarketDataSnapshotFullRefreshMessageMDEntriesGroup }
+(* One Md Entries Group of each kind, for the lists that carry them *)
+OneMdEntriesGroup == { ZeroMdEntriesGroup }
 
 (***************************************************************************)
-(* Market Data Snapshot Full Refresh Message M D Entries Groups            *)
+(* Md Entries Groups                                                       *)
 (***************************************************************************)
 
-MarketDataSnapshotFullRefreshMessageMDEntriesGroups ==
-    [ blockLength                                        : Sample(2),
-      numGroups                                          : Sample(2),
-      numVarDataFields                                   : Sample(2),
-      marketDataSnapshotFullRefreshMessageMDEntriesGroup : SampleLists(OneMarketDataSnapshotFullRefreshMessageMDEntriesGroup) ]
+MdEntriesGroups ==
+    [ blockLength      : Sample(2),
+      numGroups        : Sample(2),
+      numVarDataFields : Sample(2),
+      mdEntriesGroup   : SampleLists(OneMdEntriesGroup) ]
 
-EncodeMarketDataSnapshotFullRefreshMessageMDEntriesGroups(message) ==
+EncodeMdEntriesGroups(message) ==
     message.blockLength
-        \o EncodeUIntBE(Len(message.marketDataSnapshotFullRefreshMessageMDEntriesGroup), 2)
+        \o EncodeUIntBE(Len(message.mdEntriesGroup), 2)
         \o message.numGroups
         \o message.numVarDataFields
-        \o EncodeMarketDataSnapshotFullRefreshMessageMDEntriesGroupList(message.marketDataSnapshotFullRefreshMessageMDEntriesGroup)
+        \o EncodeMdEntriesGroupList(message.mdEntriesGroup)
 
-DecodeMarketDataSnapshotFullRefreshMessageMDEntriesGroups(bytes) ==
+DecodeMdEntriesGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLength.rest, 2) IN IF ~numInGroup.ok THEN Fail ELSE
     LET numGroups == ReadBytes(numInGroup.rest, 2) IN IF ~numGroups.ok THEN Fail ELSE
     LET numVarDataFields == ReadBytes(numGroups.rest, 2) IN IF ~numVarDataFields.ok THEN Fail ELSE
-    LET marketDataSnapshotFullRefreshMessageMDEntriesGroup == ReadMarketDataSnapshotFullRefreshMessageMDEntriesGroupList(numVarDataFields.rest, numInGroup.value) IN IF ~marketDataSnapshotFullRefreshMessageMDEntriesGroup.ok THEN Fail ELSE
-    Ok([ blockLength                                        |-> blockLength.value,
-         numGroups                                          |-> numGroups.value,
-         numVarDataFields                                   |-> numVarDataFields.value,
-         marketDataSnapshotFullRefreshMessageMDEntriesGroup |-> marketDataSnapshotFullRefreshMessageMDEntriesGroup.value ], marketDataSnapshotFullRefreshMessageMDEntriesGroup.rest)
+    LET mdEntriesGroup == ReadMdEntriesGroupList(numVarDataFields.rest, numInGroup.value) IN IF ~mdEntriesGroup.ok THEN Fail ELSE
+    Ok([ blockLength      |-> blockLength.value,
+         numGroups        |-> numGroups.value,
+         numVarDataFields |-> numVarDataFields.value,
+         mdEntriesGroup   |-> mdEntriesGroup.value ], mdEntriesGroup.rest)
 
-ZeroMarketDataSnapshotFullRefreshMessageMDEntriesGroups ==
-    [ blockLength                                        |-> [i \in 1 .. 2 |-> 0],
-      numGroups                                          |-> [i \in 1 .. 2 |-> 0],
-      numVarDataFields                                   |-> [i \in 1 .. 2 |-> 0],
-      marketDataSnapshotFullRefreshMessageMDEntriesGroup |-> << >> ]
+ZeroMdEntriesGroups ==
+    [ blockLength      |-> [i \in 1 .. 2 |-> 0],
+      numGroups        |-> [i \in 1 .. 2 |-> 0],
+      numVarDataFields |-> [i \in 1 .. 2 |-> 0],
+      mdEntriesGroup   |-> << >> ]
 
-(* Market Data Snapshot Full Refresh Message M D Entries Groups at zero, then each field in turn at the values it is checked at *)
-CheckedMarketDataSnapshotFullRefreshMessageMDEntriesGroups ==
-    { ZeroMarketDataSnapshotFullRefreshMessageMDEntriesGroups }
-        \cup { [ZeroMarketDataSnapshotFullRefreshMessageMDEntriesGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroMarketDataSnapshotFullRefreshMessageMDEntriesGroups EXCEPT !.numGroups = one] : one \in Sample(2) }
-        \cup { [ZeroMarketDataSnapshotFullRefreshMessageMDEntriesGroups EXCEPT !.numVarDataFields = one] : one \in Sample(2) }
-        \cup { [ZeroMarketDataSnapshotFullRefreshMessageMDEntriesGroups EXCEPT !.marketDataSnapshotFullRefreshMessageMDEntriesGroup = one] : one \in SampleLists(OneMarketDataSnapshotFullRefreshMessageMDEntriesGroup) }
+(* Md Entries Groups at zero, then each field in turn at the values it is checked at *)
+CheckedMdEntriesGroups ==
+    { ZeroMdEntriesGroups }
+        \cup { [ZeroMdEntriesGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroMdEntriesGroups EXCEPT !.numGroups = one] : one \in Sample(2) }
+        \cup { [ZeroMdEntriesGroups EXCEPT !.numVarDataFields = one] : one \in Sample(2) }
+        \cup { [ZeroMdEntriesGroups EXCEPT !.mdEntriesGroup = one] : one \in SampleLists(OneMdEntriesGroup) }
 
 (***************************************************************************)
 (* Market Data Snapshot Full Refresh Message                               *)
 (***************************************************************************)
 
 MarketDataSnapshotFullRefreshMessage ==
-    [ applId                                              : Sample(8),
-      bookStateId                                         : Sample(8),
-      conflationIdOptional                                : Sample(8),
-      lastFragment                                        : Sample(1),
-      securityIdOptional                                  : Sample(10),
-      mdSubBookTypeOptional                               : Sample(1),
-      securityType                                        : Sample(8),
-      mdSecurityTradingStatusOptional                     : Sample(1),
-      mdHaltReason                                        : Sample(1),
-      creditStateId                                       : Sample(8),
-      messageEventSource                                  : Sample(1),
-      marketDataSnapshotFullRefreshMessageMDEntriesGroups : MarketDataSnapshotFullRefreshMessageMDEntriesGroups ]
+    [ applId                          : Sample(8),
+      bookStateId                     : Sample(8),
+      conflationIdOptional            : Sample(8),
+      lastFragment                    : Sample(1),
+      securityIdOptional              : Sample(10),
+      mdSubBookTypeOptional           : Sample(1),
+      securityType                    : Sample(8),
+      mdSecurityTradingStatusOptional : Sample(1),
+      mdHaltReason                    : Sample(1),
+      creditStateId                   : Sample(8),
+      messageEventSource              : Sample(1),
+      mdEntriesGroups                 : MdEntriesGroups ]
 
 EncodeMarketDataSnapshotFullRefreshMessage(message) ==
     message.applId
@@ -1708,7 +1708,7 @@ EncodeMarketDataSnapshotFullRefreshMessage(message) ==
         \o message.mdHaltReason
         \o message.creditStateId
         \o message.messageEventSource
-        \o EncodeMarketDataSnapshotFullRefreshMessageMDEntriesGroups(message.marketDataSnapshotFullRefreshMessageMDEntriesGroups)
+        \o EncodeMdEntriesGroups(message.mdEntriesGroups)
 
 DecodeMarketDataSnapshotFullRefreshMessage(bytes) ==
     LET applId == ReadBytes(bytes, 8) IN IF ~applId.ok THEN Fail ELSE
@@ -1722,33 +1722,33 @@ DecodeMarketDataSnapshotFullRefreshMessage(bytes) ==
     LET mdHaltReason == ReadBytes(mdSecurityTradingStatusOptional.rest, 1) IN IF ~mdHaltReason.ok THEN Fail ELSE
     LET creditStateId == ReadBytes(mdHaltReason.rest, 8) IN IF ~creditStateId.ok THEN Fail ELSE
     LET messageEventSource == ReadBytes(creditStateId.rest, 1) IN IF ~messageEventSource.ok THEN Fail ELSE
-    LET marketDataSnapshotFullRefreshMessageMDEntriesGroups == DecodeMarketDataSnapshotFullRefreshMessageMDEntriesGroups(messageEventSource.rest) IN IF ~marketDataSnapshotFullRefreshMessageMDEntriesGroups.ok THEN Fail ELSE
-    Ok([ applId                                              |-> applId.value,
-         bookStateId                                         |-> bookStateId.value,
-         conflationIdOptional                                |-> conflationIdOptional.value,
-         lastFragment                                        |-> lastFragment.value,
-         securityIdOptional                                  |-> securityIdOptional.value,
-         mdSubBookTypeOptional                               |-> mdSubBookTypeOptional.value,
-         securityType                                        |-> securityType.value,
-         mdSecurityTradingStatusOptional                     |-> mdSecurityTradingStatusOptional.value,
-         mdHaltReason                                        |-> mdHaltReason.value,
-         creditStateId                                       |-> creditStateId.value,
-         messageEventSource                                  |-> messageEventSource.value,
-         marketDataSnapshotFullRefreshMessageMDEntriesGroups |-> marketDataSnapshotFullRefreshMessageMDEntriesGroups.value ], marketDataSnapshotFullRefreshMessageMDEntriesGroups.rest)
+    LET mdEntriesGroups == DecodeMdEntriesGroups(messageEventSource.rest) IN IF ~mdEntriesGroups.ok THEN Fail ELSE
+    Ok([ applId                          |-> applId.value,
+         bookStateId                     |-> bookStateId.value,
+         conflationIdOptional            |-> conflationIdOptional.value,
+         lastFragment                    |-> lastFragment.value,
+         securityIdOptional              |-> securityIdOptional.value,
+         mdSubBookTypeOptional           |-> mdSubBookTypeOptional.value,
+         securityType                    |-> securityType.value,
+         mdSecurityTradingStatusOptional |-> mdSecurityTradingStatusOptional.value,
+         mdHaltReason                    |-> mdHaltReason.value,
+         creditStateId                   |-> creditStateId.value,
+         messageEventSource              |-> messageEventSource.value,
+         mdEntriesGroups                 |-> mdEntriesGroups.value ], mdEntriesGroups.rest)
 
 ZeroMarketDataSnapshotFullRefreshMessage ==
-    [ applId                                              |-> [i \in 1 .. 8 |-> 0],
-      bookStateId                                         |-> [i \in 1 .. 8 |-> 0],
-      conflationIdOptional                                |-> [i \in 1 .. 8 |-> 0],
-      lastFragment                                        |-> [i \in 1 .. 1 |-> 0],
-      securityIdOptional                                  |-> [i \in 1 .. 10 |-> 0],
-      mdSubBookTypeOptional                               |-> [i \in 1 .. 1 |-> 0],
-      securityType                                        |-> [i \in 1 .. 8 |-> 0],
-      mdSecurityTradingStatusOptional                     |-> [i \in 1 .. 1 |-> 0],
-      mdHaltReason                                        |-> [i \in 1 .. 1 |-> 0],
-      creditStateId                                       |-> [i \in 1 .. 8 |-> 0],
-      messageEventSource                                  |-> [i \in 1 .. 1 |-> 0],
-      marketDataSnapshotFullRefreshMessageMDEntriesGroups |-> ZeroMarketDataSnapshotFullRefreshMessageMDEntriesGroups ]
+    [ applId                          |-> [i \in 1 .. 8 |-> 0],
+      bookStateId                     |-> [i \in 1 .. 8 |-> 0],
+      conflationIdOptional            |-> [i \in 1 .. 8 |-> 0],
+      lastFragment                    |-> [i \in 1 .. 1 |-> 0],
+      securityIdOptional              |-> [i \in 1 .. 10 |-> 0],
+      mdSubBookTypeOptional           |-> [i \in 1 .. 1 |-> 0],
+      securityType                    |-> [i \in 1 .. 8 |-> 0],
+      mdSecurityTradingStatusOptional |-> [i \in 1 .. 1 |-> 0],
+      mdHaltReason                    |-> [i \in 1 .. 1 |-> 0],
+      creditStateId                   |-> [i \in 1 .. 8 |-> 0],
+      messageEventSource              |-> [i \in 1 .. 1 |-> 0],
+      mdEntriesGroups                 |-> ZeroMdEntriesGroups ]
 
 (* Market Data Snapshot Full Refresh Message at zero, then each field in turn at the values it is checked at *)
 CheckedMarketDataSnapshotFullRefreshMessage ==
@@ -1764,23 +1764,23 @@ CheckedMarketDataSnapshotFullRefreshMessage ==
         \cup { [ZeroMarketDataSnapshotFullRefreshMessage EXCEPT !.mdHaltReason = one] : one \in Sample(1) }
         \cup { [ZeroMarketDataSnapshotFullRefreshMessage EXCEPT !.creditStateId = one] : one \in Sample(8) }
         \cup { [ZeroMarketDataSnapshotFullRefreshMessage EXCEPT !.messageEventSource = one] : one \in Sample(1) }
-        \cup { [ZeroMarketDataSnapshotFullRefreshMessage EXCEPT !.marketDataSnapshotFullRefreshMessageMDEntriesGroups = one] : one \in CheckedMarketDataSnapshotFullRefreshMessageMDEntriesGroups }
+        \cup { [ZeroMarketDataSnapshotFullRefreshMessage EXCEPT !.mdEntriesGroups = one] : one \in CheckedMdEntriesGroups }
 
 (***************************************************************************)
-(* Market Data Incremental Refresh Message Parties Group: 10 bytes         *)
+(* Parties Group: 10 bytes                                                 *)
 (***************************************************************************)
 
-MarketDataIncrementalRefreshMessagePartiesGroup ==
+PartiesGroup2 ==
     [ partyId       : Sample(8),
       partyIdSource : Sample(1),
       partyRole     : Sample(1) ]
 
-EncodeMarketDataIncrementalRefreshMessagePartiesGroup(message) ==
+EncodePartiesGroup2(message) ==
     message.partyId
         \o message.partyIdSource
         \o message.partyRole
 
-DecodeMarketDataIncrementalRefreshMessagePartiesGroup(bytes) ==
+DecodePartiesGroup2(bytes) ==
     LET partyId == ReadBytes(bytes, 8) IN IF ~partyId.ok THEN Fail ELSE
     LET partyIdSource == ReadBytes(partyId.rest, 1) IN IF ~partyIdSource.ok THEN Fail ELSE
     LET partyRole == ReadBytes(partyIdSource.rest, 1) IN IF ~partyRole.ok THEN Fail ELSE
@@ -1788,106 +1788,106 @@ DecodeMarketDataIncrementalRefreshMessagePartiesGroup(bytes) ==
          partyIdSource |-> partyIdSource.value,
          partyRole     |-> partyRole.value ], partyRole.rest)
 
-ZeroMarketDataIncrementalRefreshMessagePartiesGroup ==
+ZeroPartiesGroup2 ==
     [ partyId       |-> [i \in 1 .. 8 |-> 0],
       partyIdSource |-> [i \in 1 .. 1 |-> 0],
       partyRole     |-> [i \in 1 .. 1 |-> 0] ]
 
-(* Market Data Incremental Refresh Message Parties Group at zero, then each field in turn at the values it is checked at *)
-CheckedMarketDataIncrementalRefreshMessagePartiesGroup ==
-    { ZeroMarketDataIncrementalRefreshMessagePartiesGroup }
-        \cup { [ZeroMarketDataIncrementalRefreshMessagePartiesGroup EXCEPT !.partyId = one] : one \in Sample(8) }
-        \cup { [ZeroMarketDataIncrementalRefreshMessagePartiesGroup EXCEPT !.partyIdSource = one] : one \in Sample(1) }
-        \cup { [ZeroMarketDataIncrementalRefreshMessagePartiesGroup EXCEPT !.partyRole = one] : one \in Sample(1) }
+(* Parties Group at zero, then each field in turn at the values it is checked at *)
+CheckedPartiesGroup2 ==
+    { ZeroPartiesGroup2 }
+        \cup { [ZeroPartiesGroup2 EXCEPT !.partyId = one] : one \in Sample(8) }
+        \cup { [ZeroPartiesGroup2 EXCEPT !.partyIdSource = one] : one \in Sample(1) }
+        \cup { [ZeroPartiesGroup2 EXCEPT !.partyRole = one] : one \in Sample(1) }
 
-(* A run of Market Data Incremental Refresh Message Parties Group, written one after another *)
-RECURSIVE EncodeMarketDataIncrementalRefreshMessagePartiesGroupList(_)
-EncodeMarketDataIncrementalRefreshMessagePartiesGroupList(messages) ==
+(* A run of Parties Group, written one after another *)
+RECURSIVE EncodePartiesGroup2List(_)
+EncodePartiesGroup2List(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeMarketDataIncrementalRefreshMessagePartiesGroup(Head(messages)) \o EncodeMarketDataIncrementalRefreshMessagePartiesGroupList(Tail(messages))
+    ELSE EncodePartiesGroup2(Head(messages)) \o EncodePartiesGroup2List(Tail(messages))
 
-(* As many Market Data Incremental Refresh Message Parties Group as the field that counts them says *)
-RECURSIVE ReadMarketDataIncrementalRefreshMessagePartiesGroupList(_, _)
-ReadMarketDataIncrementalRefreshMessagePartiesGroupList(bytes, count) ==
+(* As many Parties Group as the field that counts them says *)
+RECURSIVE ReadPartiesGroup2List(_, _)
+ReadPartiesGroup2List(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeMarketDataIncrementalRefreshMessagePartiesGroup(bytes)
+    ELSE LET one == DecodePartiesGroup2(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadMarketDataIncrementalRefreshMessagePartiesGroupList(one.rest, count - 1)
+             ELSE LET more == ReadPartiesGroup2List(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Market Data Incremental Refresh Message Parties Group of each kind, for the lists that carry them *)
-OneMarketDataIncrementalRefreshMessagePartiesGroup == { ZeroMarketDataIncrementalRefreshMessagePartiesGroup }
+(* One Parties Group of each kind, for the lists that carry them *)
+OnePartiesGroup2 == { ZeroPartiesGroup2 }
 
 (***************************************************************************)
-(* Market Data Incremental Refresh Message Parties Groups                  *)
+(* Parties Groups                                                          *)
 (***************************************************************************)
 
-MarketDataIncrementalRefreshMessagePartiesGroups ==
-    [ blockLength                                     : Sample(2),
-      numGroups                                       : Sample(2),
-      numVarDataFields                                : Sample(2),
-      marketDataIncrementalRefreshMessagePartiesGroup : SampleLists(OneMarketDataIncrementalRefreshMessagePartiesGroup) ]
+PartiesGroups2 ==
+    [ blockLength      : Sample(2),
+      numGroups        : Sample(2),
+      numVarDataFields : Sample(2),
+      partiesGroup     : SampleLists(OnePartiesGroup2) ]
 
-EncodeMarketDataIncrementalRefreshMessagePartiesGroups(message) ==
+EncodePartiesGroups2(message) ==
     message.blockLength
-        \o EncodeUIntBE(Len(message.marketDataIncrementalRefreshMessagePartiesGroup), 2)
+        \o EncodeUIntBE(Len(message.partiesGroup), 2)
         \o message.numGroups
         \o message.numVarDataFields
-        \o EncodeMarketDataIncrementalRefreshMessagePartiesGroupList(message.marketDataIncrementalRefreshMessagePartiesGroup)
+        \o EncodePartiesGroup2List(message.partiesGroup)
 
-DecodeMarketDataIncrementalRefreshMessagePartiesGroups(bytes) ==
+DecodePartiesGroups2(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLength.rest, 2) IN IF ~numInGroup.ok THEN Fail ELSE
     LET numGroups == ReadBytes(numInGroup.rest, 2) IN IF ~numGroups.ok THEN Fail ELSE
     LET numVarDataFields == ReadBytes(numGroups.rest, 2) IN IF ~numVarDataFields.ok THEN Fail ELSE
-    LET marketDataIncrementalRefreshMessagePartiesGroup == ReadMarketDataIncrementalRefreshMessagePartiesGroupList(numVarDataFields.rest, numInGroup.value) IN IF ~marketDataIncrementalRefreshMessagePartiesGroup.ok THEN Fail ELSE
-    Ok([ blockLength                                     |-> blockLength.value,
-         numGroups                                       |-> numGroups.value,
-         numVarDataFields                                |-> numVarDataFields.value,
-         marketDataIncrementalRefreshMessagePartiesGroup |-> marketDataIncrementalRefreshMessagePartiesGroup.value ], marketDataIncrementalRefreshMessagePartiesGroup.rest)
+    LET partiesGroup == ReadPartiesGroup2List(numVarDataFields.rest, numInGroup.value) IN IF ~partiesGroup.ok THEN Fail ELSE
+    Ok([ blockLength      |-> blockLength.value,
+         numGroups        |-> numGroups.value,
+         numVarDataFields |-> numVarDataFields.value,
+         partiesGroup     |-> partiesGroup.value ], partiesGroup.rest)
 
-ZeroMarketDataIncrementalRefreshMessagePartiesGroups ==
-    [ blockLength                                     |-> [i \in 1 .. 2 |-> 0],
-      numGroups                                       |-> [i \in 1 .. 2 |-> 0],
-      numVarDataFields                                |-> [i \in 1 .. 2 |-> 0],
-      marketDataIncrementalRefreshMessagePartiesGroup |-> << >> ]
+ZeroPartiesGroups2 ==
+    [ blockLength      |-> [i \in 1 .. 2 |-> 0],
+      numGroups        |-> [i \in 1 .. 2 |-> 0],
+      numVarDataFields |-> [i \in 1 .. 2 |-> 0],
+      partiesGroup     |-> << >> ]
 
-(* Market Data Incremental Refresh Message Parties Groups at zero, then each field in turn at the values it is checked at *)
-CheckedMarketDataIncrementalRefreshMessagePartiesGroups ==
-    { ZeroMarketDataIncrementalRefreshMessagePartiesGroups }
-        \cup { [ZeroMarketDataIncrementalRefreshMessagePartiesGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroMarketDataIncrementalRefreshMessagePartiesGroups EXCEPT !.numGroups = one] : one \in Sample(2) }
-        \cup { [ZeroMarketDataIncrementalRefreshMessagePartiesGroups EXCEPT !.numVarDataFields = one] : one \in Sample(2) }
-        \cup { [ZeroMarketDataIncrementalRefreshMessagePartiesGroups EXCEPT !.marketDataIncrementalRefreshMessagePartiesGroup = one] : one \in SampleLists(OneMarketDataIncrementalRefreshMessagePartiesGroup) }
+(* Parties Groups at zero, then each field in turn at the values it is checked at *)
+CheckedPartiesGroups2 ==
+    { ZeroPartiesGroups2 }
+        \cup { [ZeroPartiesGroups2 EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroPartiesGroups2 EXCEPT !.numGroups = one] : one \in Sample(2) }
+        \cup { [ZeroPartiesGroups2 EXCEPT !.numVarDataFields = one] : one \in Sample(2) }
+        \cup { [ZeroPartiesGroups2 EXCEPT !.partiesGroup = one] : one \in SampleLists(OnePartiesGroup2) }
 
 (***************************************************************************)
-(* Market Data Incremental Refresh Message M D Inc Grp Group               *)
+(* Md Inc Group                                                            *)
 (***************************************************************************)
 
-MarketDataIncrementalRefreshMessageMDIncGrpGroup ==
-    [ mdUpdateAction                                   : Sample(1),
-      mdSubBookTypeOptional                            : Sample(1),
-      mdEntryType                                      : Sample(1),
-      mdEntryId                                        : Sample(20),
-      securityId                                       : Sample(10),
-      mdEntryPx                                        : Sample(8),
-      mdEntrySize                                      : Sample(8),
-      mdEntryTime                                      : Sample(8),
-      numberOfOrders                                   : Sample(4),
-      mdEntryPositionNo                                : Sample(4),
-      mdPriceLevel                                     : Sample(4),
-      aggressorSide                                    : Sample(1),
-      screenedMdType                                   : Sample(1),
-      ordPFill                                         : Sample(1),
-      mdEntryCalculationPeriod                         : Sample(4),
-      mdEntryClosingTime                               : Sample(8),
-      creditCode                                       : Sample(4),
-      marketDataIncrementalRefreshMessagePartiesGroups : MarketDataIncrementalRefreshMessagePartiesGroups ]
+MdIncGroup ==
+    [ mdUpdateAction           : Sample(1),
+      mdSubBookTypeOptional    : Sample(1),
+      mdEntryType              : Sample(1),
+      mdEntryId                : Sample(20),
+      securityId               : Sample(10),
+      mdEntryPx                : Sample(8),
+      mdEntrySize              : Sample(8),
+      mdEntryTime              : Sample(8),
+      numberOfOrders           : Sample(4),
+      mdEntryPositionNo        : Sample(4),
+      mdPriceLevel             : Sample(4),
+      aggressorSide            : Sample(1),
+      screenedMdType           : Sample(1),
+      ordPFill                 : Sample(1),
+      mdEntryCalculationPeriod : Sample(4),
+      mdEntryClosingTime       : Sample(8),
+      creditCode               : Sample(4),
+      partiesGroups            : PartiesGroups2 ]
 
-EncodeMarketDataIncrementalRefreshMessageMDIncGrpGroup(message) ==
+EncodeMdIncGroup(message) ==
     message.mdUpdateAction
         \o message.mdSubBookTypeOptional
         \o message.mdEntryType
@@ -1905,9 +1905,9 @@ EncodeMarketDataIncrementalRefreshMessageMDIncGrpGroup(message) ==
         \o message.mdEntryCalculationPeriod
         \o message.mdEntryClosingTime
         \o message.creditCode
-        \o EncodeMarketDataIncrementalRefreshMessagePartiesGroups(message.marketDataIncrementalRefreshMessagePartiesGroups)
+        \o EncodePartiesGroups2(message.partiesGroups)
 
-DecodeMarketDataIncrementalRefreshMessageMDIncGrpGroup(bytes) ==
+DecodeMdIncGroup(bytes) ==
     LET mdUpdateAction == ReadBytes(bytes, 1) IN IF ~mdUpdateAction.ok THEN Fail ELSE
     LET mdSubBookTypeOptional == ReadBytes(mdUpdateAction.rest, 1) IN IF ~mdSubBookTypeOptional.ok THEN Fail ELSE
     LET mdEntryType == ReadBytes(mdSubBookTypeOptional.rest, 1) IN IF ~mdEntryType.ok THEN Fail ELSE
@@ -1925,142 +1925,142 @@ DecodeMarketDataIncrementalRefreshMessageMDIncGrpGroup(bytes) ==
     LET mdEntryCalculationPeriod == ReadBytes(ordPFill.rest, 4) IN IF ~mdEntryCalculationPeriod.ok THEN Fail ELSE
     LET mdEntryClosingTime == ReadBytes(mdEntryCalculationPeriod.rest, 8) IN IF ~mdEntryClosingTime.ok THEN Fail ELSE
     LET creditCode == ReadBytes(mdEntryClosingTime.rest, 4) IN IF ~creditCode.ok THEN Fail ELSE
-    LET marketDataIncrementalRefreshMessagePartiesGroups == DecodeMarketDataIncrementalRefreshMessagePartiesGroups(creditCode.rest) IN IF ~marketDataIncrementalRefreshMessagePartiesGroups.ok THEN Fail ELSE
-    Ok([ mdUpdateAction                                   |-> mdUpdateAction.value,
-         mdSubBookTypeOptional                            |-> mdSubBookTypeOptional.value,
-         mdEntryType                                      |-> mdEntryType.value,
-         mdEntryId                                        |-> mdEntryId.value,
-         securityId                                       |-> securityId.value,
-         mdEntryPx                                        |-> mdEntryPx.value,
-         mdEntrySize                                      |-> mdEntrySize.value,
-         mdEntryTime                                      |-> mdEntryTime.value,
-         numberOfOrders                                   |-> numberOfOrders.value,
-         mdEntryPositionNo                                |-> mdEntryPositionNo.value,
-         mdPriceLevel                                     |-> mdPriceLevel.value,
-         aggressorSide                                    |-> aggressorSide.value,
-         screenedMdType                                   |-> screenedMdType.value,
-         ordPFill                                         |-> ordPFill.value,
-         mdEntryCalculationPeriod                         |-> mdEntryCalculationPeriod.value,
-         mdEntryClosingTime                               |-> mdEntryClosingTime.value,
-         creditCode                                       |-> creditCode.value,
-         marketDataIncrementalRefreshMessagePartiesGroups |-> marketDataIncrementalRefreshMessagePartiesGroups.value ], marketDataIncrementalRefreshMessagePartiesGroups.rest)
+    LET partiesGroups == DecodePartiesGroups2(creditCode.rest) IN IF ~partiesGroups.ok THEN Fail ELSE
+    Ok([ mdUpdateAction           |-> mdUpdateAction.value,
+         mdSubBookTypeOptional    |-> mdSubBookTypeOptional.value,
+         mdEntryType              |-> mdEntryType.value,
+         mdEntryId                |-> mdEntryId.value,
+         securityId               |-> securityId.value,
+         mdEntryPx                |-> mdEntryPx.value,
+         mdEntrySize              |-> mdEntrySize.value,
+         mdEntryTime              |-> mdEntryTime.value,
+         numberOfOrders           |-> numberOfOrders.value,
+         mdEntryPositionNo        |-> mdEntryPositionNo.value,
+         mdPriceLevel             |-> mdPriceLevel.value,
+         aggressorSide            |-> aggressorSide.value,
+         screenedMdType           |-> screenedMdType.value,
+         ordPFill                 |-> ordPFill.value,
+         mdEntryCalculationPeriod |-> mdEntryCalculationPeriod.value,
+         mdEntryClosingTime       |-> mdEntryClosingTime.value,
+         creditCode               |-> creditCode.value,
+         partiesGroups            |-> partiesGroups.value ], partiesGroups.rest)
 
-ZeroMarketDataIncrementalRefreshMessageMDIncGrpGroup ==
-    [ mdUpdateAction                                   |-> [i \in 1 .. 1 |-> 0],
-      mdSubBookTypeOptional                            |-> [i \in 1 .. 1 |-> 0],
-      mdEntryType                                      |-> [i \in 1 .. 1 |-> 0],
-      mdEntryId                                        |-> [i \in 1 .. 20 |-> 0],
-      securityId                                       |-> [i \in 1 .. 10 |-> 0],
-      mdEntryPx                                        |-> [i \in 1 .. 8 |-> 0],
-      mdEntrySize                                      |-> [i \in 1 .. 8 |-> 0],
-      mdEntryTime                                      |-> [i \in 1 .. 8 |-> 0],
-      numberOfOrders                                   |-> [i \in 1 .. 4 |-> 0],
-      mdEntryPositionNo                                |-> [i \in 1 .. 4 |-> 0],
-      mdPriceLevel                                     |-> [i \in 1 .. 4 |-> 0],
-      aggressorSide                                    |-> [i \in 1 .. 1 |-> 0],
-      screenedMdType                                   |-> [i \in 1 .. 1 |-> 0],
-      ordPFill                                         |-> [i \in 1 .. 1 |-> 0],
-      mdEntryCalculationPeriod                         |-> [i \in 1 .. 4 |-> 0],
-      mdEntryClosingTime                               |-> [i \in 1 .. 8 |-> 0],
-      creditCode                                       |-> [i \in 1 .. 4 |-> 0],
-      marketDataIncrementalRefreshMessagePartiesGroups |-> ZeroMarketDataIncrementalRefreshMessagePartiesGroups ]
+ZeroMdIncGroup ==
+    [ mdUpdateAction           |-> [i \in 1 .. 1 |-> 0],
+      mdSubBookTypeOptional    |-> [i \in 1 .. 1 |-> 0],
+      mdEntryType              |-> [i \in 1 .. 1 |-> 0],
+      mdEntryId                |-> [i \in 1 .. 20 |-> 0],
+      securityId               |-> [i \in 1 .. 10 |-> 0],
+      mdEntryPx                |-> [i \in 1 .. 8 |-> 0],
+      mdEntrySize              |-> [i \in 1 .. 8 |-> 0],
+      mdEntryTime              |-> [i \in 1 .. 8 |-> 0],
+      numberOfOrders           |-> [i \in 1 .. 4 |-> 0],
+      mdEntryPositionNo        |-> [i \in 1 .. 4 |-> 0],
+      mdPriceLevel             |-> [i \in 1 .. 4 |-> 0],
+      aggressorSide            |-> [i \in 1 .. 1 |-> 0],
+      screenedMdType           |-> [i \in 1 .. 1 |-> 0],
+      ordPFill                 |-> [i \in 1 .. 1 |-> 0],
+      mdEntryCalculationPeriod |-> [i \in 1 .. 4 |-> 0],
+      mdEntryClosingTime       |-> [i \in 1 .. 8 |-> 0],
+      creditCode               |-> [i \in 1 .. 4 |-> 0],
+      partiesGroups            |-> ZeroPartiesGroups2 ]
 
-(* Market Data Incremental Refresh Message M D Inc Grp Group at zero, then each field in turn at the values it is checked at *)
-CheckedMarketDataIncrementalRefreshMessageMDIncGrpGroup ==
-    { ZeroMarketDataIncrementalRefreshMessageMDIncGrpGroup }
-        \cup { [ZeroMarketDataIncrementalRefreshMessageMDIncGrpGroup EXCEPT !.mdUpdateAction = one] : one \in Sample(1) }
-        \cup { [ZeroMarketDataIncrementalRefreshMessageMDIncGrpGroup EXCEPT !.mdSubBookTypeOptional = one] : one \in Sample(1) }
-        \cup { [ZeroMarketDataIncrementalRefreshMessageMDIncGrpGroup EXCEPT !.mdEntryType = one] : one \in Sample(1) }
-        \cup { [ZeroMarketDataIncrementalRefreshMessageMDIncGrpGroup EXCEPT !.mdEntryId = one] : one \in Sample(20) }
-        \cup { [ZeroMarketDataIncrementalRefreshMessageMDIncGrpGroup EXCEPT !.securityId = one] : one \in Sample(10) }
-        \cup { [ZeroMarketDataIncrementalRefreshMessageMDIncGrpGroup EXCEPT !.mdEntryPx = one] : one \in Sample(8) }
-        \cup { [ZeroMarketDataIncrementalRefreshMessageMDIncGrpGroup EXCEPT !.mdEntrySize = one] : one \in Sample(8) }
-        \cup { [ZeroMarketDataIncrementalRefreshMessageMDIncGrpGroup EXCEPT !.mdEntryTime = one] : one \in Sample(8) }
-        \cup { [ZeroMarketDataIncrementalRefreshMessageMDIncGrpGroup EXCEPT !.numberOfOrders = one] : one \in Sample(4) }
-        \cup { [ZeroMarketDataIncrementalRefreshMessageMDIncGrpGroup EXCEPT !.mdEntryPositionNo = one] : one \in Sample(4) }
-        \cup { [ZeroMarketDataIncrementalRefreshMessageMDIncGrpGroup EXCEPT !.mdPriceLevel = one] : one \in Sample(4) }
-        \cup { [ZeroMarketDataIncrementalRefreshMessageMDIncGrpGroup EXCEPT !.aggressorSide = one] : one \in Sample(1) }
-        \cup { [ZeroMarketDataIncrementalRefreshMessageMDIncGrpGroup EXCEPT !.screenedMdType = one] : one \in Sample(1) }
-        \cup { [ZeroMarketDataIncrementalRefreshMessageMDIncGrpGroup EXCEPT !.ordPFill = one] : one \in Sample(1) }
-        \cup { [ZeroMarketDataIncrementalRefreshMessageMDIncGrpGroup EXCEPT !.mdEntryCalculationPeriod = one] : one \in Sample(4) }
-        \cup { [ZeroMarketDataIncrementalRefreshMessageMDIncGrpGroup EXCEPT !.mdEntryClosingTime = one] : one \in Sample(8) }
-        \cup { [ZeroMarketDataIncrementalRefreshMessageMDIncGrpGroup EXCEPT !.creditCode = one] : one \in Sample(4) }
-        \cup { [ZeroMarketDataIncrementalRefreshMessageMDIncGrpGroup EXCEPT !.marketDataIncrementalRefreshMessagePartiesGroups = one] : one \in CheckedMarketDataIncrementalRefreshMessagePartiesGroups }
+(* Md Inc Group at zero, then each field in turn at the values it is checked at *)
+CheckedMdIncGroup ==
+    { ZeroMdIncGroup }
+        \cup { [ZeroMdIncGroup EXCEPT !.mdUpdateAction = one] : one \in Sample(1) }
+        \cup { [ZeroMdIncGroup EXCEPT !.mdSubBookTypeOptional = one] : one \in Sample(1) }
+        \cup { [ZeroMdIncGroup EXCEPT !.mdEntryType = one] : one \in Sample(1) }
+        \cup { [ZeroMdIncGroup EXCEPT !.mdEntryId = one] : one \in Sample(20) }
+        \cup { [ZeroMdIncGroup EXCEPT !.securityId = one] : one \in Sample(10) }
+        \cup { [ZeroMdIncGroup EXCEPT !.mdEntryPx = one] : one \in Sample(8) }
+        \cup { [ZeroMdIncGroup EXCEPT !.mdEntrySize = one] : one \in Sample(8) }
+        \cup { [ZeroMdIncGroup EXCEPT !.mdEntryTime = one] : one \in Sample(8) }
+        \cup { [ZeroMdIncGroup EXCEPT !.numberOfOrders = one] : one \in Sample(4) }
+        \cup { [ZeroMdIncGroup EXCEPT !.mdEntryPositionNo = one] : one \in Sample(4) }
+        \cup { [ZeroMdIncGroup EXCEPT !.mdPriceLevel = one] : one \in Sample(4) }
+        \cup { [ZeroMdIncGroup EXCEPT !.aggressorSide = one] : one \in Sample(1) }
+        \cup { [ZeroMdIncGroup EXCEPT !.screenedMdType = one] : one \in Sample(1) }
+        \cup { [ZeroMdIncGroup EXCEPT !.ordPFill = one] : one \in Sample(1) }
+        \cup { [ZeroMdIncGroup EXCEPT !.mdEntryCalculationPeriod = one] : one \in Sample(4) }
+        \cup { [ZeroMdIncGroup EXCEPT !.mdEntryClosingTime = one] : one \in Sample(8) }
+        \cup { [ZeroMdIncGroup EXCEPT !.creditCode = one] : one \in Sample(4) }
+        \cup { [ZeroMdIncGroup EXCEPT !.partiesGroups = one] : one \in CheckedPartiesGroups2 }
 
-(* A run of Market Data Incremental Refresh Message M D Inc Grp Group, written one after another *)
-RECURSIVE EncodeMarketDataIncrementalRefreshMessageMDIncGrpGroupList(_)
-EncodeMarketDataIncrementalRefreshMessageMDIncGrpGroupList(messages) ==
+(* A run of Md Inc Group, written one after another *)
+RECURSIVE EncodeMdIncGroupList(_)
+EncodeMdIncGroupList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeMarketDataIncrementalRefreshMessageMDIncGrpGroup(Head(messages)) \o EncodeMarketDataIncrementalRefreshMessageMDIncGrpGroupList(Tail(messages))
+    ELSE EncodeMdIncGroup(Head(messages)) \o EncodeMdIncGroupList(Tail(messages))
 
-(* As many Market Data Incremental Refresh Message M D Inc Grp Group as the field that counts them says *)
-RECURSIVE ReadMarketDataIncrementalRefreshMessageMDIncGrpGroupList(_, _)
-ReadMarketDataIncrementalRefreshMessageMDIncGrpGroupList(bytes, count) ==
+(* As many Md Inc Group as the field that counts them says *)
+RECURSIVE ReadMdIncGroupList(_, _)
+ReadMdIncGroupList(bytes, count) ==
     IF count = 0
     THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeMarketDataIncrementalRefreshMessageMDIncGrpGroup(bytes)
+    ELSE LET one == DecodeMdIncGroup(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadMarketDataIncrementalRefreshMessageMDIncGrpGroupList(one.rest, count - 1)
+             ELSE LET more == ReadMdIncGroupList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Market Data Incremental Refresh Message M D Inc Grp Group of each kind, for the lists that carry them *)
-OneMarketDataIncrementalRefreshMessageMDIncGrpGroup == { ZeroMarketDataIncrementalRefreshMessageMDIncGrpGroup }
+(* One Md Inc Group of each kind, for the lists that carry them *)
+OneMdIncGroup == { ZeroMdIncGroup }
 
 (***************************************************************************)
-(* Market Data Incremental Refresh Message M D Inc Grp Groups              *)
+(* Md Inc Groups                                                           *)
 (***************************************************************************)
 
-MarketDataIncrementalRefreshMessageMDIncGrpGroups ==
-    [ blockLength                                      : Sample(2),
-      numGroups                                        : Sample(2),
-      numVarDataFields                                 : Sample(2),
-      marketDataIncrementalRefreshMessageMDIncGrpGroup : SampleLists(OneMarketDataIncrementalRefreshMessageMDIncGrpGroup) ]
+MdIncGroups ==
+    [ blockLength      : Sample(2),
+      numGroups        : Sample(2),
+      numVarDataFields : Sample(2),
+      mdIncGroup       : SampleLists(OneMdIncGroup) ]
 
-EncodeMarketDataIncrementalRefreshMessageMDIncGrpGroups(message) ==
+EncodeMdIncGroups(message) ==
     message.blockLength
-        \o EncodeUIntBE(Len(message.marketDataIncrementalRefreshMessageMDIncGrpGroup), 2)
+        \o EncodeUIntBE(Len(message.mdIncGroup), 2)
         \o message.numGroups
         \o message.numVarDataFields
-        \o EncodeMarketDataIncrementalRefreshMessageMDIncGrpGroupList(message.marketDataIncrementalRefreshMessageMDIncGrpGroup)
+        \o EncodeMdIncGroupList(message.mdIncGroup)
 
-DecodeMarketDataIncrementalRefreshMessageMDIncGrpGroups(bytes) ==
+DecodeMdIncGroups(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET numInGroup == ReadUIntBE(blockLength.rest, 2) IN IF ~numInGroup.ok THEN Fail ELSE
     LET numGroups == ReadBytes(numInGroup.rest, 2) IN IF ~numGroups.ok THEN Fail ELSE
     LET numVarDataFields == ReadBytes(numGroups.rest, 2) IN IF ~numVarDataFields.ok THEN Fail ELSE
-    LET marketDataIncrementalRefreshMessageMDIncGrpGroup == ReadMarketDataIncrementalRefreshMessageMDIncGrpGroupList(numVarDataFields.rest, numInGroup.value) IN IF ~marketDataIncrementalRefreshMessageMDIncGrpGroup.ok THEN Fail ELSE
-    Ok([ blockLength                                      |-> blockLength.value,
-         numGroups                                        |-> numGroups.value,
-         numVarDataFields                                 |-> numVarDataFields.value,
-         marketDataIncrementalRefreshMessageMDIncGrpGroup |-> marketDataIncrementalRefreshMessageMDIncGrpGroup.value ], marketDataIncrementalRefreshMessageMDIncGrpGroup.rest)
+    LET mdIncGroup == ReadMdIncGroupList(numVarDataFields.rest, numInGroup.value) IN IF ~mdIncGroup.ok THEN Fail ELSE
+    Ok([ blockLength      |-> blockLength.value,
+         numGroups        |-> numGroups.value,
+         numVarDataFields |-> numVarDataFields.value,
+         mdIncGroup       |-> mdIncGroup.value ], mdIncGroup.rest)
 
-ZeroMarketDataIncrementalRefreshMessageMDIncGrpGroups ==
-    [ blockLength                                      |-> [i \in 1 .. 2 |-> 0],
-      numGroups                                        |-> [i \in 1 .. 2 |-> 0],
-      numVarDataFields                                 |-> [i \in 1 .. 2 |-> 0],
-      marketDataIncrementalRefreshMessageMDIncGrpGroup |-> << >> ]
+ZeroMdIncGroups ==
+    [ blockLength      |-> [i \in 1 .. 2 |-> 0],
+      numGroups        |-> [i \in 1 .. 2 |-> 0],
+      numVarDataFields |-> [i \in 1 .. 2 |-> 0],
+      mdIncGroup       |-> << >> ]
 
-(* Market Data Incremental Refresh Message M D Inc Grp Groups at zero, then each field in turn at the values it is checked at *)
-CheckedMarketDataIncrementalRefreshMessageMDIncGrpGroups ==
-    { ZeroMarketDataIncrementalRefreshMessageMDIncGrpGroups }
-        \cup { [ZeroMarketDataIncrementalRefreshMessageMDIncGrpGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroMarketDataIncrementalRefreshMessageMDIncGrpGroups EXCEPT !.numGroups = one] : one \in Sample(2) }
-        \cup { [ZeroMarketDataIncrementalRefreshMessageMDIncGrpGroups EXCEPT !.numVarDataFields = one] : one \in Sample(2) }
-        \cup { [ZeroMarketDataIncrementalRefreshMessageMDIncGrpGroups EXCEPT !.marketDataIncrementalRefreshMessageMDIncGrpGroup = one] : one \in SampleLists(OneMarketDataIncrementalRefreshMessageMDIncGrpGroup) }
+(* Md Inc Groups at zero, then each field in turn at the values it is checked at *)
+CheckedMdIncGroups ==
+    { ZeroMdIncGroups }
+        \cup { [ZeroMdIncGroups EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroMdIncGroups EXCEPT !.numGroups = one] : one \in Sample(2) }
+        \cup { [ZeroMdIncGroups EXCEPT !.numVarDataFields = one] : one \in Sample(2) }
+        \cup { [ZeroMdIncGroups EXCEPT !.mdIncGroup = one] : one \in SampleLists(OneMdIncGroup) }
 
 (***************************************************************************)
 (* Market Data Incremental Refresh Message                                 *)
 (***************************************************************************)
 
 MarketDataIncrementalRefreshMessage ==
-    [ applId                                            : Sample(8),
-      bookStateId                                       : Sample(8),
-      conflationIdOptional                              : Sample(8),
-      creditStateId                                     : Sample(8),
-      messageEventSource                                : Sample(1),
-      marketDataIncrementalRefreshMessageMDIncGrpGroups : MarketDataIncrementalRefreshMessageMDIncGrpGroups ]
+    [ applId               : Sample(8),
+      bookStateId          : Sample(8),
+      conflationIdOptional : Sample(8),
+      creditStateId        : Sample(8),
+      messageEventSource   : Sample(1),
+      mdIncGroups          : MdIncGroups ]
 
 EncodeMarketDataIncrementalRefreshMessage(message) ==
     message.applId
@@ -2068,7 +2068,7 @@ EncodeMarketDataIncrementalRefreshMessage(message) ==
         \o message.conflationIdOptional
         \o message.creditStateId
         \o message.messageEventSource
-        \o EncodeMarketDataIncrementalRefreshMessageMDIncGrpGroups(message.marketDataIncrementalRefreshMessageMDIncGrpGroups)
+        \o EncodeMdIncGroups(message.mdIncGroups)
 
 DecodeMarketDataIncrementalRefreshMessage(bytes) ==
     LET applId == ReadBytes(bytes, 8) IN IF ~applId.ok THEN Fail ELSE
@@ -2076,21 +2076,21 @@ DecodeMarketDataIncrementalRefreshMessage(bytes) ==
     LET conflationIdOptional == ReadBytes(bookStateId.rest, 8) IN IF ~conflationIdOptional.ok THEN Fail ELSE
     LET creditStateId == ReadBytes(conflationIdOptional.rest, 8) IN IF ~creditStateId.ok THEN Fail ELSE
     LET messageEventSource == ReadBytes(creditStateId.rest, 1) IN IF ~messageEventSource.ok THEN Fail ELSE
-    LET marketDataIncrementalRefreshMessageMDIncGrpGroups == DecodeMarketDataIncrementalRefreshMessageMDIncGrpGroups(messageEventSource.rest) IN IF ~marketDataIncrementalRefreshMessageMDIncGrpGroups.ok THEN Fail ELSE
-    Ok([ applId                                            |-> applId.value,
-         bookStateId                                       |-> bookStateId.value,
-         conflationIdOptional                              |-> conflationIdOptional.value,
-         creditStateId                                     |-> creditStateId.value,
-         messageEventSource                                |-> messageEventSource.value,
-         marketDataIncrementalRefreshMessageMDIncGrpGroups |-> marketDataIncrementalRefreshMessageMDIncGrpGroups.value ], marketDataIncrementalRefreshMessageMDIncGrpGroups.rest)
+    LET mdIncGroups == DecodeMdIncGroups(messageEventSource.rest) IN IF ~mdIncGroups.ok THEN Fail ELSE
+    Ok([ applId               |-> applId.value,
+         bookStateId          |-> bookStateId.value,
+         conflationIdOptional |-> conflationIdOptional.value,
+         creditStateId        |-> creditStateId.value,
+         messageEventSource   |-> messageEventSource.value,
+         mdIncGroups          |-> mdIncGroups.value ], mdIncGroups.rest)
 
 ZeroMarketDataIncrementalRefreshMessage ==
-    [ applId                                            |-> [i \in 1 .. 8 |-> 0],
-      bookStateId                                       |-> [i \in 1 .. 8 |-> 0],
-      conflationIdOptional                              |-> [i \in 1 .. 8 |-> 0],
-      creditStateId                                     |-> [i \in 1 .. 8 |-> 0],
-      messageEventSource                                |-> [i \in 1 .. 1 |-> 0],
-      marketDataIncrementalRefreshMessageMDIncGrpGroups |-> ZeroMarketDataIncrementalRefreshMessageMDIncGrpGroups ]
+    [ applId               |-> [i \in 1 .. 8 |-> 0],
+      bookStateId          |-> [i \in 1 .. 8 |-> 0],
+      conflationIdOptional |-> [i \in 1 .. 8 |-> 0],
+      creditStateId        |-> [i \in 1 .. 8 |-> 0],
+      messageEventSource   |-> [i \in 1 .. 1 |-> 0],
+      mdIncGroups          |-> ZeroMdIncGroups ]
 
 (* Market Data Incremental Refresh Message at zero, then each field in turn at the values it is checked at *)
 CheckedMarketDataIncrementalRefreshMessage ==
@@ -2100,7 +2100,7 @@ CheckedMarketDataIncrementalRefreshMessage ==
         \cup { [ZeroMarketDataIncrementalRefreshMessage EXCEPT !.conflationIdOptional = one] : one \in Sample(8) }
         \cup { [ZeroMarketDataIncrementalRefreshMessage EXCEPT !.creditStateId = one] : one \in Sample(8) }
         \cup { [ZeroMarketDataIncrementalRefreshMessage EXCEPT !.messageEventSource = one] : one \in Sample(1) }
-        \cup { [ZeroMarketDataIncrementalRefreshMessage EXCEPT !.marketDataIncrementalRefreshMessageMDIncGrpGroups = one] : one \in CheckedMarketDataIncrementalRefreshMessageMDIncGrpGroups }
+        \cup { [ZeroMarketDataIncrementalRefreshMessage EXCEPT !.mdIncGroups = one] : one \in CheckedMdIncGroups }
 
 (***************************************************************************)
 (* Security Status Message: 37 bytes                                       *)
@@ -2636,34 +2636,34 @@ RoundTripSecurityDefinitionRequestMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Market Data Request Message M D Entry Type Grp Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripMarketDataRequestMessageMDEntryTypeGrpGroup ==
-    \A message \in CheckedMarketDataRequestMessageMDEntryTypeGrpGroup :
-        LET read == DecodeMarketDataRequestMessageMDEntryTypeGrpGroup(EncodeMarketDataRequestMessageMDEntryTypeGrpGroup(message))
+(* Every Md Entry Type Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripMdEntryTypeGroup ==
+    \A message \in CheckedMdEntryTypeGroup :
+        LET read == DecodeMdEntryTypeGroup(EncodeMdEntryTypeGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Market Data Request Message M D Entry Type Grp Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripMarketDataRequestMessageMDEntryTypeGrpGroups ==
-    \A message \in CheckedMarketDataRequestMessageMDEntryTypeGrpGroups :
-        LET read == DecodeMarketDataRequestMessageMDEntryTypeGrpGroups(EncodeMarketDataRequestMessageMDEntryTypeGrpGroups(message))
+(* Every Md Entry Type Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripMdEntryTypeGroups ==
+    \A message \in CheckedMdEntryTypeGroups :
+        LET read == DecodeMdEntryTypeGroups(EncodeMdEntryTypeGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Market Data Request Message Related Sym Grp Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripMarketDataRequestMessageRelatedSymGrpGroup ==
-    \A message \in CheckedMarketDataRequestMessageRelatedSymGrpGroup :
-        LET read == DecodeMarketDataRequestMessageRelatedSymGrpGroup(EncodeMarketDataRequestMessageRelatedSymGrpGroup(message))
+(* Every Related Sym Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripRelatedSymGroup ==
+    \A message \in CheckedRelatedSymGroup :
+        LET read == DecodeRelatedSymGroup(EncodeRelatedSymGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Market Data Request Message Related Sym Grp Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripMarketDataRequestMessageRelatedSymGrpGroups ==
-    \A message \in CheckedMarketDataRequestMessageRelatedSymGrpGroups :
-        LET read == DecodeMarketDataRequestMessageRelatedSymGrpGroups(EncodeMarketDataRequestMessageRelatedSymGrpGroups(message))
+(* Every Related Sym Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripRelatedSymGroups ==
+    \A message \in CheckedRelatedSymGroups :
+        LET read == DecodeRelatedSymGroups(EncodeRelatedSymGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -2692,66 +2692,66 @@ RoundTripMarketDataRequestRejectionMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Security Definition Message Rate Precision Grp Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripSecurityDefinitionMessageRatePrecisionGrpGroup ==
-    \A message \in CheckedSecurityDefinitionMessageRatePrecisionGrpGroup :
-        LET read == DecodeSecurityDefinitionMessageRatePrecisionGrpGroup(EncodeSecurityDefinitionMessageRatePrecisionGrpGroup(message))
+(* Every Rate Precision Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripRatePrecisionGroup ==
+    \A message \in CheckedRatePrecisionGroup :
+        LET read == DecodeRatePrecisionGroup(EncodeRatePrecisionGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Security Definition Message Rate Precision Grp Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripSecurityDefinitionMessageRatePrecisionGrpGroups ==
-    \A message \in CheckedSecurityDefinitionMessageRatePrecisionGrpGroups :
-        LET read == DecodeSecurityDefinitionMessageRatePrecisionGrpGroups(EncodeSecurityDefinitionMessageRatePrecisionGrpGroups(message))
+(* Every Rate Precision Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripRatePrecisionGroups ==
+    \A message \in CheckedRatePrecisionGroups :
+        LET read == DecodeRatePrecisionGroups(EncodeRatePrecisionGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Security Definition Message Sec Alt I D Grp Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripSecurityDefinitionMessageSecAltIDGrpGroup ==
-    \A message \in CheckedSecurityDefinitionMessageSecAltIDGrpGroup :
-        LET read == DecodeSecurityDefinitionMessageSecAltIDGrpGroup(EncodeSecurityDefinitionMessageSecAltIDGrpGroup(message))
+(* Every Sec Alt Id Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripSecAltIdGroup ==
+    \A message \in CheckedSecAltIdGroup :
+        LET read == DecodeSecAltIdGroup(EncodeSecAltIdGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Security Definition Message Sec Alt I D Grp Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripSecurityDefinitionMessageSecAltIDGrpGroups ==
-    \A message \in CheckedSecurityDefinitionMessageSecAltIDGrpGroups :
-        LET read == DecodeSecurityDefinitionMessageSecAltIDGrpGroups(EncodeSecurityDefinitionMessageSecAltIDGrpGroups(message))
+(* Every Sec Alt Id Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripSecAltIdGroups ==
+    \A message \in CheckedSecAltIdGroups :
+        LET read == DecodeSecAltIdGroups(EncodeSecAltIdGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Security Definition Message Legs Grp Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripSecurityDefinitionMessageLegsGrpGroup ==
-    \A message \in CheckedSecurityDefinitionMessageLegsGrpGroup :
-        LET read == DecodeSecurityDefinitionMessageLegsGrpGroup(EncodeSecurityDefinitionMessageLegsGrpGroup(message))
+(* Every Legs Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripLegsGroup ==
+    \A message \in CheckedLegsGroup :
+        LET read == DecodeLegsGroup(EncodeLegsGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Security Definition Message Legs Grp Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripSecurityDefinitionMessageLegsGrpGroups ==
-    \A message \in CheckedSecurityDefinitionMessageLegsGrpGroups :
-        LET read == DecodeSecurityDefinitionMessageLegsGrpGroups(EncodeSecurityDefinitionMessageLegsGrpGroups(message))
+(* Every Legs Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripLegsGroups ==
+    \A message \in CheckedLegsGroups :
+        LET read == DecodeLegsGroups(EncodeLegsGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Security Definition Message Iceberg Tip Delay Grp Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripSecurityDefinitionMessageIcebergTipDelayGrpGroup ==
-    \A message \in CheckedSecurityDefinitionMessageIcebergTipDelayGrpGroup :
-        LET read == DecodeSecurityDefinitionMessageIcebergTipDelayGrpGroup(EncodeSecurityDefinitionMessageIcebergTipDelayGrpGroup(message))
+(* Every Iceberg Tip Delay Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripIcebergTipDelayGroup ==
+    \A message \in CheckedIcebergTipDelayGroup :
+        LET read == DecodeIcebergTipDelayGroup(EncodeIcebergTipDelayGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Security Definition Message Iceberg Tip Delay Grp Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripSecurityDefinitionMessageIcebergTipDelayGrpGroups ==
-    \A message \in CheckedSecurityDefinitionMessageIcebergTipDelayGrpGroups :
-        LET read == DecodeSecurityDefinitionMessageIcebergTipDelayGrpGroups(EncodeSecurityDefinitionMessageIcebergTipDelayGrpGroups(message))
+(* Every Iceberg Tip Delay Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripIcebergTipDelayGroups ==
+    \A message \in CheckedIcebergTipDelayGroups :
+        LET read == DecodeIcebergTipDelayGroups(EncodeIcebergTipDelayGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -2764,34 +2764,34 @@ RoundTripSecurityDefinitionMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Market Data Snapshot Full Refresh Message Parties Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripMarketDataSnapshotFullRefreshMessagePartiesGroup ==
-    \A message \in CheckedMarketDataSnapshotFullRefreshMessagePartiesGroup :
-        LET read == DecodeMarketDataSnapshotFullRefreshMessagePartiesGroup(EncodeMarketDataSnapshotFullRefreshMessagePartiesGroup(message))
+(* Every Parties Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripPartiesGroup ==
+    \A message \in CheckedPartiesGroup :
+        LET read == DecodePartiesGroup(EncodePartiesGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Market Data Snapshot Full Refresh Message Parties Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripMarketDataSnapshotFullRefreshMessagePartiesGroups ==
-    \A message \in CheckedMarketDataSnapshotFullRefreshMessagePartiesGroups :
-        LET read == DecodeMarketDataSnapshotFullRefreshMessagePartiesGroups(EncodeMarketDataSnapshotFullRefreshMessagePartiesGroups(message))
+(* Every Parties Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripPartiesGroups ==
+    \A message \in CheckedPartiesGroups :
+        LET read == DecodePartiesGroups(EncodePartiesGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Market Data Snapshot Full Refresh Message M D Entries Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripMarketDataSnapshotFullRefreshMessageMDEntriesGroup ==
-    \A message \in CheckedMarketDataSnapshotFullRefreshMessageMDEntriesGroup :
-        LET read == DecodeMarketDataSnapshotFullRefreshMessageMDEntriesGroup(EncodeMarketDataSnapshotFullRefreshMessageMDEntriesGroup(message))
+(* Every Md Entries Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripMdEntriesGroup ==
+    \A message \in CheckedMdEntriesGroup :
+        LET read == DecodeMdEntriesGroup(EncodeMdEntriesGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Market Data Snapshot Full Refresh Message M D Entries Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripMarketDataSnapshotFullRefreshMessageMDEntriesGroups ==
-    \A message \in CheckedMarketDataSnapshotFullRefreshMessageMDEntriesGroups :
-        LET read == DecodeMarketDataSnapshotFullRefreshMessageMDEntriesGroups(EncodeMarketDataSnapshotFullRefreshMessageMDEntriesGroups(message))
+(* Every Md Entries Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripMdEntriesGroups ==
+    \A message \in CheckedMdEntriesGroups :
+        LET read == DecodeMdEntriesGroups(EncodeMdEntriesGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -2804,34 +2804,34 @@ RoundTripMarketDataSnapshotFullRefreshMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Market Data Incremental Refresh Message Parties Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripMarketDataIncrementalRefreshMessagePartiesGroup ==
-    \A message \in CheckedMarketDataIncrementalRefreshMessagePartiesGroup :
-        LET read == DecodeMarketDataIncrementalRefreshMessagePartiesGroup(EncodeMarketDataIncrementalRefreshMessagePartiesGroup(message))
+(* Every Parties Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripPartiesGroup2 ==
+    \A message \in CheckedPartiesGroup2 :
+        LET read == DecodePartiesGroup2(EncodePartiesGroup2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Market Data Incremental Refresh Message Parties Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripMarketDataIncrementalRefreshMessagePartiesGroups ==
-    \A message \in CheckedMarketDataIncrementalRefreshMessagePartiesGroups :
-        LET read == DecodeMarketDataIncrementalRefreshMessagePartiesGroups(EncodeMarketDataIncrementalRefreshMessagePartiesGroups(message))
+(* Every Parties Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripPartiesGroups2 ==
+    \A message \in CheckedPartiesGroups2 :
+        LET read == DecodePartiesGroups2(EncodePartiesGroups2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Market Data Incremental Refresh Message M D Inc Grp Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripMarketDataIncrementalRefreshMessageMDIncGrpGroup ==
-    \A message \in CheckedMarketDataIncrementalRefreshMessageMDIncGrpGroup :
-        LET read == DecodeMarketDataIncrementalRefreshMessageMDIncGrpGroup(EncodeMarketDataIncrementalRefreshMessageMDIncGrpGroup(message))
+(* Every Md Inc Group decodes back to what was encoded, and leaves nothing over *)
+RoundTripMdIncGroup ==
+    \A message \in CheckedMdIncGroup :
+        LET read == DecodeMdIncGroup(EncodeMdIncGroup(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Market Data Incremental Refresh Message M D Inc Grp Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripMarketDataIncrementalRefreshMessageMDIncGrpGroups ==
-    \A message \in CheckedMarketDataIncrementalRefreshMessageMDIncGrpGroups :
-        LET read == DecodeMarketDataIncrementalRefreshMessageMDIncGrpGroups(EncodeMarketDataIncrementalRefreshMessageMDIncGrpGroups(message))
+(* Every Md Inc Groups decodes back to what was encoded, and leaves nothing over *)
+RoundTripMdIncGroups ==
+    \A message \in CheckedMdIncGroups :
+        LET read == DecodeMdIncGroups(EncodeMdIncGroups(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
