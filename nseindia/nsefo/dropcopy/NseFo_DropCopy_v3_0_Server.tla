@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -8064,6 +8065,2031 @@ FramesServerDropCopyPacket ==
     \A message \in CheckedServerDropCopyPacket :
         LET bytes == EncodeServerDropCopyPacket(message)
         IN  DecodeUIntBE(SubSeq(bytes, 1, 2)) = Len(bytes) - 0
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Message Buffer laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessageBufferLz4 ==
+    << [ value |-> [ transformed |-> Placed(1, 3) ],
+         sent  |-> Placed(1, 3) ] >>
+
+(* Message Buffer writes every byte where the model places it, and reads it from there *)
+LayoutMessageBufferLz4 ==
+    \A at \in DOMAIN LaidMessageBufferLz4 :
+        LET laid == LaidMessageBufferLz4[at]
+            read == DecodeMessageBufferLz4(laid.sent)
+        IN  /\ EncodeMessageBufferLz4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ip Details Partition Wise laid out: what each field holds, and the bytes the model sends it as *)
+LaidIpDetailsPartitionWise ==
+    << [ value |-> [ ipAddress   |-> Placed(1, 16),
+                     port        |-> Placed(17, 4),
+                     partitionId |-> Placed(21, 6) ],
+         sent  |-> Placed(1, 26) ] >>
+
+(* Ip Details Partition Wise writes every byte where the model places it, and reads it from there *)
+LayoutIpDetailsPartitionWise ==
+    \A at \in DOMAIN LaidIpDetailsPartitionWise :
+        LET laid == LaidIpDetailsPartitionWise[at]
+            read == DecodeIpDetailsPartitionWise(laid.sent)
+        IN  /\ EncodeIpDetailsPartitionWise(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Gr Response Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidGrResponseMessage ==
+    << [ value |-> [ messageIndicator           |-> Placed(1, 2),
+                     partitionCount             |-> Placed(3, 2),
+                     ipDetailsPartitionWise     |-> LaidIpDetailsPartitionWise[1].value,
+                     sessionKey                 |-> Placed(31, 8),
+                     cryptographicKey           |-> Placed(39, 32),
+                     staticCryptographicIv      |-> Placed(71, 8),
+                     dynamicCryptographicIv     |-> Placed(79, 8),
+                     cryptographicAdditionalKey |-> Placed(87, 12) ],
+         sent  |-> Placed(1, 4) \o LaidIpDetailsPartitionWise[1].sent \o Placed(31, 68) ] >>
+
+(* Gr Response Message writes every byte where the model places it, and reads it from there *)
+LayoutGrResponseMessage ==
+    \A at \in DOMAIN LaidGrResponseMessage :
+        LET laid == LaidGrResponseMessage[at]
+            read == DecodeGrResponseMessage(laid.sent)
+        IN  /\ EncodeGrResponseMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Dc Signon Out Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDcSignonOutMessage ==
+    << [ value |-> [ userId            |-> Placed(1, 4),
+                     partitionId       |-> Placed(5, 6),
+                     concurrentLoginId |-> Placed(11, 2) ],
+         sent  |-> Placed(1, 12) ] >>
+
+(* Dc Signon Out Message writes every byte where the model places it, and reads it from there *)
+LayoutDcSignonOutMessage ==
+    \A at \in DOMAIN LaidDcSignonOutMessage :
+        LET laid == LaidDcSignonOutMessage[at]
+            read == DecodeDcSignonOutMessage(laid.sent)
+        IN  /\ EncodeDcSignonOutMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Dc Sign Off Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDcSignOffMessage ==
+    << [ value |-> [ userId            |-> Placed(1, 4),
+                     partitionId       |-> Placed(5, 6),
+                     concurrentLoginId |-> Placed(11, 2) ],
+         sent  |-> Placed(1, 12) ] >>
+
+(* Dc Sign Off Message writes every byte where the model places it, and reads it from there *)
+LayoutDcSignOffMessage ==
+    \A at \in DOMAIN LaidDcSignOffMessage :
+        LET laid == LaidDcSignOffMessage[at]
+            read == DecodeDcSignOffMessage(laid.sent)
+        IN  /\ EncodeDcSignOffMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Dc Error Response Trade Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDcErrorResponseTradeMessage ==
+    << [ value |-> [ errorMessage |-> Placed(1, 128) ],
+         sent  |-> Placed(1, 128) ] >>
+
+(* Dc Error Response Trade Message writes every byte where the model places it, and reads it from there *)
+LayoutDcErrorResponseTradeMessage ==
+    \A at \in DOMAIN LaidDcErrorResponseTradeMessage :
+        LET laid == LaidDcErrorResponseTradeMessage[at]
+            read == DecodeDcErrorResponseTradeMessage(laid.sent)
+        IN  /\ EncodeDcErrorResponseTradeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Dc Error Response Order Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDcErrorResponseOrderMessage ==
+    << [ value |-> [ errorMessage |-> Placed(1, 128) ],
+         sent  |-> Placed(1, 128) ] >>
+
+(* Dc Error Response Order Message writes every byte where the model places it, and reads it from there *)
+LayoutDcErrorResponseOrderMessage ==
+    \A at \in DOMAIN LaidDcErrorResponseOrderMessage :
+        LET laid == LaidDcErrorResponseOrderMessage[at]
+            read == DecodeDcErrorResponseOrderMessage(laid.sent)
+        IN  /\ EncodeDcErrorResponseOrderMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Confirmation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeConfirmationMessage ==
+    << [ value |-> [ orderNumber           |-> Placed(1, 8),
+                     traderNumber          |-> Placed(9, 4),
+                     buySell               |-> Placed(13, 2),
+                     originalVolume        |-> Placed(15, 4),
+                     disclosedVolume       |-> Placed(19, 4),
+                     remainingVolume       |-> Placed(23, 4),
+                     disclosedVolRemaining |-> Placed(27, 4),
+                     price                 |-> Placed(31, 4),
+                     stOrderFlags          |-> Placed(35, 2),
+                     fillNumber            |-> Placed(37, 4),
+                     fillQty               |-> Placed(41, 4),
+                     fillPrice             |-> Placed(45, 4),
+                     token                 |-> Placed(49, 4),
+                     bookType              |-> Placed(53, 2),
+                     proClient             |-> Placed(55, 2),
+                     algoId                |-> Placed(57, 4),
+                     activityTimeInNanos   |-> Placed(61, 8),
+                     nnfField              |-> Placed(69, 8),
+                     segment               |-> Placed(77, 2),
+                     brokerId              |-> Placed(79, 5),
+                     filler                |-> Placed(84, 1),
+                     pan                   |-> Placed(85, 10),
+                     accountNumber         |-> Placed(95, 10),
+                     settlor               |-> Placed(105, 12),
+                     giveupFlag            |-> Placed(117, 1),
+                     openClose             |-> Placed(118, 1),
+                     participant           |-> Placed(119, 12),
+                     reasonCode            |-> Placed(131, 2) ],
+         sent  |-> Placed(1, 132) ] >>
+
+(* Trade Confirmation Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeConfirmationMessage ==
+    \A at \in DOMAIN LaidTradeConfirmationMessage :
+        LET laid == LaidTradeConfirmationMessage[at]
+            read == DecodeTradeConfirmationMessage(laid.sent)
+        IN  /\ EncodeTradeConfirmationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Cancel Confirm Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeCancelConfirmMessage ==
+    << [ value |-> [ orderNumber           |-> Placed(1, 8),
+                     traderNumber          |-> Placed(9, 4),
+                     buySell               |-> Placed(13, 2),
+                     originalVolume        |-> Placed(15, 4),
+                     disclosedVolume       |-> Placed(19, 4),
+                     remainingVolume       |-> Placed(23, 4),
+                     disclosedVolRemaining |-> Placed(27, 4),
+                     price                 |-> Placed(31, 4),
+                     stOrderFlags          |-> Placed(35, 2),
+                     fillNumber            |-> Placed(37, 4),
+                     fillQty               |-> Placed(41, 4),
+                     fillPrice             |-> Placed(45, 4),
+                     token                 |-> Placed(49, 4),
+                     bookType              |-> Placed(53, 2),
+                     proClient             |-> Placed(55, 2),
+                     algoId                |-> Placed(57, 4),
+                     activityTimeInNanos   |-> Placed(61, 8),
+                     nnfField              |-> Placed(69, 8),
+                     segment               |-> Placed(77, 2),
+                     brokerId              |-> Placed(79, 5),
+                     filler                |-> Placed(84, 1),
+                     pan                   |-> Placed(85, 10),
+                     accountNumber         |-> Placed(95, 10),
+                     settlor               |-> Placed(105, 12),
+                     giveupFlag            |-> Placed(117, 1),
+                     openClose             |-> Placed(118, 1),
+                     participant           |-> Placed(119, 12),
+                     reasonCode            |-> Placed(131, 2) ],
+         sent  |-> Placed(1, 132) ] >>
+
+(* Trade Cancel Confirm Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeCancelConfirmMessage ==
+    \A at \in DOMAIN LaidTradeCancelConfirmMessage :
+        LET laid == LaidTradeCancelConfirmMessage[at]
+            read == DecodeTradeCancelConfirmMessage(laid.sent)
+        IN  /\ EncodeTradeCancelConfirmMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Cancel Reject Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeCancelRejectMessage ==
+    << [ value |-> [ orderNumber           |-> Placed(1, 8),
+                     traderNumber          |-> Placed(9, 4),
+                     buySell               |-> Placed(13, 2),
+                     originalVolume        |-> Placed(15, 4),
+                     disclosedVolume       |-> Placed(19, 4),
+                     remainingVolume       |-> Placed(23, 4),
+                     disclosedVolRemaining |-> Placed(27, 4),
+                     price                 |-> Placed(31, 4),
+                     stOrderFlags          |-> Placed(35, 2),
+                     fillNumber            |-> Placed(37, 4),
+                     fillQty               |-> Placed(41, 4),
+                     fillPrice             |-> Placed(45, 4),
+                     token                 |-> Placed(49, 4),
+                     bookType              |-> Placed(53, 2),
+                     proClient             |-> Placed(55, 2),
+                     algoId                |-> Placed(57, 4),
+                     activityTimeInNanos   |-> Placed(61, 8),
+                     nnfField              |-> Placed(69, 8),
+                     segment               |-> Placed(77, 2),
+                     brokerId              |-> Placed(79, 5),
+                     filler                |-> Placed(84, 1),
+                     pan                   |-> Placed(85, 10),
+                     accountNumber         |-> Placed(95, 10),
+                     settlor               |-> Placed(105, 12),
+                     giveupFlag            |-> Placed(117, 1),
+                     openClose             |-> Placed(118, 1),
+                     participant           |-> Placed(119, 12),
+                     reasonCode            |-> Placed(131, 2) ],
+         sent  |-> Placed(1, 132) ] >>
+
+(* Trade Cancel Reject Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeCancelRejectMessage ==
+    \A at \in DOMAIN LaidTradeCancelRejectMessage :
+        LET laid == LaidTradeCancelRejectMessage[at]
+            read == DecodeTradeCancelRejectMessage(laid.sent)
+        IN  /\ EncodeTradeCancelRejectMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Modify Confirm Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeModifyConfirmMessage ==
+    << [ value |-> [ orderNumber           |-> Placed(1, 8),
+                     traderNumber          |-> Placed(9, 4),
+                     buySell               |-> Placed(13, 2),
+                     originalVolume        |-> Placed(15, 4),
+                     disclosedVolume       |-> Placed(19, 4),
+                     remainingVolume       |-> Placed(23, 4),
+                     disclosedVolRemaining |-> Placed(27, 4),
+                     price                 |-> Placed(31, 4),
+                     stOrderFlags          |-> Placed(35, 2),
+                     fillNumber            |-> Placed(37, 4),
+                     fillQty               |-> Placed(41, 4),
+                     fillPrice             |-> Placed(45, 4),
+                     token                 |-> Placed(49, 4),
+                     bookType              |-> Placed(53, 2),
+                     proClient             |-> Placed(55, 2),
+                     algoId                |-> Placed(57, 4),
+                     activityTimeInNanos   |-> Placed(61, 8),
+                     nnfField              |-> Placed(69, 8),
+                     segment               |-> Placed(77, 2),
+                     brokerId              |-> Placed(79, 5),
+                     filler                |-> Placed(84, 1),
+                     pan                   |-> Placed(85, 10),
+                     accountNumber         |-> Placed(95, 10),
+                     settlor               |-> Placed(105, 12),
+                     giveupFlag            |-> Placed(117, 1),
+                     openClose             |-> Placed(118, 1),
+                     participant           |-> Placed(119, 12),
+                     reasonCode            |-> Placed(131, 2) ],
+         sent  |-> Placed(1, 132) ] >>
+
+(* Trade Modify Confirm Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeModifyConfirmMessage ==
+    \A at \in DOMAIN LaidTradeModifyConfirmMessage :
+        LET laid == LaidTradeModifyConfirmMessage[at]
+            read == DecodeTradeModifyConfirmMessage(laid.sent)
+        IN  /\ EncodeTradeModifyConfirmMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Modify Rejected Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeModifyRejectedMessage ==
+    << [ value |-> [ orderNumber           |-> Placed(1, 8),
+                     traderNumber          |-> Placed(9, 4),
+                     buySell               |-> Placed(13, 2),
+                     originalVolume        |-> Placed(15, 4),
+                     disclosedVolume       |-> Placed(19, 4),
+                     remainingVolume       |-> Placed(23, 4),
+                     disclosedVolRemaining |-> Placed(27, 4),
+                     price                 |-> Placed(31, 4),
+                     stOrderFlags          |-> Placed(35, 2),
+                     fillNumber            |-> Placed(37, 4),
+                     fillQty               |-> Placed(41, 4),
+                     fillPrice             |-> Placed(45, 4),
+                     token                 |-> Placed(49, 4),
+                     bookType              |-> Placed(53, 2),
+                     proClient             |-> Placed(55, 2),
+                     algoId                |-> Placed(57, 4),
+                     activityTimeInNanos   |-> Placed(61, 8),
+                     nnfField              |-> Placed(69, 8),
+                     segment               |-> Placed(77, 2),
+                     brokerId              |-> Placed(79, 5),
+                     filler                |-> Placed(84, 1),
+                     pan                   |-> Placed(85, 10),
+                     accountNumber         |-> Placed(95, 10),
+                     settlor               |-> Placed(105, 12),
+                     giveupFlag            |-> Placed(117, 1),
+                     openClose             |-> Placed(118, 1),
+                     participant           |-> Placed(119, 12),
+                     reasonCode            |-> Placed(131, 2) ],
+         sent  |-> Placed(1, 132) ] >>
+
+(* Trade Modify Rejected Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeModifyRejectedMessage ==
+    \A at \in DOMAIN LaidTradeModifyRejectedMessage :
+        LET laid == LaidTradeModifyRejectedMessage[at]
+            read == DecodeTradeModifyRejectedMessage(laid.sent)
+        IN  /\ EncodeTradeModifyRejectedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Giveup App Confirm Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidGiveupAppConfirmMessage ==
+    << [ value |-> [ orderNumber           |-> Placed(1, 8),
+                     traderNumber          |-> Placed(9, 4),
+                     buySell               |-> Placed(13, 2),
+                     originalVolume        |-> Placed(15, 4),
+                     disclosedVolume       |-> Placed(19, 4),
+                     remainingVolume       |-> Placed(23, 4),
+                     disclosedVolRemaining |-> Placed(27, 4),
+                     price                 |-> Placed(31, 4),
+                     stOrderFlags          |-> Placed(35, 2),
+                     fillNumber            |-> Placed(37, 4),
+                     fillQty               |-> Placed(41, 4),
+                     fillPrice             |-> Placed(45, 4),
+                     token                 |-> Placed(49, 4),
+                     bookType              |-> Placed(53, 2),
+                     proClient             |-> Placed(55, 2),
+                     algoId                |-> Placed(57, 4),
+                     activityTimeInNanos   |-> Placed(61, 8),
+                     nnfField              |-> Placed(69, 8),
+                     segment               |-> Placed(77, 2),
+                     brokerId              |-> Placed(79, 5),
+                     filler                |-> Placed(84, 1),
+                     pan                   |-> Placed(85, 10),
+                     accountNumber         |-> Placed(95, 10),
+                     settlor               |-> Placed(105, 12),
+                     giveupFlag            |-> Placed(117, 1),
+                     openClose             |-> Placed(118, 1),
+                     participant           |-> Placed(119, 12),
+                     reasonCode            |-> Placed(131, 2) ],
+         sent  |-> Placed(1, 132) ] >>
+
+(* Giveup App Confirm Message writes every byte where the model places it, and reads it from there *)
+LayoutGiveupAppConfirmMessage ==
+    \A at \in DOMAIN LaidGiveupAppConfirmMessage :
+        LET laid == LaidGiveupAppConfirmMessage[at]
+            read == DecodeGiveupAppConfirmMessage(laid.sent)
+        IN  /\ EncodeGiveupAppConfirmMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Giveup Rej Confirm Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidGiveupRejConfirmMessage ==
+    << [ value |-> [ orderNumber           |-> Placed(1, 8),
+                     traderNumber          |-> Placed(9, 4),
+                     buySell               |-> Placed(13, 2),
+                     originalVolume        |-> Placed(15, 4),
+                     disclosedVolume       |-> Placed(19, 4),
+                     remainingVolume       |-> Placed(23, 4),
+                     disclosedVolRemaining |-> Placed(27, 4),
+                     price                 |-> Placed(31, 4),
+                     stOrderFlags          |-> Placed(35, 2),
+                     fillNumber            |-> Placed(37, 4),
+                     fillQty               |-> Placed(41, 4),
+                     fillPrice             |-> Placed(45, 4),
+                     token                 |-> Placed(49, 4),
+                     bookType              |-> Placed(53, 2),
+                     proClient             |-> Placed(55, 2),
+                     algoId                |-> Placed(57, 4),
+                     activityTimeInNanos   |-> Placed(61, 8),
+                     nnfField              |-> Placed(69, 8),
+                     segment               |-> Placed(77, 2),
+                     brokerId              |-> Placed(79, 5),
+                     filler                |-> Placed(84, 1),
+                     pan                   |-> Placed(85, 10),
+                     accountNumber         |-> Placed(95, 10),
+                     settlor               |-> Placed(105, 12),
+                     giveupFlag            |-> Placed(117, 1),
+                     openClose             |-> Placed(118, 1),
+                     participant           |-> Placed(119, 12),
+                     reasonCode            |-> Placed(131, 2) ],
+         sent  |-> Placed(1, 132) ] >>
+
+(* Giveup Rej Confirm Message writes every byte where the model places it, and reads it from there *)
+LayoutGiveupRejConfirmMessage ==
+    \A at \in DOMAIN LaidGiveupRejConfirmMessage :
+        LET laid == LaidGiveupRejConfirmMessage[at]
+            read == DecodeGiveupRejConfirmMessage(laid.sent)
+        IN  /\ EncodeGiveupRejConfirmMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Price Confirmation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidPriceConfirmationMessage ==
+    << [ value |-> [ reasonCode            |-> Placed(1, 2),
+                     token                 |-> Placed(3, 4),
+                     orderNumber           |-> Placed(7, 8),
+                     bookType              |-> Placed(15, 2),
+                     buySell               |-> Placed(17, 2),
+                     disclosedVolume       |-> Placed(19, 4),
+                     disclosedVolRemaining |-> Placed(23, 4),
+                     totalVolRemaining     |-> Placed(27, 4),
+                     volume                |-> Placed(31, 4),
+                     price                 |-> Placed(35, 4),
+                     triggerPrice          |-> Placed(39, 4),
+                     stOrderFlags          |-> Placed(43, 2),
+                     traderId              |-> Placed(45, 4),
+                     nnfField              |-> Placed(49, 8),
+                     algoId                |-> Placed(57, 4),
+                     activityTimeInNanos   |-> Placed(61, 8),
+                     reserved2             |-> Placed(69, 2),
+                     secondReserved2       |-> Placed(71, 2),
+                     thirdReserved2        |-> Placed(73, 2),
+                     suspended             |-> Placed(75, 1),
+                     openClose             |-> Placed(76, 1),
+                     pan                   |-> Placed(77, 10),
+                     segmentChar           |-> Placed(87, 1),
+                     participantType       |-> Placed(88, 1),
+                     accountNumber         |-> Placed(89, 10),
+                     proClientChar         |-> Placed(99, 1),
+                     reserved1             |-> Placed(100, 1),
+                     settlor               |-> Placed(101, 12),
+                     referenceId           |-> Placed(113, 4) ],
+         sent  |-> Placed(1, 116) ] >>
+
+(* Price Confirmation Message writes every byte where the model places it, and reads it from there *)
+LayoutPriceConfirmationMessage ==
+    \A at \in DOMAIN LaidPriceConfirmationMessage :
+        LET laid == LaidPriceConfirmationMessage[at]
+            read == DecodePriceConfirmationMessage(laid.sent)
+        IN  /\ EncodePriceConfirmationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Mod Reject Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderModRejectMessage ==
+    << [ value |-> [ reasonCode            |-> Placed(1, 2),
+                     token                 |-> Placed(3, 4),
+                     orderNumber           |-> Placed(7, 8),
+                     bookType              |-> Placed(15, 2),
+                     buySell               |-> Placed(17, 2),
+                     disclosedVolume       |-> Placed(19, 4),
+                     disclosedVolRemaining |-> Placed(23, 4),
+                     totalVolRemaining     |-> Placed(27, 4),
+                     volume                |-> Placed(31, 4),
+                     price                 |-> Placed(35, 4),
+                     triggerPrice          |-> Placed(39, 4),
+                     stOrderFlags          |-> Placed(43, 2),
+                     traderId              |-> Placed(45, 4),
+                     nnfField              |-> Placed(49, 8),
+                     algoId                |-> Placed(57, 4),
+                     activityTimeInNanos   |-> Placed(61, 8),
+                     reserved2             |-> Placed(69, 2),
+                     secondReserved2       |-> Placed(71, 2),
+                     thirdReserved2        |-> Placed(73, 2),
+                     suspended             |-> Placed(75, 1),
+                     openClose             |-> Placed(76, 1),
+                     pan                   |-> Placed(77, 10),
+                     segmentChar           |-> Placed(87, 1),
+                     participantType       |-> Placed(88, 1),
+                     accountNumber         |-> Placed(89, 10),
+                     proClientChar         |-> Placed(99, 1),
+                     reserved1             |-> Placed(100, 1),
+                     settlor               |-> Placed(101, 12),
+                     referenceId           |-> Placed(113, 4) ],
+         sent  |-> Placed(1, 116) ] >>
+
+(* Order Mod Reject Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderModRejectMessage ==
+    \A at \in DOMAIN LaidOrderModRejectMessage :
+        LET laid == LaidOrderModRejectMessage[at]
+            read == DecodeOrderModRejectMessage(laid.sent)
+        IN  /\ EncodeOrderModRejectMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Cancel Reject Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderCancelRejectMessage ==
+    << [ value |-> [ reasonCode            |-> Placed(1, 2),
+                     token                 |-> Placed(3, 4),
+                     orderNumber           |-> Placed(7, 8),
+                     bookType              |-> Placed(15, 2),
+                     buySell               |-> Placed(17, 2),
+                     disclosedVolume       |-> Placed(19, 4),
+                     disclosedVolRemaining |-> Placed(23, 4),
+                     totalVolRemaining     |-> Placed(27, 4),
+                     volume                |-> Placed(31, 4),
+                     price                 |-> Placed(35, 4),
+                     triggerPrice          |-> Placed(39, 4),
+                     stOrderFlags          |-> Placed(43, 2),
+                     traderId              |-> Placed(45, 4),
+                     nnfField              |-> Placed(49, 8),
+                     algoId                |-> Placed(57, 4),
+                     activityTimeInNanos   |-> Placed(61, 8),
+                     reserved2             |-> Placed(69, 2),
+                     secondReserved2       |-> Placed(71, 2),
+                     thirdReserved2        |-> Placed(73, 2),
+                     suspended             |-> Placed(75, 1),
+                     openClose             |-> Placed(76, 1),
+                     pan                   |-> Placed(77, 10),
+                     segmentChar           |-> Placed(87, 1),
+                     participantType       |-> Placed(88, 1),
+                     accountNumber         |-> Placed(89, 10),
+                     proClientChar         |-> Placed(99, 1),
+                     reserved1             |-> Placed(100, 1),
+                     settlor               |-> Placed(101, 12),
+                     referenceId           |-> Placed(113, 4) ],
+         sent  |-> Placed(1, 116) ] >>
+
+(* Order Cancel Reject Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderCancelRejectMessage ==
+    \A at \in DOMAIN LaidOrderCancelRejectMessage :
+        LET laid == LaidOrderCancelRejectMessage[at]
+            read == DecodeOrderCancelRejectMessage(laid.sent)
+        IN  /\ EncodeOrderCancelRejectMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Confirmation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderConfirmationMessage ==
+    << [ value |-> [ reasonCode            |-> Placed(1, 2),
+                     token                 |-> Placed(3, 4),
+                     orderNumber           |-> Placed(7, 8),
+                     bookType              |-> Placed(15, 2),
+                     buySell               |-> Placed(17, 2),
+                     disclosedVolume       |-> Placed(19, 4),
+                     disclosedVolRemaining |-> Placed(23, 4),
+                     totalVolRemaining     |-> Placed(27, 4),
+                     volume                |-> Placed(31, 4),
+                     price                 |-> Placed(35, 4),
+                     triggerPrice          |-> Placed(39, 4),
+                     stOrderFlags          |-> Placed(43, 2),
+                     traderId              |-> Placed(45, 4),
+                     nnfField              |-> Placed(49, 8),
+                     algoId                |-> Placed(57, 4),
+                     activityTimeInNanos   |-> Placed(61, 8),
+                     reserved2             |-> Placed(69, 2),
+                     secondReserved2       |-> Placed(71, 2),
+                     thirdReserved2        |-> Placed(73, 2),
+                     suspended             |-> Placed(75, 1),
+                     openClose             |-> Placed(76, 1),
+                     pan                   |-> Placed(77, 10),
+                     segmentChar           |-> Placed(87, 1),
+                     participantType       |-> Placed(88, 1),
+                     accountNumber         |-> Placed(89, 10),
+                     proClientChar         |-> Placed(99, 1),
+                     reserved1             |-> Placed(100, 1),
+                     settlor               |-> Placed(101, 12),
+                     referenceId           |-> Placed(113, 4) ],
+         sent  |-> Placed(1, 116) ] >>
+
+(* Order Confirmation Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderConfirmationMessage ==
+    \A at \in DOMAIN LaidOrderConfirmationMessage :
+        LET laid == LaidOrderConfirmationMessage[at]
+            read == DecodeOrderConfirmationMessage(laid.sent)
+        IN  /\ EncodeOrderConfirmationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Mod Confirmation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderModConfirmationMessage ==
+    << [ value |-> [ reasonCode            |-> Placed(1, 2),
+                     token                 |-> Placed(3, 4),
+                     orderNumber           |-> Placed(7, 8),
+                     bookType              |-> Placed(15, 2),
+                     buySell               |-> Placed(17, 2),
+                     disclosedVolume       |-> Placed(19, 4),
+                     disclosedVolRemaining |-> Placed(23, 4),
+                     totalVolRemaining     |-> Placed(27, 4),
+                     volume                |-> Placed(31, 4),
+                     price                 |-> Placed(35, 4),
+                     triggerPrice          |-> Placed(39, 4),
+                     stOrderFlags          |-> Placed(43, 2),
+                     traderId              |-> Placed(45, 4),
+                     nnfField              |-> Placed(49, 8),
+                     algoId                |-> Placed(57, 4),
+                     activityTimeInNanos   |-> Placed(61, 8),
+                     reserved2             |-> Placed(69, 2),
+                     secondReserved2       |-> Placed(71, 2),
+                     thirdReserved2        |-> Placed(73, 2),
+                     suspended             |-> Placed(75, 1),
+                     openClose             |-> Placed(76, 1),
+                     pan                   |-> Placed(77, 10),
+                     segmentChar           |-> Placed(87, 1),
+                     participantType       |-> Placed(88, 1),
+                     accountNumber         |-> Placed(89, 10),
+                     proClientChar         |-> Placed(99, 1),
+                     reserved1             |-> Placed(100, 1),
+                     settlor               |-> Placed(101, 12),
+                     referenceId           |-> Placed(113, 4) ],
+         sent  |-> Placed(1, 116) ] >>
+
+(* Order Mod Confirmation Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderModConfirmationMessage ==
+    \A at \in DOMAIN LaidOrderModConfirmationMessage :
+        LET laid == LaidOrderModConfirmationMessage[at]
+            read == DecodeOrderModConfirmationMessage(laid.sent)
+        IN  /\ EncodeOrderModConfirmationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Cancel Confirmation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderCancelConfirmationMessage ==
+    << [ value |-> [ reasonCode            |-> Placed(1, 2),
+                     token                 |-> Placed(3, 4),
+                     orderNumber           |-> Placed(7, 8),
+                     bookType              |-> Placed(15, 2),
+                     buySell               |-> Placed(17, 2),
+                     disclosedVolume       |-> Placed(19, 4),
+                     disclosedVolRemaining |-> Placed(23, 4),
+                     totalVolRemaining     |-> Placed(27, 4),
+                     volume                |-> Placed(31, 4),
+                     price                 |-> Placed(35, 4),
+                     triggerPrice          |-> Placed(39, 4),
+                     stOrderFlags          |-> Placed(43, 2),
+                     traderId              |-> Placed(45, 4),
+                     nnfField              |-> Placed(49, 8),
+                     algoId                |-> Placed(57, 4),
+                     activityTimeInNanos   |-> Placed(61, 8),
+                     reserved2             |-> Placed(69, 2),
+                     secondReserved2       |-> Placed(71, 2),
+                     thirdReserved2        |-> Placed(73, 2),
+                     suspended             |-> Placed(75, 1),
+                     openClose             |-> Placed(76, 1),
+                     pan                   |-> Placed(77, 10),
+                     segmentChar           |-> Placed(87, 1),
+                     participantType       |-> Placed(88, 1),
+                     accountNumber         |-> Placed(89, 10),
+                     proClientChar         |-> Placed(99, 1),
+                     reserved1             |-> Placed(100, 1),
+                     settlor               |-> Placed(101, 12),
+                     referenceId           |-> Placed(113, 4) ],
+         sent  |-> Placed(1, 116) ] >>
+
+(* Order Cancel Confirmation Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderCancelConfirmationMessage ==
+    \A at \in DOMAIN LaidOrderCancelConfirmationMessage :
+        LET laid == LaidOrderCancelConfirmationMessage[at]
+            read == DecodeOrderCancelConfirmationMessage(laid.sent)
+        IN  /\ EncodeOrderCancelConfirmationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Freeze To Control Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidFreezeToControlMessage ==
+    << [ value |-> [ reasonCode            |-> Placed(1, 2),
+                     token                 |-> Placed(3, 4),
+                     orderNumber           |-> Placed(7, 8),
+                     bookType              |-> Placed(15, 2),
+                     buySell               |-> Placed(17, 2),
+                     disclosedVolume       |-> Placed(19, 4),
+                     disclosedVolRemaining |-> Placed(23, 4),
+                     totalVolRemaining     |-> Placed(27, 4),
+                     volume                |-> Placed(31, 4),
+                     price                 |-> Placed(35, 4),
+                     triggerPrice          |-> Placed(39, 4),
+                     stOrderFlags          |-> Placed(43, 2),
+                     traderId              |-> Placed(45, 4),
+                     nnfField              |-> Placed(49, 8),
+                     algoId                |-> Placed(57, 4),
+                     activityTimeInNanos   |-> Placed(61, 8),
+                     reserved2             |-> Placed(69, 2),
+                     secondReserved2       |-> Placed(71, 2),
+                     thirdReserved2        |-> Placed(73, 2),
+                     suspended             |-> Placed(75, 1),
+                     openClose             |-> Placed(76, 1),
+                     pan                   |-> Placed(77, 10),
+                     segmentChar           |-> Placed(87, 1),
+                     participantType       |-> Placed(88, 1),
+                     accountNumber         |-> Placed(89, 10),
+                     proClientChar         |-> Placed(99, 1),
+                     reserved1             |-> Placed(100, 1),
+                     settlor               |-> Placed(101, 12),
+                     referenceId           |-> Placed(113, 4) ],
+         sent  |-> Placed(1, 116) ] >>
+
+(* Freeze To Control Message writes every byte where the model places it, and reads it from there *)
+LayoutFreezeToControlMessage ==
+    \A at \in DOMAIN LaidFreezeToControlMessage :
+        LET laid == LaidFreezeToControlMessage[at]
+            read == DecodeFreezeToControlMessage(laid.sent)
+        IN  /\ EncodeFreezeToControlMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* On Stop Notification Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOnStopNotificationMessage ==
+    << [ value |-> [ reasonCode            |-> Placed(1, 2),
+                     token                 |-> Placed(3, 4),
+                     orderNumber           |-> Placed(7, 8),
+                     bookType              |-> Placed(15, 2),
+                     buySell               |-> Placed(17, 2),
+                     disclosedVolume       |-> Placed(19, 4),
+                     disclosedVolRemaining |-> Placed(23, 4),
+                     totalVolRemaining     |-> Placed(27, 4),
+                     volume                |-> Placed(31, 4),
+                     price                 |-> Placed(35, 4),
+                     triggerPrice          |-> Placed(39, 4),
+                     stOrderFlags          |-> Placed(43, 2),
+                     traderId              |-> Placed(45, 4),
+                     nnfField              |-> Placed(49, 8),
+                     algoId                |-> Placed(57, 4),
+                     activityTimeInNanos   |-> Placed(61, 8),
+                     reserved2             |-> Placed(69, 2),
+                     secondReserved2       |-> Placed(71, 2),
+                     thirdReserved2        |-> Placed(73, 2),
+                     suspended             |-> Placed(75, 1),
+                     openClose             |-> Placed(76, 1),
+                     pan                   |-> Placed(77, 10),
+                     segmentChar           |-> Placed(87, 1),
+                     participantType       |-> Placed(88, 1),
+                     accountNumber         |-> Placed(89, 10),
+                     proClientChar         |-> Placed(99, 1),
+                     reserved1             |-> Placed(100, 1),
+                     settlor               |-> Placed(101, 12),
+                     referenceId           |-> Placed(113, 4) ],
+         sent  |-> Placed(1, 116) ] >>
+
+(* On Stop Notification Message writes every byte where the model places it, and reads it from there *)
+LayoutOnStopNotificationMessage ==
+    \A at \in DOMAIN LaidOnStopNotificationMessage :
+        LET laid == LaidOnStopNotificationMessage[at]
+            read == DecodeOnStopNotificationMessage(laid.sent)
+        IN  /\ EncodeOnStopNotificationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Error Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderErrorMessage ==
+    << [ value |-> [ reasonCode            |-> Placed(1, 2),
+                     token                 |-> Placed(3, 4),
+                     orderNumber           |-> Placed(7, 8),
+                     bookType              |-> Placed(15, 2),
+                     buySell               |-> Placed(17, 2),
+                     disclosedVolume       |-> Placed(19, 4),
+                     disclosedVolRemaining |-> Placed(23, 4),
+                     totalVolRemaining     |-> Placed(27, 4),
+                     volume                |-> Placed(31, 4),
+                     price                 |-> Placed(35, 4),
+                     triggerPrice          |-> Placed(39, 4),
+                     stOrderFlags          |-> Placed(43, 2),
+                     traderId              |-> Placed(45, 4),
+                     nnfField              |-> Placed(49, 8),
+                     algoId                |-> Placed(57, 4),
+                     activityTimeInNanos   |-> Placed(61, 8),
+                     reserved2             |-> Placed(69, 2),
+                     secondReserved2       |-> Placed(71, 2),
+                     thirdReserved2        |-> Placed(73, 2),
+                     suspended             |-> Placed(75, 1),
+                     openClose             |-> Placed(76, 1),
+                     pan                   |-> Placed(77, 10),
+                     segmentChar           |-> Placed(87, 1),
+                     participantType       |-> Placed(88, 1),
+                     accountNumber         |-> Placed(89, 10),
+                     proClientChar         |-> Placed(99, 1),
+                     reserved1             |-> Placed(100, 1),
+                     settlor               |-> Placed(101, 12),
+                     referenceId           |-> Placed(113, 4) ],
+         sent  |-> Placed(1, 116) ] >>
+
+(* Order Error Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderErrorMessage ==
+    \A at \in DOMAIN LaidOrderErrorMessage :
+        LET laid == LaidOrderErrorMessage[at]
+            read == DecodeOrderErrorMessage(laid.sent)
+        IN  /\ EncodeOrderErrorMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Batch Order Cancel Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidBatchOrderCancelMessage ==
+    << [ value |-> [ reasonCode            |-> Placed(1, 2),
+                     token                 |-> Placed(3, 4),
+                     orderNumber           |-> Placed(7, 8),
+                     bookType              |-> Placed(15, 2),
+                     buySell               |-> Placed(17, 2),
+                     disclosedVolume       |-> Placed(19, 4),
+                     disclosedVolRemaining |-> Placed(23, 4),
+                     totalVolRemaining     |-> Placed(27, 4),
+                     volume                |-> Placed(31, 4),
+                     price                 |-> Placed(35, 4),
+                     triggerPrice          |-> Placed(39, 4),
+                     stOrderFlags          |-> Placed(43, 2),
+                     traderId              |-> Placed(45, 4),
+                     nnfField              |-> Placed(49, 8),
+                     algoId                |-> Placed(57, 4),
+                     activityTimeInNanos   |-> Placed(61, 8),
+                     reserved2             |-> Placed(69, 2),
+                     secondReserved2       |-> Placed(71, 2),
+                     thirdReserved2        |-> Placed(73, 2),
+                     suspended             |-> Placed(75, 1),
+                     openClose             |-> Placed(76, 1),
+                     pan                   |-> Placed(77, 10),
+                     segmentChar           |-> Placed(87, 1),
+                     participantType       |-> Placed(88, 1),
+                     accountNumber         |-> Placed(89, 10),
+                     proClientChar         |-> Placed(99, 1),
+                     reserved1             |-> Placed(100, 1),
+                     settlor               |-> Placed(101, 12),
+                     referenceId           |-> Placed(113, 4) ],
+         sent  |-> Placed(1, 116) ] >>
+
+(* Batch Order Cancel Message writes every byte where the model places it, and reads it from there *)
+LayoutBatchOrderCancelMessage ==
+    \A at \in DOMAIN LaidBatchOrderCancelMessage :
+        LET laid == LaidBatchOrderCancelMessage[at]
+            read == DecodeBatchOrderCancelMessage(laid.sent)
+        IN  /\ EncodeBatchOrderCancelMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg2 ==
+    << [ value |-> [ token2             |-> Placed(1, 4),
+                     buySell2           |-> Placed(5, 2),
+                     totalVolRemaining2 |-> Placed(7, 4),
+                     volume2            |-> Placed(11, 4),
+                     stOrderFlags       |-> Placed(15, 2),
+                     openClose2         |-> Placed(17, 1),
+                     reserved1          |-> Placed(18, 1) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Ms Spd Leg Info Leg 2 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg2 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg2 :
+        LET laid == LaidMsSpdLegInfoLeg2[at]
+            read == DecodeMsSpdLegInfoLeg2(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 3 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg3 ==
+    << [ value |-> [ token2             |-> Placed(1, 4),
+                     buySell2           |-> Placed(5, 2),
+                     totalVolRemaining2 |-> Placed(7, 4),
+                     volume2            |-> Placed(11, 4),
+                     stOrderFlags       |-> Placed(15, 2),
+                     openClose2         |-> Placed(17, 1),
+                     reserved1          |-> Placed(18, 1) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Ms Spd Leg Info Leg 3 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg3 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg3 :
+        LET laid == LaidMsSpdLegInfoLeg3[at]
+            read == DecodeMsSpdLegInfoLeg3(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sp Order Confirmation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSpOrderConfirmationMessage ==
+    << [ value |-> [ token1              |-> Placed(1, 4),
+                     orderNumber1        |-> Placed(5, 8),
+                     bookType1           |-> Placed(13, 2),
+                     buySell1            |-> Placed(15, 2),
+                     totalVolRemaining1  |-> Placed(17, 4),
+                     volume1             |-> Placed(21, 4),
+                     stOrderFlags        |-> Placed(25, 2),
+                     traderId1           |-> Placed(27, 4),
+                     nnfField            |-> Placed(31, 8),
+                     algoId              |-> Placed(39, 4),
+                     activityTimeInNanos |-> Placed(43, 8),
+                     pan                 |-> Placed(51, 10),
+                     accountNumber1      |-> Placed(61, 10),
+                     proClient1          |-> Placed(71, 1),
+                     segmentChar         |-> Placed(72, 1),
+                     openClose1          |-> Placed(73, 1),
+                     reserved1           |-> Placed(74, 1),
+                     settlor1            |-> Placed(75, 12),
+                     priceDiff           |-> Placed(87, 4),
+                     referenceId         |-> Placed(91, 4),
+                     reasonCode          |-> Placed(95, 2),
+                     msSpdLegInfoLeg2    |-> LaidMsSpdLegInfoLeg2[1].value,
+                     msSpdLegInfoLeg3    |-> LaidMsSpdLegInfoLeg3[1].value ],
+         sent  |-> Placed(1, 96) \o LaidMsSpdLegInfoLeg2[1].sent \o LaidMsSpdLegInfoLeg3[1].sent ] >>
+
+(* Sp Order Confirmation Message writes every byte where the model places it, and reads it from there *)
+LayoutSpOrderConfirmationMessage ==
+    \A at \in DOMAIN LaidSpOrderConfirmationMessage :
+        LET laid == LaidSpOrderConfirmationMessage[at]
+            read == DecodeSpOrderConfirmationMessage(laid.sent)
+        IN  /\ EncodeSpOrderConfirmationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg22 ==
+    << [ value |-> [ token2             |-> Placed(1, 4),
+                     buySell2           |-> Placed(5, 2),
+                     totalVolRemaining2 |-> Placed(7, 4),
+                     volume2            |-> Placed(11, 4),
+                     stOrderFlags       |-> Placed(15, 2),
+                     openClose2         |-> Placed(17, 1),
+                     reserved1          |-> Placed(18, 1) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Ms Spd Leg Info Leg 2 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg22 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg22 :
+        LET laid == LaidMsSpdLegInfoLeg22[at]
+            read == DecodeMsSpdLegInfoLeg22(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg22(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 3 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg32 ==
+    << [ value |-> [ token2             |-> Placed(1, 4),
+                     buySell2           |-> Placed(5, 2),
+                     totalVolRemaining2 |-> Placed(7, 4),
+                     volume2            |-> Placed(11, 4),
+                     stOrderFlags       |-> Placed(15, 2),
+                     openClose2         |-> Placed(17, 1),
+                     reserved1          |-> Placed(18, 1) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Ms Spd Leg Info Leg 3 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg32 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg32 :
+        LET laid == LaidMsSpdLegInfoLeg32[at]
+            read == DecodeMsSpdLegInfoLeg32(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg32(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Twol Order Confirmation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTwolOrderConfirmationMessage ==
+    << [ value |-> [ token1              |-> Placed(1, 4),
+                     orderNumber1        |-> Placed(5, 8),
+                     bookType1           |-> Placed(13, 2),
+                     buySell1            |-> Placed(15, 2),
+                     totalVolRemaining1  |-> Placed(17, 4),
+                     volume1             |-> Placed(21, 4),
+                     stOrderFlags        |-> Placed(25, 2),
+                     traderId1           |-> Placed(27, 4),
+                     nnfField            |-> Placed(31, 8),
+                     algoId              |-> Placed(39, 4),
+                     activityTimeInNanos |-> Placed(43, 8),
+                     pan                 |-> Placed(51, 10),
+                     accountNumber1      |-> Placed(61, 10),
+                     proClient1          |-> Placed(71, 1),
+                     segmentChar         |-> Placed(72, 1),
+                     openClose1          |-> Placed(73, 1),
+                     reserved1           |-> Placed(74, 1),
+                     settlor1            |-> Placed(75, 12),
+                     priceDiff           |-> Placed(87, 4),
+                     referenceId         |-> Placed(91, 4),
+                     reasonCode          |-> Placed(95, 2),
+                     msSpdLegInfoLeg2    |-> LaidMsSpdLegInfoLeg22[1].value,
+                     msSpdLegInfoLeg3    |-> LaidMsSpdLegInfoLeg32[1].value ],
+         sent  |-> Placed(1, 96) \o LaidMsSpdLegInfoLeg22[1].sent \o LaidMsSpdLegInfoLeg32[1].sent ] >>
+
+(* Twol Order Confirmation Message writes every byte where the model places it, and reads it from there *)
+LayoutTwolOrderConfirmationMessage ==
+    \A at \in DOMAIN LaidTwolOrderConfirmationMessage :
+        LET laid == LaidTwolOrderConfirmationMessage[at]
+            read == DecodeTwolOrderConfirmationMessage(laid.sent)
+        IN  /\ EncodeTwolOrderConfirmationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg23 ==
+    << [ value |-> [ token2             |-> Placed(1, 4),
+                     buySell2           |-> Placed(5, 2),
+                     totalVolRemaining2 |-> Placed(7, 4),
+                     volume2            |-> Placed(11, 4),
+                     stOrderFlags       |-> Placed(15, 2),
+                     openClose2         |-> Placed(17, 1),
+                     reserved1          |-> Placed(18, 1) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Ms Spd Leg Info Leg 2 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg23 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg23 :
+        LET laid == LaidMsSpdLegInfoLeg23[at]
+            read == DecodeMsSpdLegInfoLeg23(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg23(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 3 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg33 ==
+    << [ value |-> [ token2             |-> Placed(1, 4),
+                     buySell2           |-> Placed(5, 2),
+                     totalVolRemaining2 |-> Placed(7, 4),
+                     volume2            |-> Placed(11, 4),
+                     stOrderFlags       |-> Placed(15, 2),
+                     openClose2         |-> Placed(17, 1),
+                     reserved1          |-> Placed(18, 1) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Ms Spd Leg Info Leg 3 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg33 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg33 :
+        LET laid == LaidMsSpdLegInfoLeg33[at]
+            read == DecodeMsSpdLegInfoLeg33(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg33(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Thrl Order Confirmation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidThrlOrderConfirmationMessage ==
+    << [ value |-> [ token1              |-> Placed(1, 4),
+                     orderNumber1        |-> Placed(5, 8),
+                     bookType1           |-> Placed(13, 2),
+                     buySell1            |-> Placed(15, 2),
+                     totalVolRemaining1  |-> Placed(17, 4),
+                     volume1             |-> Placed(21, 4),
+                     stOrderFlags        |-> Placed(25, 2),
+                     traderId1           |-> Placed(27, 4),
+                     nnfField            |-> Placed(31, 8),
+                     algoId              |-> Placed(39, 4),
+                     activityTimeInNanos |-> Placed(43, 8),
+                     pan                 |-> Placed(51, 10),
+                     accountNumber1      |-> Placed(61, 10),
+                     proClient1          |-> Placed(71, 1),
+                     segmentChar         |-> Placed(72, 1),
+                     openClose1          |-> Placed(73, 1),
+                     reserved1           |-> Placed(74, 1),
+                     settlor1            |-> Placed(75, 12),
+                     priceDiff           |-> Placed(87, 4),
+                     referenceId         |-> Placed(91, 4),
+                     reasonCode          |-> Placed(95, 2),
+                     msSpdLegInfoLeg2    |-> LaidMsSpdLegInfoLeg23[1].value,
+                     msSpdLegInfoLeg3    |-> LaidMsSpdLegInfoLeg33[1].value ],
+         sent  |-> Placed(1, 96) \o LaidMsSpdLegInfoLeg23[1].sent \o LaidMsSpdLegInfoLeg33[1].sent ] >>
+
+(* Thrl Order Confirmation Message writes every byte where the model places it, and reads it from there *)
+LayoutThrlOrderConfirmationMessage ==
+    \A at \in DOMAIN LaidThrlOrderConfirmationMessage :
+        LET laid == LaidThrlOrderConfirmationMessage[at]
+            read == DecodeThrlOrderConfirmationMessage(laid.sent)
+        IN  /\ EncodeThrlOrderConfirmationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg24 ==
+    << [ value |-> [ token2             |-> Placed(1, 4),
+                     buySell2           |-> Placed(5, 2),
+                     totalVolRemaining2 |-> Placed(7, 4),
+                     volume2            |-> Placed(11, 4),
+                     stOrderFlags       |-> Placed(15, 2),
+                     openClose2         |-> Placed(17, 1),
+                     reserved1          |-> Placed(18, 1) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Ms Spd Leg Info Leg 2 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg24 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg24 :
+        LET laid == LaidMsSpdLegInfoLeg24[at]
+            read == DecodeMsSpdLegInfoLeg24(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg24(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 3 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg34 ==
+    << [ value |-> [ token2             |-> Placed(1, 4),
+                     buySell2           |-> Placed(5, 2),
+                     totalVolRemaining2 |-> Placed(7, 4),
+                     volume2            |-> Placed(11, 4),
+                     stOrderFlags       |-> Placed(15, 2),
+                     openClose2         |-> Placed(17, 1),
+                     reserved1          |-> Placed(18, 1) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Ms Spd Leg Info Leg 3 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg34 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg34 :
+        LET laid == LaidMsSpdLegInfoLeg34[at]
+            read == DecodeMsSpdLegInfoLeg34(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg34(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sp Order Cxl Rejected Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSpOrderCxlRejectedMessage ==
+    << [ value |-> [ token1              |-> Placed(1, 4),
+                     orderNumber1        |-> Placed(5, 8),
+                     bookType1           |-> Placed(13, 2),
+                     buySell1            |-> Placed(15, 2),
+                     totalVolRemaining1  |-> Placed(17, 4),
+                     volume1             |-> Placed(21, 4),
+                     stOrderFlags        |-> Placed(25, 2),
+                     traderId1           |-> Placed(27, 4),
+                     nnfField            |-> Placed(31, 8),
+                     algoId              |-> Placed(39, 4),
+                     activityTimeInNanos |-> Placed(43, 8),
+                     pan                 |-> Placed(51, 10),
+                     accountNumber1      |-> Placed(61, 10),
+                     proClient1          |-> Placed(71, 1),
+                     segmentChar         |-> Placed(72, 1),
+                     openClose1          |-> Placed(73, 1),
+                     reserved1           |-> Placed(74, 1),
+                     settlor1            |-> Placed(75, 12),
+                     priceDiff           |-> Placed(87, 4),
+                     referenceId         |-> Placed(91, 4),
+                     reasonCode          |-> Placed(95, 2),
+                     msSpdLegInfoLeg2    |-> LaidMsSpdLegInfoLeg24[1].value,
+                     msSpdLegInfoLeg3    |-> LaidMsSpdLegInfoLeg34[1].value ],
+         sent  |-> Placed(1, 96) \o LaidMsSpdLegInfoLeg24[1].sent \o LaidMsSpdLegInfoLeg34[1].sent ] >>
+
+(* Sp Order Cxl Rejected Message writes every byte where the model places it, and reads it from there *)
+LayoutSpOrderCxlRejectedMessage ==
+    \A at \in DOMAIN LaidSpOrderCxlRejectedMessage :
+        LET laid == LaidSpOrderCxlRejectedMessage[at]
+            read == DecodeSpOrderCxlRejectedMessage(laid.sent)
+        IN  /\ EncodeSpOrderCxlRejectedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg25 ==
+    << [ value |-> [ token2             |-> Placed(1, 4),
+                     buySell2           |-> Placed(5, 2),
+                     totalVolRemaining2 |-> Placed(7, 4),
+                     volume2            |-> Placed(11, 4),
+                     stOrderFlags       |-> Placed(15, 2),
+                     openClose2         |-> Placed(17, 1),
+                     reserved1          |-> Placed(18, 1) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Ms Spd Leg Info Leg 2 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg25 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg25 :
+        LET laid == LaidMsSpdLegInfoLeg25[at]
+            read == DecodeMsSpdLegInfoLeg25(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg25(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 3 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg35 ==
+    << [ value |-> [ token2             |-> Placed(1, 4),
+                     buySell2           |-> Placed(5, 2),
+                     totalVolRemaining2 |-> Placed(7, 4),
+                     volume2            |-> Placed(11, 4),
+                     stOrderFlags       |-> Placed(15, 2),
+                     openClose2         |-> Placed(17, 1),
+                     reserved1          |-> Placed(18, 1) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Ms Spd Leg Info Leg 3 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg35 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg35 :
+        LET laid == LaidMsSpdLegInfoLeg35[at]
+            read == DecodeMsSpdLegInfoLeg35(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg35(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sp Order Cxl Confirmation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSpOrderCxlConfirmationMessage ==
+    << [ value |-> [ token1              |-> Placed(1, 4),
+                     orderNumber1        |-> Placed(5, 8),
+                     bookType1           |-> Placed(13, 2),
+                     buySell1            |-> Placed(15, 2),
+                     totalVolRemaining1  |-> Placed(17, 4),
+                     volume1             |-> Placed(21, 4),
+                     stOrderFlags        |-> Placed(25, 2),
+                     traderId1           |-> Placed(27, 4),
+                     nnfField            |-> Placed(31, 8),
+                     algoId              |-> Placed(39, 4),
+                     activityTimeInNanos |-> Placed(43, 8),
+                     pan                 |-> Placed(51, 10),
+                     accountNumber1      |-> Placed(61, 10),
+                     proClient1          |-> Placed(71, 1),
+                     segmentChar         |-> Placed(72, 1),
+                     openClose1          |-> Placed(73, 1),
+                     reserved1           |-> Placed(74, 1),
+                     settlor1            |-> Placed(75, 12),
+                     priceDiff           |-> Placed(87, 4),
+                     referenceId         |-> Placed(91, 4),
+                     reasonCode          |-> Placed(95, 2),
+                     msSpdLegInfoLeg2    |-> LaidMsSpdLegInfoLeg25[1].value,
+                     msSpdLegInfoLeg3    |-> LaidMsSpdLegInfoLeg35[1].value ],
+         sent  |-> Placed(1, 96) \o LaidMsSpdLegInfoLeg25[1].sent \o LaidMsSpdLegInfoLeg35[1].sent ] >>
+
+(* Sp Order Cxl Confirmation Message writes every byte where the model places it, and reads it from there *)
+LayoutSpOrderCxlConfirmationMessage ==
+    \A at \in DOMAIN LaidSpOrderCxlConfirmationMessage :
+        LET laid == LaidSpOrderCxlConfirmationMessage[at]
+            read == DecodeSpOrderCxlConfirmationMessage(laid.sent)
+        IN  /\ EncodeSpOrderCxlConfirmationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg26 ==
+    << [ value |-> [ token2             |-> Placed(1, 4),
+                     buySell2           |-> Placed(5, 2),
+                     totalVolRemaining2 |-> Placed(7, 4),
+                     volume2            |-> Placed(11, 4),
+                     stOrderFlags       |-> Placed(15, 2),
+                     openClose2         |-> Placed(17, 1),
+                     reserved1          |-> Placed(18, 1) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Ms Spd Leg Info Leg 2 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg26 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg26 :
+        LET laid == LaidMsSpdLegInfoLeg26[at]
+            read == DecodeMsSpdLegInfoLeg26(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg26(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 3 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg36 ==
+    << [ value |-> [ token2             |-> Placed(1, 4),
+                     buySell2           |-> Placed(5, 2),
+                     totalVolRemaining2 |-> Placed(7, 4),
+                     volume2            |-> Placed(11, 4),
+                     stOrderFlags       |-> Placed(15, 2),
+                     openClose2         |-> Placed(17, 1),
+                     reserved1          |-> Placed(18, 1) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Ms Spd Leg Info Leg 3 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg36 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg36 :
+        LET laid == LaidMsSpdLegInfoLeg36[at]
+            read == DecodeMsSpdLegInfoLeg36(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg36(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Twol Order Cxl Confirmation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTwolOrderCxlConfirmationMessage ==
+    << [ value |-> [ token1              |-> Placed(1, 4),
+                     orderNumber1        |-> Placed(5, 8),
+                     bookType1           |-> Placed(13, 2),
+                     buySell1            |-> Placed(15, 2),
+                     totalVolRemaining1  |-> Placed(17, 4),
+                     volume1             |-> Placed(21, 4),
+                     stOrderFlags        |-> Placed(25, 2),
+                     traderId1           |-> Placed(27, 4),
+                     nnfField            |-> Placed(31, 8),
+                     algoId              |-> Placed(39, 4),
+                     activityTimeInNanos |-> Placed(43, 8),
+                     pan                 |-> Placed(51, 10),
+                     accountNumber1      |-> Placed(61, 10),
+                     proClient1          |-> Placed(71, 1),
+                     segmentChar         |-> Placed(72, 1),
+                     openClose1          |-> Placed(73, 1),
+                     reserved1           |-> Placed(74, 1),
+                     settlor1            |-> Placed(75, 12),
+                     priceDiff           |-> Placed(87, 4),
+                     referenceId         |-> Placed(91, 4),
+                     reasonCode          |-> Placed(95, 2),
+                     msSpdLegInfoLeg2    |-> LaidMsSpdLegInfoLeg26[1].value,
+                     msSpdLegInfoLeg3    |-> LaidMsSpdLegInfoLeg36[1].value ],
+         sent  |-> Placed(1, 96) \o LaidMsSpdLegInfoLeg26[1].sent \o LaidMsSpdLegInfoLeg36[1].sent ] >>
+
+(* Twol Order Cxl Confirmation Message writes every byte where the model places it, and reads it from there *)
+LayoutTwolOrderCxlConfirmationMessage ==
+    \A at \in DOMAIN LaidTwolOrderCxlConfirmationMessage :
+        LET laid == LaidTwolOrderCxlConfirmationMessage[at]
+            read == DecodeTwolOrderCxlConfirmationMessage(laid.sent)
+        IN  /\ EncodeTwolOrderCxlConfirmationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg27 ==
+    << [ value |-> [ token2             |-> Placed(1, 4),
+                     buySell2           |-> Placed(5, 2),
+                     totalVolRemaining2 |-> Placed(7, 4),
+                     volume2            |-> Placed(11, 4),
+                     stOrderFlags       |-> Placed(15, 2),
+                     openClose2         |-> Placed(17, 1),
+                     reserved1          |-> Placed(18, 1) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Ms Spd Leg Info Leg 2 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg27 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg27 :
+        LET laid == LaidMsSpdLegInfoLeg27[at]
+            read == DecodeMsSpdLegInfoLeg27(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg27(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 3 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg37 ==
+    << [ value |-> [ token2             |-> Placed(1, 4),
+                     buySell2           |-> Placed(5, 2),
+                     totalVolRemaining2 |-> Placed(7, 4),
+                     volume2            |-> Placed(11, 4),
+                     stOrderFlags       |-> Placed(15, 2),
+                     openClose2         |-> Placed(17, 1),
+                     reserved1          |-> Placed(18, 1) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Ms Spd Leg Info Leg 3 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg37 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg37 :
+        LET laid == LaidMsSpdLegInfoLeg37[at]
+            read == DecodeMsSpdLegInfoLeg37(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg37(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Thrl Order Cxl Confirmation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidThrlOrderCxlConfirmationMessage ==
+    << [ value |-> [ token1              |-> Placed(1, 4),
+                     orderNumber1        |-> Placed(5, 8),
+                     bookType1           |-> Placed(13, 2),
+                     buySell1            |-> Placed(15, 2),
+                     totalVolRemaining1  |-> Placed(17, 4),
+                     volume1             |-> Placed(21, 4),
+                     stOrderFlags        |-> Placed(25, 2),
+                     traderId1           |-> Placed(27, 4),
+                     nnfField            |-> Placed(31, 8),
+                     algoId              |-> Placed(39, 4),
+                     activityTimeInNanos |-> Placed(43, 8),
+                     pan                 |-> Placed(51, 10),
+                     accountNumber1      |-> Placed(61, 10),
+                     proClient1          |-> Placed(71, 1),
+                     segmentChar         |-> Placed(72, 1),
+                     openClose1          |-> Placed(73, 1),
+                     reserved1           |-> Placed(74, 1),
+                     settlor1            |-> Placed(75, 12),
+                     priceDiff           |-> Placed(87, 4),
+                     referenceId         |-> Placed(91, 4),
+                     reasonCode          |-> Placed(95, 2),
+                     msSpdLegInfoLeg2    |-> LaidMsSpdLegInfoLeg27[1].value,
+                     msSpdLegInfoLeg3    |-> LaidMsSpdLegInfoLeg37[1].value ],
+         sent  |-> Placed(1, 96) \o LaidMsSpdLegInfoLeg27[1].sent \o LaidMsSpdLegInfoLeg37[1].sent ] >>
+
+(* Thrl Order Cxl Confirmation Message writes every byte where the model places it, and reads it from there *)
+LayoutThrlOrderCxlConfirmationMessage ==
+    \A at \in DOMAIN LaidThrlOrderCxlConfirmationMessage :
+        LET laid == LaidThrlOrderCxlConfirmationMessage[at]
+            read == DecodeThrlOrderCxlConfirmationMessage(laid.sent)
+        IN  /\ EncodeThrlOrderCxlConfirmationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg28 ==
+    << [ value |-> [ token2             |-> Placed(1, 4),
+                     buySell2           |-> Placed(5, 2),
+                     totalVolRemaining2 |-> Placed(7, 4),
+                     volume2            |-> Placed(11, 4),
+                     stOrderFlags       |-> Placed(15, 2),
+                     openClose2         |-> Placed(17, 1),
+                     reserved1          |-> Placed(18, 1) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Ms Spd Leg Info Leg 2 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg28 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg28 :
+        LET laid == LaidMsSpdLegInfoLeg28[at]
+            read == DecodeMsSpdLegInfoLeg28(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg28(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 3 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg38 ==
+    << [ value |-> [ token2             |-> Placed(1, 4),
+                     buySell2           |-> Placed(5, 2),
+                     totalVolRemaining2 |-> Placed(7, 4),
+                     volume2            |-> Placed(11, 4),
+                     stOrderFlags       |-> Placed(15, 2),
+                     openClose2         |-> Placed(17, 1),
+                     reserved1          |-> Placed(18, 1) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Ms Spd Leg Info Leg 3 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg38 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg38 :
+        LET laid == LaidMsSpdLegInfoLeg38[at]
+            read == DecodeMsSpdLegInfoLeg38(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg38(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sp Order Mod Reject Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSpOrderModRejectMessage ==
+    << [ value |-> [ token1              |-> Placed(1, 4),
+                     orderNumber1        |-> Placed(5, 8),
+                     bookType1           |-> Placed(13, 2),
+                     buySell1            |-> Placed(15, 2),
+                     totalVolRemaining1  |-> Placed(17, 4),
+                     volume1             |-> Placed(21, 4),
+                     stOrderFlags        |-> Placed(25, 2),
+                     traderId1           |-> Placed(27, 4),
+                     nnfField            |-> Placed(31, 8),
+                     algoId              |-> Placed(39, 4),
+                     activityTimeInNanos |-> Placed(43, 8),
+                     pan                 |-> Placed(51, 10),
+                     accountNumber1      |-> Placed(61, 10),
+                     proClient1          |-> Placed(71, 1),
+                     segmentChar         |-> Placed(72, 1),
+                     openClose1          |-> Placed(73, 1),
+                     reserved1           |-> Placed(74, 1),
+                     settlor1            |-> Placed(75, 12),
+                     priceDiff           |-> Placed(87, 4),
+                     referenceId         |-> Placed(91, 4),
+                     reasonCode          |-> Placed(95, 2),
+                     msSpdLegInfoLeg2    |-> LaidMsSpdLegInfoLeg28[1].value,
+                     msSpdLegInfoLeg3    |-> LaidMsSpdLegInfoLeg38[1].value ],
+         sent  |-> Placed(1, 96) \o LaidMsSpdLegInfoLeg28[1].sent \o LaidMsSpdLegInfoLeg38[1].sent ] >>
+
+(* Sp Order Mod Reject Message writes every byte where the model places it, and reads it from there *)
+LayoutSpOrderModRejectMessage ==
+    \A at \in DOMAIN LaidSpOrderModRejectMessage :
+        LET laid == LaidSpOrderModRejectMessage[at]
+            read == DecodeSpOrderModRejectMessage(laid.sent)
+        IN  /\ EncodeSpOrderModRejectMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg29 ==
+    << [ value |-> [ token2             |-> Placed(1, 4),
+                     buySell2           |-> Placed(5, 2),
+                     totalVolRemaining2 |-> Placed(7, 4),
+                     volume2            |-> Placed(11, 4),
+                     stOrderFlags       |-> Placed(15, 2),
+                     openClose2         |-> Placed(17, 1),
+                     reserved1          |-> Placed(18, 1) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Ms Spd Leg Info Leg 2 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg29 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg29 :
+        LET laid == LaidMsSpdLegInfoLeg29[at]
+            read == DecodeMsSpdLegInfoLeg29(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg29(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 3 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg39 ==
+    << [ value |-> [ token2             |-> Placed(1, 4),
+                     buySell2           |-> Placed(5, 2),
+                     totalVolRemaining2 |-> Placed(7, 4),
+                     volume2            |-> Placed(11, 4),
+                     stOrderFlags       |-> Placed(15, 2),
+                     openClose2         |-> Placed(17, 1),
+                     reserved1          |-> Placed(18, 1) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Ms Spd Leg Info Leg 3 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg39 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg39 :
+        LET laid == LaidMsSpdLegInfoLeg39[at]
+            read == DecodeMsSpdLegInfoLeg39(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg39(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sp Order Mod Confirmation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSpOrderModConfirmationMessage ==
+    << [ value |-> [ token1              |-> Placed(1, 4),
+                     orderNumber1        |-> Placed(5, 8),
+                     bookType1           |-> Placed(13, 2),
+                     buySell1            |-> Placed(15, 2),
+                     totalVolRemaining1  |-> Placed(17, 4),
+                     volume1             |-> Placed(21, 4),
+                     stOrderFlags        |-> Placed(25, 2),
+                     traderId1           |-> Placed(27, 4),
+                     nnfField            |-> Placed(31, 8),
+                     algoId              |-> Placed(39, 4),
+                     activityTimeInNanos |-> Placed(43, 8),
+                     pan                 |-> Placed(51, 10),
+                     accountNumber1      |-> Placed(61, 10),
+                     proClient1          |-> Placed(71, 1),
+                     segmentChar         |-> Placed(72, 1),
+                     openClose1          |-> Placed(73, 1),
+                     reserved1           |-> Placed(74, 1),
+                     settlor1            |-> Placed(75, 12),
+                     priceDiff           |-> Placed(87, 4),
+                     referenceId         |-> Placed(91, 4),
+                     reasonCode          |-> Placed(95, 2),
+                     msSpdLegInfoLeg2    |-> LaidMsSpdLegInfoLeg29[1].value,
+                     msSpdLegInfoLeg3    |-> LaidMsSpdLegInfoLeg39[1].value ],
+         sent  |-> Placed(1, 96) \o LaidMsSpdLegInfoLeg29[1].sent \o LaidMsSpdLegInfoLeg39[1].sent ] >>
+
+(* Sp Order Mod Confirmation Message writes every byte where the model places it, and reads it from there *)
+LayoutSpOrderModConfirmationMessage ==
+    \A at \in DOMAIN LaidSpOrderModConfirmationMessage :
+        LET laid == LaidSpOrderModConfirmationMessage[at]
+            read == DecodeSpOrderModConfirmationMessage(laid.sent)
+        IN  /\ EncodeSpOrderModConfirmationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg210 ==
+    << [ value |-> [ token2             |-> Placed(1, 4),
+                     buySell2           |-> Placed(5, 2),
+                     totalVolRemaining2 |-> Placed(7, 4),
+                     volume2            |-> Placed(11, 4),
+                     stOrderFlags       |-> Placed(15, 2),
+                     openClose2         |-> Placed(17, 1),
+                     reserved1          |-> Placed(18, 1) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Ms Spd Leg Info Leg 2 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg210 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg210 :
+        LET laid == LaidMsSpdLegInfoLeg210[at]
+            read == DecodeMsSpdLegInfoLeg210(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg210(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 3 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg310 ==
+    << [ value |-> [ token2             |-> Placed(1, 4),
+                     buySell2           |-> Placed(5, 2),
+                     totalVolRemaining2 |-> Placed(7, 4),
+                     volume2            |-> Placed(11, 4),
+                     stOrderFlags       |-> Placed(15, 2),
+                     openClose2         |-> Placed(17, 1),
+                     reserved1          |-> Placed(18, 1) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Ms Spd Leg Info Leg 3 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg310 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg310 :
+        LET laid == LaidMsSpdLegInfoLeg310[at]
+            read == DecodeMsSpdLegInfoLeg310(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg310(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sp Order Rejected Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSpOrderRejectedMessage ==
+    << [ value |-> [ token1              |-> Placed(1, 4),
+                     orderNumber1        |-> Placed(5, 8),
+                     bookType1           |-> Placed(13, 2),
+                     buySell1            |-> Placed(15, 2),
+                     totalVolRemaining1  |-> Placed(17, 4),
+                     volume1             |-> Placed(21, 4),
+                     stOrderFlags        |-> Placed(25, 2),
+                     traderId1           |-> Placed(27, 4),
+                     nnfField            |-> Placed(31, 8),
+                     algoId              |-> Placed(39, 4),
+                     activityTimeInNanos |-> Placed(43, 8),
+                     pan                 |-> Placed(51, 10),
+                     accountNumber1      |-> Placed(61, 10),
+                     proClient1          |-> Placed(71, 1),
+                     segmentChar         |-> Placed(72, 1),
+                     openClose1          |-> Placed(73, 1),
+                     reserved1           |-> Placed(74, 1),
+                     settlor1            |-> Placed(75, 12),
+                     priceDiff           |-> Placed(87, 4),
+                     referenceId         |-> Placed(91, 4),
+                     reasonCode          |-> Placed(95, 2),
+                     msSpdLegInfoLeg2    |-> LaidMsSpdLegInfoLeg210[1].value,
+                     msSpdLegInfoLeg3    |-> LaidMsSpdLegInfoLeg310[1].value ],
+         sent  |-> Placed(1, 96) \o LaidMsSpdLegInfoLeg210[1].sent \o LaidMsSpdLegInfoLeg310[1].sent ] >>
+
+(* Sp Order Rejected Message writes every byte where the model places it, and reads it from there *)
+LayoutSpOrderRejectedMessage ==
+    \A at \in DOMAIN LaidSpOrderRejectedMessage :
+        LET laid == LaidSpOrderRejectedMessage[at]
+            read == DecodeSpOrderRejectedMessage(laid.sent)
+        IN  /\ EncodeSpOrderRejectedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg211 ==
+    << [ value |-> [ token2             |-> Placed(1, 4),
+                     buySell2           |-> Placed(5, 2),
+                     totalVolRemaining2 |-> Placed(7, 4),
+                     volume2            |-> Placed(11, 4),
+                     stOrderFlags       |-> Placed(15, 2),
+                     openClose2         |-> Placed(17, 1),
+                     reserved1          |-> Placed(18, 1) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Ms Spd Leg Info Leg 2 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg211 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg211 :
+        LET laid == LaidMsSpdLegInfoLeg211[at]
+            read == DecodeMsSpdLegInfoLeg211(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg211(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 3 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg311 ==
+    << [ value |-> [ token2             |-> Placed(1, 4),
+                     buySell2           |-> Placed(5, 2),
+                     totalVolRemaining2 |-> Placed(7, 4),
+                     volume2            |-> Placed(11, 4),
+                     stOrderFlags       |-> Placed(15, 2),
+                     openClose2         |-> Placed(17, 1),
+                     reserved1          |-> Placed(18, 1) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Ms Spd Leg Info Leg 3 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg311 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg311 :
+        LET laid == LaidMsSpdLegInfoLeg311[at]
+            read == DecodeMsSpdLegInfoLeg311(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg311(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Twol Order Error Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTwolOrderErrorMessage ==
+    << [ value |-> [ token1              |-> Placed(1, 4),
+                     orderNumber1        |-> Placed(5, 8),
+                     bookType1           |-> Placed(13, 2),
+                     buySell1            |-> Placed(15, 2),
+                     totalVolRemaining1  |-> Placed(17, 4),
+                     volume1             |-> Placed(21, 4),
+                     stOrderFlags        |-> Placed(25, 2),
+                     traderId1           |-> Placed(27, 4),
+                     nnfField            |-> Placed(31, 8),
+                     algoId              |-> Placed(39, 4),
+                     activityTimeInNanos |-> Placed(43, 8),
+                     pan                 |-> Placed(51, 10),
+                     accountNumber1      |-> Placed(61, 10),
+                     proClient1          |-> Placed(71, 1),
+                     segmentChar         |-> Placed(72, 1),
+                     openClose1          |-> Placed(73, 1),
+                     reserved1           |-> Placed(74, 1),
+                     settlor1            |-> Placed(75, 12),
+                     priceDiff           |-> Placed(87, 4),
+                     referenceId         |-> Placed(91, 4),
+                     reasonCode          |-> Placed(95, 2),
+                     msSpdLegInfoLeg2    |-> LaidMsSpdLegInfoLeg211[1].value,
+                     msSpdLegInfoLeg3    |-> LaidMsSpdLegInfoLeg311[1].value ],
+         sent  |-> Placed(1, 96) \o LaidMsSpdLegInfoLeg211[1].sent \o LaidMsSpdLegInfoLeg311[1].sent ] >>
+
+(* Twol Order Error Message writes every byte where the model places it, and reads it from there *)
+LayoutTwolOrderErrorMessage ==
+    \A at \in DOMAIN LaidTwolOrderErrorMessage :
+        LET laid == LaidTwolOrderErrorMessage[at]
+            read == DecodeTwolOrderErrorMessage(laid.sent)
+        IN  /\ EncodeTwolOrderErrorMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg212 ==
+    << [ value |-> [ token2             |-> Placed(1, 4),
+                     buySell2           |-> Placed(5, 2),
+                     totalVolRemaining2 |-> Placed(7, 4),
+                     volume2            |-> Placed(11, 4),
+                     stOrderFlags       |-> Placed(15, 2),
+                     openClose2         |-> Placed(17, 1),
+                     reserved1          |-> Placed(18, 1) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Ms Spd Leg Info Leg 2 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg212 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg212 :
+        LET laid == LaidMsSpdLegInfoLeg212[at]
+            read == DecodeMsSpdLegInfoLeg212(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg212(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 3 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg312 ==
+    << [ value |-> [ token2             |-> Placed(1, 4),
+                     buySell2           |-> Placed(5, 2),
+                     totalVolRemaining2 |-> Placed(7, 4),
+                     volume2            |-> Placed(11, 4),
+                     stOrderFlags       |-> Placed(15, 2),
+                     openClose2         |-> Placed(17, 1),
+                     reserved1          |-> Placed(18, 1) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Ms Spd Leg Info Leg 3 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg312 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg312 :
+        LET laid == LaidMsSpdLegInfoLeg312[at]
+            read == DecodeMsSpdLegInfoLeg312(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg312(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Thrl Order Error Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidThrlOrderErrorMessage ==
+    << [ value |-> [ token1              |-> Placed(1, 4),
+                     orderNumber1        |-> Placed(5, 8),
+                     bookType1           |-> Placed(13, 2),
+                     buySell1            |-> Placed(15, 2),
+                     totalVolRemaining1  |-> Placed(17, 4),
+                     volume1             |-> Placed(21, 4),
+                     stOrderFlags        |-> Placed(25, 2),
+                     traderId1           |-> Placed(27, 4),
+                     nnfField            |-> Placed(31, 8),
+                     algoId              |-> Placed(39, 4),
+                     activityTimeInNanos |-> Placed(43, 8),
+                     pan                 |-> Placed(51, 10),
+                     accountNumber1      |-> Placed(61, 10),
+                     proClient1          |-> Placed(71, 1),
+                     segmentChar         |-> Placed(72, 1),
+                     openClose1          |-> Placed(73, 1),
+                     reserved1           |-> Placed(74, 1),
+                     settlor1            |-> Placed(75, 12),
+                     priceDiff           |-> Placed(87, 4),
+                     referenceId         |-> Placed(91, 4),
+                     reasonCode          |-> Placed(95, 2),
+                     msSpdLegInfoLeg2    |-> LaidMsSpdLegInfoLeg212[1].value,
+                     msSpdLegInfoLeg3    |-> LaidMsSpdLegInfoLeg312[1].value ],
+         sent  |-> Placed(1, 96) \o LaidMsSpdLegInfoLeg212[1].sent \o LaidMsSpdLegInfoLeg312[1].sent ] >>
+
+(* Thrl Order Error Message writes every byte where the model places it, and reads it from there *)
+LayoutThrlOrderErrorMessage ==
+    \A at \in DOMAIN LaidThrlOrderErrorMessage :
+        LET laid == LaidThrlOrderErrorMessage[at]
+            read == DecodeThrlOrderErrorMessage(laid.sent)
+        IN  /\ EncodeThrlOrderErrorMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg213 ==
+    << [ value |-> [ token2             |-> Placed(1, 4),
+                     buySell2           |-> Placed(5, 2),
+                     totalVolRemaining2 |-> Placed(7, 4),
+                     volume2            |-> Placed(11, 4),
+                     stOrderFlags       |-> Placed(15, 2),
+                     openClose2         |-> Placed(17, 1),
+                     reserved1          |-> Placed(18, 1) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Ms Spd Leg Info Leg 2 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg213 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg213 :
+        LET laid == LaidMsSpdLegInfoLeg213[at]
+            read == DecodeMsSpdLegInfoLeg213(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg213(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 3 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg313 ==
+    << [ value |-> [ token2             |-> Placed(1, 4),
+                     buySell2           |-> Placed(5, 2),
+                     totalVolRemaining2 |-> Placed(7, 4),
+                     volume2            |-> Placed(11, 4),
+                     stOrderFlags       |-> Placed(15, 2),
+                     openClose2         |-> Placed(17, 1),
+                     reserved1          |-> Placed(18, 1) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Ms Spd Leg Info Leg 3 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg313 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg313 :
+        LET laid == LaidMsSpdLegInfoLeg313[at]
+            read == DecodeMsSpdLegInfoLeg313(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg313(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Batch Spread Cxl Out Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidBatchSpreadCxlOutMessage ==
+    << [ value |-> [ token1              |-> Placed(1, 4),
+                     orderNumber1        |-> Placed(5, 8),
+                     bookType1           |-> Placed(13, 2),
+                     buySell1            |-> Placed(15, 2),
+                     totalVolRemaining1  |-> Placed(17, 4),
+                     volume1             |-> Placed(21, 4),
+                     stOrderFlags        |-> Placed(25, 2),
+                     traderId1           |-> Placed(27, 4),
+                     nnfField            |-> Placed(31, 8),
+                     algoId              |-> Placed(39, 4),
+                     activityTimeInNanos |-> Placed(43, 8),
+                     pan                 |-> Placed(51, 10),
+                     accountNumber1      |-> Placed(61, 10),
+                     proClient1          |-> Placed(71, 1),
+                     segmentChar         |-> Placed(72, 1),
+                     openClose1          |-> Placed(73, 1),
+                     reserved1           |-> Placed(74, 1),
+                     settlor1            |-> Placed(75, 12),
+                     priceDiff           |-> Placed(87, 4),
+                     referenceId         |-> Placed(91, 4),
+                     reasonCode          |-> Placed(95, 2),
+                     msSpdLegInfoLeg2    |-> LaidMsSpdLegInfoLeg213[1].value,
+                     msSpdLegInfoLeg3    |-> LaidMsSpdLegInfoLeg313[1].value ],
+         sent  |-> Placed(1, 96) \o LaidMsSpdLegInfoLeg213[1].sent \o LaidMsSpdLegInfoLeg313[1].sent ] >>
+
+(* Batch Spread Cxl Out Message writes every byte where the model places it, and reads it from there *)
+LayoutBatchSpreadCxlOutMessage ==
+    \A at \in DOMAIN LaidBatchSpreadCxlOutMessage :
+        LET laid == LaidBatchSpreadCxlOutMessage[at]
+            read == DecodeBatchSpreadCxlOutMessage(laid.sent)
+        IN  /\ EncodeBatchSpreadCxlOutMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerMessage ==
+    LET first ==
+            [ errorCode            |-> Placed(3, 2),
+              sequenceNumber       |-> Placed(5, 8),
+              serverMessagePayload |-> [tag |-> GrResponseMessageCode, body |-> LaidGrResponseMessage[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<9, 97>> \o Placed(3, 10) \o <<0, 112>> \o LaidGrResponseMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> GrSecureUserRegistrationResponseMessageCode, body |-> [empty |-> 0]]],
+         sent  |-> <<89, 225>> \o Placed(3, 10) \o <<0, 14>> ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> DcSignonOutMessageCode, body |-> LaidDcSignonOutMessage[1].value]],
+         sent  |-> <<9, 197>> \o Placed(3, 10) \o <<0, 26>> \o LaidDcSignonOutMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> DcSignOffMessageCode, body |-> LaidDcSignOffMessage[1].value]],
+         sent  |-> <<9, 16>> \o Placed(3, 10) \o <<0, 26>> \o LaidDcSignOffMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> DcErrorResponseTradeMessageCode, body |-> LaidDcErrorResponseTradeMessage[1].value]],
+         sent  |-> <<31, 70>> \o Placed(3, 10) \o <<0, 142>> \o LaidDcErrorResponseTradeMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> DcErrorResponseOrderMessageCode, body |-> LaidDcErrorResponseOrderMessage[1].value]],
+         sent  |-> <<35, 46>> \o Placed(3, 10) \o <<0, 142>> \o LaidDcErrorResponseOrderMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> TradeConfirmationMessageCode, body |-> LaidTradeConfirmationMessage[1].value]],
+         sent  |-> <<8, 174>> \o Placed(3, 10) \o <<0, 146>> \o LaidTradeConfirmationMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> TradeCancelConfirmMessageCode, body |-> LaidTradeCancelConfirmMessage[1].value]],
+         sent  |-> <<8, 234>> \o Placed(3, 10) \o <<0, 146>> \o LaidTradeCancelConfirmMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> TradeCancelRejectMessageCode, body |-> LaidTradeCancelRejectMessage[1].value]],
+         sent  |-> <<8, 238>> \o Placed(3, 10) \o <<0, 146>> \o LaidTradeCancelRejectMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> TradeModifyConfirmMessageCode, body |-> LaidTradeModifyConfirmMessage[1].value]],
+         sent  |-> <<8, 239>> \o Placed(3, 10) \o <<0, 146>> \o LaidTradeModifyConfirmMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> TradeModifyRejectedMessageCode, body |-> LaidTradeModifyRejectedMessage[1].value]],
+         sent  |-> <<8, 240>> \o Placed(3, 10) \o <<0, 146>> \o LaidTradeModifyRejectedMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> GiveupAppConfirmMessageCode, body |-> LaidGiveupAppConfirmMessage[1].value]],
+         sent  |-> <<17, 154>> \o Placed(3, 10) \o <<0, 146>> \o LaidGiveupAppConfirmMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> GiveupRejConfirmMessageCode, body |-> LaidGiveupRejConfirmMessage[1].value]],
+         sent  |-> <<17, 155>> \o Placed(3, 10) \o <<0, 146>> \o LaidGiveupRejConfirmMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> PriceConfirmationMessageCode, body |-> LaidPriceConfirmationMessage[1].value]],
+         sent  |-> <<7, 220>> \o Placed(3, 10) \o <<0, 130>> \o LaidPriceConfirmationMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> OrderModRejectMessageCode, body |-> LaidOrderModRejectMessage[1].value]],
+         sent  |-> <<7, 250>> \o Placed(3, 10) \o <<0, 130>> \o LaidOrderModRejectMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> OrderCancelRejectMessageCode, body |-> LaidOrderCancelRejectMessage[1].value]],
+         sent  |-> <<8, 24>> \o Placed(3, 10) \o <<0, 130>> \o LaidOrderCancelRejectMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> OrderConfirmationMessageCode, body |-> LaidOrderConfirmationMessage[1].value]],
+         sent  |-> <<8, 25>> \o Placed(3, 10) \o <<0, 130>> \o LaidOrderConfirmationMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> OrderModConfirmationMessageCode, body |-> LaidOrderModConfirmationMessage[1].value]],
+         sent  |-> <<8, 26>> \o Placed(3, 10) \o <<0, 130>> \o LaidOrderModConfirmationMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> OrderCancelConfirmationMessageCode, body |-> LaidOrderCancelConfirmationMessage[1].value]],
+         sent  |-> <<8, 27>> \o Placed(3, 10) \o <<0, 130>> \o LaidOrderCancelConfirmationMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> FreezeToControlMessageCode, body |-> LaidFreezeToControlMessage[1].value]],
+         sent  |-> <<8, 122>> \o Placed(3, 10) \o <<0, 130>> \o LaidFreezeToControlMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> OnStopNotificationMessageCode, body |-> LaidOnStopNotificationMessage[1].value]],
+         sent  |-> <<8, 164>> \o Placed(3, 10) \o <<0, 130>> \o LaidOnStopNotificationMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> OrderErrorMessageCode, body |-> LaidOrderErrorMessage[1].value]],
+         sent  |-> <<8, 183>> \o Placed(3, 10) \o <<0, 130>> \o LaidOrderErrorMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> BatchOrderCancelMessageCode, body |-> LaidBatchOrderCancelMessage[1].value]],
+         sent  |-> <<35, 42>> \o Placed(3, 10) \o <<0, 130>> \o LaidBatchOrderCancelMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> SpOrderConfirmationMessageCode, body |-> LaidSpOrderConfirmationMessage[1].value]],
+         sent  |-> <<8, 76>> \o Placed(3, 10) \o <<0, 146>> \o LaidSpOrderConfirmationMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> TwolOrderConfirmationMessageCode, body |-> LaidTwolOrderConfirmationMessage[1].value]],
+         sent  |-> <<8, 77>> \o Placed(3, 10) \o <<0, 146>> \o LaidTwolOrderConfirmationMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> ThrlOrderConfirmationMessageCode, body |-> LaidThrlOrderConfirmationMessage[1].value]],
+         sent  |-> <<8, 78>> \o Placed(3, 10) \o <<0, 146>> \o LaidThrlOrderConfirmationMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> SpOrderCxlRejectedMessageCode, body |-> LaidSpOrderCxlRejectedMessage[1].value]],
+         sent  |-> <<8, 79>> \o Placed(3, 10) \o <<0, 146>> \o LaidSpOrderCxlRejectedMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> SpOrderCxlConfirmationMessageCode, body |-> LaidSpOrderCxlConfirmationMessage[1].value]],
+         sent  |-> <<8, 82>> \o Placed(3, 10) \o <<0, 146>> \o LaidSpOrderCxlConfirmationMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> TwolOrderCxlConfirmationMessageCode, body |-> LaidTwolOrderCxlConfirmationMessage[1].value]],
+         sent  |-> <<8, 83>> \o Placed(3, 10) \o <<0, 146>> \o LaidTwolOrderCxlConfirmationMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> ThrlOrderCxlConfirmationMessageCode, body |-> LaidThrlOrderCxlConfirmationMessage[1].value]],
+         sent  |-> <<8, 84>> \o Placed(3, 10) \o <<0, 146>> \o LaidThrlOrderCxlConfirmationMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> SpOrderModRejectMessageCode, body |-> LaidSpOrderModRejectMessage[1].value]],
+         sent  |-> <<8, 85>> \o Placed(3, 10) \o <<0, 146>> \o LaidSpOrderModRejectMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> SpOrderModConfirmationMessageCode, body |-> LaidSpOrderModConfirmationMessage[1].value]],
+         sent  |-> <<8, 88>> \o Placed(3, 10) \o <<0, 146>> \o LaidSpOrderModConfirmationMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> SpOrderRejectedMessageCode, body |-> LaidSpOrderRejectedMessage[1].value]],
+         sent  |-> <<8, 106>> \o Placed(3, 10) \o <<0, 146>> \o LaidSpOrderRejectedMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> TwolOrderErrorMessageCode, body |-> LaidTwolOrderErrorMessage[1].value]],
+         sent  |-> <<8, 107>> \o Placed(3, 10) \o <<0, 146>> \o LaidTwolOrderErrorMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> ThrlOrderErrorMessageCode, body |-> LaidThrlOrderErrorMessage[1].value]],
+         sent  |-> <<8, 108>> \o Placed(3, 10) \o <<0, 146>> \o LaidThrlOrderErrorMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> BatchSpreadCxlOutMessageCode, body |-> LaidBatchSpreadCxlOutMessage[1].value]],
+         sent  |-> <<35, 44>> \o Placed(3, 10) \o <<0, 146>> \o LaidBatchSpreadCxlOutMessage[1].sent ] >>
+
+(* Server Message writes every byte where the model places it, and reads it from there *)
+LayoutServerMessage ==
+    \A at \in DOMAIN LaidServerMessage :
+        LET laid == LaidServerMessage[at]
+            read == DecodeServerMessage(laid.sent)
+        IN  /\ EncodeServerMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message Buffer laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessageBuffer ==
+    << [ value |-> [ serverMessage |-> <<LaidServerMessage[1].value, LaidServerMessage[2].value>> ],
+         sent  |-> LaidServerMessage[1].sent \o LaidServerMessage[2].sent ] >>
+
+(* Message Buffer writes every byte where the model places it, and reads it from there *)
+LayoutMessageBuffer ==
+    \A at \in DOMAIN LaidMessageBuffer :
+        LET laid == LaidMessageBuffer[at]
+            read == DecodeMessageBuffer(laid.sent)
+        IN  /\ EncodeMessageBuffer(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Drop Copy Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerDropCopyPacket ==
+    LET first ==
+            [ packetSequenceNumber |-> Placed(3, 4),
+              checksum             |-> Placed(7, 16),
+              environmentType      |-> Placed(23, 1),
+              messageBuffer        |-> [tag |-> MessageBufferLz4Code, body |-> LaidMessageBufferLz4[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<0, 27>> \o Placed(3, 21) \o <<1>> \o LaidMessageBufferLz4[1].sent ],
+       [ value |-> [first EXCEPT !.messageBuffer = [tag |-> 24, body |-> LaidMessageBuffer[1].value]],
+         sent  |-> <<0, 150>> \o Placed(3, 21) \o <<24>> \o LaidMessageBuffer[1].sent ] >>
+
+(* Server Drop Copy Packet writes every byte where the model places it, and reads it from there *)
+LayoutServerDropCopyPacket ==
+    \A at \in DOMAIN LaidServerDropCopyPacket :
+        LET laid == LaidServerDropCopyPacket[at]
+            read == DecodeServerDropCopyPacket(laid.sent)
+        IN  /\ EncodeServerDropCopyPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerPacket ==
+    << [ value |-> [ serverDropCopyPacket |-> <<LaidServerDropCopyPacket[1].value, LaidServerDropCopyPacket[2].value>> ],
+         sent  |-> LaidServerDropCopyPacket[1].sent \o LaidServerDropCopyPacket[2].sent ] >>
+
+(* Server Packet writes every byte where the model places it, and reads it from there *)
+LayoutServerPacket ==
+    \A at \in DOMAIN LaidServerPacket :
+        LET laid == LaidServerPacket[at]
+            read == DecodeServerPacket(laid.sent)
+        IN  /\ EncodeServerPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

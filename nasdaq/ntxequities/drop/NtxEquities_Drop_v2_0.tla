@@ -7,9 +7,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -970,6 +971,214 @@ SelectsMessage ==
         LET sent == EncodeMessage(message)
             read == DecodeMessage(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* New Order Accepted Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidNewOrderAcceptedMessage ==
+    << [ value |-> [ separator1    |-> Placed(1, 1),
+                     source        |-> Placed(2, 6),
+                     separator2    |-> Placed(8, 1),
+                     user          |-> Placed(9, 4),
+                     separator3    |-> Placed(13, 1),
+                     token         |-> Placed(14, 10),
+                     separator4    |-> Placed(24, 1),
+                     buySell       |-> Placed(25, 1),
+                     separator5    |-> Placed(26, 1),
+                     shares        |-> Placed(27, 6),
+                     separator6    |-> Placed(33, 1),
+                     stock         |-> Placed(34, 6),
+                     separator7    |-> Placed(40, 1),
+                     price         |-> Placed(41, 11),
+                     separator8    |-> Placed(52, 1),
+                     firm          |-> Placed(53, 4),
+                     separator9    |-> Placed(57, 1),
+                     reference     |-> Placed(58, 9),
+                     separator10   |-> Placed(67, 1),
+                     timeInForce   |-> Placed(68, 9),
+                     separator11   |-> Placed(77, 1),
+                     liquidityCode |-> Placed(78, 1),
+                     separator12   |-> Placed(79, 1),
+                     clearingCode  |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 80) ] >>
+
+(* New Order Accepted Message writes every byte where the model places it, and reads it from there *)
+LayoutNewOrderAcceptedMessage ==
+    \A at \in DOMAIN LaidNewOrderAcceptedMessage :
+        LET laid == LaidNewOrderAcceptedMessage[at]
+            read == DecodeNewOrderAcceptedMessage(laid.sent)
+        IN  /\ EncodeNewOrderAcceptedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Existing Order Executed Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidExistingOrderExecutedMessage ==
+    << [ value |-> [ separator1    |-> Placed(1, 1),
+                     source        |-> Placed(2, 6),
+                     separator2    |-> Placed(8, 1),
+                     user          |-> Placed(9, 4),
+                     separator3    |-> Placed(13, 1),
+                     token         |-> Placed(14, 10),
+                     separator4    |-> Placed(24, 1),
+                     buySell       |-> Placed(25, 1),
+                     separator5    |-> Placed(26, 1),
+                     shares        |-> Placed(27, 6),
+                     separator6    |-> Placed(33, 1),
+                     stock         |-> Placed(34, 6),
+                     separator7    |-> Placed(40, 1),
+                     price         |-> Placed(41, 11),
+                     separator8    |-> Placed(52, 1),
+                     firm          |-> Placed(53, 4),
+                     separator9    |-> Placed(57, 1),
+                     reference     |-> Placed(58, 9),
+                     separator10   |-> Placed(67, 1),
+                     matchNumber   |-> Placed(68, 9),
+                     separator11   |-> Placed(77, 1),
+                     liquidityCode |-> Placed(78, 1),
+                     separator12   |-> Placed(79, 1),
+                     clearingCode  |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 80) ] >>
+
+(* Existing Order Executed Message writes every byte where the model places it, and reads it from there *)
+LayoutExistingOrderExecutedMessage ==
+    \A at \in DOMAIN LaidExistingOrderExecutedMessage :
+        LET laid == LaidExistingOrderExecutedMessage[at]
+            read == DecodeExistingOrderExecutedMessage(laid.sent)
+        IN  /\ EncodeExistingOrderExecutedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Existing Order Canceled Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidExistingOrderCanceledMessage ==
+    << [ value |-> [ separator1    |-> Placed(1, 1),
+                     source        |-> Placed(2, 6),
+                     separator2    |-> Placed(8, 1),
+                     user          |-> Placed(9, 4),
+                     separator3    |-> Placed(13, 1),
+                     token         |-> Placed(14, 10),
+                     separator4    |-> Placed(24, 1),
+                     buySell       |-> Placed(25, 1),
+                     separator5    |-> Placed(26, 1),
+                     shares        |-> Placed(27, 6),
+                     separator6    |-> Placed(33, 1),
+                     stock         |-> Placed(34, 6),
+                     separator7    |-> Placed(40, 1),
+                     price         |-> Placed(41, 11),
+                     separator8    |-> Placed(52, 1),
+                     firm          |-> Placed(53, 4),
+                     separator9    |-> Placed(57, 1),
+                     reference     |-> Placed(58, 9),
+                     separator10   |-> Placed(67, 1),
+                     timeInForce   |-> Placed(68, 9),
+                     separator11   |-> Placed(77, 1),
+                     liquidityCode |-> Placed(78, 1),
+                     separator12   |-> Placed(79, 1),
+                     clearingCode  |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 80) ] >>
+
+(* Existing Order Canceled Message writes every byte where the model places it, and reads it from there *)
+LayoutExistingOrderCanceledMessage ==
+    \A at \in DOMAIN LaidExistingOrderCanceledMessage :
+        LET laid == LaidExistingOrderCanceledMessage[at]
+            read == DecodeExistingOrderCanceledMessage(laid.sent)
+        IN  /\ EncodeExistingOrderCanceledMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Previous Execution Broken Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidPreviousExecutionBrokenMessage ==
+    << [ value |-> [ separator1    |-> Placed(1, 1),
+                     source        |-> Placed(2, 6),
+                     separator2    |-> Placed(8, 1),
+                     user          |-> Placed(9, 4),
+                     separator3    |-> Placed(13, 1),
+                     token         |-> Placed(14, 10),
+                     separator4    |-> Placed(24, 1),
+                     buySell       |-> Placed(25, 1),
+                     separator5    |-> Placed(26, 1),
+                     shares        |-> Placed(27, 6),
+                     separator6    |-> Placed(33, 1),
+                     stock         |-> Placed(34, 6),
+                     separator7    |-> Placed(40, 1),
+                     price         |-> Placed(41, 11),
+                     separator8    |-> Placed(52, 1),
+                     firm          |-> Placed(53, 4),
+                     separator9    |-> Placed(57, 1),
+                     reference     |-> Placed(58, 9),
+                     separator10   |-> Placed(67, 1),
+                     matchNumber   |-> Placed(68, 9),
+                     separator11   |-> Placed(77, 1),
+                     liquidityCode |-> Placed(78, 1),
+                     separator12   |-> Placed(79, 1),
+                     clearingCode  |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 80) ] >>
+
+(* Previous Execution Broken Message writes every byte where the model places it, and reads it from there *)
+LayoutPreviousExecutionBrokenMessage ==
+    \A at \in DOMAIN LaidPreviousExecutionBrokenMessage :
+        LET laid == LaidPreviousExecutionBrokenMessage[at]
+            read == DecodePreviousExecutionBrokenMessage(laid.sent)
+        IN  /\ EncodePreviousExecutionBrokenMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Frame laid out: what each field holds, and the bytes the model sends it as *)
+LaidFrame ==
+    LET first ==
+            [ timeStamp |-> Placed(1, 9),
+              comma     |-> Placed(10, 1),
+              message   |-> [tag |-> NewOrderAcceptedMessageCode, body |-> LaidNewOrderAcceptedMessage[1].value],
+              cr        |-> Placed(92, 1),
+              lf        |-> Placed(93, 1) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 10) \o <<65>> \o LaidNewOrderAcceptedMessage[1].sent \o Placed(92, 2) ],
+       [ value |-> [first EXCEPT !.message = [tag |-> ExistingOrderExecutedMessageCode, body |-> LaidExistingOrderExecutedMessage[1].value]],
+         sent  |-> Placed(1, 10) \o <<69>> \o LaidExistingOrderExecutedMessage[1].sent \o Placed(92, 2) ],
+       [ value |-> [first EXCEPT !.message = [tag |-> ExistingOrderCanceledMessageCode, body |-> LaidExistingOrderCanceledMessage[1].value]],
+         sent  |-> Placed(1, 10) \o <<88>> \o LaidExistingOrderCanceledMessage[1].sent \o Placed(92, 2) ],
+       [ value |-> [first EXCEPT !.message = [tag |-> PreviousExecutionBrokenMessageCode, body |-> LaidPreviousExecutionBrokenMessage[1].value]],
+         sent  |-> Placed(1, 10) \o <<66>> \o LaidPreviousExecutionBrokenMessage[1].sent \o Placed(92, 2) ] >>
+
+(* Frame writes every byte where the model places it, and reads it from there *)
+LayoutFrame ==
+    \A at \in DOMAIN LaidFrame :
+        LET laid == LaidFrame[at]
+            read == DecodeFrame(laid.sent)
+        IN  /\ EncodeFrame(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Line laid out: what each field holds, and the bytes the model sends it as *)
+LaidLine ==
+    << [ value |-> [ frame |-> <<LaidFrame[1].value, LaidFrame[2].value>> ],
+         sent  |-> LaidFrame[1].sent \o LaidFrame[2].sent ] >>
+
+(* Line writes every byte where the model places it, and reads it from there *)
+LayoutLine ==
+    \A at \in DOMAIN LaidLine :
+        LET laid == LaidLine[at]
+            read == DecodeLine(laid.sent)
+        IN  /\ EncodeLine(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

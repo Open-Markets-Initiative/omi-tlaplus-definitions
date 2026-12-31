@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -350,6 +351,92 @@ FramesOptiqMessage ==
     \A message \in CheckedOptiqMessage :
         LET bytes == EncodeOptiqMessage(message)
         IN  DecodeUIntLE(SubSeq(bytes, 1, 2)) = Len(bytes) - 0
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Optiq Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOptiqMessageLz4 ==
+    << [ value |-> [ transformed |-> Placed(1, 3) ],
+         sent  |-> Placed(1, 3) ] >>
+
+(* Optiq Message writes every byte where the model places it, and reads it from there *)
+LayoutOptiqMessageLz4 ==
+    \A at \in DOMAIN LaidOptiqMessageLz4 :
+        LET laid == LaidOptiqMessageLz4[at]
+            read == DecodeOptiqMessageLz4(laid.sent)
+        IN  /\ EncodeOptiqMessageLz4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessageHeader ==
+    << [ value |-> [ blockLength |-> Placed(1, 2),
+                     templateId  |-> Placed(3, 2),
+                     schemaId    |-> Placed(5, 2),
+                     version     |-> Placed(7, 2) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Message Header writes every byte where the model places it, and reads it from there *)
+LayoutMessageHeader ==
+    \A at \in DOMAIN LaidMessageHeader :
+        LET laid == LaidMessageHeader[at]
+            read == DecodeMessageHeader(laid.sent)
+        IN  /\ EncodeMessageHeader(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Optiq Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOptiqMessage ==
+    << [ value |-> [ messageHeader |-> LaidMessageHeader[1].value,
+                     payload       |-> Placed(11, 3) ],
+         sent  |-> <<13, 0>> \o LaidMessageHeader[1].sent \o Placed(11, 3) ] >>
+
+(* Optiq Message writes every byte where the model places it, and reads it from there *)
+LayoutOptiqMessage ==
+    \A at \in DOMAIN LaidOptiqMessage :
+        LET laid == LaidOptiqMessage[at]
+            read == DecodeOptiqMessage(laid.sent)
+        IN  /\ EncodeOptiqMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    LET first ==
+            [ packetTime           |-> Placed(1, 8),
+              packetSequenceNumber |-> Placed(9, 4),
+              packetFlagsBeyond    |-> 3596,
+              channelId            |-> Placed(15, 2),
+              optiqMessage         |-> [tag |-> OptiqMessageLz4Code, body |-> LaidOptiqMessageLz4[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 12) \o <<13, 14>> \o Placed(15, 2) \o LaidOptiqMessageLz4[1].sent ],
+       [ value |-> [first EXCEPT !.optiqMessage = [tag |-> 0, body |-> LaidOptiqMessage[1].value]],
+         sent  |-> Placed(1, 12) \o <<12, 14>> \o Placed(15, 2) \o LaidOptiqMessage[1].sent ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

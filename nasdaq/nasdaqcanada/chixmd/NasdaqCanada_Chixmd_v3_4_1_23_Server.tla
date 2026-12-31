@@ -7,9 +7,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -1189,6 +1190,363 @@ ClosesServerFrame ==
     \A message \in CheckedServerFrame :
         LET body == EncodeServerFrameBody(message)
         IN  \A i \in 1 .. Len(body) : body[i] # 10
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+(* A byte of 10 would end what holds it, so it is written 128 further round *)
+Placed(first, width) ==
+    [index \in 1 .. width |->
+        LET held == (first + index - 1) % 256
+        IN  IF held \in {10} THEN (held + 128) % 256 ELSE held]
+
+(* Debug Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidDebugPacket ==
+    << [ value |-> [ text |-> Placed(1, 3) ],
+         sent  |-> Placed(1, 3) ] >>
+
+(* Debug Packet writes every byte where the model places it, and reads it from there *)
+LayoutDebugPacket ==
+    \A at \in DOMAIN LaidDebugPacket :
+        LET laid == LaidDebugPacket[at]
+            read == DecodeDebugPacket(laid.sent)
+        IN  /\ EncodeDebugPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Login Accepted Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidLoginAcceptedPacket ==
+    << [ value |-> [ acceptedSession        |-> Placed(1, 10),
+                     acceptedSequenceNumber |-> Placed(11, 10),
+                     comma                  |-> Placed(21, 1),
+                     messagesTotal          |-> Placed(22, 10) ],
+         sent  |-> Placed(1, 31) ] >>
+
+(* Login Accepted Packet writes every byte where the model places it, and reads it from there *)
+LayoutLoginAcceptedPacket ==
+    \A at \in DOMAIN LaidLoginAcceptedPacket :
+        LET laid == LaidLoginAcceptedPacket[at]
+            read == DecodeLoginAcceptedPacket(laid.sent)
+        IN  /\ EncodeLoginAcceptedPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Login Rejected Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidLoginRejectedPacket ==
+    << [ value |-> [ rejectReasonCode |-> Placed(1, 1) ],
+         sent  |-> Placed(1, 1) ] >>
+
+(* Login Rejected Packet writes every byte where the model places it, and reads it from there *)
+LayoutLoginRejectedPacket ==
+    \A at \in DOMAIN LaidLoginRejectedPacket :
+        LET laid == LaidLoginRejectedPacket[at]
+            read == DecodeLoginRejectedPacket(laid.sent)
+        IN  /\ EncodeLoginRejectedPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Add Order Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidAddOrderMessage ==
+    << [ value |-> [ orderReference   |-> Placed(1, 9),
+                     buySellIndicator |-> Placed(10, 1),
+                     shares           |-> Placed(11, 6),
+                     stock            |-> Placed(17, 10),
+                     price            |-> Placed(27, 10),
+                     broker           |-> Placed(37, 3) ],
+         sent  |-> Placed(1, 39) ] >>
+
+(* Add Order Message writes every byte where the model places it, and reads it from there *)
+LayoutAddOrderMessage ==
+    \A at \in DOMAIN LaidAddOrderMessage :
+        LET laid == LaidAddOrderMessage[at]
+            read == DecodeAddOrderMessage(laid.sent)
+        IN  /\ EncodeAddOrderMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Long Form Add Order Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLongFormAddOrderMessage ==
+    << [ value |-> [ orderReference   |-> Placed(1, 9),
+                     buySellIndicator |-> Placed(10, 1),
+                     longShares       |-> Placed(11, 10),
+                     stock            |-> Placed(21, 10),
+                     longPrice        |-> Placed(31, 19),
+                     broker           |-> Placed(50, 3) ],
+         sent  |-> Placed(1, 52) ] >>
+
+(* Long Form Add Order Message writes every byte where the model places it, and reads it from there *)
+LayoutLongFormAddOrderMessage ==
+    \A at \in DOMAIN LaidLongFormAddOrderMessage :
+        LET laid == LaidLongFormAddOrderMessage[at]
+            read == DecodeLongFormAddOrderMessage(laid.sent)
+        IN  /\ EncodeLongFormAddOrderMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Execution Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderExecutionMessage ==
+    << [ value |-> [ orderReference       |-> Placed(1, 9),
+                     executedShares       |-> Placed(10, 6),
+                     tradeReference       |-> Placed(16, 9),
+                     contraOrderReference |-> Placed(25, 9),
+                     tradeAttribute       |-> Placed(34, 1),
+                     broker               |-> Placed(35, 3),
+                     contraBroker         |-> Placed(38, 3) ],
+         sent  |-> Placed(1, 40) ] >>
+
+(* Order Execution Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderExecutionMessage ==
+    \A at \in DOMAIN LaidOrderExecutionMessage :
+        LET laid == LaidOrderExecutionMessage[at]
+            read == DecodeOrderExecutionMessage(laid.sent)
+        IN  /\ EncodeOrderExecutionMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Long Form Order Execution Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLongFormOrderExecutionMessage ==
+    << [ value |-> [ orderReference       |-> Placed(1, 9),
+                     longExecutedShares   |-> Placed(10, 10),
+                     tradeReference       |-> Placed(20, 9),
+                     contraOrderReference |-> Placed(29, 9),
+                     tradeAttribute       |-> Placed(38, 1),
+                     broker               |-> Placed(39, 3),
+                     contraBroker         |-> Placed(42, 3) ],
+         sent  |-> Placed(1, 44) ] >>
+
+(* Long Form Order Execution Message writes every byte where the model places it, and reads it from there *)
+LayoutLongFormOrderExecutionMessage ==
+    \A at \in DOMAIN LaidLongFormOrderExecutionMessage :
+        LET laid == LaidLongFormOrderExecutionMessage[at]
+            read == DecodeLongFormOrderExecutionMessage(laid.sent)
+        IN  /\ EncodeLongFormOrderExecutionMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Cancel Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderCancelMessage ==
+    << [ value |-> [ orderReference |-> Placed(1, 9),
+                     canceledShares |-> Placed(10, 6) ],
+         sent  |-> Placed(1, 15) ] >>
+
+(* Order Cancel Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderCancelMessage ==
+    \A at \in DOMAIN LaidOrderCancelMessage :
+        LET laid == LaidOrderCancelMessage[at]
+            read == DecodeOrderCancelMessage(laid.sent)
+        IN  /\ EncodeOrderCancelMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Long Form Order Cancel Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLongFormOrderCancelMessage ==
+    << [ value |-> [ orderReference     |-> Placed(1, 9),
+                     longCanceledShares |-> Placed(10, 10) ],
+         sent  |-> Placed(1, 19) ] >>
+
+(* Long Form Order Cancel Message writes every byte where the model places it, and reads it from there *)
+LayoutLongFormOrderCancelMessage ==
+    \A at \in DOMAIN LaidLongFormOrderCancelMessage :
+        LET laid == LaidLongFormOrderCancelMessage[at]
+            read == DecodeLongFormOrderCancelMessage(laid.sent)
+        IN  /\ EncodeLongFormOrderCancelMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeMessage ==
+    << [ value |-> [ orderReference       |-> Placed(1, 9),
+                     buySellIndicator     |-> Placed(10, 1),
+                     shares               |-> Placed(11, 6),
+                     stock                |-> Placed(17, 10),
+                     price                |-> Placed(27, 10),
+                     tradeReference       |-> Placed(37, 9),
+                     contraOrderReference |-> Placed(46, 9),
+                     broker               |-> Placed(55, 3),
+                     contraBroker         |-> Placed(58, 3),
+                     tradeAttribute       |-> Placed(61, 1),
+                     crossType            |-> Placed(62, 1),
+                     settlementTerms      |-> Placed(63, 1) ],
+         sent  |-> Placed(1, 63) ] >>
+
+(* Trade Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeMessage ==
+    \A at \in DOMAIN LaidTradeMessage :
+        LET laid == LaidTradeMessage[at]
+            read == DecodeTradeMessage(laid.sent)
+        IN  /\ EncodeTradeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Long Form Trade Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLongFormTradeMessage ==
+    << [ value |-> [ orderReference       |-> Placed(1, 9),
+                     buySellIndicator     |-> Placed(10, 1),
+                     longShares           |-> Placed(11, 10),
+                     stock                |-> Placed(21, 10),
+                     longPrice            |-> Placed(31, 19),
+                     tradeReference       |-> Placed(50, 9),
+                     contraOrderReference |-> Placed(59, 9),
+                     broker               |-> Placed(68, 3),
+                     contraBroker         |-> Placed(71, 3),
+                     tradeAttribute       |-> Placed(74, 1),
+                     crossType            |-> Placed(75, 1),
+                     settlementTerms      |-> Placed(76, 1) ],
+         sent  |-> Placed(1, 76) ] >>
+
+(* Long Form Trade Message writes every byte where the model places it, and reads it from there *)
+LayoutLongFormTradeMessage ==
+    \A at \in DOMAIN LaidLongFormTradeMessage :
+        LET laid == LaidLongFormTradeMessage[at]
+            read == DecodeLongFormTradeMessage(laid.sent)
+        IN  /\ EncodeLongFormTradeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Broken Trade Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidBrokenTradeMessage ==
+    << [ value |-> [ tradeReference |-> Placed(1, 9) ],
+         sent  |-> Placed(1, 9) ] >>
+
+(* Broken Trade Message writes every byte where the model places it, and reads it from there *)
+LayoutBrokenTradeMessage ==
+    \A at \in DOMAIN LaidBrokenTradeMessage :
+        LET laid == LaidBrokenTradeMessage[at]
+            read == DecodeBrokenTradeMessage(laid.sent)
+        IN  /\ EncodeBrokenTradeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* System Event Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSystemEventMessage ==
+    << [ value |-> [ eventCode |-> Placed(1, 1) ],
+         sent  |-> Placed(1, 1) ] >>
+
+(* System Event Message writes every byte where the model places it, and reads it from there *)
+LayoutSystemEventMessage ==
+    \A at \in DOMAIN LaidSystemEventMessage :
+        LET laid == LaidSystemEventMessage[at]
+            read == DecodeSystemEventMessage(laid.sent)
+        IN  /\ EncodeSystemEventMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Stock Status Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidStockStatusMessage ==
+    << [ value |-> [ stock         |-> Placed(1, 10),
+                     tradingState  |-> Placed(11, 1),
+                     reserved1     |-> Placed(12, 1),
+                     listingMarket |-> Placed(13, 1),
+                     boardLotSize  |-> Placed(14, 4),
+                     currency      |-> Placed(18, 3),
+                     gefEligible   |-> Placed(21, 1) ],
+         sent  |-> Placed(1, 21) ] >>
+
+(* Stock Status Message writes every byte where the model places it, and reads it from there *)
+LayoutStockStatusMessage ==
+    \A at \in DOMAIN LaidStockStatusMessage :
+        LET laid == LaidStockStatusMessage[at]
+            read == DecodeStockStatusMessage(laid.sent)
+        IN  /\ EncodeStockStatusMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sequenced Data Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidSequencedDataPacket ==
+    LET first ==
+            [ timestamp        |-> Placed(1, 8),
+              sequencedMessage |-> [tag |-> AddOrderMessageCode, body |-> LaidAddOrderMessage[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 8) \o <<65>> \o LaidAddOrderMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> LongFormAddOrderMessageCode, body |-> LaidLongFormAddOrderMessage[1].value]],
+         sent  |-> Placed(1, 8) \o <<97>> \o LaidLongFormAddOrderMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> OrderExecutionMessageCode, body |-> LaidOrderExecutionMessage[1].value]],
+         sent  |-> Placed(1, 8) \o <<69>> \o LaidOrderExecutionMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> LongFormOrderExecutionMessageCode, body |-> LaidLongFormOrderExecutionMessage[1].value]],
+         sent  |-> Placed(1, 8) \o <<101>> \o LaidLongFormOrderExecutionMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> OrderCancelMessageCode, body |-> LaidOrderCancelMessage[1].value]],
+         sent  |-> Placed(1, 8) \o <<88>> \o LaidOrderCancelMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> LongFormOrderCancelMessageCode, body |-> LaidLongFormOrderCancelMessage[1].value]],
+         sent  |-> Placed(1, 8) \o <<120>> \o LaidLongFormOrderCancelMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> TradeMessageCode, body |-> LaidTradeMessage[1].value]],
+         sent  |-> Placed(1, 8) \o <<80>> \o LaidTradeMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> LongFormTradeMessageCode, body |-> LaidLongFormTradeMessage[1].value]],
+         sent  |-> Placed(1, 8) \o <<112>> \o LaidLongFormTradeMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> BrokenTradeMessageCode, body |-> LaidBrokenTradeMessage[1].value]],
+         sent  |-> Placed(1, 8) \o <<66>> \o LaidBrokenTradeMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> SystemEventMessageCode, body |-> LaidSystemEventMessage[1].value]],
+         sent  |-> Placed(1, 8) \o <<83>> \o LaidSystemEventMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> StockStatusMessageCode, body |-> LaidStockStatusMessage[1].value]],
+         sent  |-> Placed(1, 8) \o <<72>> \o LaidStockStatusMessage[1].sent ] >>
+
+(* Sequenced Data Packet writes every byte where the model places it, and reads it from there *)
+LayoutSequencedDataPacket ==
+    \A at \in DOMAIN LaidSequencedDataPacket :
+        LET laid == LaidSequencedDataPacket[at]
+            read == DecodeSequencedDataPacket(laid.sent)
+        IN  /\ EncodeSequencedDataPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Frame laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerFrame ==
+    << [ value |-> [ serverPayload |-> [tag |-> DebugPacketCode, body |-> LaidDebugPacket[1].value] ],
+         sent  |-> <<43>> \o LaidDebugPacket[1].sent \o <<10>> ],
+       [ value |-> [ serverPayload |-> [tag |-> LoginAcceptedPacketCode, body |-> LaidLoginAcceptedPacket[1].value] ],
+         sent  |-> <<65>> \o LaidLoginAcceptedPacket[1].sent \o <<10>> ],
+       [ value |-> [ serverPayload |-> [tag |-> LoginRejectedPacketCode, body |-> LaidLoginRejectedPacket[1].value] ],
+         sent  |-> <<74>> \o LaidLoginRejectedPacket[1].sent \o <<10>> ],
+       [ value |-> [ serverPayload |-> [tag |-> SequencedDataPacketCode, body |-> LaidSequencedDataPacket[1].value] ],
+         sent  |-> <<83>> \o LaidSequencedDataPacket[1].sent \o <<10>> ] >>
+
+(* Server Frame writes every byte where the model places it, and reads it from there *)
+LayoutServerFrame ==
+    \A at \in DOMAIN LaidServerFrame :
+        LET laid == LaidServerFrame[at]
+            read == DecodeServerFrame(laid.sent)
+        IN  /\ EncodeServerFrame(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerPacket ==
+    << [ value |-> [ serverFrame |-> <<LaidServerFrame[1].value, LaidServerFrame[2].value>> ],
+         sent  |-> LaidServerFrame[1].sent \o LaidServerFrame[2].sent ] >>
+
+(* Server Packet writes every byte where the model places it, and reads it from there *)
+LayoutServerPacket ==
+    \A at \in DOMAIN LaidServerPacket :
+        LET laid == LaidServerPacket[at]
+            read == DecodeServerPacket(laid.sent)
+        IN  /\ EncodeServerPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -6442,6 +6443,1620 @@ FramesPacket ==
     \A message \in CheckedPacket :
         LET bytes == EncodePacket(message)
         IN  DecodeUIntLE(SubSeq(bytes, 3, 4)) = Len(bytes) - 2
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Units laid out: what each field holds, and the bytes the model sends it as *)
+LaidUnits ==
+    << [ value |-> [ unitNumber   |-> Placed(1, 1),
+                     unitSequence |-> Placed(2, 4) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* Units writes every byte where the model places it, and reads it from there *)
+LayoutUnits ==
+    \A at \in DOMAIN LaidUnits :
+        LET laid == LaidUnits[at]
+            read == DecodeUnits(laid.sent)
+        IN  /\ EncodeUnits(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Unit Sequences Param Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidUnitSequencesParamGroup ==
+    << [ value |-> [ noUnspecifiedUnitReplay |-> Placed(1, 1),
+                     units                   |-> <<LaidUnits[1].value, LaidUnits[1].value>> ],
+         sent  |-> Placed(1, 1) \o <<2>> \o LaidUnits[1].sent \o LaidUnits[1].sent ] >>
+
+(* Unit Sequences Param Group writes every byte where the model places it, and reads it from there *)
+LayoutUnitSequencesParamGroup ==
+    \A at \in DOMAIN LaidUnitSequencesParamGroup :
+        LET laid == LaidUnitSequencesParamGroup[at]
+            read == DecodeUnitSequencesParamGroup(laid.sent)
+        IN  /\ EncodeUnitSequencesParamGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Return Bitfields laid out: what each field holds, and the bytes the model sends it as *)
+LaidReturnBitfields ==
+    << [ value |-> [ returnBitfield |-> Placed(1, 1) ],
+         sent  |-> Placed(1, 1) ] >>
+
+(* Return Bitfields writes every byte where the model places it, and reads it from there *)
+LayoutReturnBitfields ==
+    \A at \in DOMAIN LaidReturnBitfields :
+        LET laid == LaidReturnBitfields[at]
+            read == DecodeReturnBitfields(laid.sent)
+        IN  /\ EncodeReturnBitfields(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Return Bitfields Param Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidReturnBitfieldsParamGroup ==
+    << [ value |-> [ messageType     |-> Placed(1, 1),
+                     returnBitfields |-> <<LaidReturnBitfields[1].value, LaidReturnBitfields[1].value>> ],
+         sent  |-> Placed(1, 1) \o <<2>> \o LaidReturnBitfields[1].sent \o LaidReturnBitfields[1].sent ] >>
+
+(* Return Bitfields Param Group writes every byte where the model places it, and reads it from there *)
+LayoutReturnBitfieldsParamGroup ==
+    \A at \in DOMAIN LaidReturnBitfieldsParamGroup :
+        LET laid == LaidReturnBitfieldsParamGroup[at]
+            read == DecodeReturnBitfieldsParamGroup(laid.sent)
+        IN  /\ EncodeReturnBitfieldsParamGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Param Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidParamGroup ==
+    LET first ==
+            [ paramGroupLength  |-> Placed(1, 2),
+              paramgrouppayload |-> [tag |-> UnitSequencesParamGroupCode, body |-> LaidUnitSequencesParamGroup[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 2) \o <<128>> \o LaidUnitSequencesParamGroup[1].sent ],
+       [ value |-> [first EXCEPT !.paramgrouppayload = [tag |-> ReturnBitfieldsParamGroupCode, body |-> LaidReturnBitfieldsParamGroup[1].value]],
+         sent  |-> Placed(1, 2) \o <<129>> \o LaidReturnBitfieldsParamGroup[1].sent ] >>
+
+(* Param Group writes every byte where the model places it, and reads it from there *)
+LayoutParamGroup ==
+    \A at \in DOMAIN LaidParamGroup :
+        LET laid == LaidParamGroup[at]
+            read == DecodeParamGroup(laid.sent)
+        IN  /\ EncodeParamGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Login Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLoginRequestMessage ==
+    << [ value |-> [ sessionSubId |-> Placed(1, 4),
+                     username     |-> Placed(5, 4),
+                     password     |-> Placed(9, 10),
+                     paramGroup   |-> <<LaidParamGroup[1].value, LaidParamGroup[2].value>> ],
+         sent  |-> Placed(1, 18) \o <<2>> \o LaidParamGroup[1].sent \o LaidParamGroup[2].sent ] >>
+
+(* Login Request Message writes every byte where the model places it, and reads it from there *)
+LayoutLoginRequestMessage ==
+    \A at \in DOMAIN LaidLoginRequestMessage :
+        LET laid == LaidLoginRequestMessage[at]
+            read == DecodeLoginRequestMessage(laid.sent)
+        IN  /\ EncodeLoginRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Units laid out: what each field holds, and the bytes the model sends it as *)
+LaidUnits2 ==
+    << [ value |-> [ unitNumber   |-> Placed(1, 1),
+                     unitSequence |-> Placed(2, 4) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* Units writes every byte where the model places it, and reads it from there *)
+LayoutUnits2 ==
+    \A at \in DOMAIN LaidUnits2 :
+        LET laid == LaidUnits2[at]
+            read == DecodeUnits2(laid.sent)
+        IN  /\ EncodeUnits2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Units laid out: what each field holds, and the bytes the model sends it as *)
+LaidUnits3 ==
+    << [ value |-> [ unitNumber   |-> Placed(1, 1),
+                     unitSequence |-> Placed(2, 4) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* Units writes every byte where the model places it, and reads it from there *)
+LayoutUnits3 ==
+    \A at \in DOMAIN LaidUnits3 :
+        LET laid == LaidUnits3[at]
+            read == DecodeUnits3(laid.sent)
+        IN  /\ EncodeUnits3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Unit Sequences Param Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidUnitSequencesParamGroup2 ==
+    << [ value |-> [ noUnspecifiedUnitReplay |-> Placed(1, 1),
+                     units                   |-> <<LaidUnits3[1].value, LaidUnits3[1].value>> ],
+         sent  |-> Placed(1, 1) \o <<2>> \o LaidUnits3[1].sent \o LaidUnits3[1].sent ] >>
+
+(* Unit Sequences Param Group writes every byte where the model places it, and reads it from there *)
+LayoutUnitSequencesParamGroup2 ==
+    \A at \in DOMAIN LaidUnitSequencesParamGroup2 :
+        LET laid == LaidUnitSequencesParamGroup2[at]
+            read == DecodeUnitSequencesParamGroup2(laid.sent)
+        IN  /\ EncodeUnitSequencesParamGroup2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Return Bitfields laid out: what each field holds, and the bytes the model sends it as *)
+LaidReturnBitfields2 ==
+    << [ value |-> [ returnBitfield |-> Placed(1, 1) ],
+         sent  |-> Placed(1, 1) ] >>
+
+(* Return Bitfields writes every byte where the model places it, and reads it from there *)
+LayoutReturnBitfields2 ==
+    \A at \in DOMAIN LaidReturnBitfields2 :
+        LET laid == LaidReturnBitfields2[at]
+            read == DecodeReturnBitfields2(laid.sent)
+        IN  /\ EncodeReturnBitfields2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Return Bitfields Param Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidReturnBitfieldsParamGroup2 ==
+    << [ value |-> [ messageType     |-> Placed(1, 1),
+                     returnBitfields |-> <<LaidReturnBitfields2[1].value, LaidReturnBitfields2[1].value>> ],
+         sent  |-> Placed(1, 1) \o <<2>> \o LaidReturnBitfields2[1].sent \o LaidReturnBitfields2[1].sent ] >>
+
+(* Return Bitfields Param Group writes every byte where the model places it, and reads it from there *)
+LayoutReturnBitfieldsParamGroup2 ==
+    \A at \in DOMAIN LaidReturnBitfieldsParamGroup2 :
+        LET laid == LaidReturnBitfieldsParamGroup2[at]
+            read == DecodeReturnBitfieldsParamGroup2(laid.sent)
+        IN  /\ EncodeReturnBitfieldsParamGroup2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Param Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidParamGroup2 ==
+    LET first ==
+            [ paramGroupLength  |-> Placed(1, 2),
+              paramgrouppayload |-> [tag |-> UnitSequencesParamGroupCode2, body |-> LaidUnitSequencesParamGroup2[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 2) \o <<128>> \o LaidUnitSequencesParamGroup2[1].sent ],
+       [ value |-> [first EXCEPT !.paramgrouppayload = [tag |-> ReturnBitfieldsParamGroupCode2, body |-> LaidReturnBitfieldsParamGroup2[1].value]],
+         sent  |-> Placed(1, 2) \o <<129>> \o LaidReturnBitfieldsParamGroup2[1].sent ] >>
+
+(* Param Group writes every byte where the model places it, and reads it from there *)
+LayoutParamGroup2 ==
+    \A at \in DOMAIN LaidParamGroup2 :
+        LET laid == LaidParamGroup2[at]
+            read == DecodeParamGroup2(laid.sent)
+        IN  /\ EncodeParamGroup2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Login Response Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLoginResponseMessage ==
+    << [ value |-> [ loginResponseStatus        |-> Placed(1, 1),
+                     loginResponseText          |-> Placed(2, 60),
+                     noUnspecifiedUnitReplay    |-> Placed(62, 1),
+                     lastReceivedSequenceNumber |-> Placed(63, 4),
+                     units                      |-> <<LaidUnits2[1].value, LaidUnits2[1].value>>,
+                     paramGroup                 |-> <<LaidParamGroup2[1].value, LaidParamGroup2[2].value>> ],
+         sent  |-> Placed(1, 66) \o <<2>> \o LaidUnits2[1].sent \o LaidUnits2[1].sent \o <<2>> \o LaidParamGroup2[1].sent \o LaidParamGroup2[2].sent ] >>
+
+(* Login Response Message writes every byte where the model places it, and reads it from there *)
+LayoutLoginResponseMessage ==
+    \A at \in DOMAIN LaidLoginResponseMessage :
+        LET laid == LaidLoginResponseMessage[at]
+            read == DecodeLoginResponseMessage(laid.sent)
+        IN  /\ EncodeLoginResponseMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Units laid out: what each field holds, and the bytes the model sends it as *)
+LaidUnits4 ==
+    << [ value |-> [ unitNumber   |-> Placed(1, 1),
+                     unitSequence |-> Placed(2, 4) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* Units writes every byte where the model places it, and reads it from there *)
+LayoutUnits4 ==
+    \A at \in DOMAIN LaidUnits4 :
+        LET laid == LaidUnits4[at]
+            read == DecodeUnits4(laid.sent)
+        IN  /\ EncodeUnits4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Logout Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLogoutMessage ==
+    << [ value |-> [ logoutReason               |-> Placed(1, 1),
+                     logoutReasonText           |-> Placed(2, 60),
+                     lastReceivedSequenceNumber |-> Placed(62, 4),
+                     units                      |-> <<LaidUnits4[1].value, LaidUnits4[1].value>> ],
+         sent  |-> Placed(1, 65) \o <<2>> \o LaidUnits4[1].sent \o LaidUnits4[1].sent ] >>
+
+(* Logout Message writes every byte where the model places it, and reads it from there *)
+LayoutLogoutMessage ==
+    \A at \in DOMAIN LaidLogoutMessage :
+        LET laid == LaidLogoutMessage[at]
+            read == DecodeLogoutMessage(laid.sent)
+        IN  /\ EncodeLogoutMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* New Order Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidNewOrderMessage ==
+    LET first ==
+            [ clOrdId                   |-> Placed(1, 20),
+              side                      |-> Placed(21, 1),
+              orderQty                  |-> Placed(22, 4),
+              numberOfNewOrderBitfields |-> 9,
+              newOrderBitfield1         |-> <<119>>,
+              newOrderBitfield2         |-> <<65>>,
+              newOrderBitfield3         |-> <<161>>,
+              newOrderBitfield4         |-> <<57>>,
+              newOrderBitfield5         |-> <<Placed(31, 1)>>,
+              newOrderBitfield6         |-> <<2>>,
+              newOrderBitfield7         |-> <<226>>,
+              newOrderBitfield8         |-> <<16>>,
+              newOrderBitfield9         |-> <<16>>,
+              clearingFirm              |-> <<Placed(36, 4)>>,
+              clearingAccount           |-> <<Placed(40, 4)>>,
+              price                     |-> <<Placed(44, 8)>>,
+              ordType                   |-> <<Placed(52, 1)>>,
+              timeInForce               |-> <<Placed(53, 1)>>,
+              minQty                    |-> <<Placed(54, 4)>>,
+              symbolLong                |-> <<Placed(58, 8)>>,
+              capacity                  |-> <<Placed(66, 1)>>,
+              account                   |-> <<Placed(67, 16)>>,
+              preventMatch              |-> <<Placed(83, 3)>>,
+              expireTime                |-> <<Placed(86, 8)>>,
+              maturityDate              |-> <<Placed(94, 4)>>,
+              riskReset                 |-> <<Placed(98, 8)>>,
+              openClose                 |-> <<Placed(106, 1)>>,
+              cmtaNumber                |-> <<Placed(107, 4)>>,
+              stopPx                    |-> <<Placed(111, 8)>>,
+              customGroupId             |-> <<Placed(119, 2)>>,
+              ctiCode                   |-> <<Placed(121, 1)>>,
+              manualOrderIndicator      |-> <<Placed(122, 1)>>,
+              oeoid                     |-> <<Placed(123, 18)>>,
+              frequentTraderId          |-> <<Placed(141, 6)>>,
+              custOrderHandlingInst     |-> <<Placed(147, 1)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 25) \o <<9, 119, 65, 161, 57>> \o Placed(31, 1) \o <<2, 226, 16, 16>> \o Placed(36, 112) ],
+       [ value |-> [first EXCEPT !.numberOfNewOrderBitfields = 0, !.newOrderBitfield1 = << >>, !.newOrderBitfield2 = << >>, !.newOrderBitfield3 = << >>, !.newOrderBitfield4 = << >>, !.newOrderBitfield5 = << >>, !.newOrderBitfield6 = << >>, !.newOrderBitfield7 = << >>, !.newOrderBitfield8 = << >>, !.newOrderBitfield9 = << >>, !.clearingFirm = << >>, !.clearingAccount = << >>, !.price = << >>, !.ordType = << >>, !.timeInForce = << >>, !.minQty = << >>, !.symbolLong = << >>, !.capacity = << >>, !.account = << >>, !.preventMatch = << >>, !.expireTime = << >>, !.maturityDate = << >>, !.riskReset = << >>, !.openClose = << >>, !.cmtaNumber = << >>, !.stopPx = << >>, !.customGroupId = << >>, !.ctiCode = << >>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.frequentTraderId = << >>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 25) \o <<0>> ],
+       [ value |-> [first EXCEPT !.newOrderBitfield1 = <<82>>, !.newOrderBitfield2 = <<64>>, !.newOrderBitfield3 = <<32>>, !.newOrderBitfield4 = <<17>>, !.newOrderBitfield7 = <<160>>, !.newOrderBitfield8 = <<0>>, !.clearingFirm = << >>, !.clearingAccount = <<Placed(36, 4)>>, !.price = << >>, !.ordType = <<Placed(40, 1)>>, !.timeInForce = << >>, !.minQty = <<Placed(41, 4)>>, !.symbolLong = << >>, !.capacity = <<Placed(45, 1)>>, !.account = << >>, !.preventMatch = <<Placed(46, 3)>>, !.expireTime = << >>, !.maturityDate = <<Placed(49, 4)>>, !.riskReset = << >>, !.openClose = <<Placed(53, 1)>>, !.cmtaNumber = << >>, !.stopPx = <<Placed(54, 8)>>, !.customGroupId = << >>, !.ctiCode = <<Placed(62, 1)>>, !.manualOrderIndicator = << >>, !.oeoid = <<Placed(63, 18)>>, !.frequentTraderId = << >>, !.custOrderHandlingInst = <<Placed(81, 1)>>],
+         sent  |-> Placed(1, 25) \o <<9, 82, 64, 32, 17>> \o Placed(31, 1) \o <<2, 160, 0, 16>> \o Placed(36, 46) ],
+       [ value |-> [first EXCEPT !.newOrderBitfield1 = <<99>>, !.newOrderBitfield2 = <<0>>, !.newOrderBitfield3 = <<33>>, !.newOrderBitfield4 = <<24>>, !.newOrderBitfield6 = <<0>>, !.newOrderBitfield7 = <<34>>, !.price = << >>, !.ordType = << >>, !.timeInForce = <<Placed(44, 1)>>, !.minQty = <<Placed(45, 4)>>, !.symbolLong = << >>, !.capacity = << >>, !.account = <<Placed(49, 16)>>, !.preventMatch = <<Placed(65, 3)>>, !.expireTime = << >>, !.maturityDate = << >>, !.riskReset = <<Placed(68, 8)>>, !.openClose = <<Placed(76, 1)>>, !.cmtaNumber = << >>, !.stopPx = << >>, !.customGroupId = <<Placed(77, 2)>>, !.ctiCode = <<Placed(79, 1)>>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.frequentTraderId = <<Placed(80, 6)>>, !.custOrderHandlingInst = <<Placed(86, 1)>>],
+         sent  |-> Placed(1, 25) \o <<9, 99, 0, 33, 24>> \o Placed(31, 1) \o <<0, 34, 16, 16>> \o Placed(36, 51) ],
+       [ value |-> [first EXCEPT !.newOrderBitfield1 = <<116>>, !.newOrderBitfield2 = <<0>>, !.newOrderBitfield3 = <<128>>, !.newOrderBitfield4 = <<25>>, !.newOrderBitfield6 = <<0>>, !.newOrderBitfield7 = <<192>>, !.clearingFirm = << >>, !.clearingAccount = << >>, !.price = <<Placed(36, 8)>>, !.ordType = <<Placed(44, 1)>>, !.timeInForce = <<Placed(45, 1)>>, !.minQty = <<Placed(46, 4)>>, !.symbolLong = << >>, !.capacity = << >>, !.account = << >>, !.preventMatch = << >>, !.expireTime = <<Placed(50, 8)>>, !.maturityDate = <<Placed(58, 4)>>, !.riskReset = <<Placed(62, 8)>>, !.openClose = <<Placed(70, 1)>>, !.cmtaNumber = << >>, !.stopPx = << >>, !.customGroupId = << >>, !.ctiCode = << >>, !.manualOrderIndicator = <<Placed(71, 1)>>, !.oeoid = <<Placed(72, 18)>>, !.frequentTraderId = <<Placed(90, 6)>>, !.custOrderHandlingInst = <<Placed(96, 1)>>],
+         sent  |-> Placed(1, 25) \o <<9, 116, 0, 128, 25>> \o Placed(31, 1) \o <<0, 192, 16, 16>> \o Placed(36, 61) ],
+       [ value |-> [first EXCEPT !.newOrderBitfield2 = <<0>>, !.newOrderBitfield3 = <<0>>, !.newOrderBitfield4 = <<32>>, !.symbolLong = << >>, !.capacity = << >>, !.account = << >>, !.preventMatch = << >>, !.expireTime = << >>, !.maturityDate = << >>, !.riskReset = << >>, !.openClose = << >>, !.cmtaNumber = <<Placed(58, 4)>>, !.stopPx = <<Placed(62, 8)>>, !.customGroupId = <<Placed(70, 2)>>, !.ctiCode = <<Placed(72, 1)>>, !.manualOrderIndicator = <<Placed(73, 1)>>, !.oeoid = <<Placed(74, 18)>>, !.frequentTraderId = <<Placed(92, 6)>>, !.custOrderHandlingInst = <<Placed(98, 1)>>],
+         sent  |-> Placed(1, 25) \o <<9, 119, 0, 0, 32>> \o Placed(31, 1) \o <<2, 226, 16, 16>> \o Placed(36, 63) ],
+       [ value |-> [first EXCEPT !.newOrderBitfield1 = <<0>>, !.clearingFirm = << >>, !.clearingAccount = << >>, !.price = << >>, !.ordType = << >>, !.timeInForce = << >>, !.minQty = << >>, !.symbolLong = <<Placed(36, 8)>>, !.capacity = <<Placed(44, 1)>>, !.account = <<Placed(45, 16)>>, !.preventMatch = <<Placed(61, 3)>>, !.expireTime = <<Placed(64, 8)>>, !.maturityDate = <<Placed(72, 4)>>, !.riskReset = <<Placed(76, 8)>>, !.openClose = <<Placed(84, 1)>>, !.cmtaNumber = <<Placed(85, 4)>>, !.stopPx = <<Placed(89, 8)>>, !.customGroupId = <<Placed(97, 2)>>, !.ctiCode = <<Placed(99, 1)>>, !.manualOrderIndicator = <<Placed(100, 1)>>, !.oeoid = <<Placed(101, 18)>>, !.frequentTraderId = <<Placed(119, 6)>>, !.custOrderHandlingInst = <<Placed(125, 1)>>],
+         sent  |-> Placed(1, 25) \o <<9, 0, 65, 161, 57>> \o Placed(31, 1) \o <<2, 226, 16, 16>> \o Placed(36, 90) ] >>
+
+(* New Order Message writes every byte where the model places it, and reads it from there *)
+LayoutNewOrderMessage ==
+    \A at \in DOMAIN LaidNewOrderMessage :
+        LET laid == LaidNewOrderMessage[at]
+            read == DecodeNewOrderMessage(laid.sent)
+        IN  /\ EncodeNewOrderMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Cancel Order Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidCancelOrderMessage ==
+    LET first ==
+            [ origClOrdId                  |-> Placed(1, 20),
+              numberOfCancelOrderBitfields |-> 2,
+              cancelOrderBitfield1         |-> <<217>>,
+              cancelOrderBitfield2         |-> <<1>>,
+              clearingFirm                 |-> <<Placed(24, 4)>>,
+              productName                  |-> <<Placed(28, 6)>>,
+              massCancelId                 |-> <<Placed(34, 20)>>,
+              manualOrderIndicator         |-> <<Placed(54, 1)>>,
+              oeoid                        |-> <<Placed(55, 18)>>,
+              massCancelInst               |-> <<Placed(73, 16)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 20) \o <<2, 217, 1>> \o Placed(24, 65) ],
+       [ value |-> [first EXCEPT !.numberOfCancelOrderBitfields = 0, !.cancelOrderBitfield1 = << >>, !.cancelOrderBitfield2 = << >>, !.clearingFirm = << >>, !.productName = << >>, !.massCancelId = << >>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.massCancelInst = << >>],
+         sent  |-> Placed(1, 20) \o <<0>> ],
+       [ value |-> [first EXCEPT !.numberOfCancelOrderBitfields = 1, !.cancelOrderBitfield1 = <<145>>, !.cancelOrderBitfield2 = << >>, !.clearingFirm = <<Placed(23, 4)>>, !.productName = << >>, !.massCancelId = <<Placed(27, 20)>>, !.manualOrderIndicator = << >>, !.oeoid = <<Placed(47, 18)>>, !.massCancelInst = << >>],
+         sent  |-> Placed(1, 20) \o <<1, 145>> \o Placed(23, 42) ],
+       [ value |-> [first EXCEPT !.cancelOrderBitfield1 = <<193>>, !.cancelOrderBitfield2 = <<0>>, !.productName = << >>, !.massCancelId = << >>, !.manualOrderIndicator = <<Placed(28, 1)>>, !.oeoid = <<Placed(29, 18)>>, !.massCancelInst = << >>],
+         sent  |-> Placed(1, 20) \o <<2, 193, 0>> \o Placed(24, 23) ],
+       [ value |-> [first EXCEPT !.numberOfCancelOrderBitfields = 1, !.cancelOrderBitfield1 = <<216>>, !.cancelOrderBitfield2 = << >>, !.clearingFirm = << >>, !.productName = <<Placed(23, 6)>>, !.massCancelId = <<Placed(29, 20)>>, !.manualOrderIndicator = <<Placed(49, 1)>>, !.oeoid = <<Placed(50, 18)>>, !.massCancelInst = << >>],
+         sent  |-> Placed(1, 20) \o <<1, 216>> \o Placed(23, 45) ],
+       [ value |-> [first EXCEPT !.cancelOrderBitfield1 = <<0>>, !.clearingFirm = << >>, !.productName = << >>, !.massCancelId = << >>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.massCancelInst = <<Placed(24, 16)>>],
+         sent  |-> Placed(1, 20) \o <<2, 0, 1>> \o Placed(24, 16) ] >>
+
+(* Cancel Order Message writes every byte where the model places it, and reads it from there *)
+LayoutCancelOrderMessage ==
+    \A at \in DOMAIN LaidCancelOrderMessage :
+        LET laid == LaidCancelOrderMessage[at]
+            read == DecodeCancelOrderMessage(laid.sent)
+        IN  /\ EncodeCancelOrderMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Modify Order Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidModifyOrderMessage ==
+    LET first ==
+            [ clOrdId                      |-> Placed(1, 20),
+              origClOrdId                  |-> Placed(21, 20),
+              numberOfModifyOrderBitfields |-> 2,
+              modifyOrderBitfield1         |-> <<61>>,
+              modifyOrderBitfield2         |-> <<122>>,
+              clearingFirm                 |-> <<Placed(44, 4)>>,
+              orderQty                     |-> <<Placed(48, 4)>>,
+              price                        |-> <<Placed(52, 8)>>,
+              ordType                      |-> <<Placed(60, 1)>>,
+              cancelOrigOnReject           |-> <<Placed(61, 1)>>,
+              stopPx                       |-> <<Placed(62, 8)>>,
+              manualOrderIndicator         |-> <<Placed(70, 1)>>,
+              oeoid                        |-> <<Placed(71, 18)>>,
+              frequentTraderId             |-> <<Placed(89, 6)>>,
+              custOrderHandlingInst        |-> <<Placed(95, 1)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 40) \o <<2, 61, 122>> \o Placed(44, 52) ],
+       [ value |-> [first EXCEPT !.numberOfModifyOrderBitfields = 0, !.modifyOrderBitfield1 = << >>, !.modifyOrderBitfield2 = << >>, !.clearingFirm = << >>, !.orderQty = << >>, !.price = << >>, !.ordType = << >>, !.cancelOrigOnReject = << >>, !.stopPx = << >>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.frequentTraderId = << >>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 40) \o <<0>> ],
+       [ value |-> [first EXCEPT !.modifyOrderBitfield1 = <<41>>, !.modifyOrderBitfield2 = <<40>>, !.orderQty = << >>, !.price = <<Placed(48, 8)>>, !.ordType = << >>, !.cancelOrigOnReject = <<Placed(56, 1)>>, !.stopPx = << >>, !.manualOrderIndicator = <<Placed(57, 1)>>, !.oeoid = << >>, !.frequentTraderId = <<Placed(58, 6)>>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 40) \o <<2, 41, 40>> \o Placed(44, 20) ],
+       [ value |-> [first EXCEPT !.modifyOrderBitfield1 = <<49>>, !.modifyOrderBitfield2 = <<48>>, !.orderQty = << >>, !.price = << >>, !.ordType = <<Placed(48, 1)>>, !.cancelOrigOnReject = <<Placed(49, 1)>>, !.stopPx = << >>, !.manualOrderIndicator = << >>, !.oeoid = <<Placed(50, 18)>>, !.frequentTraderId = <<Placed(68, 6)>>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 40) \o <<2, 49, 48>> \o Placed(44, 30) ],
+       [ value |-> [first EXCEPT !.modifyOrderBitfield1 = <<60>>, !.modifyOrderBitfield2 = <<64>>, !.clearingFirm = << >>, !.orderQty = <<Placed(44, 4)>>, !.price = <<Placed(48, 8)>>, !.ordType = <<Placed(56, 1)>>, !.cancelOrigOnReject = <<Placed(57, 1)>>, !.stopPx = << >>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.frequentTraderId = << >>, !.custOrderHandlingInst = <<Placed(58, 1)>>],
+         sent  |-> Placed(1, 40) \o <<2, 60, 64>> \o Placed(44, 15) ],
+       [ value |-> [first EXCEPT !.modifyOrderBitfield1 = <<0>>, !.clearingFirm = << >>, !.orderQty = << >>, !.price = << >>, !.ordType = << >>, !.cancelOrigOnReject = << >>, !.stopPx = <<Placed(44, 8)>>, !.manualOrderIndicator = <<Placed(52, 1)>>, !.oeoid = <<Placed(53, 18)>>, !.frequentTraderId = <<Placed(71, 6)>>, !.custOrderHandlingInst = <<Placed(77, 1)>>],
+         sent  |-> Placed(1, 40) \o <<2, 0, 122>> \o Placed(44, 34) ] >>
+
+(* Modify Order Message writes every byte where the model places it, and reads it from there *)
+LayoutModifyOrderMessage ==
+    \A at \in DOMAIN LaidModifyOrderMessage :
+        LET laid == LaidModifyOrderMessage[at]
+            read == DecodeModifyOrderMessage(laid.sent)
+        IN  /\ EncodeModifyOrderMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuote ==
+    << [ value |-> [ symbolShort |-> Placed(1, 6),
+                     side        |-> Placed(7, 1),
+                     openClose   |-> Placed(8, 1),
+                     price       |-> Placed(9, 8),
+                     orderQty    |-> Placed(17, 4),
+                     reserved12  |-> Placed(21, 12) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Quote writes every byte where the model places it, and reads it from there *)
+LayoutQuote ==
+    \A at \in DOMAIN LaidQuote :
+        LET laid == LaidQuote[at]
+            read == DecodeQuote(laid.sent)
+        IN  /\ EncodeQuote(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Update Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteUpdateMessage ==
+    << [ value |-> [ quoteUpdateId        |-> Placed(1, 16),
+                     clearingFirm         |-> Placed(17, 4),
+                     clearingAccount      |-> Placed(21, 4),
+                     cmtaNumber           |-> Placed(25, 4),
+                     account              |-> Placed(29, 16),
+                     customGroupId        |-> Placed(45, 2),
+                     capacity             |-> Placed(47, 1),
+                     ctiCode              |-> Placed(48, 1),
+                     manualOrderIndicator |-> Placed(49, 1),
+                     oeoid                |-> Placed(50, 18),
+                     sizeModifier         |-> Placed(68, 1),
+                     reserved6            |-> Placed(69, 6),
+                     quote                |-> <<LaidQuote[1].value, LaidQuote[1].value>> ],
+         sent  |-> Placed(1, 74) \o <<2>> \o LaidQuote[1].sent \o LaidQuote[1].sent ] >>
+
+(* Quote Update Message writes every byte where the model places it, and reads it from there *)
+LayoutQuoteUpdateMessage ==
+    \A at \in DOMAIN LaidQuoteUpdateMessage :
+        LET laid == LaidQuoteUpdateMessage[at]
+            read == DecodeQuoteUpdateMessage(laid.sent)
+        IN  /\ EncodeQuoteUpdateMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Purge Orders Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidPurgeOrdersMessage ==
+    LET first ==
+            [ reserved1                    |-> Placed(1, 1),
+              numberOfPurgeOrdersBitfields |-> 2,
+              purgeOrdersBitfield1         |-> <<221>>,
+              purgeOrdersBitfield2         |-> <<Placed(4, 1)>>,
+              customGroupIdCnt             |-> 5,
+              customGroupId                |-> Placed(6, 2),
+              clearingFirm                 |-> <<Placed(8, 4)>>,
+              massCancelInst               |-> <<Placed(12, 16)>>,
+              productName                  |-> <<Placed(28, 6)>>,
+              massCancelId                 |-> <<Placed(34, 20)>>,
+              manualOrderIndicator         |-> <<Placed(54, 1)>>,
+              oeoid                        |-> <<Placed(55, 18)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 1) \o <<2, 221>> \o Placed(4, 1) \o <<5>> \o Placed(6, 67) ],
+       [ value |-> [first EXCEPT !.numberOfPurgeOrdersBitfields = 0, !.purgeOrdersBitfield1 = << >>, !.purgeOrdersBitfield2 = << >>, !.customGroupIdCnt = 3, !.customGroupId = Placed(4, 2), !.clearingFirm = << >>, !.massCancelInst = << >>, !.productName = << >>, !.massCancelId = << >>, !.manualOrderIndicator = << >>, !.oeoid = << >>],
+         sent  |-> Placed(1, 1) \o <<0, 3>> \o Placed(4, 2) ],
+       [ value |-> [first EXCEPT !.numberOfPurgeOrdersBitfields = 1, !.purgeOrdersBitfield1 = <<73>>, !.purgeOrdersBitfield2 = << >>, !.customGroupIdCnt = 4, !.customGroupId = Placed(5, 2), !.clearingFirm = <<Placed(7, 4)>>, !.massCancelInst = << >>, !.productName = <<Placed(11, 6)>>, !.massCancelId = << >>, !.manualOrderIndicator = <<Placed(17, 1)>>, !.oeoid = << >>],
+         sent  |-> Placed(1, 1) \o <<1, 73, 4>> \o Placed(5, 13) ],
+       [ value |-> [first EXCEPT !.purgeOrdersBitfield1 = <<81>>, !.massCancelInst = << >>, !.productName = << >>, !.massCancelId = <<Placed(12, 20)>>, !.manualOrderIndicator = <<Placed(32, 1)>>, !.oeoid = << >>],
+         sent  |-> Placed(1, 1) \o <<2, 81>> \o Placed(4, 1) \o <<5>> \o Placed(6, 27) ],
+       [ value |-> [first EXCEPT !.numberOfPurgeOrdersBitfields = 1, !.purgeOrdersBitfield1 = <<92>>, !.purgeOrdersBitfield2 = << >>, !.customGroupIdCnt = 4, !.customGroupId = Placed(5, 2), !.clearingFirm = << >>, !.massCancelInst = <<Placed(7, 16)>>, !.productName = <<Placed(23, 6)>>, !.massCancelId = <<Placed(29, 20)>>, !.manualOrderIndicator = <<Placed(49, 1)>>, !.oeoid = << >>],
+         sent  |-> Placed(1, 1) \o <<1, 92, 4>> \o Placed(5, 45) ],
+       [ value |-> [first EXCEPT !.numberOfPurgeOrdersBitfields = 1, !.purgeOrdersBitfield1 = <<128>>, !.purgeOrdersBitfield2 = << >>, !.customGroupIdCnt = 4, !.customGroupId = Placed(5, 2), !.clearingFirm = << >>, !.massCancelInst = << >>, !.productName = << >>, !.massCancelId = << >>, !.manualOrderIndicator = << >>, !.oeoid = <<Placed(7, 18)>>],
+         sent  |-> Placed(1, 1) \o <<1, 128, 4>> \o Placed(5, 20) ] >>
+
+(* Purge Orders Message writes every byte where the model places it, and reads it from there *)
+LayoutPurgeOrdersMessage ==
+    \A at \in DOMAIN LaidPurgeOrdersMessage :
+        LET laid == LaidPurgeOrdersMessage[at]
+            read == DecodePurgeOrdersMessage(laid.sent)
+        IN  /\ EncodePurgeOrdersMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Reset Risk Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidResetRiskMessage ==
+    << [ value |-> [ riskStatusId  |-> Placed(1, 16),
+                     riskReset     |-> Placed(17, 8),
+                     reserved4     |-> Placed(25, 4),
+                     clearingFirm  |-> Placed(29, 4),
+                     productName   |-> Placed(33, 6),
+                     customGroupId |-> Placed(39, 2) ],
+         sent  |-> Placed(1, 40) ] >>
+
+(* Reset Risk Message writes every byte where the model places it, and reads it from there *)
+LayoutResetRiskMessage ==
+    \A at \in DOMAIN LaidResetRiskMessage :
+        LET laid == LaidResetRiskMessage[at]
+            read == DecodeResetRiskMessage(laid.sent)
+        IN  /\ EncodeResetRiskMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Acknowledgment Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderAcknowledgmentMessage ==
+    LET first ==
+            [ transactionTime                     |-> Placed(1, 8),
+              clOrdId                             |-> Placed(9, 20),
+              orderId                             |-> Placed(29, 8),
+              reserved1                           |-> Placed(37, 1),
+              numberOfReturnBitfields             |-> 18,
+              orderAcknowledgmentReturnBitfield1  |-> <<117>>,
+              orderAcknowledgmentReturnBitfield2  |-> <<65>>,
+              orderAcknowledgmentReturnBitfield3  |-> <<199>>,
+              orderAcknowledgmentReturnBitfield4  |-> <<9>>,
+              orderAcknowledgmentReturnBitfield5  |-> <<194>>,
+              orderAcknowledgmentReturnBitfield6  |-> <<Placed(44, 1)>>,
+              orderAcknowledgmentReturnBitfield7  |-> <<1>>,
+              orderAcknowledgmentReturnBitfield8  |-> <<4>>,
+              orderAcknowledgmentReturnBitfield9  |-> <<32>>,
+              orderAcknowledgmentReturnBitfield10 |-> <<Placed(48, 1)>>,
+              orderAcknowledgmentReturnBitfield11 |-> <<Placed(49, 1)>>,
+              orderAcknowledgmentReturnBitfield12 |-> <<7>>,
+              orderAcknowledgmentReturnBitfield13 |-> <<31>>,
+              orderAcknowledgmentReturnBitfield14 |-> <<Placed(52, 1)>>,
+              orderAcknowledgmentReturnBitfield15 |-> <<Placed(53, 1)>>,
+              orderAcknowledgmentReturnBitfield16 |-> <<1>>,
+              orderAcknowledgmentReturnBitfield17 |-> <<128>>,
+              orderAcknowledgmentReturnBitfield18 |-> <<Placed(56, 1)>>,
+              side                                |-> <<Placed(57, 1)>>,
+              price                               |-> <<Placed(58, 8)>>,
+              ordType                             |-> <<Placed(66, 1)>>,
+              timeInForce                         |-> <<Placed(67, 1)>>,
+              minQty                              |-> <<Placed(68, 4)>>,
+              symbolLong                          |-> <<Placed(72, 8)>>,
+              capacity                            |-> <<Placed(80, 1)>>,
+              account                             |-> <<Placed(81, 16)>>,
+              clearingFirm                        |-> <<Placed(97, 4)>>,
+              clearingAccount                     |-> <<Placed(101, 4)>>,
+              orderQty                            |-> <<Placed(105, 4)>>,
+              preventMatch                        |-> <<Placed(109, 3)>>,
+              maturityDate                        |-> <<Placed(112, 4)>>,
+              openClose                           |-> <<Placed(116, 1)>>,
+              leavesQty                           |-> <<Placed(117, 4)>>,
+              baseLiquidityIndicator              |-> <<Placed(121, 1)>>,
+              expireTime                          |-> <<Placed(122, 8)>>,
+              subLiquidityIndicator               |-> <<Placed(130, 1)>>,
+              stopPx                              |-> <<Placed(131, 8)>>,
+              cmtaNumber                          |-> <<Placed(139, 4)>>,
+              ctiCode                             |-> <<Placed(143, 1)>>,
+              manualOrderIndicator                |-> <<Placed(144, 1)>>,
+              oeoid                               |-> <<Placed(145, 18)>>,
+              cumQty                              |-> <<Placed(163, 4)>>,
+              dayOrderQty                         |-> <<Placed(167, 4)>>,
+              dayCumQty                           |-> <<Placed(171, 4)>>,
+              avgPx                               |-> <<Placed(175, 8)>>,
+              dayAvgPx                            |-> <<Placed(183, 8)>>,
+              frequentTraderId                    |-> <<Placed(191, 6)>>,
+              custOrderHandlingInst               |-> <<Placed(197, 1)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 37) \o <<18, 117, 65, 199, 9, 194>> \o Placed(44, 1) \o <<1, 4, 32>> \o Placed(48, 2) \o <<7, 31>> \o Placed(52, 2) \o <<1, 128>> \o Placed(56, 142) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 0, !.orderAcknowledgmentReturnBitfield1 = << >>, !.orderAcknowledgmentReturnBitfield2 = << >>, !.orderAcknowledgmentReturnBitfield3 = << >>, !.orderAcknowledgmentReturnBitfield4 = << >>, !.orderAcknowledgmentReturnBitfield5 = << >>, !.orderAcknowledgmentReturnBitfield6 = << >>, !.orderAcknowledgmentReturnBitfield7 = << >>, !.orderAcknowledgmentReturnBitfield8 = << >>, !.orderAcknowledgmentReturnBitfield9 = << >>, !.orderAcknowledgmentReturnBitfield10 = << >>, !.orderAcknowledgmentReturnBitfield11 = << >>, !.orderAcknowledgmentReturnBitfield12 = << >>, !.orderAcknowledgmentReturnBitfield13 = << >>, !.orderAcknowledgmentReturnBitfield14 = << >>, !.orderAcknowledgmentReturnBitfield15 = << >>, !.orderAcknowledgmentReturnBitfield16 = << >>, !.orderAcknowledgmentReturnBitfield17 = << >>, !.orderAcknowledgmentReturnBitfield18 = << >>, !.side = << >>, !.price = << >>, !.ordType = << >>, !.timeInForce = << >>, !.minQty = << >>, !.symbolLong = << >>, !.capacity = << >>, !.account = << >>, !.clearingFirm = << >>, !.clearingAccount = << >>, !.orderQty = << >>, !.preventMatch = << >>, !.maturityDate = << >>, !.openClose = << >>, !.leavesQty = << >>, !.baseLiquidityIndicator = << >>, !.expireTime = << >>, !.subLiquidityIndicator = << >>, !.stopPx = << >>, !.cmtaNumber = << >>, !.ctiCode = << >>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.cumQty = << >>, !.dayOrderQty = << >>, !.dayCumQty = << >>, !.avgPx = << >>, !.dayAvgPx = << >>, !.frequentTraderId = << >>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 37) \o <<0>> ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 17, !.orderAcknowledgmentReturnBitfield1 = <<81>>, !.orderAcknowledgmentReturnBitfield2 = <<64>>, !.orderAcknowledgmentReturnBitfield3 = <<66>>, !.orderAcknowledgmentReturnBitfield4 = <<1>>, !.orderAcknowledgmentReturnBitfield5 = <<130>>, !.orderAcknowledgmentReturnBitfield7 = <<0>>, !.orderAcknowledgmentReturnBitfield9 = <<0>>, !.orderAcknowledgmentReturnBitfield12 = <<5>>, !.orderAcknowledgmentReturnBitfield13 = <<10>>, !.orderAcknowledgmentReturnBitfield17 = <<0>>, !.orderAcknowledgmentReturnBitfield18 = << >>, !.side = <<Placed(56, 1)>>, !.price = << >>, !.ordType = <<Placed(57, 1)>>, !.timeInForce = << >>, !.minQty = <<Placed(58, 4)>>, !.symbolLong = << >>, !.capacity = <<Placed(62, 1)>>, !.account = << >>, !.clearingFirm = <<Placed(63, 4)>>, !.clearingAccount = << >>, !.orderQty = <<Placed(67, 4)>>, !.preventMatch = << >>, !.maturityDate = <<Placed(71, 4)>>, !.openClose = << >>, !.leavesQty = <<Placed(75, 4)>>, !.baseLiquidityIndicator = << >>, !.expireTime = <<Placed(79, 8)>>, !.subLiquidityIndicator = << >>, !.stopPx = <<Placed(87, 8)>>, !.cmtaNumber = << >>, !.ctiCode = <<Placed(95, 1)>>, !.manualOrderIndicator = << >>, !.oeoid = <<Placed(96, 18)>>, !.cumQty = << >>, !.dayOrderQty = <<Placed(114, 4)>>, !.dayCumQty = << >>, !.avgPx = <<Placed(118, 8)>>, !.dayAvgPx = << >>, !.frequentTraderId = <<Placed(126, 6)>>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 37) \o <<17, 81, 64, 66, 1, 130>> \o Placed(44, 1) \o <<0, 4, 0>> \o Placed(48, 2) \o <<5, 10>> \o Placed(52, 2) \o <<1, 0>> \o Placed(56, 76) ],
+       [ value |-> [first EXCEPT !.orderAcknowledgmentReturnBitfield1 = <<97>>, !.orderAcknowledgmentReturnBitfield2 = <<0>>, !.orderAcknowledgmentReturnBitfield3 = <<131>>, !.orderAcknowledgmentReturnBitfield4 = <<1>>, !.orderAcknowledgmentReturnBitfield5 = <<192>>, !.orderAcknowledgmentReturnBitfield7 = <<0>>, !.orderAcknowledgmentReturnBitfield8 = <<0>>, !.orderAcknowledgmentReturnBitfield12 = <<1>>, !.orderAcknowledgmentReturnBitfield13 = <<19>>, !.orderAcknowledgmentReturnBitfield17 = <<0>>, !.price = << >>, !.ordType = << >>, !.timeInForce = <<Placed(58, 1)>>, !.minQty = <<Placed(59, 4)>>, !.symbolLong = << >>, !.capacity = << >>, !.account = <<Placed(63, 16)>>, !.clearingFirm = <<Placed(79, 4)>>, !.clearingAccount = << >>, !.orderQty = << >>, !.preventMatch = <<Placed(83, 3)>>, !.maturityDate = <<Placed(86, 4)>>, !.openClose = << >>, !.leavesQty = << >>, !.baseLiquidityIndicator = <<Placed(90, 1)>>, !.expireTime = <<Placed(91, 8)>>, !.subLiquidityIndicator = << >>, !.stopPx = << >>, !.cmtaNumber = <<Placed(99, 4)>>, !.ctiCode = <<Placed(103, 1)>>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.cumQty = <<Placed(104, 4)>>, !.dayOrderQty = <<Placed(108, 4)>>, !.dayCumQty = << >>, !.avgPx = << >>, !.dayAvgPx = <<Placed(112, 8)>>, !.frequentTraderId = <<Placed(120, 6)>>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 37) \o <<18, 97, 0, 131, 1, 192>> \o Placed(44, 1) \o <<0, 0, 32>> \o Placed(48, 2) \o <<1, 19>> \o Placed(52, 2) \o <<1, 0>> \o Placed(56, 70) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 16, !.orderAcknowledgmentReturnBitfield1 = <<116>>, !.orderAcknowledgmentReturnBitfield2 = <<0>>, !.orderAcknowledgmentReturnBitfield3 = <<196>>, !.orderAcknowledgmentReturnBitfield4 = <<1>>, !.orderAcknowledgmentReturnBitfield5 = <<0>>, !.orderAcknowledgmentReturnBitfield12 = <<1>>, !.orderAcknowledgmentReturnBitfield13 = <<28>>, !.orderAcknowledgmentReturnBitfield17 = << >>, !.orderAcknowledgmentReturnBitfield18 = << >>, !.side = << >>, !.price = <<Placed(55, 8)>>, !.ordType = <<Placed(63, 1)>>, !.timeInForce = <<Placed(64, 1)>>, !.minQty = <<Placed(65, 4)>>, !.symbolLong = << >>, !.capacity = << >>, !.account = << >>, !.clearingFirm = << >>, !.clearingAccount = <<Placed(69, 4)>>, !.orderQty = <<Placed(73, 4)>>, !.preventMatch = <<Placed(77, 3)>>, !.maturityDate = <<Placed(80, 4)>>, !.openClose = << >>, !.leavesQty = << >>, !.baseLiquidityIndicator = << >>, !.expireTime = << >>, !.subLiquidityIndicator = <<Placed(84, 1)>>, !.stopPx = <<Placed(85, 8)>>, !.cmtaNumber = <<Placed(93, 4)>>, !.ctiCode = <<Placed(97, 1)>>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.cumQty = << >>, !.dayOrderQty = << >>, !.dayCumQty = <<Placed(98, 4)>>, !.avgPx = <<Placed(102, 8)>>, !.dayAvgPx = <<Placed(110, 8)>>, !.frequentTraderId = <<Placed(118, 6)>>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 37) \o <<16, 116, 0, 196, 1, 0>> \o Placed(44, 1) \o <<1, 4, 32>> \o Placed(48, 2) \o <<1, 28>> \o Placed(52, 2) \o <<1>> \o Placed(55, 69) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 16, !.orderAcknowledgmentReturnBitfield1 = <<0>>, !.orderAcknowledgmentReturnBitfield4 = <<1>>, !.orderAcknowledgmentReturnBitfield5 = <<0>>, !.orderAcknowledgmentReturnBitfield7 = <<0>>, !.orderAcknowledgmentReturnBitfield8 = <<0>>, !.orderAcknowledgmentReturnBitfield9 = <<0>>, !.orderAcknowledgmentReturnBitfield12 = <<6>>, !.orderAcknowledgmentReturnBitfield17 = << >>, !.orderAcknowledgmentReturnBitfield18 = << >>, !.side = << >>, !.price = << >>, !.ordType = << >>, !.timeInForce = << >>, !.minQty = << >>, !.symbolLong = <<Placed(55, 8)>>, !.capacity = <<Placed(63, 1)>>, !.account = <<Placed(64, 16)>>, !.clearingFirm = <<Placed(80, 4)>>, !.clearingAccount = <<Placed(84, 4)>>, !.orderQty = <<Placed(88, 4)>>, !.preventMatch = <<Placed(92, 3)>>, !.maturityDate = <<Placed(95, 4)>>, !.openClose = << >>, !.leavesQty = << >>, !.baseLiquidityIndicator = << >>, !.expireTime = << >>, !.subLiquidityIndicator = << >>, !.stopPx = << >>, !.cmtaNumber = << >>, !.ctiCode = << >>, !.manualOrderIndicator = <<Placed(99, 1)>>, !.oeoid = <<Placed(100, 18)>>, !.cumQty = <<Placed(118, 4)>>, !.dayOrderQty = <<Placed(122, 4)>>, !.dayCumQty = <<Placed(126, 4)>>, !.avgPx = <<Placed(130, 8)>>, !.dayAvgPx = <<Placed(138, 8)>>, !.frequentTraderId = <<Placed(146, 6)>>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 37) \o <<16, 0, 65, 199, 1, 0>> \o Placed(44, 1) \o <<0, 0, 0>> \o Placed(48, 2) \o <<6, 31>> \o Placed(52, 2) \o <<1>> \o Placed(55, 97) ],
+       [ value |-> [first EXCEPT !.orderAcknowledgmentReturnBitfield4 = <<1>>, !.orderAcknowledgmentReturnBitfield5 = <<0>>, !.orderAcknowledgmentReturnBitfield7 = <<0>>, !.orderAcknowledgmentReturnBitfield8 = <<0>>, !.orderAcknowledgmentReturnBitfield9 = <<0>>, !.orderAcknowledgmentReturnBitfield12 = <<0>>, !.orderAcknowledgmentReturnBitfield13 = <<0>>, !.orderAcknowledgmentReturnBitfield16 = <<0>>, !.openClose = << >>, !.leavesQty = << >>, !.baseLiquidityIndicator = << >>, !.expireTime = << >>, !.subLiquidityIndicator = << >>, !.stopPx = << >>, !.cmtaNumber = << >>, !.ctiCode = << >>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.cumQty = << >>, !.dayOrderQty = << >>, !.dayCumQty = << >>, !.avgPx = << >>, !.dayAvgPx = << >>, !.frequentTraderId = << >>, !.custOrderHandlingInst = <<Placed(116, 1)>>],
+         sent  |-> Placed(1, 37) \o <<18, 117, 65, 199, 1, 0>> \o Placed(44, 1) \o <<0, 0, 0>> \o Placed(48, 2) \o <<0, 0>> \o Placed(52, 2) \o <<0, 128>> \o Placed(56, 61) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 17, !.orderAcknowledgmentReturnBitfield1 = <<0>>, !.orderAcknowledgmentReturnBitfield2 = <<0>>, !.orderAcknowledgmentReturnBitfield3 = <<0>>, !.orderAcknowledgmentReturnBitfield4 = <<8>>, !.orderAcknowledgmentReturnBitfield18 = << >>, !.side = << >>, !.price = << >>, !.ordType = << >>, !.timeInForce = << >>, !.minQty = << >>, !.symbolLong = << >>, !.capacity = << >>, !.account = << >>, !.clearingFirm = << >>, !.clearingAccount = << >>, !.orderQty = << >>, !.preventMatch = << >>, !.maturityDate = << >>, !.openClose = <<Placed(56, 1)>>, !.leavesQty = <<Placed(57, 4)>>, !.baseLiquidityIndicator = <<Placed(61, 1)>>, !.expireTime = <<Placed(62, 8)>>, !.subLiquidityIndicator = <<Placed(70, 1)>>, !.stopPx = <<Placed(71, 8)>>, !.cmtaNumber = <<Placed(79, 4)>>, !.ctiCode = <<Placed(83, 1)>>, !.manualOrderIndicator = <<Placed(84, 1)>>, !.oeoid = <<Placed(85, 18)>>, !.cumQty = <<Placed(103, 4)>>, !.dayOrderQty = <<Placed(107, 4)>>, !.dayCumQty = <<Placed(111, 4)>>, !.avgPx = <<Placed(115, 8)>>, !.dayAvgPx = <<Placed(123, 8)>>, !.frequentTraderId = <<Placed(131, 6)>>, !.custOrderHandlingInst = <<Placed(137, 1)>>],
+         sent  |-> Placed(1, 37) \o <<17, 0, 0, 0, 8, 194>> \o Placed(44, 1) \o <<1, 4, 32>> \o Placed(48, 2) \o <<7, 31>> \o Placed(52, 2) \o <<1, 128>> \o Placed(56, 82) ] >>
+
+(* Order Acknowledgment Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderAcknowledgmentMessage ==
+    \A at \in DOMAIN LaidOrderAcknowledgmentMessage :
+        LET laid == LaidOrderAcknowledgmentMessage[at]
+            read == DecodeOrderAcknowledgmentMessage(laid.sent)
+        IN  /\ EncodeOrderAcknowledgmentMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Update Acknowledgment Quote laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteUpdateAcknowledgmentQuote ==
+    << [ value |-> [ orderId               |-> Placed(1, 8),
+                     quoteResult           |-> Placed(9, 1),
+                     subLiquidityIndicator |-> Placed(10, 1),
+                     reserved6             |-> Placed(11, 6) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Quote Update Acknowledgment Quote writes every byte where the model places it, and reads it from there *)
+LayoutQuoteUpdateAcknowledgmentQuote ==
+    \A at \in DOMAIN LaidQuoteUpdateAcknowledgmentQuote :
+        LET laid == LaidQuoteUpdateAcknowledgmentQuote[at]
+            read == DecodeQuoteUpdateAcknowledgmentQuote(laid.sent)
+        IN  /\ EncodeQuoteUpdateAcknowledgmentQuote(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Update Acknowledgment Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteUpdateAcknowledgmentMessage ==
+    << [ value |-> [ transactionTime                |-> Placed(1, 8),
+                     quoteUpdateId                  |-> Placed(9, 16),
+                     quoteRejectReason              |-> Placed(25, 1),
+                     reserved17                     |-> Placed(26, 17),
+                     quoteUpdateAcknowledgmentQuote |-> <<LaidQuoteUpdateAcknowledgmentQuote[1].value, LaidQuoteUpdateAcknowledgmentQuote[1].value>> ],
+         sent  |-> Placed(1, 42) \o <<2>> \o LaidQuoteUpdateAcknowledgmentQuote[1].sent \o LaidQuoteUpdateAcknowledgmentQuote[1].sent ] >>
+
+(* Quote Update Acknowledgment Message writes every byte where the model places it, and reads it from there *)
+LayoutQuoteUpdateAcknowledgmentMessage ==
+    \A at \in DOMAIN LaidQuoteUpdateAcknowledgmentMessage :
+        LET laid == LaidQuoteUpdateAcknowledgmentMessage[at]
+            read == DecodeQuoteUpdateAcknowledgmentMessage(laid.sent)
+        IN  /\ EncodeQuoteUpdateAcknowledgmentMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Rejected Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderRejectedMessage ==
+    LET first ==
+            [ transactionTime               |-> Placed(1, 8),
+              clOrdId                       |-> Placed(9, 20),
+              orderRejectReason             |-> Placed(29, 1),
+              text                          |-> Placed(30, 60),
+              reserved1                     |-> Placed(90, 1),
+              numberOfReturnBitfields       |-> 18,
+              orderRejectedReturnBitfield1  |-> <<117>>,
+              orderRejectedReturnBitfield2  |-> <<65>>,
+              orderRejectedReturnBitfield3  |-> <<199>>,
+              orderRejectedReturnBitfield4  |-> <<9>>,
+              orderRejectedReturnBitfield5  |-> <<Placed(96, 1)>>,
+              orderRejectedReturnBitfield6  |-> <<Placed(97, 1)>>,
+              orderRejectedReturnBitfield7  |-> <<Placed(98, 1)>>,
+              orderRejectedReturnBitfield8  |-> <<4>>,
+              orderRejectedReturnBitfield9  |-> <<32>>,
+              orderRejectedReturnBitfield10 |-> <<Placed(101, 1)>>,
+              orderRejectedReturnBitfield11 |-> <<Placed(102, 1)>>,
+              orderRejectedReturnBitfield12 |-> <<7>>,
+              orderRejectedReturnBitfield13 |-> <<Placed(104, 1)>>,
+              orderRejectedReturnBitfield14 |-> <<Placed(105, 1)>>,
+              orderRejectedReturnBitfield15 |-> <<Placed(106, 1)>>,
+              orderRejectedReturnBitfield16 |-> <<1>>,
+              orderRejectedReturnBitfield17 |-> <<128>>,
+              orderRejectedReturnBitfield18 |-> <<Placed(109, 1)>>,
+              side                          |-> <<Placed(110, 1)>>,
+              price                         |-> <<Placed(111, 8)>>,
+              ordType                       |-> <<Placed(119, 1)>>,
+              timeInForce                   |-> <<Placed(120, 1)>>,
+              minQty                        |-> <<Placed(121, 4)>>,
+              symbolLong                    |-> <<Placed(125, 8)>>,
+              capacity                      |-> <<Placed(133, 1)>>,
+              account                       |-> <<Placed(134, 16)>>,
+              clearingFirm                  |-> <<Placed(150, 4)>>,
+              clearingAccount               |-> <<Placed(154, 4)>>,
+              orderQty                      |-> <<Placed(158, 4)>>,
+              preventMatch                  |-> <<Placed(162, 3)>>,
+              maturityDate                  |-> <<Placed(165, 4)>>,
+              openClose                     |-> <<Placed(169, 1)>>,
+              stopPx                        |-> <<Placed(170, 8)>>,
+              cmtaNumber                    |-> <<Placed(178, 4)>>,
+              ctiCode                       |-> <<Placed(182, 1)>>,
+              manualOrderIndicator          |-> <<Placed(183, 1)>>,
+              oeoid                         |-> <<Placed(184, 18)>>,
+              frequentTraderId              |-> <<Placed(202, 6)>>,
+              custOrderHandlingInst         |-> <<Placed(208, 1)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 90) \o <<18, 117, 65, 199, 9>> \o Placed(96, 3) \o <<4, 32>> \o Placed(101, 2) \o <<7>> \o Placed(104, 3) \o <<1, 128>> \o Placed(109, 100) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 0, !.orderRejectedReturnBitfield1 = << >>, !.orderRejectedReturnBitfield2 = << >>, !.orderRejectedReturnBitfield3 = << >>, !.orderRejectedReturnBitfield4 = << >>, !.orderRejectedReturnBitfield5 = << >>, !.orderRejectedReturnBitfield6 = << >>, !.orderRejectedReturnBitfield7 = << >>, !.orderRejectedReturnBitfield8 = << >>, !.orderRejectedReturnBitfield9 = << >>, !.orderRejectedReturnBitfield10 = << >>, !.orderRejectedReturnBitfield11 = << >>, !.orderRejectedReturnBitfield12 = << >>, !.orderRejectedReturnBitfield13 = << >>, !.orderRejectedReturnBitfield14 = << >>, !.orderRejectedReturnBitfield15 = << >>, !.orderRejectedReturnBitfield16 = << >>, !.orderRejectedReturnBitfield17 = << >>, !.orderRejectedReturnBitfield18 = << >>, !.side = << >>, !.price = << >>, !.ordType = << >>, !.timeInForce = << >>, !.minQty = << >>, !.symbolLong = << >>, !.capacity = << >>, !.account = << >>, !.clearingFirm = << >>, !.clearingAccount = << >>, !.orderQty = << >>, !.preventMatch = << >>, !.maturityDate = << >>, !.openClose = << >>, !.stopPx = << >>, !.cmtaNumber = << >>, !.ctiCode = << >>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.frequentTraderId = << >>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 90) \o <<0>> ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 17, !.orderRejectedReturnBitfield1 = <<81>>, !.orderRejectedReturnBitfield2 = <<64>>, !.orderRejectedReturnBitfield3 = <<66>>, !.orderRejectedReturnBitfield4 = <<1>>, !.orderRejectedReturnBitfield9 = <<0>>, !.orderRejectedReturnBitfield12 = <<5>>, !.orderRejectedReturnBitfield16 = <<0>>, !.orderRejectedReturnBitfield18 = << >>, !.side = <<Placed(109, 1)>>, !.price = << >>, !.ordType = <<Placed(110, 1)>>, !.timeInForce = << >>, !.minQty = <<Placed(111, 4)>>, !.symbolLong = << >>, !.capacity = <<Placed(115, 1)>>, !.account = << >>, !.clearingFirm = <<Placed(116, 4)>>, !.clearingAccount = << >>, !.orderQty = <<Placed(120, 4)>>, !.preventMatch = << >>, !.maturityDate = <<Placed(124, 4)>>, !.openClose = << >>, !.stopPx = <<Placed(128, 8)>>, !.cmtaNumber = << >>, !.ctiCode = <<Placed(136, 1)>>, !.manualOrderIndicator = << >>, !.oeoid = <<Placed(137, 18)>>, !.frequentTraderId = << >>, !.custOrderHandlingInst = <<Placed(155, 1)>>],
+         sent  |-> Placed(1, 90) \o <<17, 81, 64, 66, 1>> \o Placed(96, 3) \o <<4, 0>> \o Placed(101, 2) \o <<5>> \o Placed(104, 3) \o <<0, 128>> \o Placed(109, 47) ],
+       [ value |-> [first EXCEPT !.orderRejectedReturnBitfield1 = <<97>>, !.orderRejectedReturnBitfield2 = <<0>>, !.orderRejectedReturnBitfield3 = <<131>>, !.orderRejectedReturnBitfield4 = <<1>>, !.orderRejectedReturnBitfield8 = <<0>>, !.orderRejectedReturnBitfield12 = <<1>>, !.price = << >>, !.ordType = << >>, !.timeInForce = <<Placed(111, 1)>>, !.minQty = <<Placed(112, 4)>>, !.symbolLong = << >>, !.capacity = << >>, !.account = <<Placed(116, 16)>>, !.clearingFirm = <<Placed(132, 4)>>, !.clearingAccount = << >>, !.orderQty = << >>, !.preventMatch = <<Placed(136, 3)>>, !.maturityDate = <<Placed(139, 4)>>, !.openClose = << >>, !.stopPx = << >>, !.cmtaNumber = <<Placed(143, 4)>>, !.ctiCode = <<Placed(147, 1)>>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.frequentTraderId = <<Placed(148, 6)>>, !.custOrderHandlingInst = <<Placed(154, 1)>>],
+         sent  |-> Placed(1, 90) \o <<18, 97, 0, 131, 1>> \o Placed(96, 3) \o <<0, 32>> \o Placed(101, 2) \o <<1>> \o Placed(104, 3) \o <<1, 128>> \o Placed(109, 46) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 17, !.orderRejectedReturnBitfield1 = <<116>>, !.orderRejectedReturnBitfield2 = <<0>>, !.orderRejectedReturnBitfield3 = <<196>>, !.orderRejectedReturnBitfield4 = <<1>>, !.orderRejectedReturnBitfield8 = <<0>>, !.orderRejectedReturnBitfield9 = <<0>>, !.orderRejectedReturnBitfield12 = <<6>>, !.orderRejectedReturnBitfield18 = << >>, !.side = << >>, !.price = <<Placed(109, 8)>>, !.ordType = <<Placed(117, 1)>>, !.timeInForce = <<Placed(118, 1)>>, !.minQty = <<Placed(119, 4)>>, !.symbolLong = << >>, !.capacity = << >>, !.account = << >>, !.clearingFirm = << >>, !.clearingAccount = <<Placed(123, 4)>>, !.orderQty = <<Placed(127, 4)>>, !.preventMatch = <<Placed(131, 3)>>, !.maturityDate = <<Placed(134, 4)>>, !.openClose = << >>, !.stopPx = << >>, !.cmtaNumber = << >>, !.ctiCode = << >>, !.manualOrderIndicator = <<Placed(138, 1)>>, !.oeoid = <<Placed(139, 18)>>, !.frequentTraderId = <<Placed(157, 6)>>, !.custOrderHandlingInst = <<Placed(163, 1)>>],
+         sent  |-> Placed(1, 90) \o <<17, 116, 0, 196, 1>> \o Placed(96, 3) \o <<0, 0>> \o Placed(101, 2) \o <<6>> \o Placed(104, 3) \o <<1, 128>> \o Placed(109, 55) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 15, !.orderRejectedReturnBitfield1 = <<0>>, !.orderRejectedReturnBitfield4 = <<1>>, !.orderRejectedReturnBitfield8 = <<0>>, !.orderRejectedReturnBitfield9 = <<0>>, !.orderRejectedReturnBitfield12 = <<0>>, !.orderRejectedReturnBitfield16 = << >>, !.orderRejectedReturnBitfield17 = << >>, !.orderRejectedReturnBitfield18 = << >>, !.side = << >>, !.price = << >>, !.ordType = << >>, !.timeInForce = << >>, !.minQty = << >>, !.symbolLong = <<Placed(107, 8)>>, !.capacity = <<Placed(115, 1)>>, !.account = <<Placed(116, 16)>>, !.clearingFirm = <<Placed(132, 4)>>, !.clearingAccount = <<Placed(136, 4)>>, !.orderQty = <<Placed(140, 4)>>, !.preventMatch = <<Placed(144, 3)>>, !.maturityDate = <<Placed(147, 4)>>, !.openClose = << >>, !.stopPx = << >>, !.cmtaNumber = << >>, !.ctiCode = << >>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.frequentTraderId = << >>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 90) \o <<15, 0, 65, 199, 1>> \o Placed(96, 3) \o <<0, 0>> \o Placed(101, 2) \o <<0>> \o Placed(104, 47) ],
+       [ value |-> [first EXCEPT !.orderRejectedReturnBitfield4 = <<1>>, !.orderRejectedReturnBitfield8 = <<0>>, !.orderRejectedReturnBitfield9 = <<0>>, !.orderRejectedReturnBitfield12 = <<0>>, !.orderRejectedReturnBitfield16 = <<0>>, !.orderRejectedReturnBitfield17 = <<0>>, !.openClose = << >>, !.stopPx = << >>, !.cmtaNumber = << >>, !.ctiCode = << >>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.frequentTraderId = << >>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 90) \o <<18, 117, 65, 199, 1>> \o Placed(96, 3) \o <<0, 0>> \o Placed(101, 2) \o <<0>> \o Placed(104, 3) \o <<0, 0>> \o Placed(109, 60) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 17, !.orderRejectedReturnBitfield1 = <<0>>, !.orderRejectedReturnBitfield2 = <<0>>, !.orderRejectedReturnBitfield3 = <<0>>, !.orderRejectedReturnBitfield4 = <<8>>, !.orderRejectedReturnBitfield18 = << >>, !.side = << >>, !.price = << >>, !.ordType = << >>, !.timeInForce = << >>, !.minQty = << >>, !.symbolLong = << >>, !.capacity = << >>, !.account = << >>, !.clearingFirm = << >>, !.clearingAccount = << >>, !.orderQty = << >>, !.preventMatch = << >>, !.maturityDate = << >>, !.openClose = <<Placed(109, 1)>>, !.stopPx = <<Placed(110, 8)>>, !.cmtaNumber = <<Placed(118, 4)>>, !.ctiCode = <<Placed(122, 1)>>, !.manualOrderIndicator = <<Placed(123, 1)>>, !.oeoid = <<Placed(124, 18)>>, !.frequentTraderId = <<Placed(142, 6)>>, !.custOrderHandlingInst = <<Placed(148, 1)>>],
+         sent  |-> Placed(1, 90) \o <<17, 0, 0, 0, 8>> \o Placed(96, 3) \o <<4, 32>> \o Placed(101, 2) \o <<7>> \o Placed(104, 3) \o <<1, 128>> \o Placed(109, 40) ] >>
+
+(* Order Rejected Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderRejectedMessage ==
+    \A at \in DOMAIN LaidOrderRejectedMessage :
+        LET laid == LaidOrderRejectedMessage[at]
+            read == DecodeOrderRejectedMessage(laid.sent)
+        IN  /\ EncodeOrderRejectedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Update Rejected Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteUpdateRejectedMessage ==
+    << [ value |-> [ transactionTime   |-> Placed(1, 8),
+                     quoteUpdateId     |-> Placed(9, 16),
+                     quoteRejectReason |-> Placed(25, 1),
+                     reserved17        |-> Placed(26, 17) ],
+         sent  |-> Placed(1, 42) ] >>
+
+(* Quote Update Rejected Message writes every byte where the model places it, and reads it from there *)
+LayoutQuoteUpdateRejectedMessage ==
+    \A at \in DOMAIN LaidQuoteUpdateRejectedMessage :
+        LET laid == LaidQuoteUpdateRejectedMessage[at]
+            read == DecodeQuoteUpdateRejectedMessage(laid.sent)
+        IN  /\ EncodeQuoteUpdateRejectedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Modified Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderModifiedMessage ==
+    LET first ==
+            [ transactionTime               |-> Placed(1, 8),
+              clOrdId                       |-> Placed(9, 20),
+              orderId                       |-> Placed(29, 8),
+              reserved1                     |-> Placed(37, 1),
+              numberOfReturnBitfields       |-> 18,
+              orderModifiedReturnBitfield1  |-> <<117>>,
+              orderModifiedReturnBitfield2  |-> <<65>>,
+              orderModifiedReturnBitfield3  |-> <<199>>,
+              orderModifiedReturnBitfield4  |-> <<9>>,
+              orderModifiedReturnBitfield5  |-> <<195>>,
+              orderModifiedReturnBitfield6  |-> <<Placed(44, 1)>>,
+              orderModifiedReturnBitfield7  |-> <<Placed(45, 1)>>,
+              orderModifiedReturnBitfield8  |-> <<4>>,
+              orderModifiedReturnBitfield9  |-> <<32>>,
+              orderModifiedReturnBitfield10 |-> <<Placed(48, 1)>>,
+              orderModifiedReturnBitfield11 |-> <<Placed(49, 1)>>,
+              orderModifiedReturnBitfield12 |-> <<7>>,
+              orderModifiedReturnBitfield13 |-> <<Placed(51, 1)>>,
+              orderModifiedReturnBitfield14 |-> <<Placed(52, 1)>>,
+              orderModifiedReturnBitfield15 |-> <<Placed(53, 1)>>,
+              orderModifiedReturnBitfield16 |-> <<1>>,
+              orderModifiedReturnBitfield17 |-> <<128>>,
+              orderModifiedReturnBitfield18 |-> <<Placed(56, 1)>>,
+              side                          |-> <<Placed(57, 1)>>,
+              price                         |-> <<Placed(58, 8)>>,
+              ordType                       |-> <<Placed(66, 1)>>,
+              timeInForce                   |-> <<Placed(67, 1)>>,
+              minQty                        |-> <<Placed(68, 4)>>,
+              symbolLong                    |-> <<Placed(72, 8)>>,
+              capacity                      |-> <<Placed(80, 1)>>,
+              account                       |-> <<Placed(81, 16)>>,
+              clearingFirm                  |-> <<Placed(97, 4)>>,
+              clearingAccount               |-> <<Placed(101, 4)>>,
+              orderQty                      |-> <<Placed(105, 4)>>,
+              preventMatch                  |-> <<Placed(109, 3)>>,
+              maturityDate                  |-> <<Placed(112, 4)>>,
+              openClose                     |-> <<Placed(116, 1)>>,
+              origClOrdId                   |-> <<Placed(117, 20)>>,
+              leavesQty                     |-> <<Placed(137, 4)>>,
+              baseLiquidityIndicator        |-> <<Placed(141, 1)>>,
+              expireTime                    |-> <<Placed(142, 8)>>,
+              stopPx                        |-> <<Placed(150, 8)>>,
+              cmtaNumber                    |-> <<Placed(158, 4)>>,
+              ctiCode                       |-> <<Placed(162, 1)>>,
+              manualOrderIndicator          |-> <<Placed(163, 1)>>,
+              oeoid                         |-> <<Placed(164, 18)>>,
+              frequentTraderId              |-> <<Placed(182, 6)>>,
+              custOrderHandlingInst         |-> <<Placed(188, 1)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 37) \o <<18, 117, 65, 199, 9, 195>> \o Placed(44, 2) \o <<4, 32>> \o Placed(48, 2) \o <<7>> \o Placed(51, 3) \o <<1, 128>> \o Placed(56, 133) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 0, !.orderModifiedReturnBitfield1 = << >>, !.orderModifiedReturnBitfield2 = << >>, !.orderModifiedReturnBitfield3 = << >>, !.orderModifiedReturnBitfield4 = << >>, !.orderModifiedReturnBitfield5 = << >>, !.orderModifiedReturnBitfield6 = << >>, !.orderModifiedReturnBitfield7 = << >>, !.orderModifiedReturnBitfield8 = << >>, !.orderModifiedReturnBitfield9 = << >>, !.orderModifiedReturnBitfield10 = << >>, !.orderModifiedReturnBitfield11 = << >>, !.orderModifiedReturnBitfield12 = << >>, !.orderModifiedReturnBitfield13 = << >>, !.orderModifiedReturnBitfield14 = << >>, !.orderModifiedReturnBitfield15 = << >>, !.orderModifiedReturnBitfield16 = << >>, !.orderModifiedReturnBitfield17 = << >>, !.orderModifiedReturnBitfield18 = << >>, !.side = << >>, !.price = << >>, !.ordType = << >>, !.timeInForce = << >>, !.minQty = << >>, !.symbolLong = << >>, !.capacity = << >>, !.account = << >>, !.clearingFirm = << >>, !.clearingAccount = << >>, !.orderQty = << >>, !.preventMatch = << >>, !.maturityDate = << >>, !.openClose = << >>, !.origClOrdId = << >>, !.leavesQty = << >>, !.baseLiquidityIndicator = << >>, !.expireTime = << >>, !.stopPx = << >>, !.cmtaNumber = << >>, !.ctiCode = << >>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.frequentTraderId = << >>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 37) \o <<0>> ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 17, !.orderModifiedReturnBitfield1 = <<81>>, !.orderModifiedReturnBitfield2 = <<64>>, !.orderModifiedReturnBitfield3 = <<66>>, !.orderModifiedReturnBitfield4 = <<1>>, !.orderModifiedReturnBitfield5 = <<65>>, !.orderModifiedReturnBitfield9 = <<0>>, !.orderModifiedReturnBitfield12 = <<5>>, !.orderModifiedReturnBitfield16 = <<0>>, !.orderModifiedReturnBitfield18 = << >>, !.side = <<Placed(56, 1)>>, !.price = << >>, !.ordType = <<Placed(57, 1)>>, !.timeInForce = << >>, !.minQty = <<Placed(58, 4)>>, !.symbolLong = << >>, !.capacity = <<Placed(62, 1)>>, !.account = << >>, !.clearingFirm = <<Placed(63, 4)>>, !.clearingAccount = << >>, !.orderQty = <<Placed(67, 4)>>, !.preventMatch = << >>, !.maturityDate = <<Placed(71, 4)>>, !.openClose = << >>, !.origClOrdId = <<Placed(75, 20)>>, !.leavesQty = << >>, !.baseLiquidityIndicator = <<Placed(95, 1)>>, !.expireTime = << >>, !.stopPx = <<Placed(96, 8)>>, !.cmtaNumber = << >>, !.ctiCode = <<Placed(104, 1)>>, !.manualOrderIndicator = << >>, !.oeoid = <<Placed(105, 18)>>, !.frequentTraderId = << >>, !.custOrderHandlingInst = <<Placed(123, 1)>>],
+         sent  |-> Placed(1, 37) \o <<17, 81, 64, 66, 1, 65>> \o Placed(44, 2) \o <<4, 0>> \o Placed(48, 2) \o <<5>> \o Placed(51, 3) \o <<0, 128>> \o Placed(56, 68) ],
+       [ value |-> [first EXCEPT !.orderModifiedReturnBitfield1 = <<97>>, !.orderModifiedReturnBitfield2 = <<0>>, !.orderModifiedReturnBitfield3 = <<131>>, !.orderModifiedReturnBitfield4 = <<1>>, !.orderModifiedReturnBitfield5 = <<66>>, !.orderModifiedReturnBitfield8 = <<0>>, !.orderModifiedReturnBitfield12 = <<1>>, !.price = << >>, !.ordType = << >>, !.timeInForce = <<Placed(58, 1)>>, !.minQty = <<Placed(59, 4)>>, !.symbolLong = << >>, !.capacity = << >>, !.account = <<Placed(63, 16)>>, !.clearingFirm = <<Placed(79, 4)>>, !.clearingAccount = << >>, !.orderQty = << >>, !.preventMatch = <<Placed(83, 3)>>, !.maturityDate = <<Placed(86, 4)>>, !.openClose = << >>, !.origClOrdId = << >>, !.leavesQty = <<Placed(90, 4)>>, !.baseLiquidityIndicator = <<Placed(94, 1)>>, !.expireTime = << >>, !.stopPx = << >>, !.cmtaNumber = <<Placed(95, 4)>>, !.ctiCode = <<Placed(99, 1)>>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.frequentTraderId = <<Placed(100, 6)>>, !.custOrderHandlingInst = <<Placed(106, 1)>>],
+         sent  |-> Placed(1, 37) \o <<18, 97, 0, 131, 1, 66>> \o Placed(44, 2) \o <<0, 32>> \o Placed(48, 2) \o <<1>> \o Placed(51, 3) \o <<1, 128>> \o Placed(56, 51) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 15, !.orderModifiedReturnBitfield1 = <<116>>, !.orderModifiedReturnBitfield2 = <<0>>, !.orderModifiedReturnBitfield3 = <<196>>, !.orderModifiedReturnBitfield4 = <<1>>, !.orderModifiedReturnBitfield5 = <<128>>, !.orderModifiedReturnBitfield12 = <<1>>, !.orderModifiedReturnBitfield16 = << >>, !.orderModifiedReturnBitfield17 = << >>, !.orderModifiedReturnBitfield18 = << >>, !.side = << >>, !.price = <<Placed(54, 8)>>, !.ordType = <<Placed(62, 1)>>, !.timeInForce = <<Placed(63, 1)>>, !.minQty = <<Placed(64, 4)>>, !.symbolLong = << >>, !.capacity = << >>, !.account = << >>, !.clearingFirm = << >>, !.clearingAccount = <<Placed(68, 4)>>, !.orderQty = <<Placed(72, 4)>>, !.preventMatch = <<Placed(76, 3)>>, !.maturityDate = <<Placed(79, 4)>>, !.openClose = << >>, !.origClOrdId = << >>, !.leavesQty = << >>, !.baseLiquidityIndicator = << >>, !.expireTime = <<Placed(83, 8)>>, !.stopPx = <<Placed(91, 8)>>, !.cmtaNumber = <<Placed(99, 4)>>, !.ctiCode = <<Placed(103, 1)>>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.frequentTraderId = << >>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 37) \o <<15, 116, 0, 196, 1, 128>> \o Placed(44, 2) \o <<4, 32>> \o Placed(48, 2) \o <<1>> \o Placed(51, 53) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 17, !.orderModifiedReturnBitfield1 = <<0>>, !.orderModifiedReturnBitfield4 = <<1>>, !.orderModifiedReturnBitfield5 = <<0>>, !.orderModifiedReturnBitfield8 = <<0>>, !.orderModifiedReturnBitfield9 = <<0>>, !.orderModifiedReturnBitfield12 = <<6>>, !.orderModifiedReturnBitfield18 = << >>, !.side = << >>, !.price = << >>, !.ordType = << >>, !.timeInForce = << >>, !.minQty = << >>, !.symbolLong = <<Placed(56, 8)>>, !.capacity = <<Placed(64, 1)>>, !.account = <<Placed(65, 16)>>, !.clearingFirm = <<Placed(81, 4)>>, !.clearingAccount = <<Placed(85, 4)>>, !.orderQty = <<Placed(89, 4)>>, !.preventMatch = <<Placed(93, 3)>>, !.maturityDate = <<Placed(96, 4)>>, !.openClose = << >>, !.origClOrdId = << >>, !.leavesQty = << >>, !.baseLiquidityIndicator = << >>, !.expireTime = << >>, !.stopPx = << >>, !.cmtaNumber = << >>, !.ctiCode = << >>, !.manualOrderIndicator = <<Placed(100, 1)>>, !.oeoid = <<Placed(101, 18)>>, !.frequentTraderId = <<Placed(119, 6)>>, !.custOrderHandlingInst = <<Placed(125, 1)>>],
+         sent  |-> Placed(1, 37) \o <<17, 0, 65, 199, 1, 0>> \o Placed(44, 2) \o <<0, 0>> \o Placed(48, 2) \o <<6>> \o Placed(51, 3) \o <<1, 128>> \o Placed(56, 70) ],
+       [ value |-> [first EXCEPT !.orderModifiedReturnBitfield4 = <<1>>, !.orderModifiedReturnBitfield5 = <<0>>, !.orderModifiedReturnBitfield8 = <<0>>, !.orderModifiedReturnBitfield9 = <<0>>, !.orderModifiedReturnBitfield12 = <<0>>, !.orderModifiedReturnBitfield16 = <<0>>, !.orderModifiedReturnBitfield17 = <<0>>, !.openClose = << >>, !.origClOrdId = << >>, !.leavesQty = << >>, !.baseLiquidityIndicator = << >>, !.expireTime = << >>, !.stopPx = << >>, !.cmtaNumber = << >>, !.ctiCode = << >>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.frequentTraderId = << >>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 37) \o <<18, 117, 65, 199, 1, 0>> \o Placed(44, 2) \o <<0, 0>> \o Placed(48, 2) \o <<0>> \o Placed(51, 3) \o <<0, 0>> \o Placed(56, 60) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 17, !.orderModifiedReturnBitfield1 = <<0>>, !.orderModifiedReturnBitfield2 = <<0>>, !.orderModifiedReturnBitfield3 = <<0>>, !.orderModifiedReturnBitfield4 = <<8>>, !.orderModifiedReturnBitfield18 = << >>, !.side = << >>, !.price = << >>, !.ordType = << >>, !.timeInForce = << >>, !.minQty = << >>, !.symbolLong = << >>, !.capacity = << >>, !.account = << >>, !.clearingFirm = << >>, !.clearingAccount = << >>, !.orderQty = << >>, !.preventMatch = << >>, !.maturityDate = << >>, !.openClose = <<Placed(56, 1)>>, !.origClOrdId = <<Placed(57, 20)>>, !.leavesQty = <<Placed(77, 4)>>, !.baseLiquidityIndicator = <<Placed(81, 1)>>, !.expireTime = <<Placed(82, 8)>>, !.stopPx = <<Placed(90, 8)>>, !.cmtaNumber = <<Placed(98, 4)>>, !.ctiCode = <<Placed(102, 1)>>, !.manualOrderIndicator = <<Placed(103, 1)>>, !.oeoid = <<Placed(104, 18)>>, !.frequentTraderId = <<Placed(122, 6)>>, !.custOrderHandlingInst = <<Placed(128, 1)>>],
+         sent  |-> Placed(1, 37) \o <<17, 0, 0, 0, 8, 195>> \o Placed(44, 2) \o <<4, 32>> \o Placed(48, 2) \o <<7>> \o Placed(51, 3) \o <<1, 128>> \o Placed(56, 73) ] >>
+
+(* Order Modified Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderModifiedMessage ==
+    \A at \in DOMAIN LaidOrderModifiedMessage :
+        LET laid == LaidOrderModifiedMessage[at]
+            read == DecodeOrderModifiedMessage(laid.sent)
+        IN  /\ EncodeOrderModifiedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Restated Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteRestatedMessage ==
+    << [ value |-> [ transactionTime   |-> Placed(1, 8),
+                     quoteUpdateId     |-> Placed(9, 16),
+                     orderId           |-> Placed(25, 8),
+                     leavesQty         |-> Placed(33, 4),
+                     workingPrice      |-> Placed(37, 8),
+                     symbolShort       |-> Placed(45, 6),
+                     side              |-> Placed(51, 1),
+                     restatementReason |-> Placed(52, 1) ],
+         sent  |-> Placed(1, 52) ] >>
+
+(* Quote Restated Message writes every byte where the model places it, and reads it from there *)
+LayoutQuoteRestatedMessage ==
+    \A at \in DOMAIN LaidQuoteRestatedMessage :
+        LET laid == LaidQuoteRestatedMessage[at]
+            read == DecodeQuoteRestatedMessage(laid.sent)
+        IN  /\ EncodeQuoteRestatedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* User Modify Rejected Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidUserModifyRejectedMessage ==
+    LET first ==
+            [ transactionTime                    |-> Placed(1, 8),
+              clOrdId                            |-> Placed(9, 20),
+              modifyRejectReason                 |-> Placed(29, 1),
+              text                               |-> Placed(30, 60),
+              reserved1                          |-> Placed(90, 1),
+              numberOfReturnBitfields            |-> 18,
+              userModifyRejectedReturnBitfield1  |-> <<Placed(92, 1)>>,
+              userModifyRejectedReturnBitfield2  |-> <<Placed(93, 1)>>,
+              userModifyRejectedReturnBitfield3  |-> <<Placed(94, 1)>>,
+              userModifyRejectedReturnBitfield4  |-> <<Placed(95, 1)>>,
+              userModifyRejectedReturnBitfield5  |-> <<Placed(96, 1)>>,
+              userModifyRejectedReturnBitfield6  |-> <<Placed(97, 1)>>,
+              userModifyRejectedReturnBitfield7  |-> <<Placed(98, 1)>>,
+              userModifyRejectedReturnBitfield8  |-> <<Placed(99, 1)>>,
+              userModifyRejectedReturnBitfield9  |-> <<Placed(100, 1)>>,
+              userModifyRejectedReturnBitfield10 |-> <<Placed(101, 1)>>,
+              userModifyRejectedReturnBitfield11 |-> <<Placed(102, 1)>>,
+              userModifyRejectedReturnBitfield12 |-> <<Placed(103, 1)>>,
+              userModifyRejectedReturnBitfield13 |-> <<Placed(104, 1)>>,
+              userModifyRejectedReturnBitfield14 |-> <<Placed(105, 1)>>,
+              userModifyRejectedReturnBitfield15 |-> <<Placed(106, 1)>>,
+              userModifyRejectedReturnBitfield16 |-> <<Placed(107, 1)>>,
+              userModifyRejectedReturnBitfield17 |-> <<Placed(108, 1)>>,
+              userModifyRejectedReturnBitfield18 |-> <<Placed(109, 1)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 90) \o <<18>> \o Placed(92, 18) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 0, !.userModifyRejectedReturnBitfield1 = << >>, !.userModifyRejectedReturnBitfield2 = << >>, !.userModifyRejectedReturnBitfield3 = << >>, !.userModifyRejectedReturnBitfield4 = << >>, !.userModifyRejectedReturnBitfield5 = << >>, !.userModifyRejectedReturnBitfield6 = << >>, !.userModifyRejectedReturnBitfield7 = << >>, !.userModifyRejectedReturnBitfield8 = << >>, !.userModifyRejectedReturnBitfield9 = << >>, !.userModifyRejectedReturnBitfield10 = << >>, !.userModifyRejectedReturnBitfield11 = << >>, !.userModifyRejectedReturnBitfield12 = << >>, !.userModifyRejectedReturnBitfield13 = << >>, !.userModifyRejectedReturnBitfield14 = << >>, !.userModifyRejectedReturnBitfield15 = << >>, !.userModifyRejectedReturnBitfield16 = << >>, !.userModifyRejectedReturnBitfield17 = << >>, !.userModifyRejectedReturnBitfield18 = << >>],
+         sent  |-> Placed(1, 90) \o <<0>> ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 17, !.userModifyRejectedReturnBitfield18 = << >>],
+         sent  |-> Placed(1, 90) \o <<17>> \o Placed(92, 17) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 15, !.userModifyRejectedReturnBitfield16 = << >>, !.userModifyRejectedReturnBitfield17 = << >>, !.userModifyRejectedReturnBitfield18 = << >>],
+         sent  |-> Placed(1, 90) \o <<15>> \o Placed(92, 15) ] >>
+
+(* User Modify Rejected Message writes every byte where the model places it, and reads it from there *)
+LayoutUserModifyRejectedMessage ==
+    \A at \in DOMAIN LaidUserModifyRejectedMessage :
+        LET laid == LaidUserModifyRejectedMessage[at]
+            read == DecodeUserModifyRejectedMessage(laid.sent)
+        IN  /\ EncodeUserModifyRejectedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Cancelled Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderCancelledMessage ==
+    LET first ==
+            [ transactionTime                |-> Placed(1, 8),
+              clOrdId                        |-> Placed(9, 20),
+              cancelReason                   |-> Placed(29, 1),
+              reserved1                      |-> Placed(30, 1),
+              numberOfReturnBitfields        |-> 18,
+              orderCancelledReturnBitfield1  |-> <<117>>,
+              orderCancelledReturnBitfield2  |-> <<65>>,
+              orderCancelledReturnBitfield3  |-> <<199>>,
+              orderCancelledReturnBitfield4  |-> <<9>>,
+              orderCancelledReturnBitfield5  |-> <<143>>,
+              orderCancelledReturnBitfield6  |-> <<1>>,
+              orderCancelledReturnBitfield7  |-> <<Placed(38, 1)>>,
+              orderCancelledReturnBitfield8  |-> <<4>>,
+              orderCancelledReturnBitfield9  |-> <<32>>,
+              orderCancelledReturnBitfield10 |-> <<Placed(41, 1)>>,
+              orderCancelledReturnBitfield11 |-> <<Placed(42, 1)>>,
+              orderCancelledReturnBitfield12 |-> <<7>>,
+              orderCancelledReturnBitfield13 |-> <<Placed(44, 1)>>,
+              orderCancelledReturnBitfield14 |-> <<Placed(45, 1)>>,
+              orderCancelledReturnBitfield15 |-> <<Placed(46, 1)>>,
+              orderCancelledReturnBitfield16 |-> <<1>>,
+              orderCancelledReturnBitfield17 |-> <<128>>,
+              orderCancelledReturnBitfield18 |-> <<Placed(49, 1)>>,
+              side                           |-> <<Placed(50, 1)>>,
+              price                          |-> <<Placed(51, 8)>>,
+              ordType                        |-> <<Placed(59, 1)>>,
+              timeInForce                    |-> <<Placed(60, 1)>>,
+              minQty                         |-> <<Placed(61, 4)>>,
+              symbolLong                     |-> <<Placed(65, 8)>>,
+              capacity                       |-> <<Placed(73, 1)>>,
+              account                        |-> <<Placed(74, 16)>>,
+              clearingFirm                   |-> <<Placed(90, 4)>>,
+              clearingAccount                |-> <<Placed(94, 4)>>,
+              orderQty                       |-> <<Placed(98, 4)>>,
+              preventMatch                   |-> <<Placed(102, 3)>>,
+              maturityDate                   |-> <<Placed(105, 4)>>,
+              openClose                      |-> <<Placed(109, 1)>>,
+              origClOrdId                    |-> <<Placed(110, 20)>>,
+              leavesQty                      |-> <<Placed(130, 4)>>,
+              lastShares                     |-> <<Placed(134, 4)>>,
+              lastPx                         |-> <<Placed(138, 8)>>,
+              expireTime                     |-> <<Placed(146, 8)>>,
+              secondaryOrderId               |-> <<Placed(154, 8)>>,
+              stopPx                         |-> <<Placed(162, 8)>>,
+              cmtaNumber                     |-> <<Placed(170, 4)>>,
+              ctiCode                        |-> <<Placed(174, 1)>>,
+              manualOrderIndicator           |-> <<Placed(175, 1)>>,
+              oeoid                          |-> <<Placed(176, 18)>>,
+              frequentTraderId               |-> <<Placed(194, 6)>>,
+              custOrderHandlingInst          |-> <<Placed(200, 1)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 30) \o <<18, 117, 65, 199, 9, 143, 1>> \o Placed(38, 1) \o <<4, 32>> \o Placed(41, 2) \o <<7>> \o Placed(44, 3) \o <<1, 128>> \o Placed(49, 152) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 0, !.orderCancelledReturnBitfield1 = << >>, !.orderCancelledReturnBitfield2 = << >>, !.orderCancelledReturnBitfield3 = << >>, !.orderCancelledReturnBitfield4 = << >>, !.orderCancelledReturnBitfield5 = << >>, !.orderCancelledReturnBitfield6 = << >>, !.orderCancelledReturnBitfield7 = << >>, !.orderCancelledReturnBitfield8 = << >>, !.orderCancelledReturnBitfield9 = << >>, !.orderCancelledReturnBitfield10 = << >>, !.orderCancelledReturnBitfield11 = << >>, !.orderCancelledReturnBitfield12 = << >>, !.orderCancelledReturnBitfield13 = << >>, !.orderCancelledReturnBitfield14 = << >>, !.orderCancelledReturnBitfield15 = << >>, !.orderCancelledReturnBitfield16 = << >>, !.orderCancelledReturnBitfield17 = << >>, !.orderCancelledReturnBitfield18 = << >>, !.side = << >>, !.price = << >>, !.ordType = << >>, !.timeInForce = << >>, !.minQty = << >>, !.symbolLong = << >>, !.capacity = << >>, !.account = << >>, !.clearingFirm = << >>, !.clearingAccount = << >>, !.orderQty = << >>, !.preventMatch = << >>, !.maturityDate = << >>, !.openClose = << >>, !.origClOrdId = << >>, !.leavesQty = << >>, !.lastShares = << >>, !.lastPx = << >>, !.expireTime = << >>, !.secondaryOrderId = << >>, !.stopPx = << >>, !.cmtaNumber = << >>, !.ctiCode = << >>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.frequentTraderId = << >>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 30) \o <<0>> ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 17, !.orderCancelledReturnBitfield1 = <<81>>, !.orderCancelledReturnBitfield2 = <<64>>, !.orderCancelledReturnBitfield3 = <<66>>, !.orderCancelledReturnBitfield4 = <<1>>, !.orderCancelledReturnBitfield5 = <<133>>, !.orderCancelledReturnBitfield6 = <<0>>, !.orderCancelledReturnBitfield9 = <<0>>, !.orderCancelledReturnBitfield12 = <<5>>, !.orderCancelledReturnBitfield16 = <<0>>, !.orderCancelledReturnBitfield18 = << >>, !.side = <<Placed(49, 1)>>, !.price = << >>, !.ordType = <<Placed(50, 1)>>, !.timeInForce = << >>, !.minQty = <<Placed(51, 4)>>, !.symbolLong = << >>, !.capacity = <<Placed(55, 1)>>, !.account = << >>, !.clearingFirm = <<Placed(56, 4)>>, !.clearingAccount = << >>, !.orderQty = <<Placed(60, 4)>>, !.preventMatch = << >>, !.maturityDate = <<Placed(64, 4)>>, !.openClose = << >>, !.origClOrdId = <<Placed(68, 20)>>, !.leavesQty = << >>, !.lastShares = <<Placed(88, 4)>>, !.lastPx = << >>, !.expireTime = <<Placed(92, 8)>>, !.secondaryOrderId = << >>, !.stopPx = <<Placed(100, 8)>>, !.cmtaNumber = << >>, !.ctiCode = <<Placed(108, 1)>>, !.manualOrderIndicator = << >>, !.oeoid = <<Placed(109, 18)>>, !.frequentTraderId = << >>, !.custOrderHandlingInst = <<Placed(127, 1)>>],
+         sent  |-> Placed(1, 30) \o <<17, 81, 64, 66, 1, 133, 0>> \o Placed(38, 1) \o <<4, 0>> \o Placed(41, 2) \o <<5>> \o Placed(44, 3) \o <<0, 128>> \o Placed(49, 79) ],
+       [ value |-> [first EXCEPT !.orderCancelledReturnBitfield1 = <<97>>, !.orderCancelledReturnBitfield2 = <<0>>, !.orderCancelledReturnBitfield3 = <<131>>, !.orderCancelledReturnBitfield4 = <<1>>, !.orderCancelledReturnBitfield5 = <<6>>, !.orderCancelledReturnBitfield9 = <<0>>, !.orderCancelledReturnBitfield12 = <<6>>, !.orderCancelledReturnBitfield16 = <<0>>, !.orderCancelledReturnBitfield17 = <<0>>, !.price = << >>, !.ordType = << >>, !.timeInForce = <<Placed(51, 1)>>, !.minQty = <<Placed(52, 4)>>, !.symbolLong = << >>, !.capacity = << >>, !.account = <<Placed(56, 16)>>, !.clearingFirm = <<Placed(72, 4)>>, !.clearingAccount = << >>, !.orderQty = << >>, !.preventMatch = <<Placed(76, 3)>>, !.maturityDate = <<Placed(79, 4)>>, !.openClose = << >>, !.origClOrdId = << >>, !.leavesQty = <<Placed(83, 4)>>, !.lastShares = <<Placed(87, 4)>>, !.lastPx = << >>, !.expireTime = << >>, !.secondaryOrderId = <<Placed(91, 8)>>, !.stopPx = <<Placed(99, 8)>>, !.cmtaNumber = << >>, !.ctiCode = << >>, !.manualOrderIndicator = <<Placed(107, 1)>>, !.oeoid = <<Placed(108, 18)>>, !.frequentTraderId = << >>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 30) \o <<18, 97, 0, 131, 1, 6, 1>> \o Placed(38, 1) \o <<4, 0>> \o Placed(41, 2) \o <<6>> \o Placed(44, 3) \o <<0, 0>> \o Placed(49, 77) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 17, !.orderCancelledReturnBitfield1 = <<116>>, !.orderCancelledReturnBitfield2 = <<0>>, !.orderCancelledReturnBitfield3 = <<196>>, !.orderCancelledReturnBitfield4 = <<1>>, !.orderCancelledReturnBitfield5 = <<136>>, !.orderCancelledReturnBitfield9 = <<0>>, !.orderCancelledReturnBitfield12 = <<0>>, !.orderCancelledReturnBitfield18 = << >>, !.side = << >>, !.price = <<Placed(49, 8)>>, !.ordType = <<Placed(57, 1)>>, !.timeInForce = <<Placed(58, 1)>>, !.minQty = <<Placed(59, 4)>>, !.symbolLong = << >>, !.capacity = << >>, !.account = << >>, !.clearingFirm = << >>, !.clearingAccount = <<Placed(63, 4)>>, !.orderQty = <<Placed(67, 4)>>, !.preventMatch = <<Placed(71, 3)>>, !.maturityDate = <<Placed(74, 4)>>, !.openClose = << >>, !.origClOrdId = << >>, !.leavesQty = << >>, !.lastShares = << >>, !.lastPx = <<Placed(78, 8)>>, !.expireTime = <<Placed(86, 8)>>, !.secondaryOrderId = <<Placed(94, 8)>>, !.stopPx = <<Placed(102, 8)>>, !.cmtaNumber = << >>, !.ctiCode = << >>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.frequentTraderId = <<Placed(110, 6)>>, !.custOrderHandlingInst = <<Placed(116, 1)>>],
+         sent  |-> Placed(1, 30) \o <<17, 116, 0, 196, 1, 136, 1>> \o Placed(38, 1) \o <<4, 0>> \o Placed(41, 2) \o <<0>> \o Placed(44, 3) \o <<1, 128>> \o Placed(49, 68) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 17, !.orderCancelledReturnBitfield1 = <<0>>, !.orderCancelledReturnBitfield4 = <<1>>, !.orderCancelledReturnBitfield5 = <<0>>, !.orderCancelledReturnBitfield6 = <<0>>, !.orderCancelledReturnBitfield8 = <<0>>, !.orderCancelledReturnBitfield18 = << >>, !.side = << >>, !.price = << >>, !.ordType = << >>, !.timeInForce = << >>, !.minQty = << >>, !.symbolLong = <<Placed(49, 8)>>, !.capacity = <<Placed(57, 1)>>, !.account = <<Placed(58, 16)>>, !.clearingFirm = <<Placed(74, 4)>>, !.clearingAccount = <<Placed(78, 4)>>, !.orderQty = <<Placed(82, 4)>>, !.preventMatch = <<Placed(86, 3)>>, !.maturityDate = <<Placed(89, 4)>>, !.openClose = << >>, !.origClOrdId = << >>, !.leavesQty = << >>, !.lastShares = << >>, !.lastPx = << >>, !.expireTime = << >>, !.secondaryOrderId = << >>, !.stopPx = << >>, !.cmtaNumber = <<Placed(93, 4)>>, !.ctiCode = <<Placed(97, 1)>>, !.manualOrderIndicator = <<Placed(98, 1)>>, !.oeoid = <<Placed(99, 18)>>, !.frequentTraderId = <<Placed(117, 6)>>, !.custOrderHandlingInst = <<Placed(123, 1)>>],
+         sent  |-> Placed(1, 30) \o <<17, 0, 65, 199, 1, 0, 0>> \o Placed(38, 1) \o <<0, 32>> \o Placed(41, 2) \o <<7>> \o Placed(44, 3) \o <<1, 128>> \o Placed(49, 75) ],
+       [ value |-> [first EXCEPT !.orderCancelledReturnBitfield4 = <<1>>, !.orderCancelledReturnBitfield5 = <<0>>, !.orderCancelledReturnBitfield6 = <<0>>, !.orderCancelledReturnBitfield8 = <<0>>, !.orderCancelledReturnBitfield9 = <<0>>, !.orderCancelledReturnBitfield12 = <<0>>, !.orderCancelledReturnBitfield16 = <<0>>, !.orderCancelledReturnBitfield17 = <<0>>, !.openClose = << >>, !.origClOrdId = << >>, !.leavesQty = << >>, !.lastShares = << >>, !.lastPx = << >>, !.expireTime = << >>, !.secondaryOrderId = << >>, !.stopPx = << >>, !.cmtaNumber = << >>, !.ctiCode = << >>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.frequentTraderId = << >>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 30) \o <<18, 117, 65, 199, 1, 0, 0>> \o Placed(38, 1) \o <<0, 0>> \o Placed(41, 2) \o <<0>> \o Placed(44, 3) \o <<0, 0>> \o Placed(49, 60) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 17, !.orderCancelledReturnBitfield1 = <<0>>, !.orderCancelledReturnBitfield2 = <<0>>, !.orderCancelledReturnBitfield3 = <<0>>, !.orderCancelledReturnBitfield4 = <<8>>, !.orderCancelledReturnBitfield18 = << >>, !.side = << >>, !.price = << >>, !.ordType = << >>, !.timeInForce = << >>, !.minQty = << >>, !.symbolLong = << >>, !.capacity = << >>, !.account = << >>, !.clearingFirm = << >>, !.clearingAccount = << >>, !.orderQty = << >>, !.preventMatch = << >>, !.maturityDate = << >>, !.openClose = <<Placed(49, 1)>>, !.origClOrdId = <<Placed(50, 20)>>, !.leavesQty = <<Placed(70, 4)>>, !.lastShares = <<Placed(74, 4)>>, !.lastPx = <<Placed(78, 8)>>, !.expireTime = <<Placed(86, 8)>>, !.secondaryOrderId = <<Placed(94, 8)>>, !.stopPx = <<Placed(102, 8)>>, !.cmtaNumber = <<Placed(110, 4)>>, !.ctiCode = <<Placed(114, 1)>>, !.manualOrderIndicator = <<Placed(115, 1)>>, !.oeoid = <<Placed(116, 18)>>, !.frequentTraderId = <<Placed(134, 6)>>, !.custOrderHandlingInst = <<Placed(140, 1)>>],
+         sent  |-> Placed(1, 30) \o <<17, 0, 0, 0, 8, 143, 1>> \o Placed(38, 1) \o <<4, 32>> \o Placed(41, 2) \o <<7>> \o Placed(44, 3) \o <<1, 128>> \o Placed(49, 92) ] >>
+
+(* Order Cancelled Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderCancelledMessage ==
+    \A at \in DOMAIN LaidOrderCancelledMessage :
+        LET laid == LaidOrderCancelledMessage[at]
+            read == DecodeOrderCancelledMessage(laid.sent)
+        IN  /\ EncodeOrderCancelledMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Cancelled Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteCancelledMessage ==
+    << [ value |-> [ transactionTime |-> Placed(1, 8),
+                     quoteUpdateId   |-> Placed(9, 16),
+                     orderId         |-> Placed(25, 8),
+                     symbolShort     |-> Placed(33, 6),
+                     side            |-> Placed(39, 1),
+                     cancelReason    |-> Placed(40, 1) ],
+         sent  |-> Placed(1, 40) ] >>
+
+(* Quote Cancelled Message writes every byte where the model places it, and reads it from there *)
+LayoutQuoteCancelledMessage ==
+    \A at \in DOMAIN LaidQuoteCancelledMessage :
+        LET laid == LaidQuoteCancelledMessage[at]
+            read == DecodeQuoteCancelledMessage(laid.sent)
+        IN  /\ EncodeQuoteCancelledMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Cancel Rejected Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidCancelRejectedMessage ==
+    LET first ==
+            [ transactionTime                |-> Placed(1, 8),
+              clOrdId                        |-> Placed(9, 20),
+              cancelRejectReason             |-> Placed(29, 1),
+              text                           |-> Placed(30, 60),
+              reserved1                      |-> Placed(90, 1),
+              numberOfReturnBitfields        |-> 18,
+              cancelRejectedReturnBitfield1  |-> <<117>>,
+              cancelRejectedReturnBitfield2  |-> <<65>>,
+              cancelRejectedReturnBitfield3  |-> <<Placed(94, 1)>>,
+              cancelRejectedReturnBitfield4  |-> <<9>>,
+              cancelRejectedReturnBitfield5  |-> <<128>>,
+              cancelRejectedReturnBitfield6  |-> <<Placed(97, 1)>>,
+              cancelRejectedReturnBitfield7  |-> <<Placed(98, 1)>>,
+              cancelRejectedReturnBitfield8  |-> <<4>>,
+              cancelRejectedReturnBitfield9  |-> <<32>>,
+              cancelRejectedReturnBitfield10 |-> <<Placed(101, 1)>>,
+              cancelRejectedReturnBitfield11 |-> <<Placed(102, 1)>>,
+              cancelRejectedReturnBitfield12 |-> <<7>>,
+              cancelRejectedReturnBitfield13 |-> <<Placed(104, 1)>>,
+              cancelRejectedReturnBitfield14 |-> <<Placed(105, 1)>>,
+              cancelRejectedReturnBitfield15 |-> <<Placed(106, 1)>>,
+              cancelRejectedReturnBitfield16 |-> <<Placed(107, 1)>>,
+              cancelRejectedReturnBitfield17 |-> <<128>>,
+              cancelRejectedReturnBitfield18 |-> <<Placed(109, 1)>>,
+              side                           |-> <<Placed(110, 1)>>,
+              price                          |-> <<Placed(111, 8)>>,
+              ordType                        |-> <<Placed(119, 1)>>,
+              timeInForce                    |-> <<Placed(120, 1)>>,
+              minQty                         |-> <<Placed(121, 4)>>,
+              symbolLong                     |-> <<Placed(125, 8)>>,
+              capacity                       |-> <<Placed(133, 1)>>,
+              maturityDate                   |-> <<Placed(134, 4)>>,
+              openClose                      |-> <<Placed(138, 1)>>,
+              expireTime                     |-> <<Placed(139, 8)>>,
+              stopPx                         |-> <<Placed(147, 8)>>,
+              cmtaNumber                     |-> <<Placed(155, 4)>>,
+              ctiCode                        |-> <<Placed(159, 1)>>,
+              manualOrderIndicator           |-> <<Placed(160, 1)>>,
+              oeoid                          |-> <<Placed(161, 18)>>,
+              custOrderHandlingInst          |-> <<Placed(179, 1)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 90) \o <<18, 117, 65>> \o Placed(94, 1) \o <<9, 128>> \o Placed(97, 2) \o <<4, 32>> \o Placed(101, 2) \o <<7>> \o Placed(104, 4) \o <<128>> \o Placed(109, 71) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 0, !.cancelRejectedReturnBitfield1 = << >>, !.cancelRejectedReturnBitfield2 = << >>, !.cancelRejectedReturnBitfield3 = << >>, !.cancelRejectedReturnBitfield4 = << >>, !.cancelRejectedReturnBitfield5 = << >>, !.cancelRejectedReturnBitfield6 = << >>, !.cancelRejectedReturnBitfield7 = << >>, !.cancelRejectedReturnBitfield8 = << >>, !.cancelRejectedReturnBitfield9 = << >>, !.cancelRejectedReturnBitfield10 = << >>, !.cancelRejectedReturnBitfield11 = << >>, !.cancelRejectedReturnBitfield12 = << >>, !.cancelRejectedReturnBitfield13 = << >>, !.cancelRejectedReturnBitfield14 = << >>, !.cancelRejectedReturnBitfield15 = << >>, !.cancelRejectedReturnBitfield16 = << >>, !.cancelRejectedReturnBitfield17 = << >>, !.cancelRejectedReturnBitfield18 = << >>, !.side = << >>, !.price = << >>, !.ordType = << >>, !.timeInForce = << >>, !.minQty = << >>, !.symbolLong = << >>, !.capacity = << >>, !.maturityDate = << >>, !.openClose = << >>, !.expireTime = << >>, !.stopPx = << >>, !.cmtaNumber = << >>, !.ctiCode = << >>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 90) \o <<0>> ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 17, !.cancelRejectedReturnBitfield1 = <<81>>, !.cancelRejectedReturnBitfield2 = <<64>>, !.cancelRejectedReturnBitfield4 = <<8>>, !.cancelRejectedReturnBitfield5 = <<0>>, !.cancelRejectedReturnBitfield9 = <<0>>, !.cancelRejectedReturnBitfield12 = <<5>>, !.cancelRejectedReturnBitfield17 = <<0>>, !.cancelRejectedReturnBitfield18 = << >>, !.side = <<Placed(109, 1)>>, !.price = << >>, !.ordType = <<Placed(110, 1)>>, !.timeInForce = << >>, !.minQty = <<Placed(111, 4)>>, !.symbolLong = << >>, !.capacity = <<Placed(115, 1)>>, !.maturityDate = << >>, !.openClose = <<Placed(116, 1)>>, !.expireTime = << >>, !.stopPx = <<Placed(117, 8)>>, !.cmtaNumber = << >>, !.ctiCode = <<Placed(125, 1)>>, !.manualOrderIndicator = << >>, !.oeoid = <<Placed(126, 18)>>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 90) \o <<17, 81, 64>> \o Placed(94, 1) \o <<8, 0>> \o Placed(97, 2) \o <<4, 0>> \o Placed(101, 2) \o <<5>> \o Placed(104, 4) \o <<0>> \o Placed(109, 35) ],
+       [ value |-> [first EXCEPT !.cancelRejectedReturnBitfield1 = <<97>>, !.cancelRejectedReturnBitfield2 = <<0>>, !.cancelRejectedReturnBitfield5 = <<0>>, !.cancelRejectedReturnBitfield8 = <<0>>, !.cancelRejectedReturnBitfield12 = <<1>>, !.price = << >>, !.ordType = << >>, !.timeInForce = <<Placed(111, 1)>>, !.minQty = <<Placed(112, 4)>>, !.symbolLong = << >>, !.capacity = << >>, !.maturityDate = <<Placed(116, 4)>>, !.openClose = <<Placed(120, 1)>>, !.expireTime = << >>, !.stopPx = << >>, !.cmtaNumber = <<Placed(121, 4)>>, !.ctiCode = <<Placed(125, 1)>>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.custOrderHandlingInst = <<Placed(126, 1)>>],
+         sent  |-> Placed(1, 90) \o <<18, 97, 0>> \o Placed(94, 1) \o <<9, 0>> \o Placed(97, 2) \o <<0, 32>> \o Placed(101, 2) \o <<1>> \o Placed(104, 4) \o <<128>> \o Placed(109, 18) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 15, !.cancelRejectedReturnBitfield1 = <<116>>, !.cancelRejectedReturnBitfield2 = <<0>>, !.cancelRejectedReturnBitfield4 = <<0>>, !.cancelRejectedReturnBitfield12 = <<1>>, !.cancelRejectedReturnBitfield16 = << >>, !.cancelRejectedReturnBitfield17 = << >>, !.cancelRejectedReturnBitfield18 = << >>, !.side = << >>, !.price = <<Placed(107, 8)>>, !.ordType = <<Placed(115, 1)>>, !.timeInForce = <<Placed(116, 1)>>, !.minQty = <<Placed(117, 4)>>, !.symbolLong = << >>, !.capacity = << >>, !.maturityDate = << >>, !.openClose = << >>, !.expireTime = <<Placed(121, 8)>>, !.stopPx = <<Placed(129, 8)>>, !.cmtaNumber = <<Placed(137, 4)>>, !.ctiCode = <<Placed(141, 1)>>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 90) \o <<15, 116, 0>> \o Placed(94, 1) \o <<0, 128>> \o Placed(97, 2) \o <<4, 32>> \o Placed(101, 2) \o <<1>> \o Placed(104, 38) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 15, !.cancelRejectedReturnBitfield1 = <<0>>, !.cancelRejectedReturnBitfield12 = <<1>>, !.cancelRejectedReturnBitfield16 = << >>, !.cancelRejectedReturnBitfield17 = << >>, !.cancelRejectedReturnBitfield18 = << >>, !.side = << >>, !.price = << >>, !.ordType = << >>, !.timeInForce = << >>, !.minQty = << >>, !.symbolLong = <<Placed(107, 8)>>, !.capacity = <<Placed(115, 1)>>, !.maturityDate = <<Placed(116, 4)>>, !.openClose = <<Placed(120, 1)>>, !.expireTime = <<Placed(121, 8)>>, !.stopPx = <<Placed(129, 8)>>, !.cmtaNumber = <<Placed(137, 4)>>, !.ctiCode = <<Placed(141, 1)>>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 90) \o <<15, 0, 65>> \o Placed(94, 1) \o <<9, 128>> \o Placed(97, 2) \o <<4, 32>> \o Placed(101, 2) \o <<1>> \o Placed(104, 38) ],
+       [ value |-> [first EXCEPT !.cancelRejectedReturnBitfield12 = <<1>>, !.cancelRejectedReturnBitfield17 = <<0>>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 90) \o <<18, 117, 65>> \o Placed(94, 1) \o <<9, 128>> \o Placed(97, 2) \o <<4, 32>> \o Placed(101, 2) \o <<1>> \o Placed(104, 4) \o <<0>> \o Placed(109, 51) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 17, !.cancelRejectedReturnBitfield1 = <<0>>, !.cancelRejectedReturnBitfield2 = <<0>>, !.cancelRejectedReturnBitfield4 = <<0>>, !.cancelRejectedReturnBitfield5 = <<0>>, !.cancelRejectedReturnBitfield8 = <<0>>, !.cancelRejectedReturnBitfield9 = <<0>>, !.cancelRejectedReturnBitfield12 = <<6>>, !.cancelRejectedReturnBitfield18 = << >>, !.side = << >>, !.price = << >>, !.ordType = << >>, !.timeInForce = << >>, !.minQty = << >>, !.symbolLong = << >>, !.capacity = << >>, !.maturityDate = << >>, !.openClose = << >>, !.expireTime = << >>, !.stopPx = << >>, !.cmtaNumber = << >>, !.ctiCode = << >>, !.manualOrderIndicator = <<Placed(109, 1)>>, !.oeoid = <<Placed(110, 18)>>, !.custOrderHandlingInst = <<Placed(128, 1)>>],
+         sent  |-> Placed(1, 90) \o <<17, 0, 0>> \o Placed(94, 1) \o <<0, 0>> \o Placed(97, 2) \o <<0, 0>> \o Placed(101, 2) \o <<6>> \o Placed(104, 4) \o <<128>> \o Placed(109, 20) ] >>
+
+(* Cancel Rejected Message writes every byte where the model places it, and reads it from there *)
+LayoutCancelRejectedMessage ==
+    \A at \in DOMAIN LaidCancelRejectedMessage :
+        LET laid == LaidCancelRejectedMessage[at]
+            read == DecodeCancelRejectedMessage(laid.sent)
+        IN  /\ EncodeCancelRejectedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Execution Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderExecutionMessage ==
+    LET first ==
+            [ transactionTime                |-> Placed(1, 8),
+              clOrdId                        |-> Placed(9, 20),
+              execId                         |-> Placed(29, 8),
+              lastShares                     |-> Placed(37, 4),
+              lastPx                         |-> Placed(41, 8),
+              leavesQty                      |-> Placed(49, 4),
+              baseLiquidityIndicator         |-> Placed(53, 1),
+              subLiquidityIndicator          |-> Placed(54, 1),
+              contraBroker                   |-> Placed(55, 4),
+              reserved1                      |-> Placed(59, 1),
+              numberOfReturnBitfields        |-> 18,
+              orderExecutionReturnBitfield1  |-> <<117>>,
+              orderExecutionReturnBitfield2  |-> <<65>>,
+              orderExecutionReturnBitfield3  |-> <<199>>,
+              orderExecutionReturnBitfield4  |-> <<9>>,
+              orderExecutionReturnBitfield5  |-> <<128>>,
+              orderExecutionReturnBitfield6  |-> <<Placed(66, 1)>>,
+              orderExecutionReturnBitfield7  |-> <<Placed(67, 1)>>,
+              orderExecutionReturnBitfield8  |-> <<5>>,
+              orderExecutionReturnBitfield9  |-> <<32>>,
+              orderExecutionReturnBitfield10 |-> <<Placed(70, 1)>>,
+              orderExecutionReturnBitfield11 |-> <<Placed(71, 1)>>,
+              orderExecutionReturnBitfield12 |-> <<47>>,
+              orderExecutionReturnBitfield13 |-> <<191>>,
+              orderExecutionReturnBitfield14 |-> <<16>>,
+              orderExecutionReturnBitfield15 |-> <<Placed(75, 1)>>,
+              orderExecutionReturnBitfield16 |-> <<1>>,
+              orderExecutionReturnBitfield17 |-> <<128>>,
+              orderExecutionReturnBitfield18 |-> <<Placed(78, 1)>>,
+              side                           |-> <<Placed(79, 1)>>,
+              price                          |-> <<Placed(80, 8)>>,
+              ordType                        |-> <<Placed(88, 1)>>,
+              timeInForce                    |-> <<Placed(89, 1)>>,
+              minQty                         |-> <<Placed(90, 4)>>,
+              symbolLong                     |-> <<Placed(94, 8)>>,
+              capacity                       |-> <<Placed(102, 1)>>,
+              account                        |-> <<Placed(103, 16)>>,
+              clearingFirm                   |-> <<Placed(119, 4)>>,
+              clearingAccount                |-> <<Placed(123, 4)>>,
+              orderQty                       |-> <<Placed(127, 4)>>,
+              preventMatch                   |-> <<Placed(131, 3)>>,
+              maturityDate                   |-> <<Placed(134, 4)>>,
+              openClose                      |-> <<Placed(138, 1)>>,
+              expireTime                     |-> <<Placed(139, 8)>>,
+              feeCode                        |-> <<Placed(147, 2)>>,
+              stopPx                         |-> <<Placed(149, 8)>>,
+              cmtaNumber                     |-> <<Placed(157, 4)>>,
+              ctiCode                        |-> <<Placed(161, 1)>>,
+              manualOrderIndicator           |-> <<Placed(162, 1)>>,
+              oeoid                          |-> <<Placed(163, 18)>>,
+              tradeDate                      |-> <<Placed(181, 4)>>,
+              clearingSize                   |-> <<Placed(185, 4)>>,
+              cumQty                         |-> <<Placed(189, 4)>>,
+              dayOrderQty                    |-> <<Placed(193, 4)>>,
+              dayCumQty                      |-> <<Placed(197, 4)>>,
+              avgPx                          |-> <<Placed(201, 8)>>,
+              dayAvgPx                       |-> <<Placed(209, 8)>>,
+              pendingStatus                  |-> <<Placed(217, 1)>>,
+              multilegReportingType          |-> <<Placed(218, 1)>>,
+              secondaryExecId                |-> <<Placed(219, 8)>>,
+              frequentTraderId               |-> <<Placed(227, 6)>>,
+              custOrderHandlingInst          |-> <<Placed(233, 1)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 59) \o <<18, 117, 65, 199, 9, 128>> \o Placed(66, 2) \o <<5, 32>> \o Placed(70, 2) \o <<47, 191, 16>> \o Placed(75, 1) \o <<1, 128>> \o Placed(78, 156) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 0, !.orderExecutionReturnBitfield1 = << >>, !.orderExecutionReturnBitfield2 = << >>, !.orderExecutionReturnBitfield3 = << >>, !.orderExecutionReturnBitfield4 = << >>, !.orderExecutionReturnBitfield5 = << >>, !.orderExecutionReturnBitfield6 = << >>, !.orderExecutionReturnBitfield7 = << >>, !.orderExecutionReturnBitfield8 = << >>, !.orderExecutionReturnBitfield9 = << >>, !.orderExecutionReturnBitfield10 = << >>, !.orderExecutionReturnBitfield11 = << >>, !.orderExecutionReturnBitfield12 = << >>, !.orderExecutionReturnBitfield13 = << >>, !.orderExecutionReturnBitfield14 = << >>, !.orderExecutionReturnBitfield15 = << >>, !.orderExecutionReturnBitfield16 = << >>, !.orderExecutionReturnBitfield17 = << >>, !.orderExecutionReturnBitfield18 = << >>, !.side = << >>, !.price = << >>, !.ordType = << >>, !.timeInForce = << >>, !.minQty = << >>, !.symbolLong = << >>, !.capacity = << >>, !.account = << >>, !.clearingFirm = << >>, !.clearingAccount = << >>, !.orderQty = << >>, !.preventMatch = << >>, !.maturityDate = << >>, !.openClose = << >>, !.expireTime = << >>, !.feeCode = << >>, !.stopPx = << >>, !.cmtaNumber = << >>, !.ctiCode = << >>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.tradeDate = << >>, !.clearingSize = << >>, !.cumQty = << >>, !.dayOrderQty = << >>, !.dayCumQty = << >>, !.avgPx = << >>, !.dayAvgPx = << >>, !.pendingStatus = << >>, !.multilegReportingType = << >>, !.secondaryExecId = << >>, !.frequentTraderId = << >>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 59) \o <<0>> ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 17, !.orderExecutionReturnBitfield1 = <<81>>, !.orderExecutionReturnBitfield2 = <<64>>, !.orderExecutionReturnBitfield3 = <<66>>, !.orderExecutionReturnBitfield4 = <<1>>, !.orderExecutionReturnBitfield8 = <<4>>, !.orderExecutionReturnBitfield9 = <<0>>, !.orderExecutionReturnBitfield12 = <<37>>, !.orderExecutionReturnBitfield13 = <<42>>, !.orderExecutionReturnBitfield16 = <<0>>, !.orderExecutionReturnBitfield18 = << >>, !.side = <<Placed(78, 1)>>, !.price = << >>, !.ordType = <<Placed(79, 1)>>, !.timeInForce = << >>, !.minQty = <<Placed(80, 4)>>, !.symbolLong = << >>, !.capacity = <<Placed(84, 1)>>, !.account = << >>, !.clearingFirm = <<Placed(85, 4)>>, !.clearingAccount = << >>, !.orderQty = <<Placed(89, 4)>>, !.preventMatch = << >>, !.maturityDate = <<Placed(93, 4)>>, !.openClose = << >>, !.expireTime = <<Placed(97, 8)>>, !.feeCode = << >>, !.stopPx = <<Placed(105, 8)>>, !.cmtaNumber = << >>, !.ctiCode = <<Placed(113, 1)>>, !.manualOrderIndicator = << >>, !.oeoid = <<Placed(114, 18)>>, !.tradeDate = << >>, !.clearingSize = <<Placed(132, 4)>>, !.cumQty = << >>, !.dayOrderQty = <<Placed(136, 4)>>, !.dayCumQty = << >>, !.avgPx = <<Placed(140, 8)>>, !.dayAvgPx = << >>, !.pendingStatus = <<Placed(148, 1)>>, !.multilegReportingType = << >>, !.secondaryExecId = <<Placed(149, 8)>>, !.frequentTraderId = << >>, !.custOrderHandlingInst = <<Placed(157, 1)>>],
+         sent  |-> Placed(1, 59) \o <<17, 81, 64, 66, 1, 128>> \o Placed(66, 2) \o <<4, 0>> \o Placed(70, 2) \o <<37, 42, 16>> \o Placed(75, 1) \o <<0, 128>> \o Placed(78, 80) ],
+       [ value |-> [first EXCEPT !.orderExecutionReturnBitfield1 = <<97>>, !.orderExecutionReturnBitfield2 = <<0>>, !.orderExecutionReturnBitfield3 = <<131>>, !.orderExecutionReturnBitfield4 = <<1>>, !.orderExecutionReturnBitfield5 = <<0>>, !.orderExecutionReturnBitfield9 = <<0>>, !.orderExecutionReturnBitfield12 = <<6>>, !.orderExecutionReturnBitfield13 = <<51>>, !.orderExecutionReturnBitfield14 = <<0>>, !.price = << >>, !.ordType = << >>, !.timeInForce = <<Placed(80, 1)>>, !.minQty = <<Placed(81, 4)>>, !.symbolLong = << >>, !.capacity = << >>, !.account = <<Placed(85, 16)>>, !.clearingFirm = <<Placed(101, 4)>>, !.clearingAccount = << >>, !.orderQty = << >>, !.preventMatch = <<Placed(105, 3)>>, !.maturityDate = <<Placed(108, 4)>>, !.openClose = << >>, !.expireTime = << >>, !.feeCode = <<Placed(112, 2)>>, !.stopPx = <<Placed(114, 8)>>, !.cmtaNumber = << >>, !.ctiCode = << >>, !.manualOrderIndicator = <<Placed(122, 1)>>, !.oeoid = <<Placed(123, 18)>>, !.tradeDate = << >>, !.clearingSize = << >>, !.cumQty = <<Placed(141, 4)>>, !.dayOrderQty = <<Placed(145, 4)>>, !.dayCumQty = << >>, !.avgPx = << >>, !.dayAvgPx = <<Placed(149, 8)>>, !.pendingStatus = <<Placed(157, 1)>>, !.multilegReportingType = << >>, !.secondaryExecId = << >>, !.frequentTraderId = <<Placed(158, 6)>>, !.custOrderHandlingInst = <<Placed(164, 1)>>],
+         sent  |-> Placed(1, 59) \o <<18, 97, 0, 131, 1, 0>> \o Placed(66, 2) \o <<5, 0>> \o Placed(70, 2) \o <<6, 51, 0>> \o Placed(75, 1) \o <<1, 128>> \o Placed(78, 87) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 15, !.orderExecutionReturnBitfield1 = <<116>>, !.orderExecutionReturnBitfield2 = <<0>>, !.orderExecutionReturnBitfield3 = <<196>>, !.orderExecutionReturnBitfield4 = <<1>>, !.orderExecutionReturnBitfield5 = <<0>>, !.orderExecutionReturnBitfield8 = <<0>>, !.orderExecutionReturnBitfield12 = <<7>>, !.orderExecutionReturnBitfield13 = <<60>>, !.orderExecutionReturnBitfield14 = <<0>>, !.orderExecutionReturnBitfield16 = << >>, !.orderExecutionReturnBitfield17 = << >>, !.orderExecutionReturnBitfield18 = << >>, !.side = << >>, !.price = <<Placed(76, 8)>>, !.ordType = <<Placed(84, 1)>>, !.timeInForce = <<Placed(85, 1)>>, !.minQty = <<Placed(86, 4)>>, !.symbolLong = << >>, !.capacity = << >>, !.account = << >>, !.clearingFirm = << >>, !.clearingAccount = <<Placed(90, 4)>>, !.orderQty = <<Placed(94, 4)>>, !.preventMatch = <<Placed(98, 3)>>, !.maturityDate = <<Placed(101, 4)>>, !.openClose = << >>, !.expireTime = << >>, !.feeCode = << >>, !.stopPx = << >>, !.cmtaNumber = <<Placed(105, 4)>>, !.ctiCode = <<Placed(109, 1)>>, !.manualOrderIndicator = <<Placed(110, 1)>>, !.oeoid = <<Placed(111, 18)>>, !.tradeDate = << >>, !.clearingSize = << >>, !.cumQty = << >>, !.dayOrderQty = << >>, !.dayCumQty = <<Placed(129, 4)>>, !.avgPx = <<Placed(133, 8)>>, !.dayAvgPx = <<Placed(141, 8)>>, !.pendingStatus = <<Placed(149, 1)>>, !.multilegReportingType = << >>, !.secondaryExecId = << >>, !.frequentTraderId = << >>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 59) \o <<15, 116, 0, 196, 1, 0>> \o Placed(66, 2) \o <<0, 32>> \o Placed(70, 2) \o <<7, 60, 0>> \o Placed(75, 75) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 15, !.orderExecutionReturnBitfield1 = <<0>>, !.orderExecutionReturnBitfield4 = <<1>>, !.orderExecutionReturnBitfield5 = <<0>>, !.orderExecutionReturnBitfield8 = <<0>>, !.orderExecutionReturnBitfield9 = <<0>>, !.orderExecutionReturnBitfield12 = <<40>>, !.orderExecutionReturnBitfield13 = <<63>>, !.orderExecutionReturnBitfield14 = <<0>>, !.orderExecutionReturnBitfield16 = << >>, !.orderExecutionReturnBitfield17 = << >>, !.orderExecutionReturnBitfield18 = << >>, !.side = << >>, !.price = << >>, !.ordType = << >>, !.timeInForce = << >>, !.minQty = << >>, !.symbolLong = <<Placed(76, 8)>>, !.capacity = <<Placed(84, 1)>>, !.account = <<Placed(85, 16)>>, !.clearingFirm = <<Placed(101, 4)>>, !.clearingAccount = <<Placed(105, 4)>>, !.orderQty = <<Placed(109, 4)>>, !.preventMatch = <<Placed(113, 3)>>, !.maturityDate = <<Placed(116, 4)>>, !.openClose = << >>, !.expireTime = << >>, !.feeCode = << >>, !.stopPx = << >>, !.cmtaNumber = << >>, !.ctiCode = << >>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.tradeDate = <<Placed(120, 4)>>, !.clearingSize = <<Placed(124, 4)>>, !.cumQty = <<Placed(128, 4)>>, !.dayOrderQty = <<Placed(132, 4)>>, !.dayCumQty = <<Placed(136, 4)>>, !.avgPx = <<Placed(140, 8)>>, !.dayAvgPx = <<Placed(148, 8)>>, !.pendingStatus = <<Placed(156, 1)>>, !.multilegReportingType = << >>, !.secondaryExecId = << >>, !.frequentTraderId = << >>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 59) \o <<15, 0, 65, 199, 1, 0>> \o Placed(66, 2) \o <<0, 0>> \o Placed(70, 2) \o <<40, 63, 0>> \o Placed(75, 82) ],
+       [ value |-> [first EXCEPT !.orderExecutionReturnBitfield4 = <<1>>, !.orderExecutionReturnBitfield5 = <<0>>, !.orderExecutionReturnBitfield8 = <<0>>, !.orderExecutionReturnBitfield9 = <<0>>, !.orderExecutionReturnBitfield12 = <<0>>, !.orderExecutionReturnBitfield13 = <<128>>, !.openClose = << >>, !.expireTime = << >>, !.feeCode = << >>, !.stopPx = << >>, !.cmtaNumber = << >>, !.ctiCode = << >>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.tradeDate = << >>, !.clearingSize = << >>, !.cumQty = << >>, !.dayOrderQty = << >>, !.dayCumQty = << >>, !.avgPx = << >>, !.dayAvgPx = << >>, !.pendingStatus = << >>, !.multilegReportingType = <<Placed(138, 1)>>, !.secondaryExecId = <<Placed(139, 8)>>, !.frequentTraderId = <<Placed(147, 6)>>, !.custOrderHandlingInst = <<Placed(153, 1)>>],
+         sent  |-> Placed(1, 59) \o <<18, 117, 65, 199, 1, 0>> \o Placed(66, 2) \o <<0, 0>> \o Placed(70, 2) \o <<0, 128, 16>> \o Placed(75, 1) \o <<1, 128>> \o Placed(78, 76) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 17, !.orderExecutionReturnBitfield1 = <<0>>, !.orderExecutionReturnBitfield2 = <<0>>, !.orderExecutionReturnBitfield3 = <<0>>, !.orderExecutionReturnBitfield4 = <<8>>, !.orderExecutionReturnBitfield18 = << >>, !.side = << >>, !.price = << >>, !.ordType = << >>, !.timeInForce = << >>, !.minQty = << >>, !.symbolLong = << >>, !.capacity = << >>, !.account = << >>, !.clearingFirm = << >>, !.clearingAccount = << >>, !.orderQty = << >>, !.preventMatch = << >>, !.maturityDate = << >>, !.openClose = <<Placed(78, 1)>>, !.expireTime = <<Placed(79, 8)>>, !.feeCode = <<Placed(87, 2)>>, !.stopPx = <<Placed(89, 8)>>, !.cmtaNumber = <<Placed(97, 4)>>, !.ctiCode = <<Placed(101, 1)>>, !.manualOrderIndicator = <<Placed(102, 1)>>, !.oeoid = <<Placed(103, 18)>>, !.tradeDate = <<Placed(121, 4)>>, !.clearingSize = <<Placed(125, 4)>>, !.cumQty = <<Placed(129, 4)>>, !.dayOrderQty = <<Placed(133, 4)>>, !.dayCumQty = <<Placed(137, 4)>>, !.avgPx = <<Placed(141, 8)>>, !.dayAvgPx = <<Placed(149, 8)>>, !.pendingStatus = <<Placed(157, 1)>>, !.multilegReportingType = <<Placed(158, 1)>>, !.secondaryExecId = <<Placed(159, 8)>>, !.frequentTraderId = <<Placed(167, 6)>>, !.custOrderHandlingInst = <<Placed(173, 1)>>],
+         sent  |-> Placed(1, 59) \o <<17, 0, 0, 0, 8, 128>> \o Placed(66, 2) \o <<5, 32>> \o Placed(70, 2) \o <<47, 191, 16>> \o Placed(75, 1) \o <<1, 128>> \o Placed(78, 96) ] >>
+
+(* Order Execution Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderExecutionMessage ==
+    \A at \in DOMAIN LaidOrderExecutionMessage :
+        LET laid == LaidOrderExecutionMessage[at]
+            read == DecodeOrderExecutionMessage(laid.sent)
+        IN  /\ EncodeOrderExecutionMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Execution Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteExecutionMessage ==
+    << [ value |-> [ transactionTime        |-> Placed(1, 8),
+                     quoteUpdateId          |-> Placed(9, 16),
+                     orderId                |-> Placed(25, 8),
+                     execId                 |-> Placed(33, 8),
+                     symbolShort            |-> Placed(41, 6),
+                     clearingFirm           |-> Placed(47, 4),
+                     lastShares             |-> Placed(51, 4),
+                     lastPx                 |-> Placed(55, 8),
+                     leavesQty              |-> Placed(63, 4),
+                     side                   |-> Placed(67, 1),
+                     baseLiquidityIndicator |-> Placed(68, 1),
+                     subLiquidityIndicator  |-> Placed(69, 1),
+                     feeCode                |-> Placed(70, 2) ],
+         sent  |-> Placed(1, 71) ] >>
+
+(* Quote Execution Message writes every byte where the model places it, and reads it from there *)
+LayoutQuoteExecutionMessage ==
+    \A at \in DOMAIN LaidQuoteExecutionMessage :
+        LET laid == LaidQuoteExecutionMessage[at]
+            read == DecodeQuoteExecutionMessage(laid.sent)
+        IN  /\ EncodeQuoteExecutionMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Cancel Or Correct Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeCancelOrCorrectMessage ==
+    LET first ==
+            [ transactionTime                      |-> Placed(1, 8),
+              clOrdId                              |-> Placed(9, 20),
+              orderId                              |-> Placed(29, 8),
+              execRefId                            |-> Placed(37, 8),
+              side                                 |-> Placed(45, 1),
+              baseLiquidityIndicator               |-> Placed(46, 1),
+              clearingFirm                         |-> Placed(47, 4),
+              clearingAccount                      |-> Placed(51, 4),
+              lastShares                           |-> Placed(55, 4),
+              lastPx                               |-> Placed(59, 8),
+              correctedPrice                       |-> Placed(67, 8),
+              origTime                             |-> Placed(75, 8),
+              reserved1                            |-> Placed(83, 1),
+              numberOfReturnBitfields              |-> 18,
+              tradeCancelorCorrectReturnBitfield1  |-> <<Placed(85, 1)>>,
+              tradeCancelorCorrectReturnBitfield2  |-> <<65>>,
+              tradeCancelorCorrectReturnBitfield3  |-> <<Placed(87, 1)>>,
+              tradeCancelorCorrectReturnBitfield4  |-> <<41>>,
+              tradeCancelorCorrectReturnBitfield5  |-> <<Placed(89, 1)>>,
+              tradeCancelorCorrectReturnBitfield6  |-> <<Placed(90, 1)>>,
+              tradeCancelorCorrectReturnBitfield7  |-> <<Placed(91, 1)>>,
+              tradeCancelorCorrectReturnBitfield8  |-> <<Placed(92, 1)>>,
+              tradeCancelorCorrectReturnBitfield9  |-> <<32>>,
+              tradeCancelorCorrectReturnBitfield10 |-> <<Placed(94, 1)>>,
+              tradeCancelorCorrectReturnBitfield11 |-> <<Placed(95, 1)>>,
+              tradeCancelorCorrectReturnBitfield12 |-> <<Placed(96, 1)>>,
+              tradeCancelorCorrectReturnBitfield13 |-> <<Placed(97, 1)>>,
+              tradeCancelorCorrectReturnBitfield14 |-> <<Placed(98, 1)>>,
+              tradeCancelorCorrectReturnBitfield15 |-> <<Placed(99, 1)>>,
+              tradeCancelorCorrectReturnBitfield16 |-> <<Placed(100, 1)>>,
+              tradeCancelorCorrectReturnBitfield17 |-> <<Placed(101, 1)>>,
+              tradeCancelorCorrectReturnBitfield18 |-> <<Placed(102, 1)>>,
+              symbolLong                           |-> <<Placed(103, 8)>>,
+              capacity                             |-> <<Placed(111, 1)>>,
+              maturityDate                         |-> <<Placed(112, 4)>>,
+              openClose                            |-> <<Placed(116, 1)>>,
+              correctedSize                        |-> <<Placed(117, 4)>>,
+              cmtaNumber                           |-> <<Placed(121, 4)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 83) \o <<18>> \o Placed(85, 1) \o <<65>> \o Placed(87, 1) \o <<41>> \o Placed(89, 4) \o <<32>> \o Placed(94, 31) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 0, !.tradeCancelorCorrectReturnBitfield1 = << >>, !.tradeCancelorCorrectReturnBitfield2 = << >>, !.tradeCancelorCorrectReturnBitfield3 = << >>, !.tradeCancelorCorrectReturnBitfield4 = << >>, !.tradeCancelorCorrectReturnBitfield5 = << >>, !.tradeCancelorCorrectReturnBitfield6 = << >>, !.tradeCancelorCorrectReturnBitfield7 = << >>, !.tradeCancelorCorrectReturnBitfield8 = << >>, !.tradeCancelorCorrectReturnBitfield9 = << >>, !.tradeCancelorCorrectReturnBitfield10 = << >>, !.tradeCancelorCorrectReturnBitfield11 = << >>, !.tradeCancelorCorrectReturnBitfield12 = << >>, !.tradeCancelorCorrectReturnBitfield13 = << >>, !.tradeCancelorCorrectReturnBitfield14 = << >>, !.tradeCancelorCorrectReturnBitfield15 = << >>, !.tradeCancelorCorrectReturnBitfield16 = << >>, !.tradeCancelorCorrectReturnBitfield17 = << >>, !.tradeCancelorCorrectReturnBitfield18 = << >>, !.symbolLong = << >>, !.capacity = << >>, !.maturityDate = << >>, !.openClose = << >>, !.correctedSize = << >>, !.cmtaNumber = << >>],
+         sent  |-> Placed(1, 83) \o <<0>> ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 17, !.tradeCancelorCorrectReturnBitfield2 = <<1>>, !.tradeCancelorCorrectReturnBitfield4 = <<33>>, !.tradeCancelorCorrectReturnBitfield9 = <<0>>, !.tradeCancelorCorrectReturnBitfield18 = << >>, !.symbolLong = <<Placed(102, 8)>>, !.capacity = << >>, !.maturityDate = <<Placed(110, 4)>>, !.openClose = << >>, !.correctedSize = <<Placed(114, 4)>>, !.cmtaNumber = << >>],
+         sent  |-> Placed(1, 83) \o <<17>> \o Placed(85, 1) \o <<1>> \o Placed(87, 1) \o <<33>> \o Placed(89, 4) \o <<0>> \o Placed(94, 24) ],
+       [ value |-> [first EXCEPT !.tradeCancelorCorrectReturnBitfield2 = <<1>>, !.tradeCancelorCorrectReturnBitfield4 = <<40>>, !.tradeCancelorCorrectReturnBitfield9 = <<0>>, !.capacity = << >>, !.maturityDate = << >>, !.openClose = <<Placed(111, 1)>>, !.correctedSize = <<Placed(112, 4)>>, !.cmtaNumber = << >>],
+         sent  |-> Placed(1, 83) \o <<18>> \o Placed(85, 1) \o <<1>> \o Placed(87, 1) \o <<40>> \o Placed(89, 4) \o <<0>> \o Placed(94, 22) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 15, !.tradeCancelorCorrectReturnBitfield2 = <<64>>, !.tradeCancelorCorrectReturnBitfield9 = <<0>>, !.tradeCancelorCorrectReturnBitfield16 = << >>, !.tradeCancelorCorrectReturnBitfield17 = << >>, !.tradeCancelorCorrectReturnBitfield18 = << >>, !.symbolLong = << >>, !.capacity = <<Placed(100, 1)>>, !.maturityDate = <<Placed(101, 4)>>, !.openClose = <<Placed(105, 1)>>, !.correctedSize = <<Placed(106, 4)>>, !.cmtaNumber = << >>],
+         sent  |-> Placed(1, 83) \o <<15>> \o Placed(85, 1) \o <<64>> \o Placed(87, 1) \o <<41>> \o Placed(89, 4) \o <<0>> \o Placed(94, 16) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 15, !.tradeCancelorCorrectReturnBitfield2 = <<0>>, !.tradeCancelorCorrectReturnBitfield4 = <<0>>, !.tradeCancelorCorrectReturnBitfield16 = << >>, !.tradeCancelorCorrectReturnBitfield17 = << >>, !.tradeCancelorCorrectReturnBitfield18 = << >>, !.symbolLong = << >>, !.capacity = << >>, !.maturityDate = << >>, !.openClose = << >>, !.correctedSize = << >>, !.cmtaNumber = <<Placed(100, 4)>>],
+         sent  |-> Placed(1, 83) \o <<15>> \o Placed(85, 1) \o <<0>> \o Placed(87, 1) \o <<0>> \o Placed(89, 4) \o <<32>> \o Placed(94, 10) ] >>
+
+(* Trade Cancel Or Correct Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeCancelOrCorrectMessage ==
+    \A at \in DOMAIN LaidTradeCancelOrCorrectMessage :
+        LET laid == LaidTradeCancelOrCorrectMessage[at]
+            read == DecodeTradeCancelOrCorrectMessage(laid.sent)
+        IN  /\ EncodeTradeCancelOrCorrectMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Purge Rejected Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidPurgeRejectedMessage ==
+    LET first ==
+            [ transactionTime               |-> Placed(1, 8),
+              purgeRejectReason             |-> Placed(9, 1),
+              text                          |-> Placed(10, 60),
+              reserved1                     |-> Placed(70, 1),
+              numberOfReturnBitfields       |-> 18,
+              purgeRejectedReturnBitfield1  |-> <<Placed(72, 1)>>,
+              purgeRejectedReturnBitfield2  |-> <<Placed(73, 1)>>,
+              purgeRejectedReturnBitfield3  |-> <<Placed(74, 1)>>,
+              purgeRejectedReturnBitfield4  |-> <<Placed(75, 1)>>,
+              purgeRejectedReturnBitfield5  |-> <<Placed(76, 1)>>,
+              purgeRejectedReturnBitfield6  |-> <<Placed(77, 1)>>,
+              purgeRejectedReturnBitfield7  |-> <<Placed(78, 1)>>,
+              purgeRejectedReturnBitfield8  |-> <<Placed(79, 1)>>,
+              purgeRejectedReturnBitfield9  |-> <<Placed(80, 1)>>,
+              purgeRejectedReturnBitfield10 |-> <<Placed(81, 1)>>,
+              purgeRejectedReturnBitfield11 |-> <<Placed(82, 1)>>,
+              purgeRejectedReturnBitfield12 |-> <<Placed(83, 1)>>,
+              purgeRejectedReturnBitfield13 |-> <<Placed(84, 1)>>,
+              purgeRejectedReturnBitfield14 |-> <<Placed(85, 1)>>,
+              purgeRejectedReturnBitfield15 |-> <<8>>,
+              purgeRejectedReturnBitfield16 |-> <<Placed(87, 1)>>,
+              purgeRejectedReturnBitfield17 |-> <<Placed(88, 1)>>,
+              purgeRejectedReturnBitfield18 |-> <<Placed(89, 1)>>,
+              massCancelId                  |-> <<Placed(90, 20)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 70) \o <<18>> \o Placed(72, 14) \o <<8>> \o Placed(87, 23) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 0, !.purgeRejectedReturnBitfield1 = << >>, !.purgeRejectedReturnBitfield2 = << >>, !.purgeRejectedReturnBitfield3 = << >>, !.purgeRejectedReturnBitfield4 = << >>, !.purgeRejectedReturnBitfield5 = << >>, !.purgeRejectedReturnBitfield6 = << >>, !.purgeRejectedReturnBitfield7 = << >>, !.purgeRejectedReturnBitfield8 = << >>, !.purgeRejectedReturnBitfield9 = << >>, !.purgeRejectedReturnBitfield10 = << >>, !.purgeRejectedReturnBitfield11 = << >>, !.purgeRejectedReturnBitfield12 = << >>, !.purgeRejectedReturnBitfield13 = << >>, !.purgeRejectedReturnBitfield14 = << >>, !.purgeRejectedReturnBitfield15 = << >>, !.purgeRejectedReturnBitfield16 = << >>, !.purgeRejectedReturnBitfield17 = << >>, !.purgeRejectedReturnBitfield18 = << >>, !.massCancelId = << >>],
+         sent  |-> Placed(1, 70) \o <<0>> ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 17, !.purgeRejectedReturnBitfield18 = << >>, !.massCancelId = <<Placed(89, 20)>>],
+         sent  |-> Placed(1, 70) \o <<17>> \o Placed(72, 14) \o <<8>> \o Placed(87, 22) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 15, !.purgeRejectedReturnBitfield15 = <<0>>, !.purgeRejectedReturnBitfield16 = << >>, !.purgeRejectedReturnBitfield17 = << >>, !.purgeRejectedReturnBitfield18 = << >>, !.massCancelId = << >>],
+         sent  |-> Placed(1, 70) \o <<15>> \o Placed(72, 14) \o <<0>> ] >>
+
+(* Purge Rejected Message writes every byte where the model places it, and reads it from there *)
+LayoutPurgeRejectedMessage ==
+    \A at \in DOMAIN LaidPurgeRejectedMessage :
+        LET laid == LaidPurgeRejectedMessage[at]
+            read == DecodePurgeRejectedMessage(laid.sent)
+        IN  /\ EncodePurgeRejectedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Reset Risk Acknowledgment Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidResetRiskAcknowledgmentMessage ==
+    << [ value |-> [ riskStatusId    |-> Placed(1, 16),
+                     riskResetResult |-> Placed(17, 1) ],
+         sent  |-> Placed(1, 17) ] >>
+
+(* Reset Risk Acknowledgment Message writes every byte where the model places it, and reads it from there *)
+LayoutResetRiskAcknowledgmentMessage ==
+    \A at \in DOMAIN LaidResetRiskAcknowledgmentMessage :
+        LET laid == LaidResetRiskAcknowledgmentMessage[at]
+            read == DecodeResetRiskAcknowledgmentMessage(laid.sent)
+        IN  /\ EncodeResetRiskAcknowledgmentMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Mass Cancel Acknowledgment Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMassCancelAcknowledgmentMessage ==
+    << [ value |-> [ transactionTime     |-> Placed(1, 8),
+                     massCancelId        |-> Placed(9, 20),
+                     cancelledOrderCount |-> Placed(29, 4),
+                     reserved1           |-> Placed(33, 1) ],
+         sent  |-> Placed(1, 33) ] >>
+
+(* Mass Cancel Acknowledgment Message writes every byte where the model places it, and reads it from there *)
+LayoutMassCancelAcknowledgmentMessage ==
+    \A at \in DOMAIN LaidMassCancelAcknowledgmentMessage :
+        LET laid == LaidMassCancelAcknowledgmentMessage[at]
+            read == DecodeMassCancelAcknowledgmentMessage(laid.sent)
+        IN  /\ EncodeMassCancelAcknowledgmentMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Tas Restatement New Order Message Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTasRestatementNewOrderMessageMessage ==
+    LET first ==
+            [ transactionTime                 |-> Placed(1, 8),
+              clOrdId                         |-> Placed(9, 20),
+              execId                          |-> Placed(29, 8),
+              reserved1                       |-> Placed(37, 1),
+              numberOfTasRestatementBitfields |-> 18,
+              tasRestatementBitfield1         |-> <<117>>,
+              tasRestatementBitfield2         |-> <<65>>,
+              tasRestatementBitfield3         |-> <<135>>,
+              tasRestatementBitfield4         |-> <<9>>,
+              tasRestatementBitfield5         |-> <<13>>,
+              tasRestatementBitfield6         |-> <<Placed(44, 1)>>,
+              tasRestatementBitfield7         |-> <<Placed(45, 1)>>,
+              tasRestatementBitfield8         |-> <<5>>,
+              tasRestatementBitfield9         |-> <<32>>,
+              tasRestatementBitfield10        |-> <<Placed(48, 1)>>,
+              tasRestatementBitfield11        |-> <<Placed(49, 1)>>,
+              tasRestatementBitfield12        |-> <<95>>,
+              tasRestatementBitfield13        |-> <<128>>,
+              tasRestatementBitfield14        |-> <<16>>,
+              tasRestatementBitfield15        |-> <<Placed(53, 1)>>,
+              tasRestatementBitfield16        |-> <<1>>,
+              tasRestatementBitfield17        |-> <<128>>,
+              tasRestatementBitfield18        |-> <<Placed(56, 1)>>,
+              side                            |-> <<Placed(57, 1)>>,
+              price                           |-> <<Placed(58, 8)>>,
+              ordType                         |-> <<Placed(66, 1)>>,
+              timeInForce                     |-> <<Placed(67, 1)>>,
+              minQty                          |-> <<Placed(68, 4)>>,
+              symbolLong                      |-> <<Placed(72, 8)>>,
+              capacity                        |-> <<Placed(80, 1)>>,
+              account                         |-> <<Placed(81, 16)>>,
+              clearingFirm                    |-> <<Placed(97, 4)>>,
+              clearingAccount                 |-> <<Placed(101, 4)>>,
+              preventMatch                    |-> <<Placed(105, 3)>>,
+              maturityDate                    |-> <<Placed(108, 4)>>,
+              openClose                       |-> <<Placed(112, 1)>>,
+              origClOrdId                     |-> <<Placed(113, 20)>>,
+              lastShares                      |-> <<Placed(133, 4)>>,
+              lastPx                          |-> <<Placed(137, 8)>>,
+              feeCode                         |-> <<Placed(145, 2)>>,
+              stopPx                          |-> <<Placed(147, 8)>>,
+              cmtaNumber                      |-> <<Placed(155, 4)>>,
+              ctiCode                         |-> <<Placed(159, 1)>>,
+              manualOrderIndicator            |-> <<Placed(160, 1)>>,
+              oeoid                           |-> <<Placed(161, 18)>>,
+              tradeDate                       |-> <<Placed(179, 4)>>,
+              clearingPrice                   |-> <<Placed(183, 8)>>,
+              clearingSymbol                  |-> <<Placed(191, 8)>>,
+              multilegReportingType           |-> <<Placed(199, 1)>>,
+              secondaryExecId                 |-> <<Placed(200, 8)>>,
+              frequentTraderId                |-> <<Placed(208, 6)>>,
+              custOrderHandlingInst           |-> <<Placed(214, 1)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 37) \o <<18, 117, 65, 135, 9, 13>> \o Placed(44, 2) \o <<5, 32>> \o Placed(48, 2) \o <<95, 128, 16>> \o Placed(53, 1) \o <<1, 128>> \o Placed(56, 159) ],
+       [ value |-> [first EXCEPT !.numberOfTasRestatementBitfields = 0, !.tasRestatementBitfield1 = << >>, !.tasRestatementBitfield2 = << >>, !.tasRestatementBitfield3 = << >>, !.tasRestatementBitfield4 = << >>, !.tasRestatementBitfield5 = << >>, !.tasRestatementBitfield6 = << >>, !.tasRestatementBitfield7 = << >>, !.tasRestatementBitfield8 = << >>, !.tasRestatementBitfield9 = << >>, !.tasRestatementBitfield10 = << >>, !.tasRestatementBitfield11 = << >>, !.tasRestatementBitfield12 = << >>, !.tasRestatementBitfield13 = << >>, !.tasRestatementBitfield14 = << >>, !.tasRestatementBitfield15 = << >>, !.tasRestatementBitfield16 = << >>, !.tasRestatementBitfield17 = << >>, !.tasRestatementBitfield18 = << >>, !.side = << >>, !.price = << >>, !.ordType = << >>, !.timeInForce = << >>, !.minQty = << >>, !.symbolLong = << >>, !.capacity = << >>, !.account = << >>, !.clearingFirm = << >>, !.clearingAccount = << >>, !.preventMatch = << >>, !.maturityDate = << >>, !.openClose = << >>, !.origClOrdId = << >>, !.lastShares = << >>, !.lastPx = << >>, !.feeCode = << >>, !.stopPx = << >>, !.cmtaNumber = << >>, !.ctiCode = << >>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.tradeDate = << >>, !.clearingPrice = << >>, !.clearingSymbol = << >>, !.multilegReportingType = << >>, !.secondaryExecId = << >>, !.frequentTraderId = << >>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 37) \o <<0>> ],
+       [ value |-> [first EXCEPT !.numberOfTasRestatementBitfields = 17, !.tasRestatementBitfield1 = <<81>>, !.tasRestatementBitfield2 = <<64>>, !.tasRestatementBitfield3 = <<130>>, !.tasRestatementBitfield4 = <<8>>, !.tasRestatementBitfield5 = <<4>>, !.tasRestatementBitfield8 = <<1>>, !.tasRestatementBitfield12 = <<74>>, !.tasRestatementBitfield13 = <<0>>, !.tasRestatementBitfield16 = <<0>>, !.tasRestatementBitfield18 = << >>, !.side = <<Placed(56, 1)>>, !.price = << >>, !.ordType = <<Placed(57, 1)>>, !.timeInForce = << >>, !.minQty = <<Placed(58, 4)>>, !.symbolLong = << >>, !.capacity = <<Placed(62, 1)>>, !.account = << >>, !.clearingFirm = <<Placed(63, 4)>>, !.clearingAccount = << >>, !.preventMatch = <<Placed(67, 3)>>, !.maturityDate = << >>, !.openClose = <<Placed(70, 1)>>, !.origClOrdId = << >>, !.lastShares = <<Placed(71, 4)>>, !.lastPx = << >>, !.feeCode = <<Placed(75, 2)>>, !.stopPx = << >>, !.cmtaNumber = <<Placed(77, 4)>>, !.ctiCode = << >>, !.manualOrderIndicator = <<Placed(81, 1)>>, !.oeoid = << >>, !.tradeDate = <<Placed(82, 4)>>, !.clearingPrice = << >>, !.clearingSymbol = <<Placed(86, 8)>>, !.multilegReportingType = << >>, !.secondaryExecId = <<Placed(94, 8)>>, !.frequentTraderId = << >>, !.custOrderHandlingInst = <<Placed(102, 1)>>],
+         sent  |-> Placed(1, 37) \o <<17, 81, 64, 130, 8, 4>> \o Placed(44, 2) \o <<1, 32>> \o Placed(48, 2) \o <<74, 0, 16>> \o Placed(53, 1) \o <<0, 128>> \o Placed(56, 47) ],
+       [ value |-> [first EXCEPT !.tasRestatementBitfield1 = <<97>>, !.tasRestatementBitfield2 = <<0>>, !.tasRestatementBitfield3 = <<3>>, !.tasRestatementBitfield5 = <<8>>, !.tasRestatementBitfield8 = <<1>>, !.tasRestatementBitfield9 = <<0>>, !.tasRestatementBitfield12 = <<83>>, !.tasRestatementBitfield13 = <<0>>, !.tasRestatementBitfield14 = <<0>>, !.price = << >>, !.ordType = << >>, !.timeInForce = <<Placed(58, 1)>>, !.minQty = <<Placed(59, 4)>>, !.symbolLong = << >>, !.capacity = << >>, !.account = <<Placed(63, 16)>>, !.clearingFirm = <<Placed(79, 4)>>, !.clearingAccount = << >>, !.preventMatch = << >>, !.maturityDate = <<Placed(83, 4)>>, !.openClose = <<Placed(87, 1)>>, !.origClOrdId = << >>, !.lastShares = << >>, !.lastPx = <<Placed(88, 8)>>, !.feeCode = <<Placed(96, 2)>>, !.stopPx = << >>, !.cmtaNumber = << >>, !.ctiCode = <<Placed(98, 1)>>, !.manualOrderIndicator = <<Placed(99, 1)>>, !.oeoid = << >>, !.tradeDate = << >>, !.clearingPrice = <<Placed(100, 8)>>, !.clearingSymbol = <<Placed(108, 8)>>, !.multilegReportingType = << >>, !.secondaryExecId = << >>, !.frequentTraderId = <<Placed(116, 6)>>, !.custOrderHandlingInst = <<Placed(122, 1)>>],
+         sent  |-> Placed(1, 37) \o <<18, 97, 0, 3, 9, 8>> \o Placed(44, 2) \o <<1, 0>> \o Placed(48, 2) \o <<83, 0, 0>> \o Placed(53, 1) \o <<1, 128>> \o Placed(56, 67) ],
+       [ value |-> [first EXCEPT !.numberOfTasRestatementBitfields = 17, !.tasRestatementBitfield1 = <<116>>, !.tasRestatementBitfield2 = <<0>>, !.tasRestatementBitfield3 = <<132>>, !.tasRestatementBitfield5 = <<0>>, !.tasRestatementBitfield8 = <<4>>, !.tasRestatementBitfield12 = <<3>>, !.tasRestatementBitfield18 = << >>, !.side = << >>, !.price = <<Placed(56, 8)>>, !.ordType = <<Placed(64, 1)>>, !.timeInForce = <<Placed(65, 1)>>, !.minQty = <<Placed(66, 4)>>, !.symbolLong = << >>, !.capacity = << >>, !.account = << >>, !.clearingFirm = << >>, !.clearingAccount = <<Placed(70, 4)>>, !.preventMatch = <<Placed(74, 3)>>, !.maturityDate = <<Placed(77, 4)>>, !.openClose = <<Placed(81, 1)>>, !.origClOrdId = << >>, !.lastShares = << >>, !.lastPx = << >>, !.feeCode = << >>, !.stopPx = <<Placed(82, 8)>>, !.cmtaNumber = <<Placed(90, 4)>>, !.ctiCode = <<Placed(94, 1)>>, !.manualOrderIndicator = <<Placed(95, 1)>>, !.oeoid = << >>, !.tradeDate = << >>, !.clearingPrice = << >>, !.clearingSymbol = << >>, !.multilegReportingType = <<Placed(96, 1)>>, !.secondaryExecId = <<Placed(97, 8)>>, !.frequentTraderId = <<Placed(105, 6)>>, !.custOrderHandlingInst = <<Placed(111, 1)>>],
+         sent  |-> Placed(1, 37) \o <<17, 116, 0, 132, 9, 0>> \o Placed(44, 2) \o <<4, 32>> \o Placed(48, 2) \o <<3, 128, 16>> \o Placed(53, 1) \o <<1, 128>> \o Placed(56, 56) ],
+       [ value |-> [first EXCEPT !.numberOfTasRestatementBitfields = 17, !.tasRestatementBitfield1 = <<0>>, !.tasRestatementBitfield5 = <<0>>, !.tasRestatementBitfield8 = <<0>>, !.tasRestatementBitfield9 = <<0>>, !.tasRestatementBitfield12 = <<92>>, !.tasRestatementBitfield18 = << >>, !.side = << >>, !.price = << >>, !.ordType = << >>, !.timeInForce = << >>, !.minQty = << >>, !.symbolLong = <<Placed(56, 8)>>, !.capacity = <<Placed(64, 1)>>, !.account = <<Placed(65, 16)>>, !.clearingFirm = <<Placed(81, 4)>>, !.clearingAccount = <<Placed(85, 4)>>, !.preventMatch = <<Placed(89, 3)>>, !.maturityDate = <<Placed(92, 4)>>, !.openClose = <<Placed(96, 1)>>, !.origClOrdId = << >>, !.lastShares = << >>, !.lastPx = << >>, !.feeCode = << >>, !.stopPx = << >>, !.cmtaNumber = << >>, !.ctiCode = << >>, !.manualOrderIndicator = << >>, !.oeoid = <<Placed(97, 18)>>, !.tradeDate = <<Placed(115, 4)>>, !.clearingPrice = <<Placed(119, 8)>>, !.clearingSymbol = <<Placed(127, 8)>>, !.multilegReportingType = <<Placed(135, 1)>>, !.secondaryExecId = <<Placed(136, 8)>>, !.frequentTraderId = <<Placed(144, 6)>>, !.custOrderHandlingInst = <<Placed(150, 1)>>],
+         sent  |-> Placed(1, 37) \o <<17, 0, 65, 135, 9, 0>> \o Placed(44, 2) \o <<0, 0>> \o Placed(48, 2) \o <<92, 128, 16>> \o Placed(53, 1) \o <<1, 128>> \o Placed(56, 95) ],
+       [ value |-> [first EXCEPT !.tasRestatementBitfield5 = <<0>>, !.tasRestatementBitfield8 = <<0>>, !.tasRestatementBitfield9 = <<0>>, !.tasRestatementBitfield12 = <<0>>, !.tasRestatementBitfield13 = <<0>>, !.tasRestatementBitfield14 = <<0>>, !.tasRestatementBitfield16 = <<0>>, !.tasRestatementBitfield17 = <<0>>, !.origClOrdId = << >>, !.lastShares = << >>, !.lastPx = << >>, !.feeCode = << >>, !.stopPx = << >>, !.cmtaNumber = << >>, !.ctiCode = << >>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.tradeDate = << >>, !.clearingPrice = << >>, !.clearingSymbol = << >>, !.multilegReportingType = << >>, !.secondaryExecId = << >>, !.frequentTraderId = << >>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 37) \o <<18, 117, 65, 135, 9, 0>> \o Placed(44, 2) \o <<0, 0>> \o Placed(48, 2) \o <<0, 0, 0>> \o Placed(53, 1) \o <<0, 0>> \o Placed(56, 57) ],
+       [ value |-> [first EXCEPT !.numberOfTasRestatementBitfields = 17, !.tasRestatementBitfield1 = <<0>>, !.tasRestatementBitfield2 = <<0>>, !.tasRestatementBitfield3 = <<0>>, !.tasRestatementBitfield4 = <<0>>, !.tasRestatementBitfield18 = << >>, !.side = << >>, !.price = << >>, !.ordType = << >>, !.timeInForce = << >>, !.minQty = << >>, !.symbolLong = << >>, !.capacity = << >>, !.account = << >>, !.clearingFirm = << >>, !.clearingAccount = << >>, !.preventMatch = << >>, !.maturityDate = << >>, !.openClose = << >>, !.origClOrdId = <<Placed(56, 20)>>, !.lastShares = <<Placed(76, 4)>>, !.lastPx = <<Placed(80, 8)>>, !.feeCode = <<Placed(88, 2)>>, !.stopPx = <<Placed(90, 8)>>, !.cmtaNumber = <<Placed(98, 4)>>, !.ctiCode = <<Placed(102, 1)>>, !.manualOrderIndicator = <<Placed(103, 1)>>, !.oeoid = <<Placed(104, 18)>>, !.tradeDate = <<Placed(122, 4)>>, !.clearingPrice = <<Placed(126, 8)>>, !.clearingSymbol = <<Placed(134, 8)>>, !.multilegReportingType = <<Placed(142, 1)>>, !.secondaryExecId = <<Placed(143, 8)>>, !.frequentTraderId = <<Placed(151, 6)>>, !.custOrderHandlingInst = <<Placed(157, 1)>>],
+         sent  |-> Placed(1, 37) \o <<17, 0, 0, 0, 0, 13>> \o Placed(44, 2) \o <<5, 32>> \o Placed(48, 2) \o <<95, 128, 16>> \o Placed(53, 1) \o <<1, 128>> \o Placed(56, 102) ] >>
+
+(* Tas Restatement New Order Message Message writes every byte where the model places it, and reads it from there *)
+LayoutTasRestatementNewOrderMessageMessage ==
+    \A at \in DOMAIN LaidTasRestatementNewOrderMessageMessage :
+        LET laid == LaidTasRestatementNewOrderMessageMessage[at]
+            read == DecodeTasRestatementNewOrderMessageMessage(laid.sent)
+        IN  /\ EncodeTasRestatementNewOrderMessageMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Variance Restatement New Order Message Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidVarianceRestatementNewOrderMessageMessage ==
+    LET first ==
+            [ transactionTime                      |-> Placed(1, 8),
+              clOrdId                              |-> Placed(9, 20),
+              execId                               |-> Placed(29, 8),
+              reserved1                            |-> Placed(37, 1),
+              numberOfVarianceRestatementBitfields |-> 18,
+              varianceRestatementBitfield1         |-> <<117>>,
+              varianceRestatementBitfield2         |-> <<65>>,
+              varianceRestatementBitfield3         |-> <<135>>,
+              varianceRestatementBitfield4         |-> <<9>>,
+              varianceRestatementBitfield5         |-> <<13>>,
+              varianceRestatementBitfield6         |-> <<Placed(44, 1)>>,
+              varianceRestatementBitfield7         |-> <<Placed(45, 1)>>,
+              varianceRestatementBitfield8         |-> <<5>>,
+              varianceRestatementBitfield9         |-> <<32>>,
+              varianceRestatementBitfield10        |-> <<Placed(48, 1)>>,
+              varianceRestatementBitfield11        |-> <<Placed(49, 1)>>,
+              varianceRestatementBitfield12        |-> <<127>>,
+              varianceRestatementBitfield13        |-> <<128>>,
+              varianceRestatementBitfield14        |-> <<16>>,
+              varianceRestatementBitfield15        |-> <<Placed(53, 1)>>,
+              varianceRestatementBitfield16        |-> <<1>>,
+              varianceRestatementBitfield17        |-> <<128>>,
+              varianceRestatementBitfield18        |-> <<Placed(56, 1)>>,
+              side                                 |-> <<Placed(57, 1)>>,
+              price                                |-> <<Placed(58, 8)>>,
+              ordType                              |-> <<Placed(66, 1)>>,
+              timeInForce                          |-> <<Placed(67, 1)>>,
+              minQty                               |-> <<Placed(68, 4)>>,
+              symbolLong                           |-> <<Placed(72, 8)>>,
+              capacity                             |-> <<Placed(80, 1)>>,
+              account                              |-> <<Placed(81, 16)>>,
+              clearingFirm                         |-> <<Placed(97, 4)>>,
+              clearingAccount                      |-> <<Placed(101, 4)>>,
+              preventParticipantMatch              |-> <<Placed(105, 3)>>,
+              maturityDate                         |-> <<Placed(108, 4)>>,
+              openClose                            |-> <<Placed(112, 1)>>,
+              origClOrdId                          |-> <<Placed(113, 20)>>,
+              lastShares                           |-> <<Placed(133, 4)>>,
+              lastPx                               |-> <<Placed(137, 8)>>,
+              feeCode                              |-> <<Placed(145, 2)>>,
+              stopPx                               |-> <<Placed(147, 8)>>,
+              cmtaNumber                           |-> <<Placed(155, 4)>>,
+              ctiCode                              |-> <<Placed(159, 1)>>,
+              manualOrderIndicator                 |-> <<Placed(160, 1)>>,
+              oeoid                                |-> <<Placed(161, 18)>>,
+              tradeDate                            |-> <<Placed(179, 4)>>,
+              clearingPrice                        |-> <<Placed(183, 8)>>,
+              clearingSize                         |-> <<Placed(191, 4)>>,
+              clearingSymbol                       |-> <<Placed(195, 8)>>,
+              multilegReportingType                |-> <<Placed(203, 1)>>,
+              secondaryExecId                      |-> <<Placed(204, 8)>>,
+              frequentTraderId                     |-> <<Placed(212, 6)>>,
+              custOrderHandlingInst                |-> <<Placed(218, 1)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 37) \o <<18, 117, 65, 135, 9, 13>> \o Placed(44, 2) \o <<5, 32>> \o Placed(48, 2) \o <<127, 128, 16>> \o Placed(53, 1) \o <<1, 128>> \o Placed(56, 163) ],
+       [ value |-> [first EXCEPT !.numberOfVarianceRestatementBitfields = 0, !.varianceRestatementBitfield1 = << >>, !.varianceRestatementBitfield2 = << >>, !.varianceRestatementBitfield3 = << >>, !.varianceRestatementBitfield4 = << >>, !.varianceRestatementBitfield5 = << >>, !.varianceRestatementBitfield6 = << >>, !.varianceRestatementBitfield7 = << >>, !.varianceRestatementBitfield8 = << >>, !.varianceRestatementBitfield9 = << >>, !.varianceRestatementBitfield10 = << >>, !.varianceRestatementBitfield11 = << >>, !.varianceRestatementBitfield12 = << >>, !.varianceRestatementBitfield13 = << >>, !.varianceRestatementBitfield14 = << >>, !.varianceRestatementBitfield15 = << >>, !.varianceRestatementBitfield16 = << >>, !.varianceRestatementBitfield17 = << >>, !.varianceRestatementBitfield18 = << >>, !.side = << >>, !.price = << >>, !.ordType = << >>, !.timeInForce = << >>, !.minQty = << >>, !.symbolLong = << >>, !.capacity = << >>, !.account = << >>, !.clearingFirm = << >>, !.clearingAccount = << >>, !.preventParticipantMatch = << >>, !.maturityDate = << >>, !.openClose = << >>, !.origClOrdId = << >>, !.lastShares = << >>, !.lastPx = << >>, !.feeCode = << >>, !.stopPx = << >>, !.cmtaNumber = << >>, !.ctiCode = << >>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.tradeDate = << >>, !.clearingPrice = << >>, !.clearingSize = << >>, !.clearingSymbol = << >>, !.multilegReportingType = << >>, !.secondaryExecId = << >>, !.frequentTraderId = << >>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 37) \o <<0>> ],
+       [ value |-> [first EXCEPT !.numberOfVarianceRestatementBitfields = 17, !.varianceRestatementBitfield1 = <<81>>, !.varianceRestatementBitfield2 = <<64>>, !.varianceRestatementBitfield3 = <<130>>, !.varianceRestatementBitfield4 = <<8>>, !.varianceRestatementBitfield5 = <<4>>, !.varianceRestatementBitfield8 = <<1>>, !.varianceRestatementBitfield12 = <<42>>, !.varianceRestatementBitfield14 = <<0>>, !.varianceRestatementBitfield17 = <<0>>, !.varianceRestatementBitfield18 = << >>, !.side = <<Placed(56, 1)>>, !.price = << >>, !.ordType = <<Placed(57, 1)>>, !.timeInForce = << >>, !.minQty = <<Placed(58, 4)>>, !.symbolLong = << >>, !.capacity = <<Placed(62, 1)>>, !.account = << >>, !.clearingFirm = <<Placed(63, 4)>>, !.clearingAccount = << >>, !.preventParticipantMatch = <<Placed(67, 3)>>, !.maturityDate = << >>, !.openClose = <<Placed(70, 1)>>, !.origClOrdId = << >>, !.lastShares = <<Placed(71, 4)>>, !.lastPx = << >>, !.feeCode = <<Placed(75, 2)>>, !.stopPx = << >>, !.cmtaNumber = <<Placed(77, 4)>>, !.ctiCode = << >>, !.manualOrderIndicator = <<Placed(81, 1)>>, !.oeoid = << >>, !.tradeDate = <<Placed(82, 4)>>, !.clearingPrice = << >>, !.clearingSize = <<Placed(86, 4)>>, !.clearingSymbol = << >>, !.multilegReportingType = <<Placed(90, 1)>>, !.secondaryExecId = << >>, !.frequentTraderId = <<Placed(91, 6)>>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 37) \o <<17, 81, 64, 130, 8, 4>> \o Placed(44, 2) \o <<1, 32>> \o Placed(48, 2) \o <<42, 128, 0>> \o Placed(53, 1) \o <<1, 0>> \o Placed(56, 41) ],
+       [ value |-> [first EXCEPT !.varianceRestatementBitfield1 = <<97>>, !.varianceRestatementBitfield2 = <<0>>, !.varianceRestatementBitfield3 = <<3>>, !.varianceRestatementBitfield5 = <<8>>, !.varianceRestatementBitfield8 = <<1>>, !.varianceRestatementBitfield9 = <<0>>, !.varianceRestatementBitfield12 = <<51>>, !.varianceRestatementBitfield13 = <<0>>, !.varianceRestatementBitfield17 = <<0>>, !.price = << >>, !.ordType = << >>, !.timeInForce = <<Placed(58, 1)>>, !.minQty = <<Placed(59, 4)>>, !.symbolLong = << >>, !.capacity = << >>, !.account = <<Placed(63, 16)>>, !.clearingFirm = <<Placed(79, 4)>>, !.clearingAccount = << >>, !.preventParticipantMatch = << >>, !.maturityDate = <<Placed(83, 4)>>, !.openClose = <<Placed(87, 1)>>, !.origClOrdId = << >>, !.lastShares = << >>, !.lastPx = <<Placed(88, 8)>>, !.feeCode = <<Placed(96, 2)>>, !.stopPx = << >>, !.cmtaNumber = << >>, !.ctiCode = <<Placed(98, 1)>>, !.manualOrderIndicator = <<Placed(99, 1)>>, !.oeoid = << >>, !.tradeDate = << >>, !.clearingPrice = <<Placed(100, 8)>>, !.clearingSize = <<Placed(108, 4)>>, !.clearingSymbol = << >>, !.multilegReportingType = << >>, !.secondaryExecId = <<Placed(112, 8)>>, !.frequentTraderId = <<Placed(120, 6)>>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 37) \o <<18, 97, 0, 3, 9, 8>> \o Placed(44, 2) \o <<1, 0>> \o Placed(48, 2) \o <<51, 0, 16>> \o Placed(53, 1) \o <<1, 0>> \o Placed(56, 70) ],
+       [ value |-> [first EXCEPT !.numberOfVarianceRestatementBitfields = 16, !.varianceRestatementBitfield1 = <<116>>, !.varianceRestatementBitfield2 = <<0>>, !.varianceRestatementBitfield3 = <<132>>, !.varianceRestatementBitfield5 = <<0>>, !.varianceRestatementBitfield8 = <<4>>, !.varianceRestatementBitfield12 = <<67>>, !.varianceRestatementBitfield17 = << >>, !.varianceRestatementBitfield18 = << >>, !.side = << >>, !.price = <<Placed(55, 8)>>, !.ordType = <<Placed(63, 1)>>, !.timeInForce = <<Placed(64, 1)>>, !.minQty = <<Placed(65, 4)>>, !.symbolLong = << >>, !.capacity = << >>, !.account = << >>, !.clearingFirm = << >>, !.clearingAccount = <<Placed(69, 4)>>, !.preventParticipantMatch = <<Placed(73, 3)>>, !.maturityDate = <<Placed(76, 4)>>, !.openClose = <<Placed(80, 1)>>, !.origClOrdId = << >>, !.lastShares = << >>, !.lastPx = << >>, !.feeCode = << >>, !.stopPx = <<Placed(81, 8)>>, !.cmtaNumber = <<Placed(89, 4)>>, !.ctiCode = <<Placed(93, 1)>>, !.manualOrderIndicator = <<Placed(94, 1)>>, !.oeoid = << >>, !.tradeDate = << >>, !.clearingPrice = << >>, !.clearingSize = << >>, !.clearingSymbol = <<Placed(95, 8)>>, !.multilegReportingType = <<Placed(103, 1)>>, !.secondaryExecId = <<Placed(104, 8)>>, !.frequentTraderId = <<Placed(112, 6)>>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 37) \o <<16, 116, 0, 132, 9, 0>> \o Placed(44, 2) \o <<4, 32>> \o Placed(48, 2) \o <<67, 128, 16>> \o Placed(53, 1) \o <<1>> \o Placed(55, 63) ],
+       [ value |-> [first EXCEPT !.numberOfVarianceRestatementBitfields = 16, !.varianceRestatementBitfield1 = <<0>>, !.varianceRestatementBitfield5 = <<0>>, !.varianceRestatementBitfield8 = <<0>>, !.varianceRestatementBitfield9 = <<0>>, !.varianceRestatementBitfield12 = <<124>>, !.varianceRestatementBitfield17 = << >>, !.varianceRestatementBitfield18 = << >>, !.side = << >>, !.price = << >>, !.ordType = << >>, !.timeInForce = << >>, !.minQty = << >>, !.symbolLong = <<Placed(55, 8)>>, !.capacity = <<Placed(63, 1)>>, !.account = <<Placed(64, 16)>>, !.clearingFirm = <<Placed(80, 4)>>, !.clearingAccount = <<Placed(84, 4)>>, !.preventParticipantMatch = <<Placed(88, 3)>>, !.maturityDate = <<Placed(91, 4)>>, !.openClose = <<Placed(95, 1)>>, !.origClOrdId = << >>, !.lastShares = << >>, !.lastPx = << >>, !.feeCode = << >>, !.stopPx = << >>, !.cmtaNumber = << >>, !.ctiCode = << >>, !.manualOrderIndicator = << >>, !.oeoid = <<Placed(96, 18)>>, !.tradeDate = <<Placed(114, 4)>>, !.clearingPrice = <<Placed(118, 8)>>, !.clearingSize = <<Placed(126, 4)>>, !.clearingSymbol = <<Placed(130, 8)>>, !.multilegReportingType = <<Placed(138, 1)>>, !.secondaryExecId = <<Placed(139, 8)>>, !.frequentTraderId = <<Placed(147, 6)>>, !.custOrderHandlingInst = << >>],
+         sent  |-> Placed(1, 37) \o <<16, 0, 65, 135, 9, 0>> \o Placed(44, 2) \o <<0, 0>> \o Placed(48, 2) \o <<124, 128, 16>> \o Placed(53, 1) \o <<1>> \o Placed(55, 98) ],
+       [ value |-> [first EXCEPT !.varianceRestatementBitfield5 = <<0>>, !.varianceRestatementBitfield8 = <<0>>, !.varianceRestatementBitfield9 = <<0>>, !.varianceRestatementBitfield12 = <<0>>, !.varianceRestatementBitfield13 = <<0>>, !.varianceRestatementBitfield14 = <<0>>, !.varianceRestatementBitfield16 = <<0>>, !.origClOrdId = << >>, !.lastShares = << >>, !.lastPx = << >>, !.feeCode = << >>, !.stopPx = << >>, !.cmtaNumber = << >>, !.ctiCode = << >>, !.manualOrderIndicator = << >>, !.oeoid = << >>, !.tradeDate = << >>, !.clearingPrice = << >>, !.clearingSize = << >>, !.clearingSymbol = << >>, !.multilegReportingType = << >>, !.secondaryExecId = << >>, !.frequentTraderId = << >>, !.custOrderHandlingInst = <<Placed(113, 1)>>],
+         sent  |-> Placed(1, 37) \o <<18, 117, 65, 135, 9, 0>> \o Placed(44, 2) \o <<0, 0>> \o Placed(48, 2) \o <<0, 0, 0>> \o Placed(53, 1) \o <<0, 128>> \o Placed(56, 58) ],
+       [ value |-> [first EXCEPT !.numberOfVarianceRestatementBitfields = 17, !.varianceRestatementBitfield1 = <<0>>, !.varianceRestatementBitfield2 = <<0>>, !.varianceRestatementBitfield3 = <<0>>, !.varianceRestatementBitfield4 = <<0>>, !.varianceRestatementBitfield18 = << >>, !.side = << >>, !.price = << >>, !.ordType = << >>, !.timeInForce = << >>, !.minQty = << >>, !.symbolLong = << >>, !.capacity = << >>, !.account = << >>, !.clearingFirm = << >>, !.clearingAccount = << >>, !.preventParticipantMatch = << >>, !.maturityDate = << >>, !.openClose = << >>, !.origClOrdId = <<Placed(56, 20)>>, !.lastShares = <<Placed(76, 4)>>, !.lastPx = <<Placed(80, 8)>>, !.feeCode = <<Placed(88, 2)>>, !.stopPx = <<Placed(90, 8)>>, !.cmtaNumber = <<Placed(98, 4)>>, !.ctiCode = <<Placed(102, 1)>>, !.manualOrderIndicator = <<Placed(103, 1)>>, !.oeoid = <<Placed(104, 18)>>, !.tradeDate = <<Placed(122, 4)>>, !.clearingPrice = <<Placed(126, 8)>>, !.clearingSize = <<Placed(134, 4)>>, !.clearingSymbol = <<Placed(138, 8)>>, !.multilegReportingType = <<Placed(146, 1)>>, !.secondaryExecId = <<Placed(147, 8)>>, !.frequentTraderId = <<Placed(155, 6)>>, !.custOrderHandlingInst = <<Placed(161, 1)>>],
+         sent  |-> Placed(1, 37) \o <<17, 0, 0, 0, 0, 13>> \o Placed(44, 2) \o <<5, 32>> \o Placed(48, 2) \o <<127, 128, 16>> \o Placed(53, 1) \o <<1, 128>> \o Placed(56, 106) ] >>
+
+(* Variance Restatement New Order Message Message writes every byte where the model places it, and reads it from there *)
+LayoutVarianceRestatementNewOrderMessageMessage ==
+    \A at \in DOMAIN LaidVarianceRestatementNewOrderMessageMessage :
+        LET laid == LaidVarianceRestatementNewOrderMessageMessage[at]
+            read == DecodeVarianceRestatementNewOrderMessageMessage(laid.sent)
+        IN  /\ EncodeVarianceRestatementNewOrderMessageMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Tas Quote Restatement Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTasQuoteRestatementMessage ==
+    << [ value |-> [ transactionTime |-> Placed(1, 8),
+                     quoteUpdateId   |-> Placed(9, 16),
+                     execId          |-> Placed(25, 8),
+                     symbolShort     |-> Placed(33, 6),
+                     clearingSymbol  |-> Placed(39, 8),
+                     clearingPrice   |-> Placed(47, 8),
+                     reserved16      |-> Placed(55, 16) ],
+         sent  |-> Placed(1, 70) ] >>
+
+(* Tas Quote Restatement Message writes every byte where the model places it, and reads it from there *)
+LayoutTasQuoteRestatementMessage ==
+    \A at \in DOMAIN LaidTasQuoteRestatementMessage :
+        LET laid == LaidTasQuoteRestatementMessage[at]
+            read == DecodeTasQuoteRestatementMessage(laid.sent)
+        IN  /\ EncodeTasQuoteRestatementMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Variance Quote Restatement Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidVarianceQuoteRestatementMessage ==
+    << [ value |-> [ transactionTime |-> Placed(1, 8),
+                     quoteUpdateId   |-> Placed(9, 16),
+                     execId          |-> Placed(25, 8),
+                     symbolShort     |-> Placed(33, 6),
+                     clearingSymbol  |-> Placed(39, 8),
+                     clearingPrice   |-> Placed(47, 8),
+                     clearingSize    |-> Placed(55, 4),
+                     reserved16      |-> Placed(59, 16) ],
+         sent  |-> Placed(1, 74) ] >>
+
+(* Variance Quote Restatement Message writes every byte where the model places it, and reads it from there *)
+LayoutVarianceQuoteRestatementMessage ==
+    \A at \in DOMAIN LaidVarianceQuoteRestatementMessage :
+        LET laid == LaidVarianceQuoteRestatementMessage[at]
+            read == DecodeVarianceQuoteRestatementMessage(laid.sent)
+        IN  /\ EncodeVarianceQuoteRestatementMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    LET first ==
+            [ startOfMessage |-> Placed(1, 2),
+              matchingUnit   |-> Placed(6, 1),
+              sequenceNumber |-> Placed(7, 4),
+              message        |-> [tag |-> LoginRequestMessageCode, body |-> LaidLoginRequestMessage[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 2) \o <<49, 0, 55>> \o Placed(6, 5) \o LaidLoginRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> LogoutRequestMessageCode, body |-> [empty |-> 0]]],
+         sent  |-> Placed(1, 2) \o <<8, 0, 2>> \o Placed(6, 5) ],
+       [ value |-> [first EXCEPT !.message = [tag |-> ClientHeartbeatMessageCode, body |-> [empty |-> 0]]],
+         sent  |-> Placed(1, 2) \o <<8, 0, 3>> \o Placed(6, 5) ],
+       [ value |-> [first EXCEPT !.message = [tag |-> LoginResponseMessageCode, body |-> LaidLoginResponseMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<108, 0, 36>> \o Placed(6, 5) \o LaidLoginResponseMessage[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> LogoutMessageCode, body |-> LaidLogoutMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<84, 0, 8>> \o Placed(6, 5) \o LaidLogoutMessage[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> ServerHeartbeatMessageCode, body |-> [empty |-> 0]]],
+         sent  |-> Placed(1, 2) \o <<8, 0, 9>> \o Placed(6, 5) ],
+       [ value |-> [first EXCEPT !.message = [tag |-> ReplayCompleteMessageCode, body |-> [empty |-> 0]]],
+         sent  |-> Placed(1, 2) \o <<8, 0, 19>> \o Placed(6, 5) ],
+       [ value |-> [first EXCEPT !.message = [tag |-> NewOrderMessageCode, body |-> LaidNewOrderMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<155, 0, 56>> \o Placed(6, 5) \o LaidNewOrderMessage[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> CancelOrderMessageCode, body |-> LaidCancelOrderMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<96, 0, 57>> \o Placed(6, 5) \o LaidCancelOrderMessage[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> ModifyOrderMessageCode, body |-> LaidModifyOrderMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<103, 0, 58>> \o Placed(6, 5) \o LaidModifyOrderMessage[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> QuoteUpdateMessageCode, body |-> LaidQuoteUpdateMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<147, 0, 112>> \o Placed(6, 5) \o LaidQuoteUpdateMessage[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> PurgeOrdersMessageCode, body |-> LaidPurgeOrdersMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<80, 0, 71>> \o Placed(6, 5) \o LaidPurgeOrdersMessage[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> ResetRiskMessageCode, body |-> LaidResetRiskMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<48, 0, 86>> \o Placed(6, 5) \o LaidResetRiskMessage[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> OrderAcknowledgmentMessageCode, body |-> LaidOrderAcknowledgmentMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<205, 0, 37>> \o Placed(6, 5) \o LaidOrderAcknowledgmentMessage[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> QuoteUpdateAcknowledgmentMessageCode, body |-> LaidQuoteUpdateAcknowledgmentMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<83, 0, 113>> \o Placed(6, 5) \o LaidQuoteUpdateAcknowledgmentMessage[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> OrderRejectedMessageCode, body |-> LaidOrderRejectedMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<216, 0, 38>> \o Placed(6, 5) \o LaidOrderRejectedMessage[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> QuoteUpdateRejectedMessageCode, body |-> LaidQuoteUpdateRejectedMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<50, 0, 120>> \o Placed(6, 5) \o LaidQuoteUpdateRejectedMessage[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> OrderModifiedMessageCode, body |-> LaidOrderModifiedMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<196, 0, 39>> \o Placed(6, 5) \o LaidOrderModifiedMessage[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> QuoteRestatedMessageCode, body |-> LaidQuoteRestatedMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<60, 0, 114>> \o Placed(6, 5) \o LaidQuoteRestatedMessage[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> UserModifyRejectedMessageCode, body |-> LaidUserModifyRejectedMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<117, 0, 41>> \o Placed(6, 5) \o LaidUserModifyRejectedMessage[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> OrderCancelledMessageCode, body |-> LaidOrderCancelledMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<208, 0, 42>> \o Placed(6, 5) \o LaidOrderCancelledMessage[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> QuoteCancelledMessageCode, body |-> LaidQuoteCancelledMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<48, 0, 115>> \o Placed(6, 5) \o LaidQuoteCancelledMessage[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> CancelRejectedMessageCode, body |-> LaidCancelRejectedMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<187, 0, 43>> \o Placed(6, 5) \o LaidCancelRejectedMessage[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> OrderExecutionMessageCode, body |-> LaidOrderExecutionMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<241, 0, 44>> \o Placed(6, 5) \o LaidOrderExecutionMessage[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> QuoteExecutionMessageCode, body |-> LaidQuoteExecutionMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<79, 0, 116>> \o Placed(6, 5) \o LaidQuoteExecutionMessage[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> TradeCancelOrCorrectMessageCode, body |-> LaidTradeCancelOrCorrectMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<132, 0, 45>> \o Placed(6, 5) \o LaidTradeCancelOrCorrectMessage[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> PurgeRejectedMessageCode, body |-> LaidPurgeRejectedMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<117, 0, 72>> \o Placed(6, 5) \o LaidPurgeRejectedMessage[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> ResetRiskAcknowledgmentMessageCode, body |-> LaidResetRiskAcknowledgmentMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<25, 0, 87>> \o Placed(6, 5) \o LaidResetRiskAcknowledgmentMessage[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> MassCancelAcknowledgmentMessageCode, body |-> LaidMassCancelAcknowledgmentMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<41, 0, 54>> \o Placed(6, 5) \o LaidMassCancelAcknowledgmentMessage[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> TasRestatementNewOrderMessageMessageCode, body |-> LaidTasRestatementNewOrderMessageMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<222, 0, 73>> \o Placed(6, 5) \o LaidTasRestatementNewOrderMessageMessage[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> VarianceRestatementNewOrderMessageMessageCode, body |-> LaidVarianceRestatementNewOrderMessageMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<226, 0, 74>> \o Placed(6, 5) \o LaidVarianceRestatementNewOrderMessageMessage[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> TasQuoteRestatementMessageCode, body |-> LaidTasQuoteRestatementMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<78, 0, 117>> \o Placed(6, 5) \o LaidTasQuoteRestatementMessage[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> VarianceQuoteRestatementMessageCode, body |-> LaidVarianceQuoteRestatementMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<82, 0, 118>> \o Placed(6, 5) \o LaidVarianceQuoteRestatementMessage[1].sent ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

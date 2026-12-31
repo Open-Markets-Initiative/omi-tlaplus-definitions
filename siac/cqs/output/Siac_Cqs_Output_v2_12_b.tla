@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -5789,6 +5790,1764 @@ FramesMessage ==
     \A message \in CheckedMessage :
         LET bytes == EncodeMessage(message)
         IN  DecodeUIntBE(SubSeq(bytes, 1, 2)) = Len(bytes) - 0
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* The same bytes, each holding which 256 its position is in *)
+Paged(first, width) == [index \in 1 .. width |-> (first + index - 2) \div 256]
+
+(* SIP Block Timestamp laid out: what each field holds, and the bytes the model sends it as *)
+LaidSipBlockTimestamp ==
+    << [ value |-> [ seconds     |-> Placed(1, 4),
+                     nanoseconds |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* SIP Block Timestamp writes every byte where the model places it, and reads it from there *)
+LayoutSipBlockTimestamp ==
+    \A at \in DOMAIN LaidSipBlockTimestamp :
+        LET laid == LaidSipBlockTimestamp[at]
+            read == DecodeSipBlockTimestamp(laid.sent)
+        IN  /\ EncodeSipBlockTimestamp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Timestamp 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidTimestamp1 ==
+    << [ value |-> [ seconds     |-> Placed(1, 4),
+                     nanoseconds |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Timestamp 1 writes every byte where the model places it, and reads it from there *)
+LayoutTimestamp1 ==
+    \A at \in DOMAIN LaidTimestamp1 :
+        LET laid == LaidTimestamp1[at]
+            read == DecodeTimestamp1(laid.sent)
+        IN  /\ EncodeTimestamp1(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Symbol Reference Data Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSymbolReferenceDataMessage ==
+    << [ value |-> [ participantId                            |-> Placed(1, 1),
+                     timestamp1                               |-> LaidTimestamp1[1].value,
+                     messageId                                |-> Placed(10, 1),
+                     transactionId                            |-> Placed(11, 4),
+                     participantReferenceNumber               |-> Placed(15, 8),
+                     securitySymbol                           |-> Placed(23, 11),
+                     priorSecuritySymbol                      |-> Placed(34, 11),
+                     primaryListingMarketParticipantId        |-> Placed(45, 1),
+                     primaryListingMarketPreviousClosingPrice |-> Placed(46, 8),
+                     consolidatedClosingPrice                 |-> Placed(54, 8),
+                     roundLotSize                             |-> Placed(62, 2),
+                     minimumPriceIncrementIndicator           |-> Placed(64, 1),
+                     luldTier                                 |-> Placed(65, 1),
+                     luldLeverageRatio                        |-> Placed(66, 4),
+                     test                                     |-> Placed(70, 1),
+                     ipo                                      |-> Placed(71, 1),
+                     financialStatusIndicator                 |-> Placed(72, 1),
+                     shortSaleRestrictionIndicator            |-> Placed(73, 1),
+                     haltReason                               |-> Placed(74, 1),
+                     instrumentType                           |-> Placed(75, 1),
+                     etpIdentifier                            |-> Placed(76, 1),
+                     reserved                                 |-> Placed(77, 1),
+                     reserved128                              |-> Placed(78, 128) ],
+         sent  |-> Placed(1, 1) \o LaidTimestamp1[1].sent \o Placed(10, 196) ] >>
+
+(* Symbol Reference Data Message writes every byte where the model places it, and reads it from there *)
+LayoutSymbolReferenceDataMessage ==
+    \A at \in DOMAIN LaidSymbolReferenceDataMessage :
+        LET laid == LaidSymbolReferenceDataMessage[at]
+            read == DecodeSymbolReferenceDataMessage(laid.sent)
+        IN  /\ EncodeSymbolReferenceDataMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Administrative Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidAdministrativeMessage ==
+    << [ value |-> [ administrativeMessagePayload |-> [tag |-> SymbolReferenceDataMessageCode, body |-> LaidSymbolReferenceDataMessage[1].value] ],
+         sent  |-> <<83>> \o LaidSymbolReferenceDataMessage[1].sent ] >>
+
+(* Administrative Message writes every byte where the model places it, and reads it from there *)
+LayoutAdministrativeMessage ==
+    \A at \in DOMAIN LaidAdministrativeMessage :
+        LET laid == LaidAdministrativeMessage[at]
+            read == DecodeAdministrativeMessage(laid.sent)
+        IN  /\ EncodeAdministrativeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Timestamp 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidTimestamp12 ==
+    << [ value |-> [ seconds     |-> Placed(1, 4),
+                     nanoseconds |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Timestamp 1 writes every byte where the model places it, and reads it from there *)
+LayoutTimestamp12 ==
+    \A at \in DOMAIN LaidTimestamp12 :
+        LET laid == LaidTimestamp12[at]
+            read == DecodeTimestamp12(laid.sent)
+        IN  /\ EncodeTimestamp12(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Start Of Day Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidStartOfDayMessage ==
+    << [ value |-> [ participantId              |-> Placed(1, 1),
+                     timestamp1                 |-> LaidTimestamp12[1].value,
+                     messageId                  |-> Placed(10, 1),
+                     transactionId              |-> Placed(11, 4),
+                     participantReferenceNumber |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 1) \o LaidTimestamp12[1].sent \o Placed(10, 13) ] >>
+
+(* Start Of Day Message writes every byte where the model places it, and reads it from there *)
+LayoutStartOfDayMessage ==
+    \A at \in DOMAIN LaidStartOfDayMessage :
+        LET laid == LaidStartOfDayMessage[at]
+            read == DecodeStartOfDayMessage(laid.sent)
+        IN  /\ EncodeStartOfDayMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Timestamp 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidTimestamp13 ==
+    << [ value |-> [ seconds     |-> Placed(1, 4),
+                     nanoseconds |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Timestamp 1 writes every byte where the model places it, and reads it from there *)
+LayoutTimestamp13 ==
+    \A at \in DOMAIN LaidTimestamp13 :
+        LET laid == LaidTimestamp13[at]
+            read == DecodeTimestamp13(laid.sent)
+        IN  /\ EncodeTimestamp13(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Finra Close Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidFinraCloseMessage ==
+    << [ value |-> [ participantId              |-> Placed(1, 1),
+                     timestamp1                 |-> LaidTimestamp13[1].value,
+                     messageId                  |-> Placed(10, 1),
+                     transactionId              |-> Placed(11, 4),
+                     participantReferenceNumber |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 1) \o LaidTimestamp13[1].sent \o Placed(10, 13) ] >>
+
+(* Finra Close Message writes every byte where the model places it, and reads it from there *)
+LayoutFinraCloseMessage ==
+    \A at \in DOMAIN LaidFinraCloseMessage :
+        LET laid == LaidFinraCloseMessage[at]
+            read == DecodeFinraCloseMessage(laid.sent)
+        IN  /\ EncodeFinraCloseMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Timestamp 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidTimestamp14 ==
+    << [ value |-> [ seconds     |-> Placed(1, 4),
+                     nanoseconds |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Timestamp 1 writes every byte where the model places it, and reads it from there *)
+LayoutTimestamp14 ==
+    \A at \in DOMAIN LaidTimestamp14 :
+        LET laid == LaidTimestamp14[at]
+            read == DecodeTimestamp14(laid.sent)
+        IN  /\ EncodeTimestamp14(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Reset Block Sequence Number Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidResetBlockSequenceNumberMessage ==
+    << [ value |-> [ participantId              |-> Placed(1, 1),
+                     timestamp1                 |-> LaidTimestamp14[1].value,
+                     messageId                  |-> Placed(10, 1),
+                     transactionId              |-> Placed(11, 4),
+                     participantReferenceNumber |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 1) \o LaidTimestamp14[1].sent \o Placed(10, 13) ] >>
+
+(* Reset Block Sequence Number Message writes every byte where the model places it, and reads it from there *)
+LayoutResetBlockSequenceNumberMessage ==
+    \A at \in DOMAIN LaidResetBlockSequenceNumberMessage :
+        LET laid == LaidResetBlockSequenceNumberMessage[at]
+            read == DecodeResetBlockSequenceNumberMessage(laid.sent)
+        IN  /\ EncodeResetBlockSequenceNumberMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Timestamp 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidTimestamp15 ==
+    << [ value |-> [ seconds     |-> Placed(1, 4),
+                     nanoseconds |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Timestamp 1 writes every byte where the model places it, and reads it from there *)
+LayoutTimestamp15 ==
+    \A at \in DOMAIN LaidTimestamp15 :
+        LET laid == LaidTimestamp15[at]
+            read == DecodeTimestamp15(laid.sent)
+        IN  /\ EncodeTimestamp15(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Finra Open Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidFinraOpenMessage ==
+    << [ value |-> [ participantId              |-> Placed(1, 1),
+                     timestamp1                 |-> LaidTimestamp15[1].value,
+                     messageId                  |-> Placed(10, 1),
+                     transactionId              |-> Placed(11, 4),
+                     participantReferenceNumber |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 1) \o LaidTimestamp15[1].sent \o Placed(10, 13) ] >>
+
+(* Finra Open Message writes every byte where the model places it, and reads it from there *)
+LayoutFinraOpenMessage ==
+    \A at \in DOMAIN LaidFinraOpenMessage :
+        LET laid == LaidFinraOpenMessage[at]
+            read == DecodeFinraOpenMessage(laid.sent)
+        IN  /\ EncodeFinraOpenMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Timestamp 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidTimestamp16 ==
+    << [ value |-> [ seconds     |-> Placed(1, 4),
+                     nanoseconds |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Timestamp 1 writes every byte where the model places it, and reads it from there *)
+LayoutTimestamp16 ==
+    \A at \in DOMAIN LaidTimestamp16 :
+        LET laid == LaidTimestamp16[at]
+            read == DecodeTimestamp16(laid.sent)
+        IN  /\ EncodeTimestamp16(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Disaster Recovery Data Center Activation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDisasterRecoveryDataCenterActivationMessage ==
+    << [ value |-> [ participantId              |-> Placed(1, 1),
+                     timestamp1                 |-> LaidTimestamp16[1].value,
+                     messageId                  |-> Placed(10, 1),
+                     transactionId              |-> Placed(11, 4),
+                     participantReferenceNumber |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 1) \o LaidTimestamp16[1].sent \o Placed(10, 13) ] >>
+
+(* Disaster Recovery Data Center Activation Message writes every byte where the model places it, and reads it from there *)
+LayoutDisasterRecoveryDataCenterActivationMessage ==
+    \A at \in DOMAIN LaidDisasterRecoveryDataCenterActivationMessage :
+        LET laid == LaidDisasterRecoveryDataCenterActivationMessage[at]
+            read == DecodeDisasterRecoveryDataCenterActivationMessage(laid.sent)
+        IN  /\ EncodeDisasterRecoveryDataCenterActivationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Timestamp 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidTimestamp17 ==
+    << [ value |-> [ seconds     |-> Placed(1, 4),
+                     nanoseconds |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Timestamp 1 writes every byte where the model places it, and reads it from there *)
+LayoutTimestamp17 ==
+    \A at \in DOMAIN LaidTimestamp17 :
+        LET laid == LaidTimestamp17[at]
+            read == DecodeTimestamp17(laid.sent)
+        IN  /\ EncodeTimestamp17(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Line Integrity Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLineIntegrityMessage ==
+    << [ value |-> [ participantId              |-> Placed(1, 1),
+                     timestamp1                 |-> LaidTimestamp17[1].value,
+                     messageId                  |-> Placed(10, 1),
+                     transactionId              |-> Placed(11, 4),
+                     participantReferenceNumber |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 1) \o LaidTimestamp17[1].sent \o Placed(10, 13) ] >>
+
+(* Line Integrity Message writes every byte where the model places it, and reads it from there *)
+LayoutLineIntegrityMessage ==
+    \A at \in DOMAIN LaidLineIntegrityMessage :
+        LET laid == LaidLineIntegrityMessage[at]
+            read == DecodeLineIntegrityMessage(laid.sent)
+        IN  /\ EncodeLineIntegrityMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Timestamp 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidTimestamp18 ==
+    << [ value |-> [ seconds     |-> Placed(1, 4),
+                     nanoseconds |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Timestamp 1 writes every byte where the model places it, and reads it from there *)
+LayoutTimestamp18 ==
+    \A at \in DOMAIN LaidTimestamp18 :
+        LET laid == LaidTimestamp18[at]
+            read == DecodeTimestamp18(laid.sent)
+        IN  /\ EncodeTimestamp18(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* End Of Day Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidEndOfDayMessage ==
+    << [ value |-> [ participantId              |-> Placed(1, 1),
+                     timestamp1                 |-> LaidTimestamp18[1].value,
+                     messageId                  |-> Placed(10, 1),
+                     transactionId              |-> Placed(11, 4),
+                     participantReferenceNumber |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 1) \o LaidTimestamp18[1].sent \o Placed(10, 13) ] >>
+
+(* End Of Day Message writes every byte where the model places it, and reads it from there *)
+LayoutEndOfDayMessage ==
+    \A at \in DOMAIN LaidEndOfDayMessage :
+        LET laid == LaidEndOfDayMessage[at]
+            read == DecodeEndOfDayMessage(laid.sent)
+        IN  /\ EncodeEndOfDayMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Control Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidControlMessage ==
+    << [ value |-> [ controlMessagePayload |-> [tag |-> StartOfDayMessageCode, body |-> LaidStartOfDayMessage[1].value] ],
+         sent  |-> <<65>> \o LaidStartOfDayMessage[1].sent ],
+       [ value |-> [ controlMessagePayload |-> [tag |-> FinraCloseMessageCode, body |-> LaidFinraCloseMessage[1].value] ],
+         sent  |-> <<67>> \o LaidFinraCloseMessage[1].sent ],
+       [ value |-> [ controlMessagePayload |-> [tag |-> ResetBlockSequenceNumberMessageCode, body |-> LaidResetBlockSequenceNumberMessage[1].value] ],
+         sent  |-> <<76>> \o LaidResetBlockSequenceNumberMessage[1].sent ],
+       [ value |-> [ controlMessagePayload |-> [tag |-> FinraOpenMessageCode, body |-> LaidFinraOpenMessage[1].value] ],
+         sent  |-> <<79>> \o LaidFinraOpenMessage[1].sent ],
+       [ value |-> [ controlMessagePayload |-> [tag |-> DisasterRecoveryDataCenterActivationMessageCode, body |-> LaidDisasterRecoveryDataCenterActivationMessage[1].value] ],
+         sent  |-> <<80>> \o LaidDisasterRecoveryDataCenterActivationMessage[1].sent ],
+       [ value |-> [ controlMessagePayload |-> [tag |-> LineIntegrityMessageCode, body |-> LaidLineIntegrityMessage[1].value] ],
+         sent  |-> <<84>> \o LaidLineIntegrityMessage[1].sent ],
+       [ value |-> [ controlMessagePayload |-> [tag |-> EndOfDayMessageCode, body |-> LaidEndOfDayMessage[1].value] ],
+         sent  |-> <<90>> \o LaidEndOfDayMessage[1].sent ] >>
+
+(* Control Message writes every byte where the model places it, and reads it from there *)
+LayoutControlMessage ==
+    \A at \in DOMAIN LaidControlMessage :
+        LET laid == LaidControlMessage[at]
+            read == DecodeControlMessage(laid.sent)
+        IN  /\ EncodeControlMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Timestamp 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidTimestamp19 ==
+    << [ value |-> [ seconds     |-> Placed(1, 4),
+                     nanoseconds |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Timestamp 1 writes every byte where the model places it, and reads it from there *)
+LayoutTimestamp19 ==
+    \A at \in DOMAIN LaidTimestamp19 :
+        LET laid == LaidTimestamp19[at]
+            read == DecodeTimestamp19(laid.sent)
+        IN  /\ EncodeTimestamp19(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market Wide Circuit Breaker Decline Level Status Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketWideCircuitBreakerDeclineLevelStatusMessage ==
+    << [ value |-> [ participantId              |-> Placed(1, 1),
+                     timestamp1                 |-> LaidTimestamp19[1].value,
+                     messageId                  |-> Placed(10, 1),
+                     transactionId              |-> Placed(11, 4),
+                     participantReferenceNumber |-> Placed(15, 8),
+                     mwcbLevel1                 |-> Placed(23, 8),
+                     mwcbLevel2                 |-> Placed(31, 8),
+                     mwcbLevel3                 |-> Placed(39, 8),
+                     reserved                   |-> Placed(47, 1) ],
+         sent  |-> Placed(1, 1) \o LaidTimestamp19[1].sent \o Placed(10, 38) ] >>
+
+(* Market Wide Circuit Breaker Decline Level Status Message writes every byte where the model places it, and reads it from there *)
+LayoutMarketWideCircuitBreakerDeclineLevelStatusMessage ==
+    \A at \in DOMAIN LaidMarketWideCircuitBreakerDeclineLevelStatusMessage :
+        LET laid == LaidMarketWideCircuitBreakerDeclineLevelStatusMessage[at]
+            read == DecodeMarketWideCircuitBreakerDeclineLevelStatusMessage(laid.sent)
+        IN  /\ EncodeMarketWideCircuitBreakerDeclineLevelStatusMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Timestamp 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidTimestamp110 ==
+    << [ value |-> [ seconds     |-> Placed(1, 4),
+                     nanoseconds |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Timestamp 1 writes every byte where the model places it, and reads it from there *)
+LayoutTimestamp110 ==
+    \A at \in DOMAIN LaidTimestamp110 :
+        LET laid == LaidTimestamp110[at]
+            read == DecodeTimestamp110(laid.sent)
+        IN  /\ EncodeTimestamp110(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market Wide Circuit Breaker Status Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketWideCircuitBreakerStatusMessage ==
+    << [ value |-> [ participantId                          |-> Placed(1, 1),
+                     timestamp1                             |-> LaidTimestamp110[1].value,
+                     messageId                              |-> Placed(10, 1),
+                     transactionId                          |-> Placed(11, 4),
+                     participantReferenceNumber             |-> Placed(15, 8),
+                     marketWideCircuitBreakerLevelIndicator |-> Placed(23, 1),
+                     reserved                               |-> Placed(24, 1) ],
+         sent  |-> Placed(1, 1) \o LaidTimestamp110[1].sent \o Placed(10, 15) ] >>
+
+(* Market Wide Circuit Breaker Status Message writes every byte where the model places it, and reads it from there *)
+LayoutMarketWideCircuitBreakerStatusMessage ==
+    \A at \in DOMAIN LaidMarketWideCircuitBreakerStatusMessage :
+        LET laid == LaidMarketWideCircuitBreakerStatusMessage[at]
+            read == DecodeMarketWideCircuitBreakerStatusMessage(laid.sent)
+        IN  /\ EncodeMarketWideCircuitBreakerStatusMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market Status Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketStatusMessage ==
+    << [ value |-> [ marketStatusMessagePayload |-> [tag |-> MarketWideCircuitBreakerDeclineLevelStatusMessageCode, body |-> LaidMarketWideCircuitBreakerDeclineLevelStatusMessage[1].value] ],
+         sent  |-> <<75>> \o LaidMarketWideCircuitBreakerDeclineLevelStatusMessage[1].sent ],
+       [ value |-> [ marketStatusMessagePayload |-> [tag |-> MarketWideCircuitBreakerStatusMessageCode, body |-> LaidMarketWideCircuitBreakerStatusMessage[1].value] ],
+         sent  |-> <<76>> \o LaidMarketWideCircuitBreakerStatusMessage[1].sent ] >>
+
+(* Market Status Message writes every byte where the model places it, and reads it from there *)
+LayoutMarketStatusMessage ==
+    \A at \in DOMAIN LaidMarketStatusMessage :
+        LET laid == LaidMarketStatusMessage[at]
+            read == DecodeMarketStatusMessage(laid.sent)
+        IN  /\ EncodeMarketStatusMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Timestamp 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidTimestamp111 ==
+    << [ value |-> [ seconds     |-> Placed(1, 4),
+                     nanoseconds |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Timestamp 1 writes every byte where the model places it, and reads it from there *)
+LayoutTimestamp111 ==
+    \A at \in DOMAIN LaidTimestamp111 :
+        LET laid == LaidTimestamp111[at]
+            read == DecodeTimestamp111(laid.sent)
+        IN  /\ EncodeTimestamp111(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Auction Status Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidAuctionStatusMessage ==
+    << [ value |-> [ participantId                     |-> Placed(1, 1),
+                     timestamp1                        |-> LaidTimestamp111[1].value,
+                     messageId                         |-> Placed(10, 1),
+                     transactionId                     |-> Placed(11, 4),
+                     participantReferenceNumber        |-> Placed(15, 8),
+                     securitySymbol                    |-> Placed(23, 11),
+                     instrumentType                    |-> Placed(34, 1),
+                     auctionCollarReferencePrice       |-> Placed(35, 8),
+                     auctionCollarUpperThresholdPrice  |-> Placed(43, 8),
+                     auctionCollarLowerThresholdPrice  |-> Placed(51, 8),
+                     numberOfExtensions                |-> Placed(59, 1),
+                     shortSaleRestrictionIndicator     |-> Placed(60, 1),
+                     primaryListingMarketParticipantId |-> Placed(61, 1),
+                     financialStatusIndicator          |-> Placed(62, 1),
+                     reserved62                        |-> Placed(63, 62) ],
+         sent  |-> Placed(1, 1) \o LaidTimestamp111[1].sent \o Placed(10, 115) ] >>
+
+(* Auction Status Message writes every byte where the model places it, and reads it from there *)
+LayoutAuctionStatusMessage ==
+    \A at \in DOMAIN LaidAuctionStatusMessage :
+        LET laid == LaidAuctionStatusMessage[at]
+            read == DecodeAuctionStatusMessage(laid.sent)
+        IN  /\ EncodeAuctionStatusMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Timestamp 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidTimestamp112 ==
+    << [ value |-> [ seconds     |-> Placed(1, 4),
+                     nanoseconds |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Timestamp 1 writes every byte where the model places it, and reads it from there *)
+LayoutTimestamp112 ==
+    \A at \in DOMAIN LaidTimestamp112 :
+        LET laid == LaidTimestamp112[at]
+            read == DecodeTimestamp112(laid.sent)
+        IN  /\ EncodeTimestamp112(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* National Best Bid Long Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidNationalBestBidLongAppendage ==
+    << [ value |-> [ bestBidParticipantId      |-> Placed(1, 1),
+                     bestBidQuoteCondition     |-> Placed(2, 1),
+                     bestBidPriceLong          |-> Placed(3, 8),
+                     bestBidSizeLong           |-> Placed(11, 4),
+                     finraBestBidMarketMakerId |-> Placed(15, 4) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* National Best Bid Long Appendage writes every byte where the model places it, and reads it from there *)
+LayoutNationalBestBidLongAppendage ==
+    \A at \in DOMAIN LaidNationalBestBidLongAppendage :
+        LET laid == LaidNationalBestBidLongAppendage[at]
+            read == DecodeNationalBestBidLongAppendage(laid.sent)
+        IN  /\ EncodeNationalBestBidLongAppendage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* National Best Offer Long Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidNationalBestOfferLongAppendage ==
+    << [ value |-> [ bestOfferParticipantId      |-> Placed(1, 1),
+                     bestOfferQuoteCondition     |-> Placed(2, 1),
+                     bestOfferPriceLong          |-> Placed(3, 8),
+                     bestOfferSizeLong           |-> Placed(11, 4),
+                     finraBestOfferMarketMakerId |-> Placed(15, 4) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* National Best Offer Long Appendage writes every byte where the model places it, and reads it from there *)
+LayoutNationalBestOfferLongAppendage ==
+    \A at \in DOMAIN LaidNationalBestOfferLongAppendage :
+        LET laid == LaidNationalBestOfferLongAppendage[at]
+            read == DecodeNationalBestOfferLongAppendage(laid.sent)
+        IN  /\ EncodeNationalBestOfferLongAppendage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* National Best Bid And Offer Long Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidNationalBestBidAndOfferLongAppendage ==
+    << [ value |-> [ bestBidParticipantId        |-> Placed(1, 1),
+                     bestBidQuoteCondition       |-> Placed(2, 1),
+                     bestBidPriceLong            |-> Placed(3, 8),
+                     bestBidSizeLong             |-> Placed(11, 4),
+                     finraBestBidMarketMakerId   |-> Placed(15, 4),
+                     bestOfferParticipantId      |-> Placed(19, 1),
+                     bestOfferQuoteCondition     |-> Placed(20, 1),
+                     bestOfferPriceLong          |-> Placed(21, 8),
+                     bestOfferSizeLong           |-> Placed(29, 4),
+                     finraBestOfferMarketMakerId |-> Placed(33, 4) ],
+         sent  |-> Placed(1, 36) ] >>
+
+(* National Best Bid And Offer Long Appendage writes every byte where the model places it, and reads it from there *)
+LayoutNationalBestBidAndOfferLongAppendage ==
+    \A at \in DOMAIN LaidNationalBestBidAndOfferLongAppendage :
+        LET laid == LaidNationalBestBidAndOfferLongAppendage[at]
+            read == DecodeNationalBestBidAndOfferLongAppendage(laid.sent)
+        IN  /\ EncodeNationalBestBidAndOfferLongAppendage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* National Best Bid Short Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidNationalBestBidShortAppendage ==
+    << [ value |-> [ bestBidParticipantId |-> Placed(1, 1),
+                     bestBidPriceShort    |-> Placed(2, 2),
+                     bestBidSizeShort     |-> Placed(4, 2) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* National Best Bid Short Appendage writes every byte where the model places it, and reads it from there *)
+LayoutNationalBestBidShortAppendage ==
+    \A at \in DOMAIN LaidNationalBestBidShortAppendage :
+        LET laid == LaidNationalBestBidShortAppendage[at]
+            read == DecodeNationalBestBidShortAppendage(laid.sent)
+        IN  /\ EncodeNationalBestBidShortAppendage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* National Best Offer Short Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidNationalBestOfferShortAppendage ==
+    << [ value |-> [ bestOfferParticipantId |-> Placed(1, 1),
+                     bestOfferPriceShort    |-> Placed(2, 2),
+                     bestOfferSizeShort     |-> Placed(4, 2) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* National Best Offer Short Appendage writes every byte where the model places it, and reads it from there *)
+LayoutNationalBestOfferShortAppendage ==
+    \A at \in DOMAIN LaidNationalBestOfferShortAppendage :
+        LET laid == LaidNationalBestOfferShortAppendage[at]
+            read == DecodeNationalBestOfferShortAppendage(laid.sent)
+        IN  /\ EncodeNationalBestOfferShortAppendage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* National Best Bid And Offer Short Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidNationalBestBidAndOfferShortAppendage ==
+    << [ value |-> [ bestBidParticipantId   |-> Placed(1, 1),
+                     bestBidPriceShort      |-> Placed(2, 2),
+                     bestBidSizeShort       |-> Placed(4, 2),
+                     bestOfferParticipantId |-> Placed(6, 1),
+                     bestOfferPriceShort    |-> Placed(7, 2),
+                     bestOfferSizeShort     |-> Placed(9, 2) ],
+         sent  |-> Placed(1, 10) ] >>
+
+(* National Best Bid And Offer Short Appendage writes every byte where the model places it, and reads it from there *)
+LayoutNationalBestBidAndOfferShortAppendage ==
+    \A at \in DOMAIN LaidNationalBestBidAndOfferShortAppendage :
+        LET laid == LaidNationalBestBidAndOfferShortAppendage[at]
+            read == DecodeNationalBestBidAndOfferShortAppendage(laid.sent)
+        IN  /\ EncodeNationalBestBidAndOfferShortAppendage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Odd Lot Bid Extended Quote Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidOddLotBidExtendedQuoteAppendage ==
+    << [ value |-> [ oddLotQuoteParticipantId |-> Placed(1, 1),
+                     oddLotQuotePriceLong     |-> Placed(2, 8),
+                     oddLotQuoteSize          |-> Placed(10, 1),
+                     oddLotFinraMarketMakerId |-> Placed(11, 4) ],
+         sent  |-> Placed(1, 14) ] >>
+
+(* Odd Lot Bid Extended Quote Appendage writes every byte where the model places it, and reads it from there *)
+LayoutOddLotBidExtendedQuoteAppendage ==
+    \A at \in DOMAIN LaidOddLotBidExtendedQuoteAppendage :
+        LET laid == LaidOddLotBidExtendedQuoteAppendage[at]
+            read == DecodeOddLotBidExtendedQuoteAppendage(laid.sent)
+        IN  /\ EncodeOddLotBidExtendedQuoteAppendage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Odd Lot Offer Extended Quote Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidOddLotOfferExtendedQuoteAppendage ==
+    << [ value |-> [ oddLotQuoteParticipantId |-> Placed(1, 1),
+                     oddLotQuotePriceLong     |-> Placed(2, 8),
+                     oddLotQuoteSize          |-> Placed(10, 1),
+                     oddLotFinraMarketMakerId |-> Placed(11, 4) ],
+         sent  |-> Placed(1, 14) ] >>
+
+(* Odd Lot Offer Extended Quote Appendage writes every byte where the model places it, and reads it from there *)
+LayoutOddLotOfferExtendedQuoteAppendage ==
+    \A at \in DOMAIN LaidOddLotOfferExtendedQuoteAppendage :
+        LET laid == LaidOddLotOfferExtendedQuoteAppendage[at]
+            read == DecodeOddLotOfferExtendedQuoteAppendage(laid.sent)
+        IN  /\ EncodeOddLotOfferExtendedQuoteAppendage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Best Odd Lot Bid Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidBestOddLotBidAppendage ==
+    << [ value |-> [ oddLotBestBidParticipantId      |-> Placed(1, 1),
+                     oddLotBestBidQuotePrice         |-> Placed(2, 8),
+                     oddLotBestBidQuoteSize          |-> Placed(10, 1),
+                     oddLotFinraBestBidMarketMakerId |-> Placed(11, 4) ],
+         sent  |-> Placed(1, 14) ] >>
+
+(* Best Odd Lot Bid Appendage writes every byte where the model places it, and reads it from there *)
+LayoutBestOddLotBidAppendage ==
+    \A at \in DOMAIN LaidBestOddLotBidAppendage :
+        LET laid == LaidBestOddLotBidAppendage[at]
+            read == DecodeBestOddLotBidAppendage(laid.sent)
+        IN  /\ EncodeBestOddLotBidAppendage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Best Odd Lot Offer Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidBestOddLotOfferAppendage ==
+    << [ value |-> [ oddLotBestOfferParticipantId      |-> Placed(1, 1),
+                     oddLotBestOfferQuotePrice         |-> Placed(2, 8),
+                     oddLotBestOfferQuoteSize          |-> Placed(10, 1),
+                     oddLotFinraBestOfferMarketMakerId |-> Placed(11, 4) ],
+         sent  |-> Placed(1, 14) ] >>
+
+(* Best Odd Lot Offer Appendage writes every byte where the model places it, and reads it from there *)
+LayoutBestOddLotOfferAppendage ==
+    \A at \in DOMAIN LaidBestOddLotOfferAppendage :
+        LET laid == LaidBestOddLotOfferAppendage[at]
+            read == DecodeBestOddLotOfferAppendage(laid.sent)
+        IN  /\ EncodeBestOddLotOfferAppendage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Round Lot Short Quote Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRoundLotShortQuoteMessage ==
+    LET first ==
+            [ participantId                     |-> Placed(1, 1),
+              timestamp1                        |-> LaidTimestamp112[1].value,
+              messageId                         |-> Placed(10, 1),
+              transactionId                     |-> Placed(11, 4),
+              participantReferenceNumber        |-> Placed(15, 8),
+              securitySymbol5                   |-> Placed(23, 5),
+              roundLotBidPriceShort             |-> Placed(28, 2),
+              roundLotBidSizeShort              |-> Placed(30, 2),
+              roundLotOfferPriceShort           |-> Placed(32, 2),
+              roundLotOfferSizeShort            |-> Placed(34, 2),
+              primaryListingMarketParticipantId |-> Placed(36, 1),
+              clearPriorOddLotQuotes            |-> Placed(39, 1),
+              nationalBboIndicatorChoice        |-> [tag |-> NationalBestBidLongAppendageCode, body |-> LaidNationalBestBidLongAppendage[1].value],
+              oddLotBidExtendedQuoteAppendage   |-> <<LaidOddLotBidExtendedQuoteAppendage[1].value, LaidOddLotBidExtendedQuoteAppendage[1].value>>,
+              oddLotOfferExtendedQuoteAppendage |-> <<LaidOddLotOfferExtendedQuoteAppendage[1].value, LaidOddLotOfferExtendedQuoteAppendage[1].value>>,
+              boloIndicatorChoice               |-> [tag |-> BestOddLotBidAppendageCode, body |-> LaidBestOddLotBidAppendage[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 1) \o LaidTimestamp112[1].sent \o Placed(10, 27) \o <<81, 77>> \o Placed(39, 1) \o <<2, 2>> \o LaidNationalBestBidLongAppendage[1].sent \o LaidOddLotBidExtendedQuoteAppendage[1].sent \o LaidOddLotBidExtendedQuoteAppendage[1].sent \o LaidOddLotOfferExtendedQuoteAppendage[1].sent \o LaidOddLotOfferExtendedQuoteAppendage[1].sent \o LaidBestOddLotBidAppendage[1].sent ],
+       [ value |-> [first EXCEPT !.nationalBboIndicatorChoice = [tag |-> NationalBestOfferLongAppendageCode, body |-> LaidNationalBestOfferLongAppendage[1].value]],
+         sent  |-> Placed(1, 1) \o LaidTimestamp112[1].sent \o Placed(10, 27) \o <<68, 77>> \o Placed(39, 1) \o <<2, 2>> \o LaidNationalBestOfferLongAppendage[1].sent \o LaidOddLotBidExtendedQuoteAppendage[1].sent \o LaidOddLotBidExtendedQuoteAppendage[1].sent \o LaidOddLotOfferExtendedQuoteAppendage[1].sent \o LaidOddLotOfferExtendedQuoteAppendage[1].sent \o LaidBestOddLotBidAppendage[1].sent ],
+       [ value |-> [first EXCEPT !.nationalBboIndicatorChoice = [tag |-> NationalBestBidAndOfferLongAppendageCode, body |-> LaidNationalBestBidAndOfferLongAppendage[1].value]],
+         sent  |-> Placed(1, 1) \o LaidTimestamp112[1].sent \o Placed(10, 27) \o <<85, 77>> \o Placed(39, 1) \o <<2, 2>> \o LaidNationalBestBidAndOfferLongAppendage[1].sent \o LaidOddLotBidExtendedQuoteAppendage[1].sent \o LaidOddLotBidExtendedQuoteAppendage[1].sent \o LaidOddLotOfferExtendedQuoteAppendage[1].sent \o LaidOddLotOfferExtendedQuoteAppendage[1].sent \o LaidBestOddLotBidAppendage[1].sent ],
+       [ value |-> [first EXCEPT !.nationalBboIndicatorChoice = [tag |-> NationalBestBidShortAppendageCode, body |-> LaidNationalBestBidShortAppendage[1].value]],
+         sent  |-> Placed(1, 1) \o LaidTimestamp112[1].sent \o Placed(10, 27) \o <<80, 77>> \o Placed(39, 1) \o <<2, 2>> \o LaidNationalBestBidShortAppendage[1].sent \o LaidOddLotBidExtendedQuoteAppendage[1].sent \o LaidOddLotBidExtendedQuoteAppendage[1].sent \o LaidOddLotOfferExtendedQuoteAppendage[1].sent \o LaidOddLotOfferExtendedQuoteAppendage[1].sent \o LaidBestOddLotBidAppendage[1].sent ],
+       [ value |-> [first EXCEPT !.nationalBboIndicatorChoice = [tag |-> NationalBestOfferShortAppendageCode, body |-> LaidNationalBestOfferShortAppendage[1].value]],
+         sent  |-> Placed(1, 1) \o LaidTimestamp112[1].sent \o Placed(10, 27) \o <<67, 77>> \o Placed(39, 1) \o <<2, 2>> \o LaidNationalBestOfferShortAppendage[1].sent \o LaidOddLotBidExtendedQuoteAppendage[1].sent \o LaidOddLotBidExtendedQuoteAppendage[1].sent \o LaidOddLotOfferExtendedQuoteAppendage[1].sent \o LaidOddLotOfferExtendedQuoteAppendage[1].sent \o LaidBestOddLotBidAppendage[1].sent ],
+       [ value |-> [first EXCEPT !.nationalBboIndicatorChoice = [tag |-> NationalBestBidAndOfferShortAppendageCode, body |-> LaidNationalBestBidAndOfferShortAppendage[1].value]],
+         sent  |-> Placed(1, 1) \o LaidTimestamp112[1].sent \o Placed(10, 27) \o <<84, 77>> \o Placed(39, 1) \o <<2, 2>> \o LaidNationalBestBidAndOfferShortAppendage[1].sent \o LaidOddLotBidExtendedQuoteAppendage[1].sent \o LaidOddLotBidExtendedQuoteAppendage[1].sent \o LaidOddLotOfferExtendedQuoteAppendage[1].sent \o LaidOddLotOfferExtendedQuoteAppendage[1].sent \o LaidBestOddLotBidAppendage[1].sent ],
+       [ value |-> [first EXCEPT !.nationalBboIndicatorChoice = [tag |-> NationalBboIndicatorNoneCode, body |-> [empty |-> 0]]],
+         sent  |-> Placed(1, 1) \o LaidTimestamp112[1].sent \o Placed(10, 27) \o <<0, 77>> \o Placed(39, 1) \o <<2, 2>> \o LaidOddLotBidExtendedQuoteAppendage[1].sent \o LaidOddLotBidExtendedQuoteAppendage[1].sent \o LaidOddLotOfferExtendedQuoteAppendage[1].sent \o LaidOddLotOfferExtendedQuoteAppendage[1].sent \o LaidBestOddLotBidAppendage[1].sent ],
+       [ value |-> [first EXCEPT !.boloIndicatorChoice = [tag |-> BestOddLotOfferAppendageCode, body |-> LaidBestOddLotOfferAppendage[1].value]],
+         sent  |-> Placed(1, 1) \o LaidTimestamp112[1].sent \o Placed(10, 27) \o <<81, 67>> \o Placed(39, 1) \o <<2, 2>> \o LaidNationalBestBidLongAppendage[1].sent \o LaidOddLotBidExtendedQuoteAppendage[1].sent \o LaidOddLotBidExtendedQuoteAppendage[1].sent \o LaidOddLotOfferExtendedQuoteAppendage[1].sent \o LaidOddLotOfferExtendedQuoteAppendage[1].sent \o LaidBestOddLotOfferAppendage[1].sent ],
+       [ value |-> [first EXCEPT !.boloIndicatorChoice = [tag |-> BoloIndicatorNoneCode, body |-> [empty |-> 0]]],
+         sent  |-> Placed(1, 1) \o LaidTimestamp112[1].sent \o Placed(10, 27) \o <<81, 0>> \o Placed(39, 1) \o <<2, 2>> \o LaidNationalBestBidLongAppendage[1].sent \o LaidOddLotBidExtendedQuoteAppendage[1].sent \o LaidOddLotBidExtendedQuoteAppendage[1].sent \o LaidOddLotOfferExtendedQuoteAppendage[1].sent \o LaidOddLotOfferExtendedQuoteAppendage[1].sent ] >>
+
+(* Round Lot Short Quote Message writes every byte where the model places it, and reads it from there *)
+LayoutRoundLotShortQuoteMessage ==
+    \A at \in DOMAIN LaidRoundLotShortQuoteMessage :
+        LET laid == LaidRoundLotShortQuoteMessage[at]
+            read == DecodeRoundLotShortQuoteMessage(laid.sent)
+        IN  /\ EncodeRoundLotShortQuoteMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Timestamp 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidTimestamp113 ==
+    << [ value |-> [ seconds     |-> Placed(1, 4),
+                     nanoseconds |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Timestamp 1 writes every byte where the model places it, and reads it from there *)
+LayoutTimestamp113 ==
+    \A at \in DOMAIN LaidTimestamp113 :
+        LET laid == LaidTimestamp113[at]
+            read == DecodeTimestamp113(laid.sent)
+        IN  /\ EncodeTimestamp113(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Timestamp 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidTimestamp2 ==
+    << [ value |-> [ seconds     |-> Placed(1, 4),
+                     nanoseconds |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Timestamp 2 writes every byte where the model places it, and reads it from there *)
+LayoutTimestamp2 ==
+    \A at \in DOMAIN LaidTimestamp2 :
+        LET laid == LaidTimestamp2[at]
+            read == DecodeTimestamp2(laid.sent)
+        IN  /\ EncodeTimestamp2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* National Best Bid Long Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidNationalBestBidLongAppendage2 ==
+    << [ value |-> [ bestBidParticipantId      |-> Placed(1, 1),
+                     bestBidQuoteCondition     |-> Placed(2, 1),
+                     bestBidPriceLong          |-> Placed(3, 8),
+                     bestBidSizeLong           |-> Placed(11, 4),
+                     finraBestBidMarketMakerId |-> Placed(15, 4) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* National Best Bid Long Appendage writes every byte where the model places it, and reads it from there *)
+LayoutNationalBestBidLongAppendage2 ==
+    \A at \in DOMAIN LaidNationalBestBidLongAppendage2 :
+        LET laid == LaidNationalBestBidLongAppendage2[at]
+            read == DecodeNationalBestBidLongAppendage2(laid.sent)
+        IN  /\ EncodeNationalBestBidLongAppendage2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* National Best Offer Long Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidNationalBestOfferLongAppendage2 ==
+    << [ value |-> [ bestOfferParticipantId      |-> Placed(1, 1),
+                     bestOfferQuoteCondition     |-> Placed(2, 1),
+                     bestOfferPriceLong          |-> Placed(3, 8),
+                     bestOfferSizeLong           |-> Placed(11, 4),
+                     finraBestOfferMarketMakerId |-> Placed(15, 4) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* National Best Offer Long Appendage writes every byte where the model places it, and reads it from there *)
+LayoutNationalBestOfferLongAppendage2 ==
+    \A at \in DOMAIN LaidNationalBestOfferLongAppendage2 :
+        LET laid == LaidNationalBestOfferLongAppendage2[at]
+            read == DecodeNationalBestOfferLongAppendage2(laid.sent)
+        IN  /\ EncodeNationalBestOfferLongAppendage2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* National Best Bid And Offer Long Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidNationalBestBidAndOfferLongAppendage2 ==
+    << [ value |-> [ bestBidParticipantId        |-> Placed(1, 1),
+                     bestBidQuoteCondition       |-> Placed(2, 1),
+                     bestBidPriceLong            |-> Placed(3, 8),
+                     bestBidSizeLong             |-> Placed(11, 4),
+                     finraBestBidMarketMakerId   |-> Placed(15, 4),
+                     bestOfferParticipantId      |-> Placed(19, 1),
+                     bestOfferQuoteCondition     |-> Placed(20, 1),
+                     bestOfferPriceLong          |-> Placed(21, 8),
+                     bestOfferSizeLong           |-> Placed(29, 4),
+                     finraBestOfferMarketMakerId |-> Placed(33, 4) ],
+         sent  |-> Placed(1, 36) ] >>
+
+(* National Best Bid And Offer Long Appendage writes every byte where the model places it, and reads it from there *)
+LayoutNationalBestBidAndOfferLongAppendage2 ==
+    \A at \in DOMAIN LaidNationalBestBidAndOfferLongAppendage2 :
+        LET laid == LaidNationalBestBidAndOfferLongAppendage2[at]
+            read == DecodeNationalBestBidAndOfferLongAppendage2(laid.sent)
+        IN  /\ EncodeNationalBestBidAndOfferLongAppendage2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* National Best Bid Short Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidNationalBestBidShortAppendage2 ==
+    << [ value |-> [ bestBidParticipantId |-> Placed(1, 1),
+                     bestBidPriceShort    |-> Placed(2, 2),
+                     bestBidSizeShort     |-> Placed(4, 2) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* National Best Bid Short Appendage writes every byte where the model places it, and reads it from there *)
+LayoutNationalBestBidShortAppendage2 ==
+    \A at \in DOMAIN LaidNationalBestBidShortAppendage2 :
+        LET laid == LaidNationalBestBidShortAppendage2[at]
+            read == DecodeNationalBestBidShortAppendage2(laid.sent)
+        IN  /\ EncodeNationalBestBidShortAppendage2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* National Best Offer Short Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidNationalBestOfferShortAppendage2 ==
+    << [ value |-> [ bestOfferParticipantId |-> Placed(1, 1),
+                     bestOfferPriceShort    |-> Placed(2, 2),
+                     bestOfferSizeShort     |-> Placed(4, 2) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* National Best Offer Short Appendage writes every byte where the model places it, and reads it from there *)
+LayoutNationalBestOfferShortAppendage2 ==
+    \A at \in DOMAIN LaidNationalBestOfferShortAppendage2 :
+        LET laid == LaidNationalBestOfferShortAppendage2[at]
+            read == DecodeNationalBestOfferShortAppendage2(laid.sent)
+        IN  /\ EncodeNationalBestOfferShortAppendage2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* National Best Bid And Offer Short Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidNationalBestBidAndOfferShortAppendage2 ==
+    << [ value |-> [ bestBidParticipantId   |-> Placed(1, 1),
+                     bestBidPriceShort      |-> Placed(2, 2),
+                     bestBidSizeShort       |-> Placed(4, 2),
+                     bestOfferParticipantId |-> Placed(6, 1),
+                     bestOfferPriceShort    |-> Placed(7, 2),
+                     bestOfferSizeShort     |-> Placed(9, 2) ],
+         sent  |-> Placed(1, 10) ] >>
+
+(* National Best Bid And Offer Short Appendage writes every byte where the model places it, and reads it from there *)
+LayoutNationalBestBidAndOfferShortAppendage2 ==
+    \A at \in DOMAIN LaidNationalBestBidAndOfferShortAppendage2 :
+        LET laid == LaidNationalBestBidAndOfferShortAppendage2[at]
+            read == DecodeNationalBestBidAndOfferShortAppendage2(laid.sent)
+        IN  /\ EncodeNationalBestBidAndOfferShortAppendage2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Odd Lot Bid Extended Quote Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidOddLotBidExtendedQuoteAppendage2 ==
+    << [ value |-> [ oddLotQuoteParticipantId |-> Placed(1, 1),
+                     oddLotQuotePriceLong     |-> Placed(2, 8),
+                     oddLotQuoteSize          |-> Placed(10, 1),
+                     oddLotFinraMarketMakerId |-> Placed(11, 4) ],
+         sent  |-> Placed(1, 14) ] >>
+
+(* Odd Lot Bid Extended Quote Appendage writes every byte where the model places it, and reads it from there *)
+LayoutOddLotBidExtendedQuoteAppendage2 ==
+    \A at \in DOMAIN LaidOddLotBidExtendedQuoteAppendage2 :
+        LET laid == LaidOddLotBidExtendedQuoteAppendage2[at]
+            read == DecodeOddLotBidExtendedQuoteAppendage2(laid.sent)
+        IN  /\ EncodeOddLotBidExtendedQuoteAppendage2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Odd Lot Offer Extended Quote Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidOddLotOfferExtendedQuoteAppendage2 ==
+    << [ value |-> [ oddLotQuoteParticipantId |-> Placed(1, 1),
+                     oddLotQuotePriceLong     |-> Placed(2, 8),
+                     oddLotQuoteSize          |-> Placed(10, 1),
+                     oddLotFinraMarketMakerId |-> Placed(11, 4) ],
+         sent  |-> Placed(1, 14) ] >>
+
+(* Odd Lot Offer Extended Quote Appendage writes every byte where the model places it, and reads it from there *)
+LayoutOddLotOfferExtendedQuoteAppendage2 ==
+    \A at \in DOMAIN LaidOddLotOfferExtendedQuoteAppendage2 :
+        LET laid == LaidOddLotOfferExtendedQuoteAppendage2[at]
+            read == DecodeOddLotOfferExtendedQuoteAppendage2(laid.sent)
+        IN  /\ EncodeOddLotOfferExtendedQuoteAppendage2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Best Odd Lot Bid Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidBestOddLotBidAppendage2 ==
+    << [ value |-> [ oddLotBestBidParticipantId      |-> Placed(1, 1),
+                     oddLotBestBidQuotePrice         |-> Placed(2, 8),
+                     oddLotBestBidQuoteSize          |-> Placed(10, 1),
+                     oddLotFinraBestBidMarketMakerId |-> Placed(11, 4) ],
+         sent  |-> Placed(1, 14) ] >>
+
+(* Best Odd Lot Bid Appendage writes every byte where the model places it, and reads it from there *)
+LayoutBestOddLotBidAppendage2 ==
+    \A at \in DOMAIN LaidBestOddLotBidAppendage2 :
+        LET laid == LaidBestOddLotBidAppendage2[at]
+            read == DecodeBestOddLotBidAppendage2(laid.sent)
+        IN  /\ EncodeBestOddLotBidAppendage2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Best Odd Lot Offer Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidBestOddLotOfferAppendage2 ==
+    << [ value |-> [ oddLotBestOfferParticipantId      |-> Placed(1, 1),
+                     oddLotBestOfferQuotePrice         |-> Placed(2, 8),
+                     oddLotBestOfferQuoteSize          |-> Placed(10, 1),
+                     oddLotFinraBestOfferMarketMakerId |-> Placed(11, 4) ],
+         sent  |-> Placed(1, 14) ] >>
+
+(* Best Odd Lot Offer Appendage writes every byte where the model places it, and reads it from there *)
+LayoutBestOddLotOfferAppendage2 ==
+    \A at \in DOMAIN LaidBestOddLotOfferAppendage2 :
+        LET laid == LaidBestOddLotOfferAppendage2[at]
+            read == DecodeBestOddLotOfferAppendage2(laid.sent)
+        IN  /\ EncodeBestOddLotOfferAppendage2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Round Lot Long Quote Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRoundLotLongQuoteMessage ==
+    LET first ==
+            [ participantId                         |-> Placed(1, 1),
+              timestamp1                            |-> LaidTimestamp113[1].value,
+              messageId                             |-> Placed(10, 1),
+              transactionId                         |-> Placed(11, 4),
+              participantReferenceNumber            |-> Placed(15, 8),
+              securitySymbol                        |-> Placed(23, 11),
+              quoteCondition                        |-> Placed(34, 1),
+              securityStatusIndicator               |-> Placed(35, 1),
+              roundLotBidPriceLowerLimitPriceBand   |-> Placed(36, 8),
+              roundLotBidSizeLong                   |-> Placed(44, 4),
+              roundLotOfferPriceUpperLimitPriceBand |-> Placed(48, 8),
+              roundLotOfferSizeLong                 |-> Placed(56, 4),
+              retailInterestIndicator               |-> Placed(60, 1),
+              settlementCondition                   |-> Placed(61, 1),
+              marketCondition                       |-> Placed(62, 1),
+              finraMarketMakerId                    |-> Placed(63, 4),
+              finraBboIndicator                     |-> Placed(67, 1),
+              timestamp2                            |-> LaidTimestamp2[1].value,
+              shortSaleRestrictionIndicator         |-> Placed(76, 1),
+              primaryListingMarketParticipantId     |-> Placed(77, 1),
+              sipGeneratedMessageIdentifier         |-> Placed(78, 1),
+              limitUpLimitDownLuldIndicator         |-> Placed(79, 1),
+              nationalBboLuldIndicator              |-> Placed(80, 1),
+              clearPriorOddLotQuotes                |-> Placed(83, 1),
+              nationalBboIndicatorChoice            |-> [tag |-> NationalBestBidLongAppendageCode2, body |-> LaidNationalBestBidLongAppendage2[1].value],
+              oddLotBidExtendedQuoteAppendage       |-> <<LaidOddLotBidExtendedQuoteAppendage2[1].value, LaidOddLotBidExtendedQuoteAppendage2[1].value>>,
+              oddLotOfferExtendedQuoteAppendage     |-> <<LaidOddLotOfferExtendedQuoteAppendage2[1].value, LaidOddLotOfferExtendedQuoteAppendage2[1].value>>,
+              boloIndicatorChoice                   |-> [tag |-> BestOddLotBidAppendageCode2, body |-> LaidBestOddLotBidAppendage2[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 1) \o LaidTimestamp113[1].sent \o Placed(10, 58) \o LaidTimestamp2[1].sent \o Placed(76, 5) \o <<81, 77>> \o Placed(83, 1) \o <<2, 2>> \o LaidNationalBestBidLongAppendage2[1].sent \o LaidOddLotBidExtendedQuoteAppendage2[1].sent \o LaidOddLotBidExtendedQuoteAppendage2[1].sent \o LaidOddLotOfferExtendedQuoteAppendage2[1].sent \o LaidOddLotOfferExtendedQuoteAppendage2[1].sent \o LaidBestOddLotBidAppendage2[1].sent ],
+       [ value |-> [first EXCEPT !.nationalBboIndicatorChoice = [tag |-> NationalBestOfferLongAppendageCode2, body |-> LaidNationalBestOfferLongAppendage2[1].value]],
+         sent  |-> Placed(1, 1) \o LaidTimestamp113[1].sent \o Placed(10, 58) \o LaidTimestamp2[1].sent \o Placed(76, 5) \o <<68, 77>> \o Placed(83, 1) \o <<2, 2>> \o LaidNationalBestOfferLongAppendage2[1].sent \o LaidOddLotBidExtendedQuoteAppendage2[1].sent \o LaidOddLotBidExtendedQuoteAppendage2[1].sent \o LaidOddLotOfferExtendedQuoteAppendage2[1].sent \o LaidOddLotOfferExtendedQuoteAppendage2[1].sent \o LaidBestOddLotBidAppendage2[1].sent ],
+       [ value |-> [first EXCEPT !.nationalBboIndicatorChoice = [tag |-> NationalBestBidAndOfferLongAppendageCode2, body |-> LaidNationalBestBidAndOfferLongAppendage2[1].value]],
+         sent  |-> Placed(1, 1) \o LaidTimestamp113[1].sent \o Placed(10, 58) \o LaidTimestamp2[1].sent \o Placed(76, 5) \o <<85, 77>> \o Placed(83, 1) \o <<2, 2>> \o LaidNationalBestBidAndOfferLongAppendage2[1].sent \o LaidOddLotBidExtendedQuoteAppendage2[1].sent \o LaidOddLotBidExtendedQuoteAppendage2[1].sent \o LaidOddLotOfferExtendedQuoteAppendage2[1].sent \o LaidOddLotOfferExtendedQuoteAppendage2[1].sent \o LaidBestOddLotBidAppendage2[1].sent ],
+       [ value |-> [first EXCEPT !.nationalBboIndicatorChoice = [tag |-> NationalBestBidShortAppendageCode2, body |-> LaidNationalBestBidShortAppendage2[1].value]],
+         sent  |-> Placed(1, 1) \o LaidTimestamp113[1].sent \o Placed(10, 58) \o LaidTimestamp2[1].sent \o Placed(76, 5) \o <<80, 77>> \o Placed(83, 1) \o <<2, 2>> \o LaidNationalBestBidShortAppendage2[1].sent \o LaidOddLotBidExtendedQuoteAppendage2[1].sent \o LaidOddLotBidExtendedQuoteAppendage2[1].sent \o LaidOddLotOfferExtendedQuoteAppendage2[1].sent \o LaidOddLotOfferExtendedQuoteAppendage2[1].sent \o LaidBestOddLotBidAppendage2[1].sent ],
+       [ value |-> [first EXCEPT !.nationalBboIndicatorChoice = [tag |-> NationalBestOfferShortAppendageCode2, body |-> LaidNationalBestOfferShortAppendage2[1].value]],
+         sent  |-> Placed(1, 1) \o LaidTimestamp113[1].sent \o Placed(10, 58) \o LaidTimestamp2[1].sent \o Placed(76, 5) \o <<67, 77>> \o Placed(83, 1) \o <<2, 2>> \o LaidNationalBestOfferShortAppendage2[1].sent \o LaidOddLotBidExtendedQuoteAppendage2[1].sent \o LaidOddLotBidExtendedQuoteAppendage2[1].sent \o LaidOddLotOfferExtendedQuoteAppendage2[1].sent \o LaidOddLotOfferExtendedQuoteAppendage2[1].sent \o LaidBestOddLotBidAppendage2[1].sent ],
+       [ value |-> [first EXCEPT !.nationalBboIndicatorChoice = [tag |-> NationalBestBidAndOfferShortAppendageCode2, body |-> LaidNationalBestBidAndOfferShortAppendage2[1].value]],
+         sent  |-> Placed(1, 1) \o LaidTimestamp113[1].sent \o Placed(10, 58) \o LaidTimestamp2[1].sent \o Placed(76, 5) \o <<84, 77>> \o Placed(83, 1) \o <<2, 2>> \o LaidNationalBestBidAndOfferShortAppendage2[1].sent \o LaidOddLotBidExtendedQuoteAppendage2[1].sent \o LaidOddLotBidExtendedQuoteAppendage2[1].sent \o LaidOddLotOfferExtendedQuoteAppendage2[1].sent \o LaidOddLotOfferExtendedQuoteAppendage2[1].sent \o LaidBestOddLotBidAppendage2[1].sent ],
+       [ value |-> [first EXCEPT !.nationalBboIndicatorChoice = [tag |-> NationalBboIndicatorNoneCode2, body |-> [empty |-> 0]]],
+         sent  |-> Placed(1, 1) \o LaidTimestamp113[1].sent \o Placed(10, 58) \o LaidTimestamp2[1].sent \o Placed(76, 5) \o <<0, 77>> \o Placed(83, 1) \o <<2, 2>> \o LaidOddLotBidExtendedQuoteAppendage2[1].sent \o LaidOddLotBidExtendedQuoteAppendage2[1].sent \o LaidOddLotOfferExtendedQuoteAppendage2[1].sent \o LaidOddLotOfferExtendedQuoteAppendage2[1].sent \o LaidBestOddLotBidAppendage2[1].sent ],
+       [ value |-> [first EXCEPT !.boloIndicatorChoice = [tag |-> BestOddLotOfferAppendageCode2, body |-> LaidBestOddLotOfferAppendage2[1].value]],
+         sent  |-> Placed(1, 1) \o LaidTimestamp113[1].sent \o Placed(10, 58) \o LaidTimestamp2[1].sent \o Placed(76, 5) \o <<81, 67>> \o Placed(83, 1) \o <<2, 2>> \o LaidNationalBestBidLongAppendage2[1].sent \o LaidOddLotBidExtendedQuoteAppendage2[1].sent \o LaidOddLotBidExtendedQuoteAppendage2[1].sent \o LaidOddLotOfferExtendedQuoteAppendage2[1].sent \o LaidOddLotOfferExtendedQuoteAppendage2[1].sent \o LaidBestOddLotOfferAppendage2[1].sent ],
+       [ value |-> [first EXCEPT !.boloIndicatorChoice = [tag |-> BoloIndicatorNoneCode2, body |-> [empty |-> 0]]],
+         sent  |-> Placed(1, 1) \o LaidTimestamp113[1].sent \o Placed(10, 58) \o LaidTimestamp2[1].sent \o Placed(76, 5) \o <<81, 0>> \o Placed(83, 1) \o <<2, 2>> \o LaidNationalBestBidLongAppendage2[1].sent \o LaidOddLotBidExtendedQuoteAppendage2[1].sent \o LaidOddLotBidExtendedQuoteAppendage2[1].sent \o LaidOddLotOfferExtendedQuoteAppendage2[1].sent \o LaidOddLotOfferExtendedQuoteAppendage2[1].sent ] >>
+
+(* Round Lot Long Quote Message writes every byte where the model places it, and reads it from there *)
+LayoutRoundLotLongQuoteMessage ==
+    \A at \in DOMAIN LaidRoundLotLongQuoteMessage :
+        LET laid == LaidRoundLotLongQuoteMessage[at]
+            read == DecodeRoundLotLongQuoteMessage(laid.sent)
+        IN  /\ EncodeRoundLotLongQuoteMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Timestamp 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidTimestamp114 ==
+    << [ value |-> [ seconds     |-> Placed(1, 4),
+                     nanoseconds |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Timestamp 1 writes every byte where the model places it, and reads it from there *)
+LayoutTimestamp114 ==
+    \A at \in DOMAIN LaidTimestamp114 :
+        LET laid == LaidTimestamp114[at]
+            read == DecodeTimestamp114(laid.sent)
+        IN  /\ EncodeTimestamp114(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Timestamp 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidTimestamp22 ==
+    << [ value |-> [ seconds     |-> Placed(1, 4),
+                     nanoseconds |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Timestamp 2 writes every byte where the model places it, and reads it from there *)
+LayoutTimestamp22 ==
+    \A at \in DOMAIN LaidTimestamp22 :
+        LET laid == LaidTimestamp22[at]
+            read == DecodeTimestamp22(laid.sent)
+        IN  /\ EncodeTimestamp22(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* National Best Bid Long Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidNationalBestBidLongAppendage3 ==
+    << [ value |-> [ bestBidParticipantId      |-> Placed(1, 1),
+                     bestBidQuoteCondition     |-> Placed(2, 1),
+                     bestBidPriceLong          |-> Placed(3, 8),
+                     bestBidSizeLong           |-> Placed(11, 4),
+                     finraBestBidMarketMakerId |-> Placed(15, 4) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* National Best Bid Long Appendage writes every byte where the model places it, and reads it from there *)
+LayoutNationalBestBidLongAppendage3 ==
+    \A at \in DOMAIN LaidNationalBestBidLongAppendage3 :
+        LET laid == LaidNationalBestBidLongAppendage3[at]
+            read == DecodeNationalBestBidLongAppendage3(laid.sent)
+        IN  /\ EncodeNationalBestBidLongAppendage3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* National Best Offer Long Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidNationalBestOfferLongAppendage3 ==
+    << [ value |-> [ bestOfferParticipantId      |-> Placed(1, 1),
+                     bestOfferQuoteCondition     |-> Placed(2, 1),
+                     bestOfferPriceLong          |-> Placed(3, 8),
+                     bestOfferSizeLong           |-> Placed(11, 4),
+                     finraBestOfferMarketMakerId |-> Placed(15, 4) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* National Best Offer Long Appendage writes every byte where the model places it, and reads it from there *)
+LayoutNationalBestOfferLongAppendage3 ==
+    \A at \in DOMAIN LaidNationalBestOfferLongAppendage3 :
+        LET laid == LaidNationalBestOfferLongAppendage3[at]
+            read == DecodeNationalBestOfferLongAppendage3(laid.sent)
+        IN  /\ EncodeNationalBestOfferLongAppendage3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* National Best Bid And Offer Long Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidNationalBestBidAndOfferLongAppendage3 ==
+    << [ value |-> [ bestBidParticipantId        |-> Placed(1, 1),
+                     bestBidQuoteCondition       |-> Placed(2, 1),
+                     bestBidPriceLong            |-> Placed(3, 8),
+                     bestBidSizeLong             |-> Placed(11, 4),
+                     finraBestBidMarketMakerId   |-> Placed(15, 4),
+                     bestOfferParticipantId      |-> Placed(19, 1),
+                     bestOfferQuoteCondition     |-> Placed(20, 1),
+                     bestOfferPriceLong          |-> Placed(21, 8),
+                     bestOfferSizeLong           |-> Placed(29, 4),
+                     finraBestOfferMarketMakerId |-> Placed(33, 4) ],
+         sent  |-> Placed(1, 36) ] >>
+
+(* National Best Bid And Offer Long Appendage writes every byte where the model places it, and reads it from there *)
+LayoutNationalBestBidAndOfferLongAppendage3 ==
+    \A at \in DOMAIN LaidNationalBestBidAndOfferLongAppendage3 :
+        LET laid == LaidNationalBestBidAndOfferLongAppendage3[at]
+            read == DecodeNationalBestBidAndOfferLongAppendage3(laid.sent)
+        IN  /\ EncodeNationalBestBidAndOfferLongAppendage3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* National Best Bid Short Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidNationalBestBidShortAppendage3 ==
+    << [ value |-> [ bestBidParticipantId |-> Placed(1, 1),
+                     bestBidPriceShort    |-> Placed(2, 2),
+                     bestBidSizeShort     |-> Placed(4, 2) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* National Best Bid Short Appendage writes every byte where the model places it, and reads it from there *)
+LayoutNationalBestBidShortAppendage3 ==
+    \A at \in DOMAIN LaidNationalBestBidShortAppendage3 :
+        LET laid == LaidNationalBestBidShortAppendage3[at]
+            read == DecodeNationalBestBidShortAppendage3(laid.sent)
+        IN  /\ EncodeNationalBestBidShortAppendage3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* National Best Offer Short Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidNationalBestOfferShortAppendage3 ==
+    << [ value |-> [ bestOfferParticipantId |-> Placed(1, 1),
+                     bestOfferPriceShort    |-> Placed(2, 2),
+                     bestOfferSizeShort     |-> Placed(4, 2) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* National Best Offer Short Appendage writes every byte where the model places it, and reads it from there *)
+LayoutNationalBestOfferShortAppendage3 ==
+    \A at \in DOMAIN LaidNationalBestOfferShortAppendage3 :
+        LET laid == LaidNationalBestOfferShortAppendage3[at]
+            read == DecodeNationalBestOfferShortAppendage3(laid.sent)
+        IN  /\ EncodeNationalBestOfferShortAppendage3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* National Best Bid And Offer Short Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidNationalBestBidAndOfferShortAppendage3 ==
+    << [ value |-> [ bestBidParticipantId   |-> Placed(1, 1),
+                     bestBidPriceShort      |-> Placed(2, 2),
+                     bestBidSizeShort       |-> Placed(4, 2),
+                     bestOfferParticipantId |-> Placed(6, 1),
+                     bestOfferPriceShort    |-> Placed(7, 2),
+                     bestOfferSizeShort     |-> Placed(9, 2) ],
+         sent  |-> Placed(1, 10) ] >>
+
+(* National Best Bid And Offer Short Appendage writes every byte where the model places it, and reads it from there *)
+LayoutNationalBestBidAndOfferShortAppendage3 ==
+    \A at \in DOMAIN LaidNationalBestBidAndOfferShortAppendage3 :
+        LET laid == LaidNationalBestBidAndOfferShortAppendage3[at]
+            read == DecodeNationalBestBidAndOfferShortAppendage3(laid.sent)
+        IN  /\ EncodeNationalBestBidAndOfferShortAppendage3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Odd Lot Bid Extended Quote Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidOddLotBidExtendedQuoteAppendage3 ==
+    << [ value |-> [ oddLotQuoteParticipantId |-> Placed(1, 1),
+                     oddLotQuotePriceLong     |-> Placed(2, 8),
+                     oddLotQuoteSize          |-> Placed(10, 1),
+                     oddLotFinraMarketMakerId |-> Placed(11, 4) ],
+         sent  |-> Placed(1, 14) ] >>
+
+(* Odd Lot Bid Extended Quote Appendage writes every byte where the model places it, and reads it from there *)
+LayoutOddLotBidExtendedQuoteAppendage3 ==
+    \A at \in DOMAIN LaidOddLotBidExtendedQuoteAppendage3 :
+        LET laid == LaidOddLotBidExtendedQuoteAppendage3[at]
+            read == DecodeOddLotBidExtendedQuoteAppendage3(laid.sent)
+        IN  /\ EncodeOddLotBidExtendedQuoteAppendage3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Odd Lot Offer Extended Quote Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidOddLotOfferExtendedQuoteAppendage3 ==
+    << [ value |-> [ oddLotQuoteParticipantId |-> Placed(1, 1),
+                     oddLotQuotePriceLong     |-> Placed(2, 8),
+                     oddLotQuoteSize          |-> Placed(10, 1),
+                     oddLotFinraMarketMakerId |-> Placed(11, 4) ],
+         sent  |-> Placed(1, 14) ] >>
+
+(* Odd Lot Offer Extended Quote Appendage writes every byte where the model places it, and reads it from there *)
+LayoutOddLotOfferExtendedQuoteAppendage3 ==
+    \A at \in DOMAIN LaidOddLotOfferExtendedQuoteAppendage3 :
+        LET laid == LaidOddLotOfferExtendedQuoteAppendage3[at]
+            read == DecodeOddLotOfferExtendedQuoteAppendage3(laid.sent)
+        IN  /\ EncodeOddLotOfferExtendedQuoteAppendage3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Best Odd Lot Bid Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidBestOddLotBidAppendage3 ==
+    << [ value |-> [ oddLotBestBidParticipantId      |-> Placed(1, 1),
+                     oddLotBestBidQuotePrice         |-> Placed(2, 8),
+                     oddLotBestBidQuoteSize          |-> Placed(10, 1),
+                     oddLotFinraBestBidMarketMakerId |-> Placed(11, 4) ],
+         sent  |-> Placed(1, 14) ] >>
+
+(* Best Odd Lot Bid Appendage writes every byte where the model places it, and reads it from there *)
+LayoutBestOddLotBidAppendage3 ==
+    \A at \in DOMAIN LaidBestOddLotBidAppendage3 :
+        LET laid == LaidBestOddLotBidAppendage3[at]
+            read == DecodeBestOddLotBidAppendage3(laid.sent)
+        IN  /\ EncodeBestOddLotBidAppendage3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Best Odd Lot Offer Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidBestOddLotOfferAppendage3 ==
+    << [ value |-> [ oddLotBestOfferParticipantId      |-> Placed(1, 1),
+                     oddLotBestOfferQuotePrice         |-> Placed(2, 8),
+                     oddLotBestOfferQuoteSize          |-> Placed(10, 1),
+                     oddLotFinraBestOfferMarketMakerId |-> Placed(11, 4) ],
+         sent  |-> Placed(1, 14) ] >>
+
+(* Best Odd Lot Offer Appendage writes every byte where the model places it, and reads it from there *)
+LayoutBestOddLotOfferAppendage3 ==
+    \A at \in DOMAIN LaidBestOddLotOfferAppendage3 :
+        LET laid == LaidBestOddLotOfferAppendage3[at]
+            read == DecodeBestOddLotOfferAppendage3(laid.sent)
+        IN  /\ EncodeBestOddLotOfferAppendage3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Round Lot Finra Adf Quote Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRoundLotFinraAdfQuoteMessage ==
+    LET first ==
+            [ participantId                     |-> Placed(1, 1),
+              timestamp1                        |-> LaidTimestamp114[1].value,
+              messageId                         |-> Placed(10, 1),
+              transactionId                     |-> Placed(11, 4),
+              participantReferenceNumber        |-> Placed(15, 8),
+              securitySymbol                    |-> Placed(23, 11),
+              quoteCondition                    |-> Placed(34, 1),
+              roundLotBidPriceLong              |-> Placed(35, 8),
+              roundLotBidSizeLong               |-> Placed(43, 4),
+              roundLotOfferPriceLong            |-> Placed(47, 8),
+              roundLotOfferSizeLong             |-> Placed(55, 4),
+              retailInterestIndicator           |-> Placed(59, 1),
+              settlementCondition               |-> Placed(60, 1),
+              marketCondition                   |-> Placed(61, 1),
+              finraMarketMakerId                |-> Placed(62, 4),
+              finraBestBidQuoteCondition        |-> Placed(66, 1),
+              finraBestBidPrice                 |-> Placed(67, 8),
+              finraBestBidSize                  |-> Placed(75, 4),
+              finraBestBidMarketMakerId         |-> Placed(79, 4),
+              finraBestOfferQuoteCondition      |-> Placed(83, 1),
+              finraBestOfferPrice               |-> Placed(84, 8),
+              finraBestOfferSize                |-> Placed(92, 4),
+              finraBestOfferMarketMakerId       |-> Placed(96, 4),
+              timestamp2                        |-> LaidTimestamp22[1].value,
+              sipGeneratedMessageIdentifier     |-> Placed(108, 1),
+              finraBboLuldIndicator             |-> Placed(109, 1),
+              nationalBboLuldIndicator          |-> Placed(110, 1),
+              clearPriorOddLotQuotes            |-> Placed(113, 1),
+              nationalBboIndicatorChoice        |-> [tag |-> NationalBestBidLongAppendageCode3, body |-> LaidNationalBestBidLongAppendage3[1].value],
+              oddLotBidExtendedQuoteAppendage   |-> <<LaidOddLotBidExtendedQuoteAppendage3[1].value, LaidOddLotBidExtendedQuoteAppendage3[1].value>>,
+              oddLotOfferExtendedQuoteAppendage |-> <<LaidOddLotOfferExtendedQuoteAppendage3[1].value, LaidOddLotOfferExtendedQuoteAppendage3[1].value>>,
+              boloIndicatorChoice               |-> [tag |-> BestOddLotBidAppendageCode3, body |-> LaidBestOddLotBidAppendage3[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 1) \o LaidTimestamp114[1].sent \o Placed(10, 90) \o LaidTimestamp22[1].sent \o Placed(108, 3) \o <<81, 77>> \o Placed(113, 1) \o <<2, 2>> \o LaidNationalBestBidLongAppendage3[1].sent \o LaidOddLotBidExtendedQuoteAppendage3[1].sent \o LaidOddLotBidExtendedQuoteAppendage3[1].sent \o LaidOddLotOfferExtendedQuoteAppendage3[1].sent \o LaidOddLotOfferExtendedQuoteAppendage3[1].sent \o LaidBestOddLotBidAppendage3[1].sent ],
+       [ value |-> [first EXCEPT !.nationalBboIndicatorChoice = [tag |-> NationalBestOfferLongAppendageCode3, body |-> LaidNationalBestOfferLongAppendage3[1].value]],
+         sent  |-> Placed(1, 1) \o LaidTimestamp114[1].sent \o Placed(10, 90) \o LaidTimestamp22[1].sent \o Placed(108, 3) \o <<68, 77>> \o Placed(113, 1) \o <<2, 2>> \o LaidNationalBestOfferLongAppendage3[1].sent \o LaidOddLotBidExtendedQuoteAppendage3[1].sent \o LaidOddLotBidExtendedQuoteAppendage3[1].sent \o LaidOddLotOfferExtendedQuoteAppendage3[1].sent \o LaidOddLotOfferExtendedQuoteAppendage3[1].sent \o LaidBestOddLotBidAppendage3[1].sent ],
+       [ value |-> [first EXCEPT !.nationalBboIndicatorChoice = [tag |-> NationalBestBidAndOfferLongAppendageCode3, body |-> LaidNationalBestBidAndOfferLongAppendage3[1].value]],
+         sent  |-> Placed(1, 1) \o LaidTimestamp114[1].sent \o Placed(10, 90) \o LaidTimestamp22[1].sent \o Placed(108, 3) \o <<85, 77>> \o Placed(113, 1) \o <<2, 2>> \o LaidNationalBestBidAndOfferLongAppendage3[1].sent \o LaidOddLotBidExtendedQuoteAppendage3[1].sent \o LaidOddLotBidExtendedQuoteAppendage3[1].sent \o LaidOddLotOfferExtendedQuoteAppendage3[1].sent \o LaidOddLotOfferExtendedQuoteAppendage3[1].sent \o LaidBestOddLotBidAppendage3[1].sent ],
+       [ value |-> [first EXCEPT !.nationalBboIndicatorChoice = [tag |-> NationalBestBidShortAppendageCode3, body |-> LaidNationalBestBidShortAppendage3[1].value]],
+         sent  |-> Placed(1, 1) \o LaidTimestamp114[1].sent \o Placed(10, 90) \o LaidTimestamp22[1].sent \o Placed(108, 3) \o <<80, 77>> \o Placed(113, 1) \o <<2, 2>> \o LaidNationalBestBidShortAppendage3[1].sent \o LaidOddLotBidExtendedQuoteAppendage3[1].sent \o LaidOddLotBidExtendedQuoteAppendage3[1].sent \o LaidOddLotOfferExtendedQuoteAppendage3[1].sent \o LaidOddLotOfferExtendedQuoteAppendage3[1].sent \o LaidBestOddLotBidAppendage3[1].sent ],
+       [ value |-> [first EXCEPT !.nationalBboIndicatorChoice = [tag |-> NationalBestOfferShortAppendageCode3, body |-> LaidNationalBestOfferShortAppendage3[1].value]],
+         sent  |-> Placed(1, 1) \o LaidTimestamp114[1].sent \o Placed(10, 90) \o LaidTimestamp22[1].sent \o Placed(108, 3) \o <<67, 77>> \o Placed(113, 1) \o <<2, 2>> \o LaidNationalBestOfferShortAppendage3[1].sent \o LaidOddLotBidExtendedQuoteAppendage3[1].sent \o LaidOddLotBidExtendedQuoteAppendage3[1].sent \o LaidOddLotOfferExtendedQuoteAppendage3[1].sent \o LaidOddLotOfferExtendedQuoteAppendage3[1].sent \o LaidBestOddLotBidAppendage3[1].sent ],
+       [ value |-> [first EXCEPT !.nationalBboIndicatorChoice = [tag |-> NationalBestBidAndOfferShortAppendageCode3, body |-> LaidNationalBestBidAndOfferShortAppendage3[1].value]],
+         sent  |-> Placed(1, 1) \o LaidTimestamp114[1].sent \o Placed(10, 90) \o LaidTimestamp22[1].sent \o Placed(108, 3) \o <<84, 77>> \o Placed(113, 1) \o <<2, 2>> \o LaidNationalBestBidAndOfferShortAppendage3[1].sent \o LaidOddLotBidExtendedQuoteAppendage3[1].sent \o LaidOddLotBidExtendedQuoteAppendage3[1].sent \o LaidOddLotOfferExtendedQuoteAppendage3[1].sent \o LaidOddLotOfferExtendedQuoteAppendage3[1].sent \o LaidBestOddLotBidAppendage3[1].sent ],
+       [ value |-> [first EXCEPT !.nationalBboIndicatorChoice = [tag |-> NationalBboIndicatorNoneCode3, body |-> [empty |-> 0]]],
+         sent  |-> Placed(1, 1) \o LaidTimestamp114[1].sent \o Placed(10, 90) \o LaidTimestamp22[1].sent \o Placed(108, 3) \o <<0, 77>> \o Placed(113, 1) \o <<2, 2>> \o LaidOddLotBidExtendedQuoteAppendage3[1].sent \o LaidOddLotBidExtendedQuoteAppendage3[1].sent \o LaidOddLotOfferExtendedQuoteAppendage3[1].sent \o LaidOddLotOfferExtendedQuoteAppendage3[1].sent \o LaidBestOddLotBidAppendage3[1].sent ],
+       [ value |-> [first EXCEPT !.boloIndicatorChoice = [tag |-> BestOddLotOfferAppendageCode3, body |-> LaidBestOddLotOfferAppendage3[1].value]],
+         sent  |-> Placed(1, 1) \o LaidTimestamp114[1].sent \o Placed(10, 90) \o LaidTimestamp22[1].sent \o Placed(108, 3) \o <<81, 67>> \o Placed(113, 1) \o <<2, 2>> \o LaidNationalBestBidLongAppendage3[1].sent \o LaidOddLotBidExtendedQuoteAppendage3[1].sent \o LaidOddLotBidExtendedQuoteAppendage3[1].sent \o LaidOddLotOfferExtendedQuoteAppendage3[1].sent \o LaidOddLotOfferExtendedQuoteAppendage3[1].sent \o LaidBestOddLotOfferAppendage3[1].sent ],
+       [ value |-> [first EXCEPT !.boloIndicatorChoice = [tag |-> BoloIndicatorNoneCode3, body |-> [empty |-> 0]]],
+         sent  |-> Placed(1, 1) \o LaidTimestamp114[1].sent \o Placed(10, 90) \o LaidTimestamp22[1].sent \o Placed(108, 3) \o <<81, 0>> \o Placed(113, 1) \o <<2, 2>> \o LaidNationalBestBidLongAppendage3[1].sent \o LaidOddLotBidExtendedQuoteAppendage3[1].sent \o LaidOddLotBidExtendedQuoteAppendage3[1].sent \o LaidOddLotOfferExtendedQuoteAppendage3[1].sent \o LaidOddLotOfferExtendedQuoteAppendage3[1].sent ] >>
+
+(* Round Lot Finra Adf Quote Message writes every byte where the model places it, and reads it from there *)
+LayoutRoundLotFinraAdfQuoteMessage ==
+    \A at \in DOMAIN LaidRoundLotFinraAdfQuoteMessage :
+        LET laid == LaidRoundLotFinraAdfQuoteMessage[at]
+            read == DecodeRoundLotFinraAdfQuoteMessage(laid.sent)
+        IN  /\ EncodeRoundLotFinraAdfQuoteMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Timestamp 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidTimestamp115 ==
+    << [ value |-> [ seconds     |-> Placed(1, 4),
+                     nanoseconds |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Timestamp 1 writes every byte where the model places it, and reads it from there *)
+LayoutTimestamp115 ==
+    \A at \in DOMAIN LaidTimestamp115 :
+        LET laid == LaidTimestamp115[at]
+            read == DecodeTimestamp115(laid.sent)
+        IN  /\ EncodeTimestamp115(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Odd Lot Bid Short Quote Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidOddLotBidShortQuoteAppendage ==
+    << [ value |-> [ oddLotQuoteParticipantId |-> Placed(1, 1),
+                     oddLotQuotePriceShort    |-> Placed(2, 2),
+                     oddLotQuoteSize          |-> Placed(4, 1) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Odd Lot Bid Short Quote Appendage writes every byte where the model places it, and reads it from there *)
+LayoutOddLotBidShortQuoteAppendage ==
+    \A at \in DOMAIN LaidOddLotBidShortQuoteAppendage :
+        LET laid == LaidOddLotBidShortQuoteAppendage[at]
+            read == DecodeOddLotBidShortQuoteAppendage(laid.sent)
+        IN  /\ EncodeOddLotBidShortQuoteAppendage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Odd Lot Offer Short Quote Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidOddLotOfferShortQuoteAppendage ==
+    << [ value |-> [ oddLotQuoteParticipantId |-> Placed(1, 1),
+                     oddLotQuotePriceShort    |-> Placed(2, 2),
+                     oddLotQuoteSize          |-> Placed(4, 1) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Odd Lot Offer Short Quote Appendage writes every byte where the model places it, and reads it from there *)
+LayoutOddLotOfferShortQuoteAppendage ==
+    \A at \in DOMAIN LaidOddLotOfferShortQuoteAppendage :
+        LET laid == LaidOddLotOfferShortQuoteAppendage[at]
+            read == DecodeOddLotOfferShortQuoteAppendage(laid.sent)
+        IN  /\ EncodeOddLotOfferShortQuoteAppendage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Best Odd Lot Bid Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidBestOddLotBidAppendage4 ==
+    << [ value |-> [ oddLotBestBidParticipantId      |-> Placed(1, 1),
+                     oddLotBestBidQuotePrice         |-> Placed(2, 8),
+                     oddLotBestBidQuoteSize          |-> Placed(10, 1),
+                     oddLotFinraBestBidMarketMakerId |-> Placed(11, 4) ],
+         sent  |-> Placed(1, 14) ] >>
+
+(* Best Odd Lot Bid Appendage writes every byte where the model places it, and reads it from there *)
+LayoutBestOddLotBidAppendage4 ==
+    \A at \in DOMAIN LaidBestOddLotBidAppendage4 :
+        LET laid == LaidBestOddLotBidAppendage4[at]
+            read == DecodeBestOddLotBidAppendage4(laid.sent)
+        IN  /\ EncodeBestOddLotBidAppendage4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Best Odd Lot Offer Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidBestOddLotOfferAppendage4 ==
+    << [ value |-> [ oddLotBestOfferParticipantId      |-> Placed(1, 1),
+                     oddLotBestOfferQuotePrice         |-> Placed(2, 8),
+                     oddLotBestOfferQuoteSize          |-> Placed(10, 1),
+                     oddLotFinraBestOfferMarketMakerId |-> Placed(11, 4) ],
+         sent  |-> Placed(1, 14) ] >>
+
+(* Best Odd Lot Offer Appendage writes every byte where the model places it, and reads it from there *)
+LayoutBestOddLotOfferAppendage4 ==
+    \A at \in DOMAIN LaidBestOddLotOfferAppendage4 :
+        LET laid == LaidBestOddLotOfferAppendage4[at]
+            read == DecodeBestOddLotOfferAppendage4(laid.sent)
+        IN  /\ EncodeBestOddLotOfferAppendage4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Odd Lot Short Quote Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOddLotShortQuoteMessage ==
+    LET first ==
+            [ participantId                  |-> Placed(1, 1),
+              timestamp1                     |-> LaidTimestamp115[1].value,
+              messageId                      |-> Placed(10, 1),
+              transactionId                  |-> Placed(11, 4),
+              participantReferenceNumber     |-> Placed(15, 8),
+              securitySymbol5                |-> Placed(23, 5),
+              clearPriorOddLotQuotes         |-> Placed(29, 1),
+              oddLotBidShortQuoteAppendage   |-> <<LaidOddLotBidShortQuoteAppendage[1].value, LaidOddLotBidShortQuoteAppendage[1].value>>,
+              oddLotOfferShortQuoteAppendage |-> <<LaidOddLotOfferShortQuoteAppendage[1].value, LaidOddLotOfferShortQuoteAppendage[1].value>>,
+              boloIndicatorChoice            |-> [tag |-> BestOddLotBidAppendageCode4, body |-> LaidBestOddLotBidAppendage4[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 1) \o LaidTimestamp115[1].sent \o Placed(10, 18) \o <<77>> \o Placed(29, 1) \o <<2, 2>> \o LaidOddLotBidShortQuoteAppendage[1].sent \o LaidOddLotBidShortQuoteAppendage[1].sent \o LaidOddLotOfferShortQuoteAppendage[1].sent \o LaidOddLotOfferShortQuoteAppendage[1].sent \o LaidBestOddLotBidAppendage4[1].sent ],
+       [ value |-> [first EXCEPT !.boloIndicatorChoice = [tag |-> BestOddLotOfferAppendageCode4, body |-> LaidBestOddLotOfferAppendage4[1].value]],
+         sent  |-> Placed(1, 1) \o LaidTimestamp115[1].sent \o Placed(10, 18) \o <<67>> \o Placed(29, 1) \o <<2, 2>> \o LaidOddLotBidShortQuoteAppendage[1].sent \o LaidOddLotBidShortQuoteAppendage[1].sent \o LaidOddLotOfferShortQuoteAppendage[1].sent \o LaidOddLotOfferShortQuoteAppendage[1].sent \o LaidBestOddLotOfferAppendage4[1].sent ],
+       [ value |-> [first EXCEPT !.boloIndicatorChoice = [tag |-> BoloIndicatorNoneCode4, body |-> [empty |-> 0]]],
+         sent  |-> Placed(1, 1) \o LaidTimestamp115[1].sent \o Placed(10, 18) \o <<0>> \o Placed(29, 1) \o <<2, 2>> \o LaidOddLotBidShortQuoteAppendage[1].sent \o LaidOddLotBidShortQuoteAppendage[1].sent \o LaidOddLotOfferShortQuoteAppendage[1].sent \o LaidOddLotOfferShortQuoteAppendage[1].sent ] >>
+
+(* Odd Lot Short Quote Message writes every byte where the model places it, and reads it from there *)
+LayoutOddLotShortQuoteMessage ==
+    \A at \in DOMAIN LaidOddLotShortQuoteMessage :
+        LET laid == LaidOddLotShortQuoteMessage[at]
+            read == DecodeOddLotShortQuoteMessage(laid.sent)
+        IN  /\ EncodeOddLotShortQuoteMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Timestamp 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidTimestamp116 ==
+    << [ value |-> [ seconds     |-> Placed(1, 4),
+                     nanoseconds |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Timestamp 1 writes every byte where the model places it, and reads it from there *)
+LayoutTimestamp116 ==
+    \A at \in DOMAIN LaidTimestamp116 :
+        LET laid == LaidTimestamp116[at]
+            read == DecodeTimestamp116(laid.sent)
+        IN  /\ EncodeTimestamp116(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Odd Lot Bid Long Quote Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidOddLotBidLongQuoteAppendage ==
+    << [ value |-> [ oddLotQuoteParticipantId |-> Placed(1, 1),
+                     oddLotQuotePriceLong     |-> Placed(2, 8),
+                     oddLotQuoteSize          |-> Placed(10, 1) ],
+         sent  |-> Placed(1, 10) ] >>
+
+(* Odd Lot Bid Long Quote Appendage writes every byte where the model places it, and reads it from there *)
+LayoutOddLotBidLongQuoteAppendage ==
+    \A at \in DOMAIN LaidOddLotBidLongQuoteAppendage :
+        LET laid == LaidOddLotBidLongQuoteAppendage[at]
+            read == DecodeOddLotBidLongQuoteAppendage(laid.sent)
+        IN  /\ EncodeOddLotBidLongQuoteAppendage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Odd Lot Offer Long Quote Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidOddLotOfferLongQuoteAppendage ==
+    << [ value |-> [ oddLotQuoteParticipantId |-> Placed(1, 1),
+                     oddLotQuotePriceLong     |-> Placed(2, 8),
+                     oddLotQuoteSize          |-> Placed(10, 1) ],
+         sent  |-> Placed(1, 10) ] >>
+
+(* Odd Lot Offer Long Quote Appendage writes every byte where the model places it, and reads it from there *)
+LayoutOddLotOfferLongQuoteAppendage ==
+    \A at \in DOMAIN LaidOddLotOfferLongQuoteAppendage :
+        LET laid == LaidOddLotOfferLongQuoteAppendage[at]
+            read == DecodeOddLotOfferLongQuoteAppendage(laid.sent)
+        IN  /\ EncodeOddLotOfferLongQuoteAppendage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Best Odd Lot Bid Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidBestOddLotBidAppendage5 ==
+    << [ value |-> [ oddLotBestBidParticipantId      |-> Placed(1, 1),
+                     oddLotBestBidQuotePrice         |-> Placed(2, 8),
+                     oddLotBestBidQuoteSize          |-> Placed(10, 1),
+                     oddLotFinraBestBidMarketMakerId |-> Placed(11, 4) ],
+         sent  |-> Placed(1, 14) ] >>
+
+(* Best Odd Lot Bid Appendage writes every byte where the model places it, and reads it from there *)
+LayoutBestOddLotBidAppendage5 ==
+    \A at \in DOMAIN LaidBestOddLotBidAppendage5 :
+        LET laid == LaidBestOddLotBidAppendage5[at]
+            read == DecodeBestOddLotBidAppendage5(laid.sent)
+        IN  /\ EncodeBestOddLotBidAppendage5(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Best Odd Lot Offer Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidBestOddLotOfferAppendage5 ==
+    << [ value |-> [ oddLotBestOfferParticipantId      |-> Placed(1, 1),
+                     oddLotBestOfferQuotePrice         |-> Placed(2, 8),
+                     oddLotBestOfferQuoteSize          |-> Placed(10, 1),
+                     oddLotFinraBestOfferMarketMakerId |-> Placed(11, 4) ],
+         sent  |-> Placed(1, 14) ] >>
+
+(* Best Odd Lot Offer Appendage writes every byte where the model places it, and reads it from there *)
+LayoutBestOddLotOfferAppendage5 ==
+    \A at \in DOMAIN LaidBestOddLotOfferAppendage5 :
+        LET laid == LaidBestOddLotOfferAppendage5[at]
+            read == DecodeBestOddLotOfferAppendage5(laid.sent)
+        IN  /\ EncodeBestOddLotOfferAppendage5(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Odd Lot Long Quote Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOddLotLongQuoteMessage ==
+    LET first ==
+            [ participantId                 |-> Placed(1, 1),
+              timestamp1                    |-> LaidTimestamp116[1].value,
+              messageId                     |-> Placed(10, 1),
+              transactionId                 |-> Placed(11, 4),
+              participantReferenceNumber    |-> Placed(15, 8),
+              securitySymbol                |-> Placed(23, 11),
+              clearPriorOddLotQuotes        |-> Placed(35, 1),
+              oddLotBidLongQuoteAppendage   |-> <<LaidOddLotBidLongQuoteAppendage[1].value, LaidOddLotBidLongQuoteAppendage[1].value>>,
+              oddLotOfferLongQuoteAppendage |-> <<LaidOddLotOfferLongQuoteAppendage[1].value, LaidOddLotOfferLongQuoteAppendage[1].value>>,
+              boloIndicatorChoice           |-> [tag |-> BestOddLotBidAppendageCode5, body |-> LaidBestOddLotBidAppendage5[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 1) \o LaidTimestamp116[1].sent \o Placed(10, 24) \o <<77>> \o Placed(35, 1) \o <<2, 2>> \o LaidOddLotBidLongQuoteAppendage[1].sent \o LaidOddLotBidLongQuoteAppendage[1].sent \o LaidOddLotOfferLongQuoteAppendage[1].sent \o LaidOddLotOfferLongQuoteAppendage[1].sent \o LaidBestOddLotBidAppendage5[1].sent ],
+       [ value |-> [first EXCEPT !.boloIndicatorChoice = [tag |-> BestOddLotOfferAppendageCode5, body |-> LaidBestOddLotOfferAppendage5[1].value]],
+         sent  |-> Placed(1, 1) \o LaidTimestamp116[1].sent \o Placed(10, 24) \o <<67>> \o Placed(35, 1) \o <<2, 2>> \o LaidOddLotBidLongQuoteAppendage[1].sent \o LaidOddLotBidLongQuoteAppendage[1].sent \o LaidOddLotOfferLongQuoteAppendage[1].sent \o LaidOddLotOfferLongQuoteAppendage[1].sent \o LaidBestOddLotOfferAppendage5[1].sent ],
+       [ value |-> [first EXCEPT !.boloIndicatorChoice = [tag |-> BoloIndicatorNoneCode5, body |-> [empty |-> 0]]],
+         sent  |-> Placed(1, 1) \o LaidTimestamp116[1].sent \o Placed(10, 24) \o <<0>> \o Placed(35, 1) \o <<2, 2>> \o LaidOddLotBidLongQuoteAppendage[1].sent \o LaidOddLotBidLongQuoteAppendage[1].sent \o LaidOddLotOfferLongQuoteAppendage[1].sent \o LaidOddLotOfferLongQuoteAppendage[1].sent ] >>
+
+(* Odd Lot Long Quote Message writes every byte where the model places it, and reads it from there *)
+LayoutOddLotLongQuoteMessage ==
+    \A at \in DOMAIN LaidOddLotLongQuoteMessage :
+        LET laid == LaidOddLotLongQuoteMessage[at]
+            read == DecodeOddLotLongQuoteMessage(laid.sent)
+        IN  /\ EncodeOddLotLongQuoteMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Timestamp 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidTimestamp117 ==
+    << [ value |-> [ seconds     |-> Placed(1, 4),
+                     nanoseconds |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Timestamp 1 writes every byte where the model places it, and reads it from there *)
+LayoutTimestamp117 ==
+    \A at \in DOMAIN LaidTimestamp117 :
+        LET laid == LaidTimestamp117[at]
+            read == DecodeTimestamp117(laid.sent)
+        IN  /\ EncodeTimestamp117(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Odd Lot Bid Extended Quote Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidOddLotBidExtendedQuoteAppendage4 ==
+    << [ value |-> [ oddLotQuoteParticipantId |-> Placed(1, 1),
+                     oddLotQuotePriceLong     |-> Placed(2, 8),
+                     oddLotQuoteSize          |-> Placed(10, 1),
+                     oddLotFinraMarketMakerId |-> Placed(11, 4) ],
+         sent  |-> Placed(1, 14) ] >>
+
+(* Odd Lot Bid Extended Quote Appendage writes every byte where the model places it, and reads it from there *)
+LayoutOddLotBidExtendedQuoteAppendage4 ==
+    \A at \in DOMAIN LaidOddLotBidExtendedQuoteAppendage4 :
+        LET laid == LaidOddLotBidExtendedQuoteAppendage4[at]
+            read == DecodeOddLotBidExtendedQuoteAppendage4(laid.sent)
+        IN  /\ EncodeOddLotBidExtendedQuoteAppendage4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Odd Lot Offer Extended Quote Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidOddLotOfferExtendedQuoteAppendage4 ==
+    << [ value |-> [ oddLotQuoteParticipantId |-> Placed(1, 1),
+                     oddLotQuotePriceLong     |-> Placed(2, 8),
+                     oddLotQuoteSize          |-> Placed(10, 1),
+                     oddLotFinraMarketMakerId |-> Placed(11, 4) ],
+         sent  |-> Placed(1, 14) ] >>
+
+(* Odd Lot Offer Extended Quote Appendage writes every byte where the model places it, and reads it from there *)
+LayoutOddLotOfferExtendedQuoteAppendage4 ==
+    \A at \in DOMAIN LaidOddLotOfferExtendedQuoteAppendage4 :
+        LET laid == LaidOddLotOfferExtendedQuoteAppendage4[at]
+            read == DecodeOddLotOfferExtendedQuoteAppendage4(laid.sent)
+        IN  /\ EncodeOddLotOfferExtendedQuoteAppendage4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Best Odd Lot Bid Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidBestOddLotBidAppendage6 ==
+    << [ value |-> [ oddLotBestBidParticipantId      |-> Placed(1, 1),
+                     oddLotBestBidQuotePrice         |-> Placed(2, 8),
+                     oddLotBestBidQuoteSize          |-> Placed(10, 1),
+                     oddLotFinraBestBidMarketMakerId |-> Placed(11, 4) ],
+         sent  |-> Placed(1, 14) ] >>
+
+(* Best Odd Lot Bid Appendage writes every byte where the model places it, and reads it from there *)
+LayoutBestOddLotBidAppendage6 ==
+    \A at \in DOMAIN LaidBestOddLotBidAppendage6 :
+        LET laid == LaidBestOddLotBidAppendage6[at]
+            read == DecodeBestOddLotBidAppendage6(laid.sent)
+        IN  /\ EncodeBestOddLotBidAppendage6(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Best Odd Lot Offer Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidBestOddLotOfferAppendage6 ==
+    << [ value |-> [ oddLotBestOfferParticipantId      |-> Placed(1, 1),
+                     oddLotBestOfferQuotePrice         |-> Placed(2, 8),
+                     oddLotBestOfferQuoteSize          |-> Placed(10, 1),
+                     oddLotFinraBestOfferMarketMakerId |-> Placed(11, 4) ],
+         sent  |-> Placed(1, 14) ] >>
+
+(* Best Odd Lot Offer Appendage writes every byte where the model places it, and reads it from there *)
+LayoutBestOddLotOfferAppendage6 ==
+    \A at \in DOMAIN LaidBestOddLotOfferAppendage6 :
+        LET laid == LaidBestOddLotOfferAppendage6[at]
+            read == DecodeBestOddLotOfferAppendage6(laid.sent)
+        IN  /\ EncodeBestOddLotOfferAppendage6(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Odd Lot Extended Quote Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOddLotExtendedQuoteMessage ==
+    LET first ==
+            [ participantId                     |-> Placed(1, 1),
+              timestamp1                        |-> LaidTimestamp117[1].value,
+              messageId                         |-> Placed(10, 1),
+              transactionId                     |-> Placed(11, 4),
+              participantReferenceNumber        |-> Placed(15, 8),
+              securitySymbol                    |-> Placed(23, 11),
+              clearPriorOddLotQuotes            |-> Placed(35, 1),
+              oddLotBidExtendedQuoteAppendage   |-> <<LaidOddLotBidExtendedQuoteAppendage4[1].value, LaidOddLotBidExtendedQuoteAppendage4[1].value>>,
+              oddLotOfferExtendedQuoteAppendage |-> <<LaidOddLotOfferExtendedQuoteAppendage4[1].value, LaidOddLotOfferExtendedQuoteAppendage4[1].value>>,
+              boloIndicatorChoice               |-> [tag |-> BestOddLotBidAppendageCode6, body |-> LaidBestOddLotBidAppendage6[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 1) \o LaidTimestamp117[1].sent \o Placed(10, 24) \o <<77>> \o Placed(35, 1) \o <<2, 2>> \o LaidOddLotBidExtendedQuoteAppendage4[1].sent \o LaidOddLotBidExtendedQuoteAppendage4[1].sent \o LaidOddLotOfferExtendedQuoteAppendage4[1].sent \o LaidOddLotOfferExtendedQuoteAppendage4[1].sent \o LaidBestOddLotBidAppendage6[1].sent ],
+       [ value |-> [first EXCEPT !.boloIndicatorChoice = [tag |-> BestOddLotOfferAppendageCode6, body |-> LaidBestOddLotOfferAppendage6[1].value]],
+         sent  |-> Placed(1, 1) \o LaidTimestamp117[1].sent \o Placed(10, 24) \o <<67>> \o Placed(35, 1) \o <<2, 2>> \o LaidOddLotBidExtendedQuoteAppendage4[1].sent \o LaidOddLotBidExtendedQuoteAppendage4[1].sent \o LaidOddLotOfferExtendedQuoteAppendage4[1].sent \o LaidOddLotOfferExtendedQuoteAppendage4[1].sent \o LaidBestOddLotOfferAppendage6[1].sent ],
+       [ value |-> [first EXCEPT !.boloIndicatorChoice = [tag |-> BoloIndicatorNoneCode6, body |-> [empty |-> 0]]],
+         sent  |-> Placed(1, 1) \o LaidTimestamp117[1].sent \o Placed(10, 24) \o <<0>> \o Placed(35, 1) \o <<2, 2>> \o LaidOddLotBidExtendedQuoteAppendage4[1].sent \o LaidOddLotBidExtendedQuoteAppendage4[1].sent \o LaidOddLotOfferExtendedQuoteAppendage4[1].sent \o LaidOddLotOfferExtendedQuoteAppendage4[1].sent ] >>
+
+(* Odd Lot Extended Quote Message writes every byte where the model places it, and reads it from there *)
+LayoutOddLotExtendedQuoteMessage ==
+    \A at \in DOMAIN LaidOddLotExtendedQuoteMessage :
+        LET laid == LaidOddLotExtendedQuoteMessage[at]
+            read == DecodeOddLotExtendedQuoteMessage(laid.sent)
+        IN  /\ EncodeOddLotExtendedQuoteMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteMessage ==
+    << [ value |-> [ quoteMessagePayload |-> [tag |-> AuctionStatusMessageCode, body |-> LaidAuctionStatusMessage[1].value] ],
+         sent  |-> <<65>> \o LaidAuctionStatusMessage[1].sent ],
+       [ value |-> [ quoteMessagePayload |-> [tag |-> RoundLotShortQuoteMessageCode, body |-> LaidRoundLotShortQuoteMessage[1].value] ],
+         sent  |-> <<80>> \o LaidRoundLotShortQuoteMessage[1].sent ],
+       [ value |-> [ quoteMessagePayload |-> [tag |-> RoundLotLongQuoteMessageCode, body |-> LaidRoundLotLongQuoteMessage[1].value] ],
+         sent  |-> <<75>> \o LaidRoundLotLongQuoteMessage[1].sent ],
+       [ value |-> [ quoteMessagePayload |-> [tag |-> RoundLotFinraAdfQuoteMessageCode, body |-> LaidRoundLotFinraAdfQuoteMessage[1].value] ],
+         sent  |-> <<85>> \o LaidRoundLotFinraAdfQuoteMessage[1].sent ],
+       [ value |-> [ quoteMessagePayload |-> [tag |-> OddLotShortQuoteMessageCode, body |-> LaidOddLotShortQuoteMessage[1].value] ],
+         sent  |-> <<82>> \o LaidOddLotShortQuoteMessage[1].sent ],
+       [ value |-> [ quoteMessagePayload |-> [tag |-> OddLotLongQuoteMessageCode, body |-> LaidOddLotLongQuoteMessage[1].value] ],
+         sent  |-> <<77>> \o LaidOddLotLongQuoteMessage[1].sent ],
+       [ value |-> [ quoteMessagePayload |-> [tag |-> OddLotExtendedQuoteMessageCode, body |-> LaidOddLotExtendedQuoteMessage[1].value] ],
+         sent  |-> <<84>> \o LaidOddLotExtendedQuoteMessage[1].sent ] >>
+
+(* Quote Message writes every byte where the model places it, and reads it from there *)
+LayoutQuoteMessage ==
+    \A at \in DOMAIN LaidQuoteMessage :
+        LET laid == LaidQuoteMessage[at]
+            read == DecodeQuoteMessage(laid.sent)
+        IN  /\ EncodeQuoteMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessage ==
+    << [ value |-> [ categoryPayload |-> [tag |-> AdministrativeMessageCode, body |-> LaidAdministrativeMessage[1].value] ],
+         sent  |-> <<0, 209, 65>> \o LaidAdministrativeMessage[1].sent ],
+       [ value |-> [ categoryPayload |-> [tag |-> ControlMessageCode, body |-> LaidControlMessage[1].value] ],
+         sent  |-> <<0, 26, 67>> \o LaidControlMessage[1].sent ],
+       [ value |-> [ categoryPayload |-> [tag |-> MarketStatusMessageCode, body |-> LaidMarketStatusMessage[1].value] ],
+         sent  |-> <<0, 51, 77>> \o LaidMarketStatusMessage[1].sent ],
+       [ value |-> [ categoryPayload |-> [tag |-> QuoteMessageCode, body |-> LaidQuoteMessage[1].value] ],
+         sent  |-> <<0, 128, 81>> \o LaidQuoteMessage[1].sent ] >>
+
+(* Message writes every byte where the model places it, and reads it from there *)
+LayoutMessage ==
+    \A at \in DOMAIN LaidMessage :
+        LET laid == LaidMessage[at]
+            read == DecodeMessage(laid.sent)
+        IN  /\ EncodeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    LET first ==
+            [ version                 |-> Placed(1, 1),
+              blockSize               |-> Placed(2, 2),
+              dataFeedIndicator       |-> Placed(4, 1),
+              retransmissionIndicator |-> Placed(5, 1),
+              blockSequenceNumber     |-> Placed(6, 4),
+              sipBlockTimestamp       |-> LaidSipBlockTimestamp[1].value,
+              blockChecksum           |-> Placed(19, 2),
+              message                 |-> <<LaidMessage[1].value, LaidMessage[2].value>>,
+              blockPadByte            |-> Placed(256, 3) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 9) \o <<2>> \o LaidSipBlockTimestamp[1].sent \o Placed(19, 2) \o LaidMessage[1].sent \o LaidMessage[2].sent \o Placed(256, 3) ],
+       [ value |-> [first EXCEPT !.version = Paged(1, 1), !.blockSize = Paged(2, 2), !.dataFeedIndicator = Paged(4, 1), !.retransmissionIndicator = Paged(5, 1), !.blockSequenceNumber = Paged(6, 4), !.blockChecksum = Paged(19, 2), !.blockPadByte = Paged(256, 3)],
+         sent  |-> Paged(1, 9) \o <<2>> \o LaidSipBlockTimestamp[1].sent \o Paged(19, 2) \o LaidMessage[1].sent \o LaidMessage[2].sent \o Paged(256, 3) ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

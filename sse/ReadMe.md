@@ -5,7 +5,7 @@
 
 | Division | [Protocol][Omi.Sse.Protocol.Definitions] | [Encoding][Omi.Encoding.Definitions] | Version | Date | Size | [Deployment][Omi.Glossary.Deployment] | [Testing][Omi.Glossary.Testing] | [Documentation][Omi.Sse.Specifications] |
 | --- | --- | --- | --- | ---: | ---: | --- | --- | --- |
-| [SseSecurities][SseSecurities.Exchange] | [Mdgw][Sse.SseSecurities.Mdgw] | [Is120][Omi.Encoding.Is120] | [0.63][Sse.SseSecurities.Mdgw.Is120.v0.63.Definition] | 9/18/2026 | 1,265 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Sse.SseSecurities.Mdgw.Is120.v0.63.Url] - [pdf][Sse.SseSecurities.Mdgw.Is120.v0.63.Pdf] |
+| [SseSecurities][SseSecurities.Exchange] | [Mdgw][Sse.SseSecurities.Mdgw] | [Is120][Omi.Encoding.Is120] | [0.63][Sse.SseSecurities.Mdgw.Is120.v0.63.Definition] | 9/18/2026 | 1,640 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Sse.SseSecurities.Mdgw.Is120.v0.63.Url] - [pdf][Sse.SseSecurities.Mdgw.Is120.v0.63.Pdf] |
 
 
 <p align="center"><a href="https://www.sse.com.cn" title="Shanghai Stock Exchange Website"><img src="https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/raw/main/About/Icons/Website.png" alt="Website" width="32" height="32"></a>&nbsp;&nbsp;<a href="https://en.wikipedia.org/wiki/Shanghai_Stock_Exchange" title="Shanghai Stock Exchange on Wikipedia"><img src="https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/raw/main/About/Icons/Wikipedia.png" alt="Wikipedia" width="32" height="32"></a></p>
@@ -24,7 +24,7 @@
 [Omi.Glossary.Testing.Beta]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol has not been tested and structure is speculative"
 [Omi.Glossary.Testing.Untested]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol has not been tested on live data"
 [Omi.Glossary.Testing.Unavailable]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol does not state a testing status"
-[Omi.Encoding.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Protocols/ReadMe.md "Encoding Directory"
+[Omi.Encoding.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Protocols/README.md "Encoding Directory"
 [Omi.Sse.Protocol.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Sse/Protocols "Sse Protocol Directory"
 [Omi.Sse.Specifications]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Sse/Specifications "Sse Specifications Directory"
 [Omi.Encoding.Is120]: https://github.com/Open-Markets-Initiative/Directory/blob/main/Protocols/Is120.md "Is120 Encoding"

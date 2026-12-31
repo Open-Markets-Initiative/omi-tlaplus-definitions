@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -422,6 +423,116 @@ FramesClientDropCopyPacket ==
     \A message \in CheckedClientDropCopyPacket :
         LET bytes == EncodeClientDropCopyPacket(message)
         IN  DecodeUIntBE(SubSeq(bytes, 1, 2)) = Len(bytes) - 0
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Dc Signon In Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDcSignonInMessage ==
+    << [ value |-> [ password   |-> Placed(1, 8),
+                     sessionKey |-> Placed(9, 8) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Dc Signon In Message writes every byte where the model places it, and reads it from there *)
+LayoutDcSignonInMessage ==
+    \A at \in DOMAIN LaidDcSignonInMessage :
+        LET laid == LaidDcSignonInMessage[at]
+            read == DecodeDcSignonInMessage(laid.sent)
+        IN  /\ EncodeDcSignonInMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Dc Trd Subscription Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDcTrdSubscriptionRequestMessage ==
+    << [ value |-> [ sequenceNumber |-> Placed(1, 8) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Dc Trd Subscription Request Message writes every byte where the model places it, and reads it from there *)
+LayoutDcTrdSubscriptionRequestMessage ==
+    \A at \in DOMAIN LaidDcTrdSubscriptionRequestMessage :
+        LET laid == LaidDcTrdSubscriptionRequestMessage[at]
+            read == DecodeDcTrdSubscriptionRequestMessage(laid.sent)
+        IN  /\ EncodeDcTrdSubscriptionRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Dc Ont Subscription Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDcOntSubscriptionRequestMessage ==
+    << [ value |-> [ sequenceNumber |-> Placed(1, 8) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Dc Ont Subscription Request Message writes every byte where the model places it, and reads it from there *)
+LayoutDcOntSubscriptionRequestMessage ==
+    \A at \in DOMAIN LaidDcOntSubscriptionRequestMessage :
+        LET laid == LaidDcOntSubscriptionRequestMessage[at]
+            read == DecodeDcOntSubscriptionRequestMessage(laid.sent)
+        IN  /\ EncodeDcOntSubscriptionRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Client Drop Copy Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidClientDropCopyPacket ==
+    LET first ==
+            [ packetSequenceNumber  |-> Placed(3, 4),
+              checksum              |-> Placed(7, 16),
+              traderId              |-> Placed(25, 4),
+              requestSequenceNumber |-> Placed(29, 8),
+              partitionId           |-> Placed(37, 6),
+              concurrentLoginId     |-> Placed(43, 2),
+              funcIndc              |-> Placed(45, 1),
+              reserve               |-> Placed(46, 1),
+              clientMessagePayload  |-> [tag |-> GrRequestMessageCode, body |-> [empty |-> 0]] ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<0, 46>> \o Placed(3, 20) \o <<9, 96>> \o Placed(25, 22) ],
+       [ value |-> [first EXCEPT !.clientMessagePayload = [tag |-> GrSecureUserRegistrationRequestMessageCode, body |-> [empty |-> 0]]],
+         sent  |-> <<0, 46>> \o Placed(3, 20) \o <<89, 224>> \o Placed(25, 22) ],
+       [ value |-> [first EXCEPT !.clientMessagePayload = [tag |-> HeartbeatMessageCode, body |-> [empty |-> 0]]],
+         sent  |-> <<0, 46>> \o Placed(3, 20) \o <<91, 210>> \o Placed(25, 22) ],
+       [ value |-> [first EXCEPT !.clientMessagePayload = [tag |-> DcSignonInMessageCode, body |-> LaidDcSignonInMessage[1].value]],
+         sent  |-> <<0, 62>> \o Placed(3, 20) \o <<9, 196>> \o Placed(25, 22) \o LaidDcSignonInMessage[1].sent ],
+       [ value |-> [first EXCEPT !.clientMessagePayload = [tag |-> DcTrdSubscriptionRequestMessageCode, body |-> LaidDcTrdSubscriptionRequestMessage[1].value]],
+         sent  |-> <<0, 54>> \o Placed(3, 20) \o <<31, 64>> \o Placed(25, 22) \o LaidDcTrdSubscriptionRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.clientMessagePayload = [tag |-> DcOntSubscriptionRequestMessageCode, body |-> LaidDcOntSubscriptionRequestMessage[1].value]],
+         sent  |-> <<0, 54>> \o Placed(3, 20) \o <<35, 40>> \o Placed(25, 22) \o LaidDcOntSubscriptionRequestMessage[1].sent ] >>
+
+(* Client Drop Copy Packet writes every byte where the model places it, and reads it from there *)
+LayoutClientDropCopyPacket ==
+    \A at \in DOMAIN LaidClientDropCopyPacket :
+        LET laid == LaidClientDropCopyPacket[at]
+            read == DecodeClientDropCopyPacket(laid.sent)
+        IN  /\ EncodeClientDropCopyPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Client Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidClientPacket ==
+    << [ value |-> [ clientDropCopyPacket |-> <<LaidClientDropCopyPacket[1].value, LaidClientDropCopyPacket[2].value>> ],
+         sent  |-> LaidClientDropCopyPacket[1].sent \o LaidClientDropCopyPacket[2].sent ] >>
+
+(* Client Packet writes every byte where the model places it, and reads it from there *)
+LayoutClientPacket ==
+    \A at \in DOMAIN LaidClientPacket :
+        LET laid == LaidClientPacket[at]
+            read == DecodeClientPacket(laid.sent)
+        IN  /\ EncodeClientPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

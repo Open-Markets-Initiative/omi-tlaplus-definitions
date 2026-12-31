@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -901,6 +902,226 @@ FramesMessage ==
     \A message \in CheckedMessage :
         LET bytes == EncodeMessage(message)
         IN  DecodeUIntBE(SubSeq(bytes, 1, 2)) = Len(bytes) - 0
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Sip Block Timestamp laid out: what each field holds, and the bytes the model sends it as *)
+LaidSipBlockTimestamp ==
+    << [ value |-> [ seconds     |-> Placed(1, 4),
+                     nanoseconds |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Sip Block Timestamp writes every byte where the model places it, and reads it from there *)
+LayoutSipBlockTimestamp ==
+    \A at \in DOMAIN LaidSipBlockTimestamp :
+        LET laid == LaidSipBlockTimestamp[at]
+            read == DecodeSipBlockTimestamp(laid.sent)
+        IN  /\ EncodeSipBlockTimestamp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Line Integrity Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLineIntegrityMessage ==
+    << [ value |-> [ participantId |-> Placed(1, 1) ],
+         sent  |-> Placed(1, 1) ] >>
+
+(* Line Integrity Message writes every byte where the model places it, and reads it from there *)
+LayoutLineIntegrityMessage ==
+    \A at \in DOMAIN LaidLineIntegrityMessage :
+        LET laid == LaidLineIntegrityMessage[at]
+            read == DecodeLineIntegrityMessage(laid.sent)
+        IN  /\ EncodeLineIntegrityMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market Wide Circuit Breaker Decline Level Status Snapshot Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketWideCircuitBreakerDeclineLevelStatusSnapshotMessage ==
+    << [ value |-> [ participantId |-> Placed(1, 1),
+                     mwcbLevel1    |-> Placed(2, 8),
+                     mwcbLevel2    |-> Placed(10, 8),
+                     mwcbLevel3    |-> Placed(18, 8),
+                     reserved      |-> Placed(26, 1) ],
+         sent  |-> Placed(1, 26) ] >>
+
+(* Market Wide Circuit Breaker Decline Level Status Snapshot Message writes every byte where the model places it, and reads it from there *)
+LayoutMarketWideCircuitBreakerDeclineLevelStatusSnapshotMessage ==
+    \A at \in DOMAIN LaidMarketWideCircuitBreakerDeclineLevelStatusSnapshotMessage :
+        LET laid == LaidMarketWideCircuitBreakerDeclineLevelStatusSnapshotMessage[at]
+            read == DecodeMarketWideCircuitBreakerDeclineLevelStatusSnapshotMessage(laid.sent)
+        IN  /\ EncodeMarketWideCircuitBreakerDeclineLevelStatusSnapshotMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Consolidated Snapshot Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidConsolidatedSnapshotMessage ==
+    << [ value |-> [ participantId                     |-> Placed(1, 1),
+                     securitySymbol                    |-> Placed(2, 11),
+                     instrumentType                    |-> Placed(13, 1),
+                     lowerLimitPriceBand               |-> Placed(14, 8),
+                     upperLimitPriceBand               |-> Placed(22, 8),
+                     auctionCollarReferencePrice       |-> Placed(30, 8),
+                     auctionCollarUpperThresholdPrice  |-> Placed(38, 8),
+                     auctionCollarLowerThresholdPrice  |-> Placed(46, 8),
+                     numberOfExtensions                |-> Placed(54, 1),
+                     nationalBestBidParticipantId      |-> Placed(55, 1),
+                     nationalBestBidQuoteCondition     |-> Placed(56, 1),
+                     nationalBestBidPrice              |-> Placed(57, 8),
+                     nationalBestBidSize               |-> Placed(65, 4),
+                     finraBestBidMarketMakerId         |-> Placed(69, 4),
+                     nationalBestOfferParticipantId    |-> Placed(73, 1),
+                     nationalBestOfferQuoteCondition   |-> Placed(74, 1),
+                     nationalBestOfferPrice            |-> Placed(75, 8),
+                     nationalBestOfferSize             |-> Placed(83, 4),
+                     finraBestOfferMarketMakerId       |-> Placed(87, 4),
+                     nationalBboLuldIndicator          |-> Placed(91, 1),
+                     primaryListingMarketParticipantId |-> Placed(92, 1),
+                     financialStatusIndicator          |-> Placed(93, 1),
+                     shortSaleRestrictionIndicator     |-> Placed(94, 1),
+                     haltReason                        |-> Placed(95, 1),
+                     future                            |-> Placed(96, 1) ],
+         sent  |-> Placed(1, 96) ] >>
+
+(* Consolidated Snapshot Message writes every byte where the model places it, and reads it from there *)
+LayoutConsolidatedSnapshotMessage ==
+    \A at \in DOMAIN LaidConsolidatedSnapshotMessage :
+        LET laid == LaidConsolidatedSnapshotMessage[at]
+            read == DecodeConsolidatedSnapshotMessage(laid.sent)
+        IN  /\ EncodeConsolidatedSnapshotMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Participant Snapshot Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidParticipantSnapshotMessage ==
+    << [ value |-> [ participantId           |-> Placed(1, 1),
+                     securitySymbol          |-> Placed(2, 11),
+                     quoteCondition          |-> Placed(13, 1),
+                     bidPrice                |-> Placed(14, 8),
+                     bidSize                 |-> Placed(22, 4),
+                     offerPrice              |-> Placed(26, 8),
+                     offerSize               |-> Placed(34, 4),
+                     retailInterestIndicator |-> Placed(38, 1),
+                     settlementCondition     |-> Placed(39, 1),
+                     marketCondition         |-> Placed(40, 1),
+                     luldIndicator           |-> Placed(41, 1),
+                     highIndicationPrice     |-> Placed(42, 8),
+                     lowIndicationPrice      |-> Placed(50, 8),
+                     haltReason              |-> Placed(58, 1) ],
+         sent  |-> Placed(1, 58) ] >>
+
+(* Participant Snapshot Message writes every byte where the model places it, and reads it from there *)
+LayoutParticipantSnapshotMessage ==
+    \A at \in DOMAIN LaidParticipantSnapshotMessage :
+        LET laid == LaidParticipantSnapshotMessage[at]
+            read == DecodeParticipantSnapshotMessage(laid.sent)
+        IN  /\ EncodeParticipantSnapshotMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Finra Snapshot Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidFinraSnapshotMessage ==
+    << [ value |-> [ participantId                |-> Placed(1, 1),
+                     securitySymbol               |-> Placed(2, 11),
+                     finraBestBidQuoteCondition   |-> Placed(13, 1),
+                     finraBestBidPrice            |-> Placed(14, 8),
+                     finraBestBidSize             |-> Placed(22, 4),
+                     finraBestBidMarketMakerId    |-> Placed(26, 4),
+                     finraBestOfferQuoteCondition |-> Placed(30, 1),
+                     finraBestOfferPrice          |-> Placed(31, 8),
+                     finraBestOfferSize           |-> Placed(39, 4),
+                     finraBestOfferMarketMakerId  |-> Placed(43, 4),
+                     finraBboLuldIndicator        |-> Placed(47, 1),
+                     highIndicationPrice          |-> Placed(48, 8),
+                     lowIndicationPrice           |-> Placed(56, 8),
+                     haltReason                   |-> Placed(64, 1) ],
+         sent  |-> Placed(1, 64) ] >>
+
+(* Finra Snapshot Message writes every byte where the model places it, and reads it from there *)
+LayoutFinraSnapshotMessage ==
+    \A at \in DOMAIN LaidFinraSnapshotMessage :
+        LET laid == LaidFinraSnapshotMessage[at]
+            read == DecodeFinraSnapshotMessage(laid.sent)
+        IN  /\ EncodeFinraSnapshotMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Snapshot Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSnapshotMessage ==
+    << [ value |-> [ snapshotMessagePayload |-> [tag |-> LineIntegrityMessageCode, body |-> LaidLineIntegrityMessage[1].value] ],
+         sent  |-> <<84>> \o LaidLineIntegrityMessage[1].sent ],
+       [ value |-> [ snapshotMessagePayload |-> [tag |-> MarketWideCircuitBreakerDeclineLevelStatusSnapshotMessageCode, body |-> LaidMarketWideCircuitBreakerDeclineLevelStatusSnapshotMessage[1].value] ],
+         sent  |-> <<75>> \o LaidMarketWideCircuitBreakerDeclineLevelStatusSnapshotMessage[1].sent ],
+       [ value |-> [ snapshotMessagePayload |-> [tag |-> ConsolidatedSnapshotMessageCode, body |-> LaidConsolidatedSnapshotMessage[1].value] ],
+         sent  |-> <<67>> \o LaidConsolidatedSnapshotMessage[1].sent ],
+       [ value |-> [ snapshotMessagePayload |-> [tag |-> ParticipantSnapshotMessageCode, body |-> LaidParticipantSnapshotMessage[1].value] ],
+         sent  |-> <<80>> \o LaidParticipantSnapshotMessage[1].sent ],
+       [ value |-> [ snapshotMessagePayload |-> [tag |-> FinraSnapshotMessageCode, body |-> LaidFinraSnapshotMessage[1].value] ],
+         sent  |-> <<70>> \o LaidFinraSnapshotMessage[1].sent ] >>
+
+(* Snapshot Message writes every byte where the model places it, and reads it from there *)
+LayoutSnapshotMessage ==
+    \A at \in DOMAIN LaidSnapshotMessage :
+        LET laid == LaidSnapshotMessage[at]
+            read == DecodeSnapshotMessage(laid.sent)
+        IN  /\ EncodeSnapshotMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessage ==
+    << [ value |-> [ categoryPayload |-> [tag |-> SnapshotMessageCode, body |-> LaidSnapshotMessage[1].value] ],
+         sent  |-> <<0, 5, 82>> \o LaidSnapshotMessage[1].sent ] >>
+
+(* Message writes every byte where the model places it, and reads it from there *)
+LayoutMessage ==
+    \A at \in DOMAIN LaidMessage :
+        LET laid == LaidMessage[at]
+            read == DecodeMessage(laid.sent)
+        IN  /\ EncodeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    << [ value |-> [ version             |-> Placed(1, 1),
+                     blockSize           |-> Placed(2, 2),
+                     blockSequenceNumber |-> Placed(4, 4),
+                     deliveryflag        |-> Placed(9, 1),
+                     lastseqnum          |-> Placed(10, 4),
+                     totpubseqrollover   |-> Placed(14, 1),
+                     sipBlockTimestamp   |-> LaidSipBlockTimestamp[1].value,
+                     blockChecksum       |-> Placed(23, 2),
+                     message             |-> <<LaidMessage[1].value, LaidMessage[1].value>>,
+                     blockPadByte        |-> Placed(35, 3) ],
+         sent  |-> Placed(1, 7) \o <<2>> \o Placed(9, 6) \o LaidSipBlockTimestamp[1].sent \o Placed(23, 2) \o LaidMessage[1].sent \o LaidMessage[1].sent \o Placed(35, 3) ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

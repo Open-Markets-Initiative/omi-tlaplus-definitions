@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -7531,6 +7532,1793 @@ SelectsPayload ==
         LET sent == EncodePayload(message)
             read == DecodePayload(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* The same bytes, each holding which 256 its position is in *)
+Paged(first, width) == [index \in 1 .. width |-> (first + index - 2) \div 256]
+
+(* Logon Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLogonMessage ==
+    << [ value |-> [ senderCompId     |-> Placed(1, 20),
+                     targetCompId     |-> Placed(21, 20),
+                     heartBtInt       |-> Placed(41, 4),
+                     password         |-> Placed(45, 16),
+                     defaultApplVerId |-> Placed(61, 32) ],
+         sent  |-> Placed(1, 92) ] >>
+
+(* Logon Message writes every byte where the model places it, and reads it from there *)
+LayoutLogonMessage ==
+    \A at \in DOMAIN LaidLogonMessage :
+        LET laid == LaidLogonMessage[at]
+            read == DecodeLogonMessage(laid.sent)
+        IN  /\ EncodeLogonMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Logout Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLogoutMessage ==
+    << [ value |-> [ sessionStatus |-> Placed(1, 4),
+                     text          |-> Placed(5, 200) ],
+         sent  |-> Placed(1, 204) ] >>
+
+(* Logout Message writes every byte where the model places it, and reads it from there *)
+LayoutLogoutMessage ==
+    \A at \in DOMAIN LaidLogoutMessage :
+        LET laid == LaidLogoutMessage[at]
+            read == DecodeLogoutMessage(laid.sent)
+        IN  /\ EncodeLogoutMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Business Reject Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidBusinessRejectMessage ==
+    << [ value |-> [ applId               |-> Placed(1, 3),
+                     transactTime         |-> Placed(4, 8),
+                     submittingPbuid      |-> Placed(12, 6),
+                     securityId           |-> Placed(18, 8),
+                     securityIdSource     |-> Placed(26, 4),
+                     refSeqNum            |-> Placed(30, 8),
+                     refMsgType           |-> Placed(38, 4),
+                     businessRejectRefId  |-> Placed(42, 10),
+                     businessRejectReason |-> Placed(52, 2),
+                     businessRejectText   |-> Placed(54, 50) ],
+         sent  |-> Placed(1, 103) ] >>
+
+(* Business Reject Message writes every byte where the model places it, and reads it from there *)
+LayoutBusinessRejectMessage ==
+    \A at \in DOMAIN LaidBusinessRejectMessage :
+        LET laid == LaidBusinessRejectMessage[at]
+            read == DecodeBusinessRejectMessage(laid.sent)
+        IN  /\ EncodeBusinessRejectMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Partition Reports laid out: what each field holds, and the bytes the model sends it as *)
+LaidPartitionReports ==
+    << [ value |-> [ partitionNo |-> Placed(1, 4),
+                     reportIndex |-> Placed(5, 8) ],
+         sent  |-> Placed(1, 12) ] >>
+
+(* Partition Reports writes every byte where the model places it, and reads it from there *)
+LayoutPartitionReports ==
+    \A at \in DOMAIN LaidPartitionReports :
+        LET laid == LaidPartitionReports[at]
+            read == DecodePartitionReports(laid.sent)
+        IN  /\ EncodePartitionReports(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Report Synchronization Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidReportSynchronizationMessage ==
+    << [ value |-> [ partitionReports |-> <<LaidPartitionReports[1].value, LaidPartitionReports[1].value>> ],
+         sent  |-> <<0, 0, 0, 2>> \o LaidPartitionReports[1].sent \o LaidPartitionReports[1].sent ] >>
+
+(* Report Synchronization Message writes every byte where the model places it, and reads it from there *)
+LayoutReportSynchronizationMessage ==
+    \A at \in DOMAIN LaidReportSynchronizationMessage :
+        LET laid == LaidReportSynchronizationMessage[at]
+            read == DecodeReportSynchronizationMessage(laid.sent)
+        IN  /\ EncodeReportSynchronizationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Platform State Info Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidPlatformStateInfoMessage ==
+    << [ value |-> [ platformId    |-> Placed(1, 2),
+                     platformState |-> Placed(3, 2) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Platform State Info Message writes every byte where the model places it, and reads it from there *)
+LayoutPlatformStateInfoMessage ==
+    \A at \in DOMAIN LaidPlatformStateInfoMessage :
+        LET laid == LaidPlatformStateInfoMessage[at]
+            read == DecodePlatformStateInfoMessage(laid.sent)
+        IN  /\ EncodePlatformStateInfoMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Report Finished Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidReportFinishedMessage ==
+    << [ value |-> [ partitionNo |-> Placed(1, 4),
+                     reportIndex |-> Placed(5, 8),
+                     platformId  |-> Placed(13, 2) ],
+         sent  |-> Placed(1, 14) ] >>
+
+(* Report Finished Message writes every byte where the model places it, and reads it from there *)
+LayoutReportFinishedMessage ==
+    \A at \in DOMAIN LaidReportFinishedMessage :
+        LET laid == LaidReportFinishedMessage[at]
+            read == DecodeReportFinishedMessage(laid.sent)
+        IN  /\ EncodeReportFinishedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Partitions laid out: what each field holds, and the bytes the model sends it as *)
+LaidPartitions ==
+    << [ value |-> [ partitionNo |-> Placed(1, 4) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Partitions writes every byte where the model places it, and reads it from there *)
+LayoutPartitions ==
+    \A at \in DOMAIN LaidPartitions :
+        LET laid == LaidPartitions[at]
+            read == DecodePartitions(laid.sent)
+        IN  /\ EncodePartitions(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Platform Info Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidPlatformInfoMessage ==
+    << [ value |-> [ platformId |-> Placed(1, 2),
+                     partitions |-> <<LaidPartitions[1].value, LaidPartitions[1].value>> ],
+         sent  |-> Placed(1, 2) \o <<0, 0, 0, 2>> \o LaidPartitions[1].sent \o LaidPartitions[1].sent ] >>
+
+(* Platform Info Message writes every byte where the model places it, and reads it from there *)
+LayoutPlatformInfoMessage ==
+    \A at \in DOMAIN LaidPlatformInfoMessage :
+        LET laid == LaidPlatformInfoMessage[at]
+            read == DecodePlatformInfoMessage(laid.sent)
+        IN  /\ EncodePlatformInfoMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trading Session Status Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradingSessionStatusMessage ==
+    << [ value |-> [ marketId            |-> Placed(1, 8),
+                     marketSegmentId     |-> Placed(9, 8),
+                     tradingSessionId    |-> Placed(17, 4),
+                     tradingSessionSubId |-> Placed(21, 4),
+                     tradSesStatus       |-> Placed(25, 2),
+                     tradSesStartTime    |-> Placed(27, 8),
+                     tradSesEndTime      |-> Placed(35, 8) ],
+         sent  |-> Placed(1, 42) ] >>
+
+(* Trading Session Status Message writes every byte where the model places it, and reads it from there *)
+LayoutTradingSessionStatusMessage ==
+    \A at \in DOMAIN LaidTradingSessionStatusMessage :
+        LET laid == LaidTradingSessionStatusMessage[at]
+            read == DecodeTradingSessionStatusMessage(laid.sent)
+        IN  /\ EncodeTradingSessionStatusMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bond Spot Matching New Order Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidBondSpotMatchingNewOrderMessage ==
+    << [ value |-> [ applId            |-> Placed(1, 3),
+                     submittingPbuid   |-> Placed(4, 6),
+                     securityId        |-> Placed(10, 8),
+                     securityIdSource  |-> Placed(18, 4),
+                     ownerType         |-> Placed(22, 2),
+                     clearingFirm      |-> Placed(24, 2),
+                     transactTime      |-> Placed(26, 8),
+                     userInfo          |-> Placed(34, 32),
+                     clOrdId           |-> Placed(66, 10),
+                     accountId         |-> Placed(76, 10),
+                     branchId          |-> Placed(86, 2),
+                     orderRestrictions |-> Placed(88, 4),
+                     side              |-> Placed(92, 1),
+                     ordType           |-> Placed(93, 1),
+                     orderQty          |-> Placed(94, 8),
+                     price             |-> Placed(102, 8),
+                     stopPx            |-> Placed(110, 8),
+                     minQty            |-> Placed(118, 8),
+                     maxPriceLevels    |-> Placed(126, 2),
+                     timeInForce       |-> Placed(128, 1),
+                     cashMargin        |-> Placed(129, 1),
+                     settlType         |-> Placed(130, 1),
+                     settlPeriod       |-> Placed(131, 1) ],
+         sent  |-> Placed(1, 131) ] >>
+
+(* Bond Spot Matching New Order Message writes every byte where the model places it, and reads it from there *)
+LayoutBondSpotMatchingNewOrderMessage ==
+    \A at \in DOMAIN LaidBondSpotMatchingNewOrderMessage :
+        LET laid == LaidBondSpotMatchingNewOrderMessage[at]
+            read == DecodeBondSpotMatchingNewOrderMessage(laid.sent)
+        IN  /\ EncodeBondSpotMatchingNewOrderMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Centralized Auction New Order Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidCentralizedAuctionNewOrderMessage ==
+    << [ value |-> [ applId            |-> Placed(1, 3),
+                     submittingPbuid   |-> Placed(4, 6),
+                     securityId        |-> Placed(10, 8),
+                     securityIdSource  |-> Placed(18, 4),
+                     ownerType         |-> Placed(22, 2),
+                     clearingFirm      |-> Placed(24, 2),
+                     transactTime      |-> Placed(26, 8),
+                     userInfo          |-> Placed(34, 32),
+                     clOrdId           |-> Placed(66, 10),
+                     accountId         |-> Placed(76, 10),
+                     branchId          |-> Placed(86, 2),
+                     orderRestrictions |-> Placed(88, 4),
+                     side              |-> Placed(92, 1),
+                     ordType           |-> Placed(93, 1),
+                     orderQty          |-> Placed(94, 8),
+                     price             |-> Placed(102, 8),
+                     stopPx            |-> Placed(110, 8),
+                     minQty            |-> Placed(118, 8),
+                     maxPriceLevels    |-> Placed(126, 2),
+                     timeInForce       |-> Placed(128, 1),
+                     cashMargin        |-> Placed(129, 1) ],
+         sent  |-> Placed(1, 129) ] >>
+
+(* Centralized Auction New Order Message writes every byte where the model places it, and reads it from there *)
+LayoutCentralizedAuctionNewOrderMessage ==
+    \A at \in DOMAIN LaidCentralizedAuctionNewOrderMessage :
+        LET laid == LaidCentralizedAuctionNewOrderMessage[at]
+            read == DecodeCentralizedAuctionNewOrderMessage(laid.sent)
+        IN  /\ EncodeCentralizedAuctionNewOrderMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Conversion New Order Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidConversionNewOrderMessage ==
+    << [ value |-> [ applId            |-> Placed(1, 3),
+                     submittingPbuid   |-> Placed(4, 6),
+                     securityId        |-> Placed(10, 8),
+                     securityIdSource  |-> Placed(18, 4),
+                     ownerType         |-> Placed(22, 2),
+                     clearingFirm      |-> Placed(24, 2),
+                     transactTime      |-> Placed(26, 8),
+                     userInfo          |-> Placed(34, 32),
+                     clOrdId           |-> Placed(66, 10),
+                     accountId         |-> Placed(76, 10),
+                     branchId          |-> Placed(86, 2),
+                     orderRestrictions |-> Placed(88, 4),
+                     side              |-> Placed(92, 1),
+                     ordType           |-> Placed(93, 1),
+                     orderQty          |-> Placed(94, 8),
+                     price             |-> Placed(102, 8) ],
+         sent  |-> Placed(1, 109) ] >>
+
+(* Conversion New Order Message writes every byte where the model places it, and reads it from there *)
+LayoutConversionNewOrderMessage ==
+    \A at \in DOMAIN LaidConversionNewOrderMessage :
+        LET laid == LaidConversionNewOrderMessage[at]
+            read == DecodeConversionNewOrderMessage(laid.sent)
+        IN  /\ EncodeConversionNewOrderMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Inquiry New Order Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidInquiryNewOrderMessage ==
+    << [ value |-> [ applId            |-> Placed(1, 3),
+                     submittingPbuid   |-> Placed(4, 6),
+                     securityId        |-> Placed(10, 8),
+                     securityIdSource  |-> Placed(18, 4),
+                     ownerType         |-> Placed(22, 2),
+                     clearingFirm      |-> Placed(24, 2),
+                     transactTime      |-> Placed(26, 8),
+                     userInfo          |-> Placed(34, 32),
+                     clOrdId           |-> Placed(66, 10),
+                     accountId         |-> Placed(76, 10),
+                     branchId          |-> Placed(86, 2),
+                     orderRestrictions |-> Placed(88, 4),
+                     side              |-> Placed(92, 1),
+                     ordType           |-> Placed(93, 1),
+                     orderQty          |-> Placed(94, 8),
+                     price             |-> Placed(102, 8) ],
+         sent  |-> Placed(1, 109) ] >>
+
+(* Inquiry New Order Message writes every byte where the model places it, and reads it from there *)
+LayoutInquiryNewOrderMessage ==
+    \A at \in DOMAIN LaidInquiryNewOrderMessage :
+        LET laid == LaidInquiryNewOrderMessage[at]
+            read == DecodeInquiryNewOrderMessage(laid.sent)
+        IN  /\ EncodeInquiryNewOrderMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Subscription New Order Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSubscriptionNewOrderMessage ==
+    << [ value |-> [ applId            |-> Placed(1, 3),
+                     submittingPbuid   |-> Placed(4, 6),
+                     securityId        |-> Placed(10, 8),
+                     securityIdSource  |-> Placed(18, 4),
+                     ownerType         |-> Placed(22, 2),
+                     clearingFirm      |-> Placed(24, 2),
+                     transactTime      |-> Placed(26, 8),
+                     userInfo          |-> Placed(34, 32),
+                     clOrdId           |-> Placed(66, 10),
+                     accountId         |-> Placed(76, 10),
+                     branchId          |-> Placed(86, 2),
+                     orderRestrictions |-> Placed(88, 4),
+                     side              |-> Placed(92, 1),
+                     ordType           |-> Placed(93, 1),
+                     orderQty          |-> Placed(94, 8),
+                     price             |-> Placed(102, 8) ],
+         sent  |-> Placed(1, 109) ] >>
+
+(* Subscription New Order Message writes every byte where the model places it, and reads it from there *)
+LayoutSubscriptionNewOrderMessage ==
+    \A at \in DOMAIN LaidSubscriptionNewOrderMessage :
+        LET laid == LaidSubscriptionNewOrderMessage[at]
+            read == DecodeSubscriptionNewOrderMessage(laid.sent)
+        IN  /\ EncodeSubscriptionNewOrderMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Put Back New Order Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidPutBackNewOrderMessage ==
+    << [ value |-> [ applId            |-> Placed(1, 3),
+                     submittingPbuid   |-> Placed(4, 6),
+                     securityId        |-> Placed(10, 8),
+                     securityIdSource  |-> Placed(18, 4),
+                     ownerType         |-> Placed(22, 2),
+                     clearingFirm      |-> Placed(24, 2),
+                     transactTime      |-> Placed(26, 8),
+                     userInfo          |-> Placed(34, 32),
+                     clOrdId           |-> Placed(66, 10),
+                     accountId         |-> Placed(76, 10),
+                     branchId          |-> Placed(86, 2),
+                     orderRestrictions |-> Placed(88, 4),
+                     side              |-> Placed(92, 1),
+                     ordType           |-> Placed(93, 1),
+                     orderQty          |-> Placed(94, 8),
+                     price             |-> Placed(102, 8) ],
+         sent  |-> Placed(1, 109) ] >>
+
+(* Put Back New Order Message writes every byte where the model places it, and reads it from there *)
+LayoutPutBackNewOrderMessage ==
+    \A at \in DOMAIN LaidPutBackNewOrderMessage :
+        LET laid == LaidPutBackNewOrderMessage[at]
+            read == DecodePutBackNewOrderMessage(laid.sent)
+        IN  /\ EncodePutBackNewOrderMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Tender Offer Acceptance New Order Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTenderOfferAcceptanceNewOrderMessage ==
+    << [ value |-> [ applId            |-> Placed(1, 3),
+                     submittingPbuid   |-> Placed(4, 6),
+                     securityId        |-> Placed(10, 8),
+                     securityIdSource  |-> Placed(18, 4),
+                     ownerType         |-> Placed(22, 2),
+                     clearingFirm      |-> Placed(24, 2),
+                     transactTime      |-> Placed(26, 8),
+                     userInfo          |-> Placed(34, 32),
+                     clOrdId           |-> Placed(66, 10),
+                     accountId         |-> Placed(76, 10),
+                     branchId          |-> Placed(86, 2),
+                     orderRestrictions |-> Placed(88, 4),
+                     side              |-> Placed(92, 1),
+                     ordType           |-> Placed(93, 1),
+                     orderQty          |-> Placed(94, 8),
+                     price             |-> Placed(102, 8) ],
+         sent  |-> Placed(1, 109) ] >>
+
+(* Tender Offer Acceptance New Order Message writes every byte where the model places it, and reads it from there *)
+LayoutTenderOfferAcceptanceNewOrderMessage ==
+    \A at \in DOMAIN LaidTenderOfferAcceptanceNewOrderMessage :
+        LET laid == LaidTenderOfferAcceptanceNewOrderMessage[at]
+            read == DecodeTenderOfferAcceptanceNewOrderMessage(laid.sent)
+        IN  /\ EncodeTenderOfferAcceptanceNewOrderMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Refinancing Securities Lending Non Agreed New Order Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRefinancingSecuritiesLendingNonAgreedNewOrderMessage ==
+    << [ value |-> [ applId            |-> Placed(1, 3),
+                     submittingPbuid   |-> Placed(4, 6),
+                     securityId        |-> Placed(10, 8),
+                     securityIdSource  |-> Placed(18, 4),
+                     ownerType         |-> Placed(22, 2),
+                     clearingFirm      |-> Placed(24, 2),
+                     transactTime      |-> Placed(26, 8),
+                     userInfo          |-> Placed(34, 32),
+                     clOrdId           |-> Placed(66, 10),
+                     accountId         |-> Placed(76, 10),
+                     branchId          |-> Placed(86, 2),
+                     orderRestrictions |-> Placed(88, 4),
+                     side              |-> Placed(92, 1),
+                     ordType           |-> Placed(93, 1),
+                     orderQty          |-> Placed(94, 8),
+                     price             |-> Placed(102, 8),
+                     expirationDays    |-> Placed(110, 2),
+                     expirationType    |-> Placed(112, 1),
+                     shareProperty     |-> Placed(113, 2) ],
+         sent  |-> Placed(1, 114) ] >>
+
+(* Refinancing Securities Lending Non Agreed New Order Message writes every byte where the model places it, and reads it from there *)
+LayoutRefinancingSecuritiesLendingNonAgreedNewOrderMessage ==
+    \A at \in DOMAIN LaidRefinancingSecuritiesLendingNonAgreedNewOrderMessage :
+        LET laid == LaidRefinancingSecuritiesLendingNonAgreedNewOrderMessage[at]
+            read == DecodeRefinancingSecuritiesLendingNonAgreedNewOrderMessage(laid.sent)
+        IN  /\ EncodeRefinancingSecuritiesLendingNonAgreedNewOrderMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Cancel Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderCancelRequestMessage ==
+    << [ value |-> [ applId           |-> Placed(1, 3),
+                     submittingPbuid  |-> Placed(4, 6),
+                     securityId       |-> Placed(10, 8),
+                     securityIdSource |-> Placed(18, 4),
+                     ownerType        |-> Placed(22, 2),
+                     clearingFirm     |-> Placed(24, 2),
+                     transactTime     |-> Placed(26, 8),
+                     userInfo         |-> Placed(34, 32),
+                     clOrdId          |-> Placed(66, 10),
+                     origClOrdId      |-> Placed(76, 10),
+                     accountId        |-> Placed(86, 10),
+                     branchId         |-> Placed(96, 2),
+                     orderId          |-> Placed(98, 16),
+                     orderQty         |-> Placed(114, 8) ],
+         sent  |-> Placed(1, 121) ] >>
+
+(* Order Cancel Request Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderCancelRequestMessage ==
+    \A at \in DOMAIN LaidOrderCancelRequestMessage :
+        LET laid == LaidOrderCancelRequestMessage[at]
+            read == DecodeOrderCancelRequestMessage(laid.sent)
+        IN  /\ EncodeOrderCancelRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Cancel Reject Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidCancelRejectMessage ==
+    << [ value |-> [ partitionNo      |-> Placed(1, 4),
+                     reportIndex      |-> Placed(5, 8),
+                     applId           |-> Placed(13, 3),
+                     reportingPbuid   |-> Placed(16, 6),
+                     submittingPbuid  |-> Placed(22, 6),
+                     securityId       |-> Placed(28, 8),
+                     securityIdSource |-> Placed(36, 4),
+                     ownerType        |-> Placed(40, 2),
+                     clearingFirm     |-> Placed(42, 2),
+                     transactTime     |-> Placed(44, 8),
+                     userInfo         |-> Placed(52, 32),
+                     clOrdId          |-> Placed(84, 10),
+                     origClOrdId      |-> Placed(94, 10),
+                     accountId        |-> Placed(104, 10),
+                     branchId         |-> Placed(114, 2),
+                     ordStatus        |-> Placed(116, 1),
+                     cxlRejReason     |-> Placed(117, 2),
+                     rejectText       |-> Placed(119, 16),
+                     orderId          |-> Placed(135, 16) ],
+         sent  |-> Placed(1, 150) ] >>
+
+(* Cancel Reject Message writes every byte where the model places it, and reads it from there *)
+LayoutCancelRejectMessage ==
+    \A at \in DOMAIN LaidCancelRejectMessage :
+        LET laid == LaidCancelRejectMessage[at]
+            read == DecodeCancelRejectMessage(laid.sent)
+        IN  /\ EncodeCancelRejectMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bond Spot Matching Execution Report Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidBondSpotMatchingExecutionReportMessage ==
+    << [ value |-> [ partitionNo       |-> Placed(1, 4),
+                     reportIndex       |-> Placed(5, 8),
+                     applId            |-> Placed(13, 3),
+                     reportingPbuid    |-> Placed(16, 6),
+                     submittingPbuid   |-> Placed(22, 6),
+                     securityId        |-> Placed(28, 8),
+                     securityIdSource  |-> Placed(36, 4),
+                     ownerType         |-> Placed(40, 2),
+                     clearingFirm      |-> Placed(42, 2),
+                     transactTime      |-> Placed(44, 8),
+                     userInfo          |-> Placed(52, 32),
+                     orderId           |-> Placed(84, 16),
+                     clOrdId           |-> Placed(100, 10),
+                     origClOrdId       |-> Placed(110, 10),
+                     execId            |-> Placed(120, 16),
+                     execType          |-> Placed(136, 1),
+                     ordStatus         |-> Placed(137, 1),
+                     ordRejReason      |-> Placed(138, 2),
+                     leavesQty         |-> Placed(140, 8),
+                     cumQty            |-> Placed(148, 8),
+                     side              |-> Placed(156, 1),
+                     ordType           |-> Placed(157, 1),
+                     orderQty          |-> Placed(158, 8),
+                     price             |-> Placed(166, 8),
+                     accountId         |-> Placed(174, 10),
+                     branchId          |-> Placed(184, 2),
+                     orderRestrictions |-> Placed(186, 4),
+                     stopPx            |-> Placed(190, 8),
+                     minQty            |-> Placed(198, 8),
+                     maxPriceLevels    |-> Placed(206, 2),
+                     timeInForce       |-> Placed(208, 1),
+                     cashMargin        |-> Placed(209, 1) ],
+         sent  |-> Placed(1, 209) ] >>
+
+(* Bond Spot Matching Execution Report Message writes every byte where the model places it, and reads it from there *)
+LayoutBondSpotMatchingExecutionReportMessage ==
+    \A at \in DOMAIN LaidBondSpotMatchingExecutionReportMessage :
+        LET laid == LaidBondSpotMatchingExecutionReportMessage[at]
+            read == DecodeBondSpotMatchingExecutionReportMessage(laid.sent)
+        IN  /\ EncodeBondSpotMatchingExecutionReportMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Centralized Auction Execution Report Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidCentralizedAuctionExecutionReportMessage ==
+    << [ value |-> [ partitionNo       |-> Placed(1, 4),
+                     reportIndex       |-> Placed(5, 8),
+                     applId            |-> Placed(13, 3),
+                     reportingPbuid    |-> Placed(16, 6),
+                     submittingPbuid   |-> Placed(22, 6),
+                     securityId        |-> Placed(28, 8),
+                     securityIdSource  |-> Placed(36, 4),
+                     ownerType         |-> Placed(40, 2),
+                     clearingFirm      |-> Placed(42, 2),
+                     transactTime      |-> Placed(44, 8),
+                     userInfo          |-> Placed(52, 32),
+                     orderId           |-> Placed(84, 16),
+                     clOrdId           |-> Placed(100, 10),
+                     origClOrdId       |-> Placed(110, 10),
+                     execId            |-> Placed(120, 16),
+                     execType          |-> Placed(136, 1),
+                     ordStatus         |-> Placed(137, 1),
+                     ordRejReason      |-> Placed(138, 2),
+                     leavesQty         |-> Placed(140, 8),
+                     cumQty            |-> Placed(148, 8),
+                     side              |-> Placed(156, 1),
+                     ordType           |-> Placed(157, 1),
+                     orderQty          |-> Placed(158, 8),
+                     price             |-> Placed(166, 8),
+                     accountId         |-> Placed(174, 10),
+                     branchId          |-> Placed(184, 2),
+                     orderRestrictions |-> Placed(186, 4),
+                     stopPx            |-> Placed(190, 8),
+                     minQty            |-> Placed(198, 8),
+                     maxPriceLevels    |-> Placed(206, 2),
+                     timeInForce       |-> Placed(208, 1),
+                     cashMargin        |-> Placed(209, 1) ],
+         sent  |-> Placed(1, 209) ] >>
+
+(* Centralized Auction Execution Report Message writes every byte where the model places it, and reads it from there *)
+LayoutCentralizedAuctionExecutionReportMessage ==
+    \A at \in DOMAIN LaidCentralizedAuctionExecutionReportMessage :
+        LET laid == LaidCentralizedAuctionExecutionReportMessage[at]
+            read == DecodeCentralizedAuctionExecutionReportMessage(laid.sent)
+        IN  /\ EncodeCentralizedAuctionExecutionReportMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Conversion Execution Report Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidConversionExecutionReportMessage ==
+    << [ value |-> [ partitionNo       |-> Placed(1, 4),
+                     reportIndex       |-> Placed(5, 8),
+                     applId            |-> Placed(13, 3),
+                     reportingPbuid    |-> Placed(16, 6),
+                     submittingPbuid   |-> Placed(22, 6),
+                     securityId        |-> Placed(28, 8),
+                     securityIdSource  |-> Placed(36, 4),
+                     ownerType         |-> Placed(40, 2),
+                     clearingFirm      |-> Placed(42, 2),
+                     transactTime      |-> Placed(44, 8),
+                     userInfo          |-> Placed(52, 32),
+                     orderId           |-> Placed(84, 16),
+                     clOrdId           |-> Placed(100, 10),
+                     origClOrdId       |-> Placed(110, 10),
+                     execId            |-> Placed(120, 16),
+                     execType          |-> Placed(136, 1),
+                     ordStatus         |-> Placed(137, 1),
+                     ordRejReason      |-> Placed(138, 2),
+                     leavesQty         |-> Placed(140, 8),
+                     cumQty            |-> Placed(148, 8),
+                     side              |-> Placed(156, 1),
+                     ordType           |-> Placed(157, 1),
+                     orderQty          |-> Placed(158, 8),
+                     price             |-> Placed(166, 8),
+                     accountId         |-> Placed(174, 10),
+                     branchId          |-> Placed(184, 2),
+                     orderRestrictions |-> Placed(186, 4) ],
+         sent  |-> Placed(1, 189) ] >>
+
+(* Conversion Execution Report Message writes every byte where the model places it, and reads it from there *)
+LayoutConversionExecutionReportMessage ==
+    \A at \in DOMAIN LaidConversionExecutionReportMessage :
+        LET laid == LaidConversionExecutionReportMessage[at]
+            read == DecodeConversionExecutionReportMessage(laid.sent)
+        IN  /\ EncodeConversionExecutionReportMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Inquiry Execution Report Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidInquiryExecutionReportMessage ==
+    << [ value |-> [ partitionNo       |-> Placed(1, 4),
+                     reportIndex       |-> Placed(5, 8),
+                     applId            |-> Placed(13, 3),
+                     reportingPbuid    |-> Placed(16, 6),
+                     submittingPbuid   |-> Placed(22, 6),
+                     securityId        |-> Placed(28, 8),
+                     securityIdSource  |-> Placed(36, 4),
+                     ownerType         |-> Placed(40, 2),
+                     clearingFirm      |-> Placed(42, 2),
+                     transactTime      |-> Placed(44, 8),
+                     userInfo          |-> Placed(52, 32),
+                     orderId           |-> Placed(84, 16),
+                     clOrdId           |-> Placed(100, 10),
+                     origClOrdId       |-> Placed(110, 10),
+                     execId            |-> Placed(120, 16),
+                     execType          |-> Placed(136, 1),
+                     ordStatus         |-> Placed(137, 1),
+                     ordRejReason      |-> Placed(138, 2),
+                     leavesQty         |-> Placed(140, 8),
+                     cumQty            |-> Placed(148, 8),
+                     side              |-> Placed(156, 1),
+                     ordType           |-> Placed(157, 1),
+                     orderQty          |-> Placed(158, 8),
+                     price             |-> Placed(166, 8),
+                     accountId         |-> Placed(174, 10),
+                     branchId          |-> Placed(184, 2),
+                     orderRestrictions |-> Placed(186, 4) ],
+         sent  |-> Placed(1, 189) ] >>
+
+(* Inquiry Execution Report Message writes every byte where the model places it, and reads it from there *)
+LayoutInquiryExecutionReportMessage ==
+    \A at \in DOMAIN LaidInquiryExecutionReportMessage :
+        LET laid == LaidInquiryExecutionReportMessage[at]
+            read == DecodeInquiryExecutionReportMessage(laid.sent)
+        IN  /\ EncodeInquiryExecutionReportMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Subscription Execution Report Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSubscriptionExecutionReportMessage ==
+    << [ value |-> [ partitionNo       |-> Placed(1, 4),
+                     reportIndex       |-> Placed(5, 8),
+                     applId            |-> Placed(13, 3),
+                     reportingPbuid    |-> Placed(16, 6),
+                     submittingPbuid   |-> Placed(22, 6),
+                     securityId        |-> Placed(28, 8),
+                     securityIdSource  |-> Placed(36, 4),
+                     ownerType         |-> Placed(40, 2),
+                     clearingFirm      |-> Placed(42, 2),
+                     transactTime      |-> Placed(44, 8),
+                     userInfo          |-> Placed(52, 32),
+                     orderId           |-> Placed(84, 16),
+                     clOrdId           |-> Placed(100, 10),
+                     origClOrdId       |-> Placed(110, 10),
+                     execId            |-> Placed(120, 16),
+                     execType          |-> Placed(136, 1),
+                     ordStatus         |-> Placed(137, 1),
+                     ordRejReason      |-> Placed(138, 2),
+                     leavesQty         |-> Placed(140, 8),
+                     cumQty            |-> Placed(148, 8),
+                     side              |-> Placed(156, 1),
+                     ordType           |-> Placed(157, 1),
+                     orderQty          |-> Placed(158, 8),
+                     price             |-> Placed(166, 8),
+                     accountId         |-> Placed(174, 10),
+                     branchId          |-> Placed(184, 2),
+                     orderRestrictions |-> Placed(186, 4) ],
+         sent  |-> Placed(1, 189) ] >>
+
+(* Subscription Execution Report Message writes every byte where the model places it, and reads it from there *)
+LayoutSubscriptionExecutionReportMessage ==
+    \A at \in DOMAIN LaidSubscriptionExecutionReportMessage :
+        LET laid == LaidSubscriptionExecutionReportMessage[at]
+            read == DecodeSubscriptionExecutionReportMessage(laid.sent)
+        IN  /\ EncodeSubscriptionExecutionReportMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Put Back Execution Report Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidPutBackExecutionReportMessage ==
+    << [ value |-> [ partitionNo       |-> Placed(1, 4),
+                     reportIndex       |-> Placed(5, 8),
+                     applId            |-> Placed(13, 3),
+                     reportingPbuid    |-> Placed(16, 6),
+                     submittingPbuid   |-> Placed(22, 6),
+                     securityId        |-> Placed(28, 8),
+                     securityIdSource  |-> Placed(36, 4),
+                     ownerType         |-> Placed(40, 2),
+                     clearingFirm      |-> Placed(42, 2),
+                     transactTime      |-> Placed(44, 8),
+                     userInfo          |-> Placed(52, 32),
+                     orderId           |-> Placed(84, 16),
+                     clOrdId           |-> Placed(100, 10),
+                     origClOrdId       |-> Placed(110, 10),
+                     execId            |-> Placed(120, 16),
+                     execType          |-> Placed(136, 1),
+                     ordStatus         |-> Placed(137, 1),
+                     ordRejReason      |-> Placed(138, 2),
+                     leavesQty         |-> Placed(140, 8),
+                     cumQty            |-> Placed(148, 8),
+                     side              |-> Placed(156, 1),
+                     ordType           |-> Placed(157, 1),
+                     orderQty          |-> Placed(158, 8),
+                     price             |-> Placed(166, 8),
+                     accountId         |-> Placed(174, 10),
+                     branchId          |-> Placed(184, 2),
+                     orderRestrictions |-> Placed(186, 4) ],
+         sent  |-> Placed(1, 189) ] >>
+
+(* Put Back Execution Report Message writes every byte where the model places it, and reads it from there *)
+LayoutPutBackExecutionReportMessage ==
+    \A at \in DOMAIN LaidPutBackExecutionReportMessage :
+        LET laid == LaidPutBackExecutionReportMessage[at]
+            read == DecodePutBackExecutionReportMessage(laid.sent)
+        IN  /\ EncodePutBackExecutionReportMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Tender Offer Acceptance Execution Report Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTenderOfferAcceptanceExecutionReportMessage ==
+    << [ value |-> [ partitionNo       |-> Placed(1, 4),
+                     reportIndex       |-> Placed(5, 8),
+                     applId            |-> Placed(13, 3),
+                     reportingPbuid    |-> Placed(16, 6),
+                     submittingPbuid   |-> Placed(22, 6),
+                     securityId        |-> Placed(28, 8),
+                     securityIdSource  |-> Placed(36, 4),
+                     ownerType         |-> Placed(40, 2),
+                     clearingFirm      |-> Placed(42, 2),
+                     transactTime      |-> Placed(44, 8),
+                     userInfo          |-> Placed(52, 32),
+                     orderId           |-> Placed(84, 16),
+                     clOrdId           |-> Placed(100, 10),
+                     origClOrdId       |-> Placed(110, 10),
+                     execId            |-> Placed(120, 16),
+                     execType          |-> Placed(136, 1),
+                     ordStatus         |-> Placed(137, 1),
+                     ordRejReason      |-> Placed(138, 2),
+                     leavesQty         |-> Placed(140, 8),
+                     cumQty            |-> Placed(148, 8),
+                     side              |-> Placed(156, 1),
+                     ordType           |-> Placed(157, 1),
+                     orderQty          |-> Placed(158, 8),
+                     price             |-> Placed(166, 8),
+                     accountId         |-> Placed(174, 10),
+                     branchId          |-> Placed(184, 2),
+                     orderRestrictions |-> Placed(186, 4) ],
+         sent  |-> Placed(1, 189) ] >>
+
+(* Tender Offer Acceptance Execution Report Message writes every byte where the model places it, and reads it from there *)
+LayoutTenderOfferAcceptanceExecutionReportMessage ==
+    \A at \in DOMAIN LaidTenderOfferAcceptanceExecutionReportMessage :
+        LET laid == LaidTenderOfferAcceptanceExecutionReportMessage[at]
+            read == DecodeTenderOfferAcceptanceExecutionReportMessage(laid.sent)
+        IN  /\ EncodeTenderOfferAcceptanceExecutionReportMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Refinancing Securities Lending Non Agreed Execution Report Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRefinancingSecuritiesLendingNonAgreedExecutionReportMessage ==
+    << [ value |-> [ partitionNo       |-> Placed(1, 4),
+                     reportIndex       |-> Placed(5, 8),
+                     applId            |-> Placed(13, 3),
+                     reportingPbuid    |-> Placed(16, 6),
+                     submittingPbuid   |-> Placed(22, 6),
+                     securityId        |-> Placed(28, 8),
+                     securityIdSource  |-> Placed(36, 4),
+                     ownerType         |-> Placed(40, 2),
+                     clearingFirm      |-> Placed(42, 2),
+                     transactTime      |-> Placed(44, 8),
+                     userInfo          |-> Placed(52, 32),
+                     orderId           |-> Placed(84, 16),
+                     clOrdId           |-> Placed(100, 10),
+                     origClOrdId       |-> Placed(110, 10),
+                     execId            |-> Placed(120, 16),
+                     execType          |-> Placed(136, 1),
+                     ordStatus         |-> Placed(137, 1),
+                     ordRejReason      |-> Placed(138, 2),
+                     leavesQty         |-> Placed(140, 8),
+                     cumQty            |-> Placed(148, 8),
+                     side              |-> Placed(156, 1),
+                     ordType           |-> Placed(157, 1),
+                     orderQty          |-> Placed(158, 8),
+                     price             |-> Placed(166, 8),
+                     accountId         |-> Placed(174, 10),
+                     branchId          |-> Placed(184, 2),
+                     orderRestrictions |-> Placed(186, 4),
+                     expirationDays    |-> Placed(190, 2),
+                     expirationType    |-> Placed(192, 1),
+                     shareProperty     |-> Placed(193, 2) ],
+         sent  |-> Placed(1, 194) ] >>
+
+(* Refinancing Securities Lending Non Agreed Execution Report Message writes every byte where the model places it, and reads it from there *)
+LayoutRefinancingSecuritiesLendingNonAgreedExecutionReportMessage ==
+    \A at \in DOMAIN LaidRefinancingSecuritiesLendingNonAgreedExecutionReportMessage :
+        LET laid == LaidRefinancingSecuritiesLendingNonAgreedExecutionReportMessage[at]
+            read == DecodeRefinancingSecuritiesLendingNonAgreedExecutionReportMessage(laid.sent)
+        IN  /\ EncodeRefinancingSecuritiesLendingNonAgreedExecutionReportMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bond Spot Matching Trade Execution Report Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidBondSpotMatchingTradeExecutionReportMessage ==
+    << [ value |-> [ partitionNo      |-> Placed(1, 4),
+                     reportIndex      |-> Placed(5, 8),
+                     applId           |-> Placed(13, 3),
+                     reportingPbuid   |-> Placed(16, 6),
+                     submittingPbuid  |-> Placed(22, 6),
+                     securityId       |-> Placed(28, 8),
+                     securityIdSource |-> Placed(36, 4),
+                     ownerType        |-> Placed(40, 2),
+                     clearingFirm     |-> Placed(42, 2),
+                     transactTime     |-> Placed(44, 8),
+                     userInfo         |-> Placed(52, 32),
+                     orderId          |-> Placed(84, 16),
+                     clOrdId          |-> Placed(100, 10),
+                     execId           |-> Placed(110, 16),
+                     execType         |-> Placed(126, 1),
+                     ordStatus        |-> Placed(127, 1),
+                     lastPx           |-> Placed(128, 8),
+                     lastQty          |-> Placed(136, 8),
+                     leavesQty        |-> Placed(144, 8),
+                     cumQty           |-> Placed(152, 8),
+                     side             |-> Placed(160, 1),
+                     accountId        |-> Placed(161, 10),
+                     branchId         |-> Placed(171, 2),
+                     cashMargin       |-> Placed(173, 1),
+                     settlType        |-> Placed(174, 1),
+                     settlPeriod      |-> Placed(175, 1) ],
+         sent  |-> Placed(1, 175) ] >>
+
+(* Bond Spot Matching Trade Execution Report Message writes every byte where the model places it, and reads it from there *)
+LayoutBondSpotMatchingTradeExecutionReportMessage ==
+    \A at \in DOMAIN LaidBondSpotMatchingTradeExecutionReportMessage :
+        LET laid == LaidBondSpotMatchingTradeExecutionReportMessage[at]
+            read == DecodeBondSpotMatchingTradeExecutionReportMessage(laid.sent)
+        IN  /\ EncodeBondSpotMatchingTradeExecutionReportMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Centralized Auction Trade Execution Report Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidCentralizedAuctionTradeExecutionReportMessage ==
+    << [ value |-> [ partitionNo      |-> Placed(1, 4),
+                     reportIndex      |-> Placed(5, 8),
+                     applId           |-> Placed(13, 3),
+                     reportingPbuid   |-> Placed(16, 6),
+                     submittingPbuid  |-> Placed(22, 6),
+                     securityId       |-> Placed(28, 8),
+                     securityIdSource |-> Placed(36, 4),
+                     ownerType        |-> Placed(40, 2),
+                     clearingFirm     |-> Placed(42, 2),
+                     transactTime     |-> Placed(44, 8),
+                     userInfo         |-> Placed(52, 32),
+                     orderId          |-> Placed(84, 16),
+                     clOrdId          |-> Placed(100, 10),
+                     execId           |-> Placed(110, 16),
+                     execType         |-> Placed(126, 1),
+                     ordStatus        |-> Placed(127, 1),
+                     lastPx           |-> Placed(128, 8),
+                     lastQty          |-> Placed(136, 8),
+                     leavesQty        |-> Placed(144, 8),
+                     cumQty           |-> Placed(152, 8),
+                     side             |-> Placed(160, 1),
+                     accountId        |-> Placed(161, 10),
+                     branchId         |-> Placed(171, 2),
+                     cashMargin       |-> Placed(173, 1) ],
+         sent  |-> Placed(1, 173) ] >>
+
+(* Centralized Auction Trade Execution Report Message writes every byte where the model places it, and reads it from there *)
+LayoutCentralizedAuctionTradeExecutionReportMessage ==
+    \A at \in DOMAIN LaidCentralizedAuctionTradeExecutionReportMessage :
+        LET laid == LaidCentralizedAuctionTradeExecutionReportMessage[at]
+            read == DecodeCentralizedAuctionTradeExecutionReportMessage(laid.sent)
+        IN  /\ EncodeCentralizedAuctionTradeExecutionReportMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Refinancing Securities Lending Non Agreed Trade Execution Report Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRefinancingSecuritiesLendingNonAgreedTradeExecutionReportMessage ==
+    << [ value |-> [ partitionNo      |-> Placed(1, 4),
+                     reportIndex      |-> Placed(5, 8),
+                     applId           |-> Placed(13, 3),
+                     reportingPbuid   |-> Placed(16, 6),
+                     submittingPbuid  |-> Placed(22, 6),
+                     securityId       |-> Placed(28, 8),
+                     securityIdSource |-> Placed(36, 4),
+                     ownerType        |-> Placed(40, 2),
+                     clearingFirm     |-> Placed(42, 2),
+                     transactTime     |-> Placed(44, 8),
+                     userInfo         |-> Placed(52, 32),
+                     orderId          |-> Placed(84, 16),
+                     clOrdId          |-> Placed(100, 10),
+                     execId           |-> Placed(110, 16),
+                     execType         |-> Placed(126, 1),
+                     ordStatus        |-> Placed(127, 1),
+                     lastPx           |-> Placed(128, 8),
+                     lastQty          |-> Placed(136, 8),
+                     leavesQty        |-> Placed(144, 8),
+                     cumQty           |-> Placed(152, 8),
+                     side             |-> Placed(160, 1),
+                     accountId        |-> Placed(161, 10),
+                     branchId         |-> Placed(171, 2),
+                     expirationDays   |-> Placed(173, 2),
+                     expirationType   |-> Placed(175, 1),
+                     maturityDate     |-> Placed(176, 4),
+                     shareProperty    |-> Placed(180, 2) ],
+         sent  |-> Placed(1, 181) ] >>
+
+(* Refinancing Securities Lending Non Agreed Trade Execution Report Message writes every byte where the model places it, and reads it from there *)
+LayoutRefinancingSecuritiesLendingNonAgreedTradeExecutionReportMessage ==
+    \A at \in DOMAIN LaidRefinancingSecuritiesLendingNonAgreedTradeExecutionReportMessage :
+        LET laid == LaidRefinancingSecuritiesLendingNonAgreedTradeExecutionReportMessage[at]
+            read == DecodeRefinancingSecuritiesLendingNonAgreedTradeExecutionReportMessage(laid.sent)
+        IN  /\ EncodeRefinancingSecuritiesLendingNonAgreedTradeExecutionReportMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bond Spot Negotiated Trade Capture Report Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidBondSpotNegotiatedTradeCaptureReportMessage ==
+    LET first ==
+            [ applId                 |-> Placed(1, 3),
+              submittingPbuid        |-> Placed(4, 6),
+              securityId             |-> Placed(10, 8),
+              securityIdSource       |-> Placed(18, 4),
+              ownerType              |-> Placed(22, 2),
+              clearingFirm           |-> Placed(24, 2),
+              transactTime           |-> Placed(26, 8),
+              userInfo               |-> Placed(34, 32),
+              tradeReportId          |-> Placed(66, 10),
+              tradeReportType        |-> Placed(76, 1),
+              tradeReportTransType   |-> Placed(77, 1),
+              tradeHandlingInstr     |-> Placed(78, 1),
+              tradeReportRefId       |-> Placed(79, 10),
+              lastPx                 |-> Placed(89, 8),
+              lastQty                |-> Placed(97, 8),
+              trdType                |-> Placed(105, 2),
+              trdSubType             |-> Placed(107, 2),
+              confirmId              |-> Placed(109, 4),
+              side                   |-> Placed(113, 1),
+              pbuid                  |-> Placed(114, 6),
+              accountId              |-> Placed(120, 10),
+              branchId               |-> Placed(130, 2),
+              counterpartyPbuid      |-> Placed(132, 6),
+              counterpartyAccountId  |-> Placed(138, 10),
+              counterpartyBranchId   |-> Placed(148, 2),
+              memberId               |-> Placed(150, 6),
+              traderCode             |-> Placed(156, 5),
+              counterpartyMemberId   |-> Placed(161, 6),
+              counterpartyTraderCode |-> Placed(167, 5),
+              settlType              |-> Placed(172, 1),
+              settlPeriod            |-> Placed(173, 1),
+              cashMargin             |-> Placed(174, 1),
+              memo                   |-> Placed(175, 120) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 294) ],
+       [ value |-> [first EXCEPT !.applId = Paged(1, 3), !.submittingPbuid = Paged(4, 6), !.securityId = Paged(10, 8), !.securityIdSource = Paged(18, 4), !.ownerType = Paged(22, 2), !.clearingFirm = Paged(24, 2), !.transactTime = Paged(26, 8), !.userInfo = Paged(34, 32), !.tradeReportId = Paged(66, 10), !.tradeReportType = Paged(76, 1), !.tradeReportTransType = Paged(77, 1), !.tradeHandlingInstr = Paged(78, 1), !.tradeReportRefId = Paged(79, 10), !.lastPx = Paged(89, 8), !.lastQty = Paged(97, 8), !.trdType = Paged(105, 2), !.trdSubType = Paged(107, 2), !.confirmId = Paged(109, 4), !.side = Paged(113, 1), !.pbuid = Paged(114, 6), !.accountId = Paged(120, 10), !.branchId = Paged(130, 2), !.counterpartyPbuid = Paged(132, 6), !.counterpartyAccountId = Paged(138, 10), !.counterpartyBranchId = Paged(148, 2), !.memberId = Paged(150, 6), !.traderCode = Paged(156, 5), !.counterpartyMemberId = Paged(161, 6), !.counterpartyTraderCode = Paged(167, 5), !.settlType = Paged(172, 1), !.settlPeriod = Paged(173, 1), !.cashMargin = Paged(174, 1), !.memo = Paged(175, 120)],
+         sent  |-> Paged(1, 294) ] >>
+
+(* Bond Spot Negotiated Trade Capture Report Message writes every byte where the model places it, and reads it from there *)
+LayoutBondSpotNegotiatedTradeCaptureReportMessage ==
+    \A at \in DOMAIN LaidBondSpotNegotiatedTradeCaptureReportMessage :
+        LET laid == LaidBondSpotNegotiatedTradeCaptureReportMessage[at]
+            read == DecodeBondSpotNegotiatedTradeCaptureReportMessage(laid.sent)
+        IN  /\ EncodeBondSpotNegotiatedTradeCaptureReportMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Refinancing Securities Lending Agreed Trade Capture Report Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRefinancingSecuritiesLendingAgreedTradeCaptureReportMessage ==
+    << [ value |-> [ applId                |-> Placed(1, 3),
+                     submittingPbuid       |-> Placed(4, 6),
+                     securityId            |-> Placed(10, 8),
+                     securityIdSource      |-> Placed(18, 4),
+                     ownerType             |-> Placed(22, 2),
+                     clearingFirm          |-> Placed(24, 2),
+                     transactTime          |-> Placed(26, 8),
+                     userInfo              |-> Placed(34, 32),
+                     tradeReportId         |-> Placed(66, 10),
+                     tradeReportType       |-> Placed(76, 1),
+                     tradeReportTransType  |-> Placed(77, 1),
+                     tradeHandlingInstr    |-> Placed(78, 1),
+                     tradeReportRefId      |-> Placed(79, 10),
+                     lastPx                |-> Placed(89, 8),
+                     lastQty               |-> Placed(97, 8),
+                     trdType               |-> Placed(105, 2),
+                     trdSubType            |-> Placed(107, 2),
+                     confirmId             |-> Placed(109, 4),
+                     side                  |-> Placed(113, 1),
+                     pbuid                 |-> Placed(114, 6),
+                     accountId             |-> Placed(120, 10),
+                     branchId              |-> Placed(130, 2),
+                     counterpartyPbuid     |-> Placed(132, 6),
+                     counterpartyAccountId |-> Placed(138, 10),
+                     counterpartyBranchId  |-> Placed(148, 2),
+                     expirationDays        |-> Placed(150, 2),
+                     expirationType        |-> Placed(152, 1),
+                     shareProperty         |-> Placed(153, 2) ],
+         sent  |-> Placed(1, 154) ] >>
+
+(* Refinancing Securities Lending Agreed Trade Capture Report Message writes every byte where the model places it, and reads it from there *)
+LayoutRefinancingSecuritiesLendingAgreedTradeCaptureReportMessage ==
+    \A at \in DOMAIN LaidRefinancingSecuritiesLendingAgreedTradeCaptureReportMessage :
+        LET laid == LaidRefinancingSecuritiesLendingAgreedTradeCaptureReportMessage[at]
+            read == DecodeRefinancingSecuritiesLendingAgreedTradeCaptureReportMessage(laid.sent)
+        IN  /\ EncodeRefinancingSecuritiesLendingAgreedTradeCaptureReportMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Mutual Trade Confirmation Trade Capture Report Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMutualTradeConfirmationTradeCaptureReportMessage ==
+    << [ value |-> [ applId                |-> Placed(1, 3),
+                     submittingPbuid       |-> Placed(4, 6),
+                     securityId            |-> Placed(10, 8),
+                     securityIdSource      |-> Placed(18, 4),
+                     ownerType             |-> Placed(22, 2),
+                     clearingFirm          |-> Placed(24, 2),
+                     transactTime          |-> Placed(26, 8),
+                     userInfo              |-> Placed(34, 32),
+                     tradeReportId         |-> Placed(66, 10),
+                     tradeReportType       |-> Placed(76, 1),
+                     tradeReportTransType  |-> Placed(77, 1),
+                     tradeHandlingInstr    |-> Placed(78, 1),
+                     tradeReportRefId      |-> Placed(79, 10),
+                     lastPx                |-> Placed(89, 8),
+                     lastQty               |-> Placed(97, 8),
+                     trdType               |-> Placed(105, 2),
+                     trdSubType            |-> Placed(107, 2),
+                     confirmId             |-> Placed(109, 4),
+                     side                  |-> Placed(113, 1),
+                     pbuid                 |-> Placed(114, 6),
+                     accountId             |-> Placed(120, 10),
+                     branchId              |-> Placed(130, 2),
+                     counterpartyPbuid     |-> Placed(132, 6),
+                     counterpartyAccountId |-> Placed(138, 10),
+                     counterpartyBranchId  |-> Placed(148, 2) ],
+         sent  |-> Placed(1, 149) ] >>
+
+(* Mutual Trade Confirmation Trade Capture Report Message writes every byte where the model places it, and reads it from there *)
+LayoutMutualTradeConfirmationTradeCaptureReportMessage ==
+    \A at \in DOMAIN LaidMutualTradeConfirmationTradeCaptureReportMessage :
+        LET laid == LaidMutualTradeConfirmationTradeCaptureReportMessage[at]
+            read == DecodeMutualTradeConfirmationTradeCaptureReportMessage(laid.sent)
+        IN  /\ EncodeMutualTradeConfirmationTradeCaptureReportMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market Making Mutual Trade Confirmation Trade Capture Report Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketMakingMutualTradeConfirmationTradeCaptureReportMessage ==
+    << [ value |-> [ applId                |-> Placed(1, 3),
+                     submittingPbuid       |-> Placed(4, 6),
+                     securityId            |-> Placed(10, 8),
+                     securityIdSource      |-> Placed(18, 4),
+                     ownerType             |-> Placed(22, 2),
+                     clearingFirm          |-> Placed(24, 2),
+                     transactTime          |-> Placed(26, 8),
+                     userInfo              |-> Placed(34, 32),
+                     tradeReportId         |-> Placed(66, 10),
+                     tradeReportType       |-> Placed(76, 1),
+                     tradeReportTransType  |-> Placed(77, 1),
+                     tradeHandlingInstr    |-> Placed(78, 1),
+                     tradeReportRefId      |-> Placed(79, 10),
+                     lastPx                |-> Placed(89, 8),
+                     lastQty               |-> Placed(97, 8),
+                     trdType               |-> Placed(105, 2),
+                     trdSubType            |-> Placed(107, 2),
+                     confirmId             |-> Placed(109, 4),
+                     side                  |-> Placed(113, 1),
+                     pbuid                 |-> Placed(114, 6),
+                     accountId             |-> Placed(120, 10),
+                     branchId              |-> Placed(130, 2),
+                     counterpartyPbuid     |-> Placed(132, 6),
+                     counterpartyAccountId |-> Placed(138, 10),
+                     counterpartyBranchId  |-> Placed(148, 2) ],
+         sent  |-> Placed(1, 149) ] >>
+
+(* Market Making Mutual Trade Confirmation Trade Capture Report Message writes every byte where the model places it, and reads it from there *)
+LayoutMarketMakingMutualTradeConfirmationTradeCaptureReportMessage ==
+    \A at \in DOMAIN LaidMarketMakingMutualTradeConfirmationTradeCaptureReportMessage :
+        LET laid == LaidMarketMakingMutualTradeConfirmationTradeCaptureReportMessage[at]
+            read == DecodeMarketMakingMutualTradeConfirmationTradeCaptureReportMessage(laid.sent)
+        IN  /\ EncodeMarketMakingMutualTradeConfirmationTradeCaptureReportMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* After Hours Block Trade Trade Capture Report Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidAfterHoursBlockTradeTradeCaptureReportMessage ==
+    << [ value |-> [ applId                |-> Placed(1, 3),
+                     submittingPbuid       |-> Placed(4, 6),
+                     securityId            |-> Placed(10, 8),
+                     securityIdSource      |-> Placed(18, 4),
+                     ownerType             |-> Placed(22, 2),
+                     clearingFirm          |-> Placed(24, 2),
+                     transactTime          |-> Placed(26, 8),
+                     userInfo              |-> Placed(34, 32),
+                     tradeReportId         |-> Placed(66, 10),
+                     tradeReportType       |-> Placed(76, 1),
+                     tradeReportTransType  |-> Placed(77, 1),
+                     tradeHandlingInstr    |-> Placed(78, 1),
+                     tradeReportRefId      |-> Placed(79, 10),
+                     lastPx                |-> Placed(89, 8),
+                     lastQty               |-> Placed(97, 8),
+                     trdType               |-> Placed(105, 2),
+                     trdSubType            |-> Placed(107, 2),
+                     confirmId             |-> Placed(109, 4),
+                     side                  |-> Placed(113, 1),
+                     pbuid                 |-> Placed(114, 6),
+                     accountId             |-> Placed(120, 10),
+                     branchId              |-> Placed(130, 2),
+                     counterpartyPbuid     |-> Placed(132, 6),
+                     counterpartyAccountId |-> Placed(138, 10),
+                     counterpartyBranchId  |-> Placed(148, 2),
+                     cashMargin            |-> Placed(150, 1) ],
+         sent  |-> Placed(1, 150) ] >>
+
+(* After Hours Block Trade Trade Capture Report Message writes every byte where the model places it, and reads it from there *)
+LayoutAfterHoursBlockTradeTradeCaptureReportMessage ==
+    \A at \in DOMAIN LaidAfterHoursBlockTradeTradeCaptureReportMessage :
+        LET laid == LaidAfterHoursBlockTradeTradeCaptureReportMessage[at]
+            read == DecodeAfterHoursBlockTradeTradeCaptureReportMessage(laid.sent)
+        IN  /\ EncodeAfterHoursBlockTradeTradeCaptureReportMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bond Spot Negotiated Trade Capture Report Ack Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidBondSpotNegotiatedTradeCaptureReportAckMessage ==
+    LET first ==
+            [ partitionNo             |-> Placed(1, 4),
+              reportIndex             |-> Placed(5, 8),
+              applId                  |-> Placed(13, 3),
+              reportingPbuid          |-> Placed(16, 6),
+              submittingPbuid         |-> Placed(22, 6),
+              securityId              |-> Placed(28, 8),
+              securityIdSource        |-> Placed(36, 4),
+              ownerType               |-> Placed(40, 2),
+              clearingFirm            |-> Placed(42, 2),
+              transactTime            |-> Placed(44, 8),
+              userInfo                |-> Placed(52, 32),
+              tradeId                 |-> Placed(84, 16),
+              tradeReportId           |-> Placed(100, 10),
+              tradeReportType         |-> Placed(110, 1),
+              tradeReportTransType    |-> Placed(111, 1),
+              tradeHandlingInstr      |-> Placed(112, 1),
+              tradeReportRefId        |-> Placed(113, 10),
+              trdAckStatus            |-> Placed(123, 1),
+              trdRptStatus            |-> Placed(124, 1),
+              tradeReportRejectReason |-> Placed(125, 2),
+              lastPx                  |-> Placed(127, 8),
+              lastQty                 |-> Placed(135, 8),
+              trdType                 |-> Placed(143, 2),
+              trdSubType              |-> Placed(145, 2),
+              confirmId               |-> Placed(147, 4),
+              execId                  |-> Placed(151, 16),
+              side                    |-> Placed(167, 1),
+              pbuid                   |-> Placed(168, 6),
+              accountId               |-> Placed(174, 10),
+              branchId                |-> Placed(184, 2),
+              counterpartyPbuid       |-> Placed(186, 6),
+              counterpartyAccountId   |-> Placed(192, 10),
+              counterpartyBranchId    |-> Placed(202, 2),
+              memberId                |-> Placed(204, 6),
+              traderCode              |-> Placed(210, 5),
+              counterpartyMemberId    |-> Placed(215, 6),
+              counterpartyTraderCode  |-> Placed(221, 5),
+              settlType               |-> Placed(226, 1),
+              settlPeriod             |-> Placed(227, 1),
+              cashMargin              |-> Placed(228, 1),
+              memo                    |-> Placed(229, 120) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 348) ],
+       [ value |-> [first EXCEPT !.partitionNo = Paged(1, 4), !.reportIndex = Paged(5, 8), !.applId = Paged(13, 3), !.reportingPbuid = Paged(16, 6), !.submittingPbuid = Paged(22, 6), !.securityId = Paged(28, 8), !.securityIdSource = Paged(36, 4), !.ownerType = Paged(40, 2), !.clearingFirm = Paged(42, 2), !.transactTime = Paged(44, 8), !.userInfo = Paged(52, 32), !.tradeId = Paged(84, 16), !.tradeReportId = Paged(100, 10), !.tradeReportType = Paged(110, 1), !.tradeReportTransType = Paged(111, 1), !.tradeHandlingInstr = Paged(112, 1), !.tradeReportRefId = Paged(113, 10), !.trdAckStatus = Paged(123, 1), !.trdRptStatus = Paged(124, 1), !.tradeReportRejectReason = Paged(125, 2), !.lastPx = Paged(127, 8), !.lastQty = Paged(135, 8), !.trdType = Paged(143, 2), !.trdSubType = Paged(145, 2), !.confirmId = Paged(147, 4), !.execId = Paged(151, 16), !.side = Paged(167, 1), !.pbuid = Paged(168, 6), !.accountId = Paged(174, 10), !.branchId = Paged(184, 2), !.counterpartyPbuid = Paged(186, 6), !.counterpartyAccountId = Paged(192, 10), !.counterpartyBranchId = Paged(202, 2), !.memberId = Paged(204, 6), !.traderCode = Paged(210, 5), !.counterpartyMemberId = Paged(215, 6), !.counterpartyTraderCode = Paged(221, 5), !.settlType = Paged(226, 1), !.settlPeriod = Paged(227, 1), !.cashMargin = Paged(228, 1), !.memo = Paged(229, 120)],
+         sent  |-> Paged(1, 348) ] >>
+
+(* Bond Spot Negotiated Trade Capture Report Ack Message writes every byte where the model places it, and reads it from there *)
+LayoutBondSpotNegotiatedTradeCaptureReportAckMessage ==
+    \A at \in DOMAIN LaidBondSpotNegotiatedTradeCaptureReportAckMessage :
+        LET laid == LaidBondSpotNegotiatedTradeCaptureReportAckMessage[at]
+            read == DecodeBondSpotNegotiatedTradeCaptureReportAckMessage(laid.sent)
+        IN  /\ EncodeBondSpotNegotiatedTradeCaptureReportAckMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Refinancing Securities Lending Agreed Trade Capture Report Ack Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRefinancingSecuritiesLendingAgreedTradeCaptureReportAckMessage ==
+    << [ value |-> [ partitionNo             |-> Placed(1, 4),
+                     reportIndex             |-> Placed(5, 8),
+                     applId                  |-> Placed(13, 3),
+                     reportingPbuid          |-> Placed(16, 6),
+                     submittingPbuid         |-> Placed(22, 6),
+                     securityId              |-> Placed(28, 8),
+                     securityIdSource        |-> Placed(36, 4),
+                     ownerType               |-> Placed(40, 2),
+                     clearingFirm            |-> Placed(42, 2),
+                     transactTime            |-> Placed(44, 8),
+                     userInfo                |-> Placed(52, 32),
+                     tradeId                 |-> Placed(84, 16),
+                     tradeReportId           |-> Placed(100, 10),
+                     tradeReportType         |-> Placed(110, 1),
+                     tradeReportTransType    |-> Placed(111, 1),
+                     tradeHandlingInstr      |-> Placed(112, 1),
+                     tradeReportRefId        |-> Placed(113, 10),
+                     trdAckStatus            |-> Placed(123, 1),
+                     trdRptStatus            |-> Placed(124, 1),
+                     tradeReportRejectReason |-> Placed(125, 2),
+                     lastPx                  |-> Placed(127, 8),
+                     lastQty                 |-> Placed(135, 8),
+                     trdType                 |-> Placed(143, 2),
+                     trdSubType              |-> Placed(145, 2),
+                     confirmId               |-> Placed(147, 4),
+                     execId                  |-> Placed(151, 16),
+                     side                    |-> Placed(167, 1),
+                     pbuid                   |-> Placed(168, 6),
+                     accountId               |-> Placed(174, 10),
+                     branchId                |-> Placed(184, 2),
+                     counterpartyPbuid       |-> Placed(186, 6),
+                     counterpartyAccountId   |-> Placed(192, 10),
+                     counterpartyBranchId    |-> Placed(202, 2),
+                     expirationDays          |-> Placed(204, 2),
+                     expirationType          |-> Placed(206, 1),
+                     shareProperty           |-> Placed(207, 2) ],
+         sent  |-> Placed(1, 208) ] >>
+
+(* Refinancing Securities Lending Agreed Trade Capture Report Ack Message writes every byte where the model places it, and reads it from there *)
+LayoutRefinancingSecuritiesLendingAgreedTradeCaptureReportAckMessage ==
+    \A at \in DOMAIN LaidRefinancingSecuritiesLendingAgreedTradeCaptureReportAckMessage :
+        LET laid == LaidRefinancingSecuritiesLendingAgreedTradeCaptureReportAckMessage[at]
+            read == DecodeRefinancingSecuritiesLendingAgreedTradeCaptureReportAckMessage(laid.sent)
+        IN  /\ EncodeRefinancingSecuritiesLendingAgreedTradeCaptureReportAckMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Mutual Trade Confirmation Trade Capture Report Ack Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMutualTradeConfirmationTradeCaptureReportAckMessage ==
+    << [ value |-> [ partitionNo             |-> Placed(1, 4),
+                     reportIndex             |-> Placed(5, 8),
+                     applId                  |-> Placed(13, 3),
+                     reportingPbuid          |-> Placed(16, 6),
+                     submittingPbuid         |-> Placed(22, 6),
+                     securityId              |-> Placed(28, 8),
+                     securityIdSource        |-> Placed(36, 4),
+                     ownerType               |-> Placed(40, 2),
+                     clearingFirm            |-> Placed(42, 2),
+                     transactTime            |-> Placed(44, 8),
+                     userInfo                |-> Placed(52, 32),
+                     tradeId                 |-> Placed(84, 16),
+                     tradeReportId           |-> Placed(100, 10),
+                     tradeReportType         |-> Placed(110, 1),
+                     tradeReportTransType    |-> Placed(111, 1),
+                     tradeHandlingInstr      |-> Placed(112, 1),
+                     tradeReportRefId        |-> Placed(113, 10),
+                     trdAckStatus            |-> Placed(123, 1),
+                     trdRptStatus            |-> Placed(124, 1),
+                     tradeReportRejectReason |-> Placed(125, 2),
+                     lastPx                  |-> Placed(127, 8),
+                     lastQty                 |-> Placed(135, 8),
+                     trdType                 |-> Placed(143, 2),
+                     trdSubType              |-> Placed(145, 2),
+                     confirmId               |-> Placed(147, 4),
+                     execId                  |-> Placed(151, 16),
+                     side                    |-> Placed(167, 1),
+                     pbuid                   |-> Placed(168, 6),
+                     accountId               |-> Placed(174, 10),
+                     branchId                |-> Placed(184, 2),
+                     counterpartyPbuid       |-> Placed(186, 6),
+                     counterpartyAccountId   |-> Placed(192, 10),
+                     counterpartyBranchId    |-> Placed(202, 2) ],
+         sent  |-> Placed(1, 203) ] >>
+
+(* Mutual Trade Confirmation Trade Capture Report Ack Message writes every byte where the model places it, and reads it from there *)
+LayoutMutualTradeConfirmationTradeCaptureReportAckMessage ==
+    \A at \in DOMAIN LaidMutualTradeConfirmationTradeCaptureReportAckMessage :
+        LET laid == LaidMutualTradeConfirmationTradeCaptureReportAckMessage[at]
+            read == DecodeMutualTradeConfirmationTradeCaptureReportAckMessage(laid.sent)
+        IN  /\ EncodeMutualTradeConfirmationTradeCaptureReportAckMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market Making Mutual Trade Confirmation Trade Capture Report Ack Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketMakingMutualTradeConfirmationTradeCaptureReportAckMessage ==
+    << [ value |-> [ partitionNo             |-> Placed(1, 4),
+                     reportIndex             |-> Placed(5, 8),
+                     applId                  |-> Placed(13, 3),
+                     reportingPbuid          |-> Placed(16, 6),
+                     submittingPbuid         |-> Placed(22, 6),
+                     securityId              |-> Placed(28, 8),
+                     securityIdSource        |-> Placed(36, 4),
+                     ownerType               |-> Placed(40, 2),
+                     clearingFirm            |-> Placed(42, 2),
+                     transactTime            |-> Placed(44, 8),
+                     userInfo                |-> Placed(52, 32),
+                     tradeId                 |-> Placed(84, 16),
+                     tradeReportId           |-> Placed(100, 10),
+                     tradeReportType         |-> Placed(110, 1),
+                     tradeReportTransType    |-> Placed(111, 1),
+                     tradeHandlingInstr      |-> Placed(112, 1),
+                     tradeReportRefId        |-> Placed(113, 10),
+                     trdAckStatus            |-> Placed(123, 1),
+                     trdRptStatus            |-> Placed(124, 1),
+                     tradeReportRejectReason |-> Placed(125, 2),
+                     lastPx                  |-> Placed(127, 8),
+                     lastQty                 |-> Placed(135, 8),
+                     trdType                 |-> Placed(143, 2),
+                     trdSubType              |-> Placed(145, 2),
+                     confirmId               |-> Placed(147, 4),
+                     execId                  |-> Placed(151, 16),
+                     side                    |-> Placed(167, 1),
+                     pbuid                   |-> Placed(168, 6),
+                     accountId               |-> Placed(174, 10),
+                     branchId                |-> Placed(184, 2),
+                     counterpartyPbuid       |-> Placed(186, 6),
+                     counterpartyAccountId   |-> Placed(192, 10),
+                     counterpartyBranchId    |-> Placed(202, 2) ],
+         sent  |-> Placed(1, 203) ] >>
+
+(* Market Making Mutual Trade Confirmation Trade Capture Report Ack Message writes every byte where the model places it, and reads it from there *)
+LayoutMarketMakingMutualTradeConfirmationTradeCaptureReportAckMessage ==
+    \A at \in DOMAIN LaidMarketMakingMutualTradeConfirmationTradeCaptureReportAckMessage :
+        LET laid == LaidMarketMakingMutualTradeConfirmationTradeCaptureReportAckMessage[at]
+            read == DecodeMarketMakingMutualTradeConfirmationTradeCaptureReportAckMessage(laid.sent)
+        IN  /\ EncodeMarketMakingMutualTradeConfirmationTradeCaptureReportAckMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* After Hours Block Trade Trade Capture Report Ack Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidAfterHoursBlockTradeTradeCaptureReportAckMessage ==
+    << [ value |-> [ partitionNo             |-> Placed(1, 4),
+                     reportIndex             |-> Placed(5, 8),
+                     applId                  |-> Placed(13, 3),
+                     reportingPbuid          |-> Placed(16, 6),
+                     submittingPbuid         |-> Placed(22, 6),
+                     securityId              |-> Placed(28, 8),
+                     securityIdSource        |-> Placed(36, 4),
+                     ownerType               |-> Placed(40, 2),
+                     clearingFirm            |-> Placed(42, 2),
+                     transactTime            |-> Placed(44, 8),
+                     userInfo                |-> Placed(52, 32),
+                     tradeId                 |-> Placed(84, 16),
+                     tradeReportId           |-> Placed(100, 10),
+                     tradeReportType         |-> Placed(110, 1),
+                     tradeReportTransType    |-> Placed(111, 1),
+                     tradeHandlingInstr      |-> Placed(112, 1),
+                     tradeReportRefId        |-> Placed(113, 10),
+                     trdAckStatus            |-> Placed(123, 1),
+                     trdRptStatus            |-> Placed(124, 1),
+                     tradeReportRejectReason |-> Placed(125, 2),
+                     lastPx                  |-> Placed(127, 8),
+                     lastQty                 |-> Placed(135, 8),
+                     trdType                 |-> Placed(143, 2),
+                     trdSubType              |-> Placed(145, 2),
+                     confirmId               |-> Placed(147, 4),
+                     execId                  |-> Placed(151, 16),
+                     side                    |-> Placed(167, 1),
+                     pbuid                   |-> Placed(168, 6),
+                     accountId               |-> Placed(174, 10),
+                     branchId                |-> Placed(184, 2),
+                     counterpartyPbuid       |-> Placed(186, 6),
+                     counterpartyAccountId   |-> Placed(192, 10),
+                     counterpartyBranchId    |-> Placed(202, 2),
+                     cashMargin              |-> Placed(204, 1) ],
+         sent  |-> Placed(1, 204) ] >>
+
+(* After Hours Block Trade Trade Capture Report Ack Message writes every byte where the model places it, and reads it from there *)
+LayoutAfterHoursBlockTradeTradeCaptureReportAckMessage ==
+    \A at \in DOMAIN LaidAfterHoursBlockTradeTradeCaptureReportAckMessage :
+        LET laid == LaidAfterHoursBlockTradeTradeCaptureReportAckMessage[at]
+            read == DecodeAfterHoursBlockTradeTradeCaptureReportAckMessage(laid.sent)
+        IN  /\ EncodeAfterHoursBlockTradeTradeCaptureReportAckMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bond Spot Negotiated Trade Capture Report Confirmation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidBondSpotNegotiatedTradeCaptureReportConfirmationMessage ==
+    LET first ==
+            [ partitionNo            |-> Placed(1, 4),
+              reportIndex            |-> Placed(5, 8),
+              applId                 |-> Placed(13, 3),
+              reportingPbuid         |-> Placed(16, 6),
+              submittingPbuid        |-> Placed(22, 6),
+              securityId             |-> Placed(28, 8),
+              securityIdSource       |-> Placed(36, 4),
+              ownerType              |-> Placed(40, 2),
+              clearingFirm           |-> Placed(42, 2),
+              transactTime           |-> Placed(44, 8),
+              userInfo               |-> Placed(52, 32),
+              tradeId                |-> Placed(84, 16),
+              tradeReportId          |-> Placed(100, 10),
+              tradeReportType        |-> Placed(110, 1),
+              tradeReportTransType   |-> Placed(111, 1),
+              tradeHandlingInstr     |-> Placed(112, 1),
+              lastPx                 |-> Placed(113, 8),
+              lastQty                |-> Placed(121, 8),
+              trdType                |-> Placed(129, 2),
+              trdSubType             |-> Placed(131, 2),
+              confirmId              |-> Placed(133, 4),
+              execId                 |-> Placed(137, 16),
+              side                   |-> Placed(153, 1),
+              pbuid                  |-> Placed(154, 6),
+              accountId              |-> Placed(160, 10),
+              branchId               |-> Placed(170, 2),
+              counterpartyPbuid      |-> Placed(172, 6),
+              counterpartyAccountId  |-> Placed(178, 10),
+              counterpartyBranchId   |-> Placed(188, 2),
+              memberId               |-> Placed(190, 6),
+              traderCode             |-> Placed(196, 5),
+              counterpartyMemberId   |-> Placed(201, 6),
+              counterpartyTraderCode |-> Placed(207, 5),
+              settlType              |-> Placed(212, 1),
+              settlPeriod            |-> Placed(213, 1),
+              cashMargin             |-> Placed(214, 1),
+              memo                   |-> Placed(215, 120) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 334) ],
+       [ value |-> [first EXCEPT !.partitionNo = Paged(1, 4), !.reportIndex = Paged(5, 8), !.applId = Paged(13, 3), !.reportingPbuid = Paged(16, 6), !.submittingPbuid = Paged(22, 6), !.securityId = Paged(28, 8), !.securityIdSource = Paged(36, 4), !.ownerType = Paged(40, 2), !.clearingFirm = Paged(42, 2), !.transactTime = Paged(44, 8), !.userInfo = Paged(52, 32), !.tradeId = Paged(84, 16), !.tradeReportId = Paged(100, 10), !.tradeReportType = Paged(110, 1), !.tradeReportTransType = Paged(111, 1), !.tradeHandlingInstr = Paged(112, 1), !.lastPx = Paged(113, 8), !.lastQty = Paged(121, 8), !.trdType = Paged(129, 2), !.trdSubType = Paged(131, 2), !.confirmId = Paged(133, 4), !.execId = Paged(137, 16), !.side = Paged(153, 1), !.pbuid = Paged(154, 6), !.accountId = Paged(160, 10), !.branchId = Paged(170, 2), !.counterpartyPbuid = Paged(172, 6), !.counterpartyAccountId = Paged(178, 10), !.counterpartyBranchId = Paged(188, 2), !.memberId = Paged(190, 6), !.traderCode = Paged(196, 5), !.counterpartyMemberId = Paged(201, 6), !.counterpartyTraderCode = Paged(207, 5), !.settlType = Paged(212, 1), !.settlPeriod = Paged(213, 1), !.cashMargin = Paged(214, 1), !.memo = Paged(215, 120)],
+         sent  |-> Paged(1, 334) ] >>
+
+(* Bond Spot Negotiated Trade Capture Report Confirmation Message writes every byte where the model places it, and reads it from there *)
+LayoutBondSpotNegotiatedTradeCaptureReportConfirmationMessage ==
+    \A at \in DOMAIN LaidBondSpotNegotiatedTradeCaptureReportConfirmationMessage :
+        LET laid == LaidBondSpotNegotiatedTradeCaptureReportConfirmationMessage[at]
+            read == DecodeBondSpotNegotiatedTradeCaptureReportConfirmationMessage(laid.sent)
+        IN  /\ EncodeBondSpotNegotiatedTradeCaptureReportConfirmationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Refinancing Securities Lending Agreed Trade Capture Report Confirmation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRefinancingSecuritiesLendingAgreedTradeCaptureReportConfirmationMessage ==
+    << [ value |-> [ partitionNo           |-> Placed(1, 4),
+                     reportIndex           |-> Placed(5, 8),
+                     applId                |-> Placed(13, 3),
+                     reportingPbuid        |-> Placed(16, 6),
+                     submittingPbuid       |-> Placed(22, 6),
+                     securityId            |-> Placed(28, 8),
+                     securityIdSource      |-> Placed(36, 4),
+                     ownerType             |-> Placed(40, 2),
+                     clearingFirm          |-> Placed(42, 2),
+                     transactTime          |-> Placed(44, 8),
+                     userInfo              |-> Placed(52, 32),
+                     tradeId               |-> Placed(84, 16),
+                     tradeReportId         |-> Placed(100, 10),
+                     tradeReportType       |-> Placed(110, 1),
+                     tradeReportTransType  |-> Placed(111, 1),
+                     tradeHandlingInstr    |-> Placed(112, 1),
+                     lastPx                |-> Placed(113, 8),
+                     lastQty               |-> Placed(121, 8),
+                     trdType               |-> Placed(129, 2),
+                     trdSubType            |-> Placed(131, 2),
+                     confirmId             |-> Placed(133, 4),
+                     execId                |-> Placed(137, 16),
+                     side                  |-> Placed(153, 1),
+                     pbuid                 |-> Placed(154, 6),
+                     accountId             |-> Placed(160, 10),
+                     branchId              |-> Placed(170, 2),
+                     counterpartyPbuid     |-> Placed(172, 6),
+                     counterpartyAccountId |-> Placed(178, 10),
+                     counterpartyBranchId  |-> Placed(188, 2),
+                     expirationDays        |-> Placed(190, 2),
+                     expirationType        |-> Placed(192, 1),
+                     maturityDate          |-> Placed(193, 4),
+                     shareProperty         |-> Placed(197, 2) ],
+         sent  |-> Placed(1, 198) ] >>
+
+(* Refinancing Securities Lending Agreed Trade Capture Report Confirmation Message writes every byte where the model places it, and reads it from there *)
+LayoutRefinancingSecuritiesLendingAgreedTradeCaptureReportConfirmationMessage ==
+    \A at \in DOMAIN LaidRefinancingSecuritiesLendingAgreedTradeCaptureReportConfirmationMessage :
+        LET laid == LaidRefinancingSecuritiesLendingAgreedTradeCaptureReportConfirmationMessage[at]
+            read == DecodeRefinancingSecuritiesLendingAgreedTradeCaptureReportConfirmationMessage(laid.sent)
+        IN  /\ EncodeRefinancingSecuritiesLendingAgreedTradeCaptureReportConfirmationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Mutual Trade Confirmation Trade Capture Report Confirmation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMutualTradeConfirmationTradeCaptureReportConfirmationMessage ==
+    << [ value |-> [ partitionNo           |-> Placed(1, 4),
+                     reportIndex           |-> Placed(5, 8),
+                     applId                |-> Placed(13, 3),
+                     reportingPbuid        |-> Placed(16, 6),
+                     submittingPbuid       |-> Placed(22, 6),
+                     securityId            |-> Placed(28, 8),
+                     securityIdSource      |-> Placed(36, 4),
+                     ownerType             |-> Placed(40, 2),
+                     clearingFirm          |-> Placed(42, 2),
+                     transactTime          |-> Placed(44, 8),
+                     userInfo              |-> Placed(52, 32),
+                     tradeId               |-> Placed(84, 16),
+                     tradeReportId         |-> Placed(100, 10),
+                     tradeReportType       |-> Placed(110, 1),
+                     tradeReportTransType  |-> Placed(111, 1),
+                     tradeHandlingInstr    |-> Placed(112, 1),
+                     lastPx                |-> Placed(113, 8),
+                     lastQty               |-> Placed(121, 8),
+                     trdType               |-> Placed(129, 2),
+                     trdSubType            |-> Placed(131, 2),
+                     confirmId             |-> Placed(133, 4),
+                     execId                |-> Placed(137, 16),
+                     side                  |-> Placed(153, 1),
+                     pbuid                 |-> Placed(154, 6),
+                     accountId             |-> Placed(160, 10),
+                     branchId              |-> Placed(170, 2),
+                     counterpartyPbuid     |-> Placed(172, 6),
+                     counterpartyAccountId |-> Placed(178, 10),
+                     counterpartyBranchId  |-> Placed(188, 2) ],
+         sent  |-> Placed(1, 189) ] >>
+
+(* Mutual Trade Confirmation Trade Capture Report Confirmation Message writes every byte where the model places it, and reads it from there *)
+LayoutMutualTradeConfirmationTradeCaptureReportConfirmationMessage ==
+    \A at \in DOMAIN LaidMutualTradeConfirmationTradeCaptureReportConfirmationMessage :
+        LET laid == LaidMutualTradeConfirmationTradeCaptureReportConfirmationMessage[at]
+            read == DecodeMutualTradeConfirmationTradeCaptureReportConfirmationMessage(laid.sent)
+        IN  /\ EncodeMutualTradeConfirmationTradeCaptureReportConfirmationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market Making Mutual Trade Confirmation Trade Capture Report Confirmation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketMakingMutualTradeConfirmationTradeCaptureReportConfirmationMessage ==
+    << [ value |-> [ partitionNo           |-> Placed(1, 4),
+                     reportIndex           |-> Placed(5, 8),
+                     applId                |-> Placed(13, 3),
+                     reportingPbuid        |-> Placed(16, 6),
+                     submittingPbuid       |-> Placed(22, 6),
+                     securityId            |-> Placed(28, 8),
+                     securityIdSource      |-> Placed(36, 4),
+                     ownerType             |-> Placed(40, 2),
+                     clearingFirm          |-> Placed(42, 2),
+                     transactTime          |-> Placed(44, 8),
+                     userInfo              |-> Placed(52, 32),
+                     tradeId               |-> Placed(84, 16),
+                     tradeReportId         |-> Placed(100, 10),
+                     tradeReportType       |-> Placed(110, 1),
+                     tradeReportTransType  |-> Placed(111, 1),
+                     tradeHandlingInstr    |-> Placed(112, 1),
+                     lastPx                |-> Placed(113, 8),
+                     lastQty               |-> Placed(121, 8),
+                     trdType               |-> Placed(129, 2),
+                     trdSubType            |-> Placed(131, 2),
+                     confirmId             |-> Placed(133, 4),
+                     execId                |-> Placed(137, 16),
+                     side                  |-> Placed(153, 1),
+                     pbuid                 |-> Placed(154, 6),
+                     accountId             |-> Placed(160, 10),
+                     branchId              |-> Placed(170, 2),
+                     counterpartyPbuid     |-> Placed(172, 6),
+                     counterpartyAccountId |-> Placed(178, 10),
+                     counterpartyBranchId  |-> Placed(188, 2) ],
+         sent  |-> Placed(1, 189) ] >>
+
+(* Market Making Mutual Trade Confirmation Trade Capture Report Confirmation Message writes every byte where the model places it, and reads it from there *)
+LayoutMarketMakingMutualTradeConfirmationTradeCaptureReportConfirmationMessage ==
+    \A at \in DOMAIN LaidMarketMakingMutualTradeConfirmationTradeCaptureReportConfirmationMessage :
+        LET laid == LaidMarketMakingMutualTradeConfirmationTradeCaptureReportConfirmationMessage[at]
+            read == DecodeMarketMakingMutualTradeConfirmationTradeCaptureReportConfirmationMessage(laid.sent)
+        IN  /\ EncodeMarketMakingMutualTradeConfirmationTradeCaptureReportConfirmationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* After Hours Block Trade Trade Capture Report Confirmation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidAfterHoursBlockTradeTradeCaptureReportConfirmationMessage ==
+    << [ value |-> [ partitionNo           |-> Placed(1, 4),
+                     reportIndex           |-> Placed(5, 8),
+                     applId                |-> Placed(13, 3),
+                     reportingPbuid        |-> Placed(16, 6),
+                     submittingPbuid       |-> Placed(22, 6),
+                     securityId            |-> Placed(28, 8),
+                     securityIdSource      |-> Placed(36, 4),
+                     ownerType             |-> Placed(40, 2),
+                     clearingFirm          |-> Placed(42, 2),
+                     transactTime          |-> Placed(44, 8),
+                     userInfo              |-> Placed(52, 32),
+                     tradeId               |-> Placed(84, 16),
+                     tradeReportId         |-> Placed(100, 10),
+                     tradeReportType       |-> Placed(110, 1),
+                     tradeReportTransType  |-> Placed(111, 1),
+                     tradeHandlingInstr    |-> Placed(112, 1),
+                     lastPx                |-> Placed(113, 8),
+                     lastQty               |-> Placed(121, 8),
+                     trdType               |-> Placed(129, 2),
+                     trdSubType            |-> Placed(131, 2),
+                     confirmId             |-> Placed(133, 4),
+                     execId                |-> Placed(137, 16),
+                     side                  |-> Placed(153, 1),
+                     pbuid                 |-> Placed(154, 6),
+                     accountId             |-> Placed(160, 10),
+                     branchId              |-> Placed(170, 2),
+                     counterpartyPbuid     |-> Placed(172, 6),
+                     counterpartyAccountId |-> Placed(178, 10),
+                     counterpartyBranchId  |-> Placed(188, 2),
+                     cashMargin            |-> Placed(190, 1) ],
+         sent  |-> Placed(1, 190) ] >>
+
+(* After Hours Block Trade Trade Capture Report Confirmation Message writes every byte where the model places it, and reads it from there *)
+LayoutAfterHoursBlockTradeTradeCaptureReportConfirmationMessage ==
+    \A at \in DOMAIN LaidAfterHoursBlockTradeTradeCaptureReportConfirmationMessage :
+        LET laid == LaidAfterHoursBlockTradeTradeCaptureReportConfirmationMessage[at]
+            read == DecodeAfterHoursBlockTradeTradeCaptureReportConfirmationMessage(laid.sent)
+        IN  /\ EncodeAfterHoursBlockTradeTradeCaptureReportConfirmationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message Tail laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessageTail ==
+    << [ value |-> [ checksum |-> Placed(1, 4) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Message Tail writes every byte where the model places it, and reads it from there *)
+LayoutMessageTail ==
+    \A at \in DOMAIN LaidMessageTail :
+        LET laid == LaidMessageTail[at]
+            read == DecodeMessageTail(laid.sent)
+        IN  /\ EncodeMessageTail(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessage ==
+    LET first ==
+            [ bodyLength  |-> 84281096,
+              payload     |-> [tag |-> LogonMessageCode, body |-> LaidLogonMessage[1].value],
+              messageTail |-> LaidMessageTail[1].value ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<0, 0, 0, 1, 5, 6, 7, 8>> \o LaidLogonMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> LogoutMessageCode, body |-> LaidLogoutMessage[1].value]],
+         sent  |-> <<0, 0, 0, 2, 5, 6, 7, 8>> \o LaidLogoutMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> HeartbeatMessageCode, body |-> [empty |-> 0]]],
+         sent  |-> <<0, 0, 0, 3, 5, 6, 7, 8>> \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> BusinessRejectMessageCode, body |-> LaidBusinessRejectMessage[1].value]],
+         sent  |-> <<0, 0, 0, 4, 5, 6, 7, 8>> \o LaidBusinessRejectMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> ReportSynchronizationMessageCode, body |-> LaidReportSynchronizationMessage[1].value]],
+         sent  |-> <<0, 0, 0, 5, 5, 6, 7, 8>> \o LaidReportSynchronizationMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> PlatformStateInfoMessageCode, body |-> LaidPlatformStateInfoMessage[1].value]],
+         sent  |-> <<0, 0, 0, 6, 5, 6, 7, 8>> \o LaidPlatformStateInfoMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> ReportFinishedMessageCode, body |-> LaidReportFinishedMessage[1].value]],
+         sent  |-> <<0, 0, 0, 7, 5, 6, 7, 8>> \o LaidReportFinishedMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> PlatformInfoMessageCode, body |-> LaidPlatformInfoMessage[1].value]],
+         sent  |-> <<0, 0, 0, 9, 5, 6, 7, 8>> \o LaidPlatformInfoMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> TradingSessionStatusMessageCode, body |-> LaidTradingSessionStatusMessage[1].value]],
+         sent  |-> <<0, 0, 0, 10, 5, 6, 7, 8>> \o LaidTradingSessionStatusMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> BondSpotMatchingNewOrderMessageCode, body |-> LaidBondSpotMatchingNewOrderMessage[1].value]],
+         sent  |-> <<0, 1, 138, 146, 5, 6, 7, 8>> \o LaidBondSpotMatchingNewOrderMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> CentralizedAuctionNewOrderMessageCode, body |-> LaidCentralizedAuctionNewOrderMessage[1].value]],
+         sent  |-> <<0, 1, 138, 176, 5, 6, 7, 8>> \o LaidCentralizedAuctionNewOrderMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> ConversionNewOrderMessageCode, body |-> LaidConversionNewOrderMessage[1].value]],
+         sent  |-> <<0, 1, 138, 177, 5, 6, 7, 8>> \o LaidConversionNewOrderMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> InquiryNewOrderMessageCode, body |-> LaidInquiryNewOrderMessage[1].value]],
+         sent  |-> <<0, 1, 138, 178, 5, 6, 7, 8>> \o LaidInquiryNewOrderMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> SubscriptionNewOrderMessageCode, body |-> LaidSubscriptionNewOrderMessage[1].value]],
+         sent  |-> <<0, 1, 138, 179, 5, 6, 7, 8>> \o LaidSubscriptionNewOrderMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> PutBackNewOrderMessageCode, body |-> LaidPutBackNewOrderMessage[1].value]],
+         sent  |-> <<0, 1, 138, 180, 5, 6, 7, 8>> \o LaidPutBackNewOrderMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> TenderOfferAcceptanceNewOrderMessageCode, body |-> LaidTenderOfferAcceptanceNewOrderMessage[1].value]],
+         sent  |-> <<0, 1, 138, 181, 5, 6, 7, 8>> \o LaidTenderOfferAcceptanceNewOrderMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> RefinancingSecuritiesLendingNonAgreedNewOrderMessageCode, body |-> LaidRefinancingSecuritiesLendingNonAgreedNewOrderMessage[1].value]],
+         sent  |-> <<0, 1, 138, 186, 5, 6, 7, 8>> \o LaidRefinancingSecuritiesLendingNonAgreedNewOrderMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> OrderCancelRequestMessageCode, body |-> LaidOrderCancelRequestMessage[1].value]],
+         sent  |-> <<0, 1, 142, 112, 5, 6, 7, 8>> \o LaidOrderCancelRequestMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> CancelRejectMessageCode, body |-> LaidCancelRejectMessage[1].value]],
+         sent  |-> <<0, 3, 17, 40, 5, 6, 7, 8>> \o LaidCancelRejectMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> BondSpotMatchingExecutionReportMessageCode, body |-> LaidBondSpotMatchingExecutionReportMessage[1].value]],
+         sent  |-> <<0, 3, 21, 26, 5, 6, 7, 8>> \o LaidBondSpotMatchingExecutionReportMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> CentralizedAuctionExecutionReportMessageCode, body |-> LaidCentralizedAuctionExecutionReportMessage[1].value]],
+         sent  |-> <<0, 3, 21, 56, 5, 6, 7, 8>> \o LaidCentralizedAuctionExecutionReportMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> ConversionExecutionReportMessageCode, body |-> LaidConversionExecutionReportMessage[1].value]],
+         sent  |-> <<0, 3, 21, 57, 5, 6, 7, 8>> \o LaidConversionExecutionReportMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> InquiryExecutionReportMessageCode, body |-> LaidInquiryExecutionReportMessage[1].value]],
+         sent  |-> <<0, 3, 21, 58, 5, 6, 7, 8>> \o LaidInquiryExecutionReportMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> SubscriptionExecutionReportMessageCode, body |-> LaidSubscriptionExecutionReportMessage[1].value]],
+         sent  |-> <<0, 3, 21, 59, 5, 6, 7, 8>> \o LaidSubscriptionExecutionReportMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> PutBackExecutionReportMessageCode, body |-> LaidPutBackExecutionReportMessage[1].value]],
+         sent  |-> <<0, 3, 21, 60, 5, 6, 7, 8>> \o LaidPutBackExecutionReportMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> TenderOfferAcceptanceExecutionReportMessageCode, body |-> LaidTenderOfferAcceptanceExecutionReportMessage[1].value]],
+         sent  |-> <<0, 3, 21, 61, 5, 6, 7, 8>> \o LaidTenderOfferAcceptanceExecutionReportMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> RefinancingSecuritiesLendingNonAgreedExecutionReportMessageCode, body |-> LaidRefinancingSecuritiesLendingNonAgreedExecutionReportMessage[1].value]],
+         sent  |-> <<0, 3, 21, 66, 5, 6, 7, 8>> \o LaidRefinancingSecuritiesLendingNonAgreedExecutionReportMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> BondSpotMatchingTradeExecutionReportMessageCode, body |-> LaidBondSpotMatchingTradeExecutionReportMessage[1].value]],
+         sent  |-> <<0, 3, 25, 2, 5, 6, 7, 8>> \o LaidBondSpotMatchingTradeExecutionReportMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> CentralizedAuctionTradeExecutionReportMessageCode, body |-> LaidCentralizedAuctionTradeExecutionReportMessage[1].value]],
+         sent  |-> <<0, 3, 25, 32, 5, 6, 7, 8>> \o LaidCentralizedAuctionTradeExecutionReportMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> RefinancingSecuritiesLendingNonAgreedTradeExecutionReportMessageCode, body |-> LaidRefinancingSecuritiesLendingNonAgreedTradeExecutionReportMessage[1].value]],
+         sent  |-> <<0, 3, 25, 42, 5, 6, 7, 8>> \o LaidRefinancingSecuritiesLendingNonAgreedTradeExecutionReportMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> BondSpotNegotiatedTradeCaptureReportMessageCode, body |-> LaidBondSpotNegotiatedTradeCaptureReportMessage[1].value]],
+         sent  |-> <<0, 1, 146, 119, 5, 6, 7, 8>> \o LaidBondSpotNegotiatedTradeCaptureReportMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> RefinancingSecuritiesLendingAgreedTradeCaptureReportMessageCode, body |-> LaidRefinancingSecuritiesLendingAgreedTradeCaptureReportMessage[1].value]],
+         sent  |-> <<0, 1, 146, 139, 5, 6, 7, 8>> \o LaidRefinancingSecuritiesLendingAgreedTradeCaptureReportMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> MutualTradeConfirmationTradeCaptureReportMessageCode, body |-> LaidMutualTradeConfirmationTradeCaptureReportMessage[1].value]],
+         sent  |-> <<0, 1, 146, 148, 5, 6, 7, 8>> \o LaidMutualTradeConfirmationTradeCaptureReportMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> MarketMakingMutualTradeConfirmationTradeCaptureReportMessageCode, body |-> LaidMarketMakingMutualTradeConfirmationTradeCaptureReportMessage[1].value]],
+         sent  |-> <<0, 1, 146, 149, 5, 6, 7, 8>> \o LaidMarketMakingMutualTradeConfirmationTradeCaptureReportMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> AfterHoursBlockTradeTradeCaptureReportMessageCode, body |-> LaidAfterHoursBlockTradeTradeCaptureReportMessage[1].value]],
+         sent  |-> <<0, 1, 146, 150, 5, 6, 7, 8>> \o LaidAfterHoursBlockTradeTradeCaptureReportMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> BondSpotNegotiatedTradeCaptureReportAckMessageCode, body |-> LaidBondSpotNegotiatedTradeCaptureReportAckMessage[1].value]],
+         sent  |-> <<0, 3, 28, 255, 5, 6, 7, 8>> \o LaidBondSpotNegotiatedTradeCaptureReportAckMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> RefinancingSecuritiesLendingAgreedTradeCaptureReportAckMessageCode, body |-> LaidRefinancingSecuritiesLendingAgreedTradeCaptureReportAckMessage[1].value]],
+         sent  |-> <<0, 3, 29, 19, 5, 6, 7, 8>> \o LaidRefinancingSecuritiesLendingAgreedTradeCaptureReportAckMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> MutualTradeConfirmationTradeCaptureReportAckMessageCode, body |-> LaidMutualTradeConfirmationTradeCaptureReportAckMessage[1].value]],
+         sent  |-> <<0, 3, 29, 28, 5, 6, 7, 8>> \o LaidMutualTradeConfirmationTradeCaptureReportAckMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> MarketMakingMutualTradeConfirmationTradeCaptureReportAckMessageCode, body |-> LaidMarketMakingMutualTradeConfirmationTradeCaptureReportAckMessage[1].value]],
+         sent  |-> <<0, 3, 29, 29, 5, 6, 7, 8>> \o LaidMarketMakingMutualTradeConfirmationTradeCaptureReportAckMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> AfterHoursBlockTradeTradeCaptureReportAckMessageCode, body |-> LaidAfterHoursBlockTradeTradeCaptureReportAckMessage[1].value]],
+         sent  |-> <<0, 3, 29, 30, 5, 6, 7, 8>> \o LaidAfterHoursBlockTradeTradeCaptureReportAckMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> BondSpotNegotiatedTradeCaptureReportConfirmationMessageCode, body |-> LaidBondSpotNegotiatedTradeCaptureReportConfirmationMessage[1].value]],
+         sent  |-> <<0, 3, 32, 231, 5, 6, 7, 8>> \o LaidBondSpotNegotiatedTradeCaptureReportConfirmationMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> RefinancingSecuritiesLendingAgreedTradeCaptureReportConfirmationMessageCode, body |-> LaidRefinancingSecuritiesLendingAgreedTradeCaptureReportConfirmationMessage[1].value]],
+         sent  |-> <<0, 3, 32, 251, 5, 6, 7, 8>> \o LaidRefinancingSecuritiesLendingAgreedTradeCaptureReportConfirmationMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> MutualTradeConfirmationTradeCaptureReportConfirmationMessageCode, body |-> LaidMutualTradeConfirmationTradeCaptureReportConfirmationMessage[1].value]],
+         sent  |-> <<0, 3, 33, 4, 5, 6, 7, 8>> \o LaidMutualTradeConfirmationTradeCaptureReportConfirmationMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> MarketMakingMutualTradeConfirmationTradeCaptureReportConfirmationMessageCode, body |-> LaidMarketMakingMutualTradeConfirmationTradeCaptureReportConfirmationMessage[1].value]],
+         sent  |-> <<0, 3, 33, 5, 5, 6, 7, 8>> \o LaidMarketMakingMutualTradeConfirmationTradeCaptureReportConfirmationMessage[1].sent \o LaidMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> AfterHoursBlockTradeTradeCaptureReportConfirmationMessageCode, body |-> LaidAfterHoursBlockTradeTradeCaptureReportConfirmationMessage[1].value]],
+         sent  |-> <<0, 3, 33, 6, 5, 6, 7, 8>> \o LaidAfterHoursBlockTradeTradeCaptureReportConfirmationMessage[1].sent \o LaidMessageTail[1].sent ] >>
+
+(* Message writes every byte where the model places it, and reads it from there *)
+LayoutMessage ==
+    \A at \in DOMAIN LaidMessage :
+        LET laid == LaidMessage[at]
+            read == DecodeMessage(laid.sent)
+        IN  /\ EncodeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

@@ -5,8 +5,8 @@
 
 | Division | [Protocol][Omi.Six.Protocol.Definitions] | [Encoding][Omi.Encoding.Definitions] | Version | Transport | Date | Size | [Deployment][Omi.Glossary.Deployment] | [Testing][Omi.Glossary.Testing] | [Documentation][Omi.Six.Specifications] |
 | --- | --- | --- | --- | --- | ---: | ---: | --- | --- | --- |
-| [SixSwissExchange][SixSwissExchange.Exchange] | [Snapshot][Six.SixSwissExchange.Snapshot] | [Glimpse][Omi.Encoding.Glimpse] | 1.24.0 | [Client][Six.SixSwissExchange.Snapshot.Glimpse.v1.24.0.Client.Definition] [Server][Six.SixSwissExchange.Snapshot.Glimpse.v1.24.0.Server.Definition] | 1/21/2025 | 1,457 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Six.SixSwissExchange.Snapshot.Glimpse.v1.24.0.Pdf] |
-| [SixSwissExchange][SixSwissExchange.Exchange] | [TotalView][Six.SixSwissExchange.TotalView] | [Itch][Omi.Encoding.Itch] | [1.24.0][Six.SixSwissExchange.TotalView.Itch.v1.24.0.Definition] |  | 1/21/2025 | 1,233 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Six.SixSwissExchange.TotalView.Itch.v1.24.0.Pdf] |
+| [SixSwissExchange][SixSwissExchange.Exchange] | [Snapshot][Six.SixSwissExchange.Snapshot] | [Glimpse][Omi.Encoding.Glimpse] | 1.24.0 | [Client][Six.SixSwissExchange.Snapshot.Glimpse.v1.24.0.Client.Definition] [Server][Six.SixSwissExchange.Snapshot.Glimpse.v1.24.0.Server.Definition] | 1/21/2025 | 1,861 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Six.SixSwissExchange.Snapshot.Glimpse.v1.24.0.Pdf] |
+| [SixSwissExchange][SixSwissExchange.Exchange] | [TotalView][Six.SixSwissExchange.TotalView] | [Itch][Omi.Encoding.Itch] | [1.24.0][Six.SixSwissExchange.TotalView.Itch.v1.24.0.Definition] |  | 1/21/2025 | 1,602 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Six.SixSwissExchange.TotalView.Itch.v1.24.0.Pdf] |
 
 
 <p align="center"><a href="https://www.six-group.com" title="SIX Swiss Exchange Website"><img src="https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/raw/main/About/Icons/Website.png" alt="Website" width="32" height="32"></a></p>
@@ -25,7 +25,7 @@
 [Omi.Glossary.Testing.Beta]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol has not been tested and structure is speculative"
 [Omi.Glossary.Testing.Untested]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol has not been tested on live data"
 [Omi.Glossary.Testing.Unavailable]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol does not state a testing status"
-[Omi.Encoding.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Protocols/ReadMe.md "Encoding Directory"
+[Omi.Encoding.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Protocols/README.md "Encoding Directory"
 [Omi.Six.Protocol.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Six/Protocols "Six Protocol Directory"
 [Omi.Six.Specifications]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Six/Specifications "Six Specifications Directory"
 [Omi.Encoding.Glimpse]: https://github.com/Open-Markets-Initiative/Directory/blob/main/Protocols/Glimpse.md "Glimpse Encoding"

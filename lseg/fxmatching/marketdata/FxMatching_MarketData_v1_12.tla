@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -1523,6 +1524,478 @@ SelectsPayload ==
         LET sent == EncodePayload(message)
             read == DecodePayload(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Binary Packet Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidBinaryPacketHeader ==
+    << [ value |-> [ msgSeqNum   |-> Placed(1, 8),
+                     sendingTime |-> Placed(9, 8),
+                     hdrLen      |-> Placed(17, 1),
+                     hdrVer      |-> Placed(18, 1),
+                     packetLen   |-> Placed(19, 2) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Binary Packet Header writes every byte where the model places it, and reads it from there *)
+LayoutBinaryPacketHeader ==
+    \A at \in DOMAIN LaidBinaryPacketHeader :
+        LET laid == LaidBinaryPacketHeader[at]
+            read == DecodeBinaryPacketHeader(laid.sent)
+        IN  /\ EncodeBinaryPacketHeader(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Full Refresh Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidFullRefreshGroup ==
+    << [ value |-> [ mdEntryType    |-> Placed(1, 1),
+                     mdEntryPx      |-> Placed(2, 8),
+                     mdEntrySize    |-> Placed(10, 8),
+                     numberofOrders |-> Placed(18, 1) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Full Refresh Group writes every byte where the model places it, and reads it from there *)
+LayoutFullRefreshGroup ==
+    \A at \in DOMAIN LaidFullRefreshGroup :
+        LET laid == LaidFullRefreshGroup[at]
+            read == DecodeFullRefreshGroup(laid.sent)
+        IN  /\ EncodeFullRefreshGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Full Refresh Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidFullRefreshGroups ==
+    << [ value |-> [ blockLength      |-> Placed(1, 2),
+                     fullRefreshGroup |-> <<LaidFullRefreshGroup[1].value, LaidFullRefreshGroup[1].value>> ],
+         sent  |-> Placed(1, 2) \o <<2, 0>> \o LaidFullRefreshGroup[1].sent \o LaidFullRefreshGroup[1].sent ] >>
+
+(* Full Refresh Groups writes every byte where the model places it, and reads it from there *)
+LayoutFullRefreshGroups ==
+    \A at \in DOMAIN LaidFullRefreshGroups :
+        LET laid == LaidFullRefreshGroups[at]
+            read == DecodeFullRefreshGroups(laid.sent)
+        IN  /\ EncodeFullRefreshGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Md Full Refresh laid out: what each field holds, and the bytes the model sends it as *)
+LaidMdFullRefresh ==
+    << [ value |-> [ lastMsgSeqNumProcessed |-> Placed(1, 8),
+                     securityId             |-> Placed(9, 4),
+                     sequenceNumber         |-> Placed(13, 8),
+                     transactTime           |-> Placed(21, 8),
+                     securityType           |-> Placed(29, 1),
+                     globalSeqNum           |-> Placed(30, 4),
+                     fullRefreshGroups      |-> LaidFullRefreshGroups[1].value ],
+         sent  |-> Placed(1, 33) \o LaidFullRefreshGroups[1].sent ] >>
+
+(* Md Full Refresh writes every byte where the model places it, and reads it from there *)
+LayoutMdFullRefresh ==
+    \A at \in DOMAIN LaidMdFullRefresh :
+        LET laid == LaidMdFullRefresh[at]
+            read == DecodeMdFullRefresh(laid.sent)
+        IN  /\ EncodeMdFullRefresh(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incremental Refresh Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncrementalRefreshGroup ==
+    << [ value |-> [ mdUpdateAction |-> Placed(1, 1),
+                     mdEntryType    |-> Placed(2, 1),
+                     mdEntryPx      |-> Placed(3, 8),
+                     mdEntrySize    |-> Placed(11, 8),
+                     numberofOrders |-> Placed(19, 1) ],
+         sent  |-> Placed(1, 19) ] >>
+
+(* Incremental Refresh Group writes every byte where the model places it, and reads it from there *)
+LayoutIncrementalRefreshGroup ==
+    \A at \in DOMAIN LaidIncrementalRefreshGroup :
+        LET laid == LaidIncrementalRefreshGroup[at]
+            read == DecodeIncrementalRefreshGroup(laid.sent)
+        IN  /\ EncodeIncrementalRefreshGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incremental Refresh Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncrementalRefreshGroups ==
+    << [ value |-> [ blockLength             |-> Placed(1, 2),
+                     incrementalRefreshGroup |-> <<LaidIncrementalRefreshGroup[1].value, LaidIncrementalRefreshGroup[1].value>> ],
+         sent  |-> Placed(1, 2) \o <<2, 0>> \o LaidIncrementalRefreshGroup[1].sent \o LaidIncrementalRefreshGroup[1].sent ] >>
+
+(* Incremental Refresh Groups writes every byte where the model places it, and reads it from there *)
+LayoutIncrementalRefreshGroups ==
+    \A at \in DOMAIN LaidIncrementalRefreshGroups :
+        LET laid == LaidIncrementalRefreshGroups[at]
+            read == DecodeIncrementalRefreshGroups(laid.sent)
+        IN  /\ EncodeIncrementalRefreshGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Md Incremental Refresh laid out: what each field holds, and the bytes the model sends it as *)
+LaidMdIncrementalRefresh ==
+    << [ value |-> [ securityId               |-> Placed(1, 4),
+                     sequenceNumber           |-> Placed(5, 8),
+                     transactTime             |-> Placed(13, 8),
+                     globalSeqNum             |-> Placed(21, 4),
+                     incrementalRefreshGroups |-> LaidIncrementalRefreshGroups[1].value ],
+         sent  |-> Placed(1, 24) \o LaidIncrementalRefreshGroups[1].sent ] >>
+
+(* Md Incremental Refresh writes every byte where the model places it, and reads it from there *)
+LayoutMdIncrementalRefresh ==
+    \A at \in DOMAIN LaidMdIncrementalRefresh :
+        LET laid == LaidMdIncrementalRefresh[at]
+            read == DecodeMdIncrementalRefresh(laid.sent)
+        IN  /\ EncodeMdIncrementalRefresh(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Date laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeDate ==
+    << [ value |-> [ year  |-> Placed(1, 2),
+                     month |-> Placed(3, 1),
+                     day   |-> Placed(4, 1) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Trade Date writes every byte where the model places it, and reads it from there *)
+LayoutTradeDate ==
+    \A at \in DOMAIN LaidTradeDate :
+        LET laid == LaidTradeDate[at]
+            read == DecodeTradeDate(laid.sent)
+        IN  /\ EncodeTradeDate(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Settl Date laid out: what each field holds, and the bytes the model sends it as *)
+LaidSettlDate ==
+    << [ value |-> [ year  |-> Placed(1, 2),
+                     month |-> Placed(3, 1),
+                     day   |-> Placed(4, 1) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Settl Date writes every byte where the model places it, and reads it from there *)
+LayoutSettlDate ==
+    \A at \in DOMAIN LaidSettlDate :
+        LET laid == LaidSettlDate[at]
+            read == DecodeSettlDate(laid.sent)
+        IN  /\ EncodeSettlDate(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incremental Refresh Trades Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncrementalRefreshTradesGroup ==
+    << [ value |-> [ transactTime  |-> Placed(1, 8),
+                     settlDate     |-> LaidSettlDate[1].value,
+                     mdEntryPx     |-> Placed(13, 8),
+                     mdEntrySize   |-> Placed(21, 8),
+                     aggressorSide |-> Placed(29, 1) ],
+         sent  |-> Placed(1, 8) \o LaidSettlDate[1].sent \o Placed(13, 17) ] >>
+
+(* Incremental Refresh Trades Group writes every byte where the model places it, and reads it from there *)
+LayoutIncrementalRefreshTradesGroup ==
+    \A at \in DOMAIN LaidIncrementalRefreshTradesGroup :
+        LET laid == LaidIncrementalRefreshTradesGroup[at]
+            read == DecodeIncrementalRefreshTradesGroup(laid.sent)
+        IN  /\ EncodeIncrementalRefreshTradesGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incremental Refresh Trades Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncrementalRefreshTradesGroups ==
+    << [ value |-> [ blockLength                   |-> Placed(1, 2),
+                     incrementalRefreshTradesGroup |-> <<LaidIncrementalRefreshTradesGroup[1].value, LaidIncrementalRefreshTradesGroup[1].value>> ],
+         sent  |-> Placed(1, 2) \o <<2, 0>> \o LaidIncrementalRefreshTradesGroup[1].sent \o LaidIncrementalRefreshTradesGroup[1].sent ] >>
+
+(* Incremental Refresh Trades Groups writes every byte where the model places it, and reads it from there *)
+LayoutIncrementalRefreshTradesGroups ==
+    \A at \in DOMAIN LaidIncrementalRefreshTradesGroups :
+        LET laid == LaidIncrementalRefreshTradesGroups[at]
+            read == DecodeIncrementalRefreshTradesGroups(laid.sent)
+        IN  /\ EncodeIncrementalRefreshTradesGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Md Incremental Refresh Trades laid out: what each field holds, and the bytes the model sends it as *)
+LaidMdIncrementalRefreshTrades ==
+    << [ value |-> [ securityId                     |-> Placed(1, 4),
+                     tradeDate                      |-> LaidTradeDate[1].value,
+                     globalSeqNum                   |-> Placed(9, 4),
+                     incrementalRefreshTradesGroups |-> LaidIncrementalRefreshTradesGroups[1].value ],
+         sent  |-> Placed(1, 4) \o LaidTradeDate[1].sent \o Placed(9, 4) \o LaidIncrementalRefreshTradesGroups[1].sent ] >>
+
+(* Md Incremental Refresh Trades writes every byte where the model places it, and reads it from there *)
+LayoutMdIncrementalRefreshTrades ==
+    \A at \in DOMAIN LaidMdIncrementalRefreshTrades :
+        LET laid == LaidMdIncrementalRefreshTrades[at]
+            read == DecodeMdIncrementalRefreshTrades(laid.sent)
+        IN  /\ EncodeMdIncrementalRefreshTrades(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Settl Date laid out: what each field holds, and the bytes the model sends it as *)
+LaidSettlDate2 ==
+    << [ value |-> [ year  |-> Placed(1, 2),
+                     month |-> Placed(3, 1),
+                     day   |-> Placed(4, 1) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Settl Date writes every byte where the model places it, and reads it from there *)
+LayoutSettlDate2 ==
+    \A at \in DOMAIN LaidSettlDate2 :
+        LET laid == LaidSettlDate2[at]
+            read == DecodeSettlDate2(laid.sent)
+        IN  /\ EncodeSettlDate2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Snapshot Conflation Interval laid out: what each field holds, and the bytes the model sends it as *)
+LaidSnapshotConflationInterval ==
+    << [ value |-> [ hour        |-> Placed(1, 1),
+                     minute      |-> Placed(2, 1),
+                     second      |-> Placed(3, 1),
+                     millisecond |-> Placed(4, 2) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* Snapshot Conflation Interval writes every byte where the model places it, and reads it from there *)
+LayoutSnapshotConflationInterval ==
+    \A at \in DOMAIN LaidSnapshotConflationInterval :
+        LET laid == LaidSnapshotConflationInterval[at]
+            read == DecodeSnapshotConflationInterval(laid.sent)
+        IN  /\ EncodeSnapshotConflationInterval(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Inc Refresh Conflation Interval laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncRefreshConflationInterval ==
+    << [ value |-> [ hour        |-> Placed(1, 1),
+                     minute      |-> Placed(2, 1),
+                     second      |-> Placed(3, 1),
+                     millisecond |-> Placed(4, 2) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* Inc Refresh Conflation Interval writes every byte where the model places it, and reads it from there *)
+LayoutIncRefreshConflationInterval ==
+    \A at \in DOMAIN LaidIncRefreshConflationInterval :
+        LET laid == LaidIncRefreshConflationInterval[at]
+            read == DecodeIncRefreshConflationInterval(laid.sent)
+        IN  /\ EncodeIncRefreshConflationInterval(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trades Feed Conflation Interval laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradesFeedConflationInterval ==
+    << [ value |-> [ hour        |-> Placed(1, 1),
+                     minute      |-> Placed(2, 1),
+                     second      |-> Placed(3, 1),
+                     millisecond |-> Placed(4, 2) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* Trades Feed Conflation Interval writes every byte where the model places it, and reads it from there *)
+LayoutTradesFeedConflationInterval ==
+    \A at \in DOMAIN LaidTradesFeedConflationInterval :
+        LET laid == LaidTradesFeedConflationInterval[at]
+            read == DecodeTradesFeedConflationInterval(laid.sent)
+        IN  /\ EncodeTradesFeedConflationInterval(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Security Definition Conflation Interval laid out: what each field holds, and the bytes the model sends it as *)
+LaidSecurityDefinitionConflationInterval ==
+    << [ value |-> [ hour        |-> Placed(1, 1),
+                     minute      |-> Placed(2, 1),
+                     second      |-> Placed(3, 1),
+                     millisecond |-> Placed(4, 2) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* Security Definition Conflation Interval writes every byte where the model places it, and reads it from there *)
+LayoutSecurityDefinitionConflationInterval ==
+    \A at \in DOMAIN LaidSecurityDefinitionConflationInterval :
+        LET laid == LaidSecurityDefinitionConflationInterval[at]
+            read == DecodeSecurityDefinitionConflationInterval(laid.sent)
+        IN  /\ EncodeSecurityDefinitionConflationInterval(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Security Definition laid out: what each field holds, and the bytes the model sends it as *)
+LaidSecurityDefinition ==
+    << [ value |-> [ securityUpdateAction                 |-> Placed(1, 1),
+                     lastUpdateTime                       |-> Placed(2, 8),
+                     symbol                               |-> Placed(10, 16),
+                     securityId                           |-> Placed(26, 4),
+                     securityIdSource                     |-> Placed(30, 1),
+                     securityType                         |-> Placed(31, 1),
+                     settlDate                            |-> LaidSettlDate2[1].value,
+                     currency1                            |-> Placed(36, 3),
+                     currency2                            |-> Placed(39, 3),
+                     ratePrecision                        |-> Placed(42, 1),
+                     leftDps                              |-> Placed(43, 1),
+                     rightDps                             |-> Placed(44, 1),
+                     cls                                  |-> Placed(45, 1),
+                     bookDepthPriceThreshold              |-> Placed(46, 8),
+                     snapshotConflationInterval           |-> LaidSnapshotConflationInterval[1].value,
+                     incRefreshConflationInterval         |-> LaidIncRefreshConflationInterval[1].value,
+                     tradesFeedConflationInterval         |-> LaidTradesFeedConflationInterval[1].value,
+                     securityDefinitionConflationInterval |-> LaidSecurityDefinitionConflationInterval[1].value,
+                     depthOfBook                          |-> Placed(74, 1) ],
+         sent  |-> Placed(1, 31) \o LaidSettlDate2[1].sent \o Placed(36, 18) \o LaidSnapshotConflationInterval[1].sent \o LaidIncRefreshConflationInterval[1].sent \o LaidTradesFeedConflationInterval[1].sent \o LaidSecurityDefinitionConflationInterval[1].sent \o Placed(74, 1) ] >>
+
+(* Security Definition writes every byte where the model places it, and reads it from there *)
+LayoutSecurityDefinition ==
+    \A at \in DOMAIN LaidSecurityDefinition :
+        LET laid == LaidSecurityDefinition[at]
+            read == DecodeSecurityDefinition(laid.sent)
+        IN  /\ EncodeSecurityDefinition(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Settl Date laid out: what each field holds, and the bytes the model sends it as *)
+LaidSettlDate3 ==
+    << [ value |-> [ year  |-> Placed(1, 2),
+                     month |-> Placed(3, 1),
+                     day   |-> Placed(4, 1) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Settl Date writes every byte where the model places it, and reads it from there *)
+LayoutSettlDate3 ==
+    \A at \in DOMAIN LaidSettlDate3 :
+        LET laid == LaidSettlDate3[at]
+            read == DecodeSettlDate3(laid.sent)
+        IN  /\ EncodeSettlDate3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Statistic Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidStatisticGroup ==
+    << [ value |-> [ mdEntryType  |-> Placed(1, 1),
+                     transactTime |-> Placed(2, 8),
+                     mdEntryPx    |-> Placed(10, 8),
+                     mdEntrySize  |-> Placed(18, 8),
+                     noTrades     |-> Placed(26, 4) ],
+         sent  |-> Placed(1, 29) ] >>
+
+(* Statistic Group writes every byte where the model places it, and reads it from there *)
+LayoutStatisticGroup ==
+    \A at \in DOMAIN LaidStatisticGroup :
+        LET laid == LaidStatisticGroup[at]
+            read == DecodeStatisticGroup(laid.sent)
+        IN  /\ EncodeStatisticGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Statistic Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidStatisticGroups ==
+    << [ value |-> [ blockLength    |-> Placed(1, 2),
+                     statisticGroup |-> <<LaidStatisticGroup[1].value, LaidStatisticGroup[1].value>> ],
+         sent  |-> Placed(1, 2) \o <<2, 0>> \o LaidStatisticGroup[1].sent \o LaidStatisticGroup[1].sent ] >>
+
+(* Statistic Groups writes every byte where the model places it, and reads it from there *)
+LayoutStatisticGroups ==
+    \A at \in DOMAIN LaidStatisticGroups :
+        LET laid == LaidStatisticGroups[at]
+            read == DecodeStatisticGroups(laid.sent)
+        IN  /\ EncodeStatisticGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Md Statistic laid out: what each field holds, and the bytes the model sends it as *)
+LaidMdStatistic ==
+    << [ value |-> [ securityId           |-> Placed(1, 4),
+                     lastUpdateTime       |-> Placed(5, 8),
+                     globalSeqNum         |-> Placed(13, 4),
+                     settlDate            |-> LaidSettlDate3[1].value,
+                     mdStatisticStartDate |-> Placed(21, 8),
+                     mdStatisticEndDate   |-> Placed(29, 8),
+                     statisticGroups      |-> LaidStatisticGroups[1].value ],
+         sent  |-> Placed(1, 16) \o LaidSettlDate3[1].sent \o Placed(21, 16) \o LaidStatisticGroups[1].sent ] >>
+
+(* Md Statistic writes every byte where the model places it, and reads it from there *)
+LayoutMdStatistic ==
+    \A at \in DOMAIN LaidMdStatistic :
+        LET laid == LaidMdStatistic[at]
+            read == DecodeMdStatistic(laid.sent)
+        IN  /\ EncodeMdStatistic(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessage ==
+    LET first ==
+            [ blockLength |-> Placed(1, 2),
+              schemaId    |-> Placed(5, 2),
+              version     |-> Placed(7, 2),
+              payload     |-> [tag |-> AdminHeartbeatCode, body |-> [empty |-> 0]] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 2) \o <<10, 0>> \o Placed(5, 4) ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> EndMarkerCode, body |-> [empty |-> 0]]],
+         sent  |-> Placed(1, 2) \o <<110, 0>> \o Placed(5, 4) ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> MdFullRefreshCode, body |-> LaidMdFullRefresh[1].value]],
+         sent  |-> Placed(1, 2) \o <<20, 0>> \o Placed(5, 4) \o LaidMdFullRefresh[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> MdIncrementalRefreshCode, body |-> LaidMdIncrementalRefresh[1].value]],
+         sent  |-> Placed(1, 2) \o <<21, 0>> \o Placed(5, 4) \o LaidMdIncrementalRefresh[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> MdIncrementalRefreshTradesCode, body |-> LaidMdIncrementalRefreshTrades[1].value]],
+         sent  |-> Placed(1, 2) \o <<111, 0>> \o Placed(5, 4) \o LaidMdIncrementalRefreshTrades[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> SecurityDefinitionCode, body |-> LaidSecurityDefinition[1].value]],
+         sent  |-> Placed(1, 2) \o <<18, 0>> \o Placed(5, 4) \o LaidSecurityDefinition[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> MdStatisticCode, body |-> LaidMdStatistic[1].value]],
+         sent  |-> Placed(1, 2) \o <<30, 0>> \o Placed(5, 4) \o LaidMdStatistic[1].sent ] >>
+
+(* Message writes every byte where the model places it, and reads it from there *)
+LayoutMessage ==
+    \A at \in DOMAIN LaidMessage :
+        LET laid == LaidMessage[at]
+            read == DecodeMessage(laid.sent)
+        IN  /\ EncodeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    << [ value |-> [ binaryPacketHeader |-> LaidBinaryPacketHeader[1].value,
+                     message            |-> <<LaidMessage[1].value, LaidMessage[2].value>> ],
+         sent  |-> LaidBinaryPacketHeader[1].sent \o LaidMessage[1].sent \o LaidMessage[2].sent ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

@@ -5,7 +5,7 @@
 
 | Division | [Protocol][Omi.Szse.Protocol.Definitions] | [Encoding][Omi.Encoding.Definitions] | Version | Date | Size | [Deployment][Omi.Glossary.Deployment] | [Testing][Omi.Glossary.Testing] | [Documentation][Omi.Szse.Specifications] |
 | --- | --- | --- | --- | ---: | ---: | --- | --- | --- |
-| [SzseSecurities][SzseSecurities.Exchange] | [TcpMarketData][Szse.SzseSecurities.TcpMarketData] | [SzseBinary][Omi.Encoding.SzseBinary] | [1.17][Szse.SzseSecurities.TcpMarketData.SzseBinary.v1.17.Definition] | 4/1/2025 | 3,753 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Szse.SzseSecurities.TcpMarketData.SzseBinary.v1.17.Url] - [pdf][Szse.SzseSecurities.TcpMarketData.SzseBinary.v1.17.Pdf] |
+| [SzseSecurities][SzseSecurities.Exchange] | [TcpMarketData][Szse.SzseSecurities.TcpMarketData] | [SzseBinary][Omi.Encoding.SzseBinary] | [1.17][Szse.SzseSecurities.TcpMarketData.SzseBinary.v1.17.Definition] | 4/1/2025 | 4,817 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Szse.SzseSecurities.TcpMarketData.SzseBinary.v1.17.Url] - [pdf][Szse.SzseSecurities.TcpMarketData.SzseBinary.v1.17.Pdf] |
 
 
 <p align="center"><a href="https://www.szse.cn" title="Shenzhen Stock Exchange Website"><img src="https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/raw/main/About/Icons/Website.png" alt="Website" width="32" height="32"></a>&nbsp;&nbsp;<a href="https://en.wikipedia.org/wiki/Shenzhen_Stock_Exchange" title="Shenzhen Stock Exchange on Wikipedia"><img src="https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/raw/main/About/Icons/Wikipedia.png" alt="Wikipedia" width="32" height="32"></a></p>
@@ -24,7 +24,7 @@
 [Omi.Glossary.Testing.Beta]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol has not been tested and structure is speculative"
 [Omi.Glossary.Testing.Untested]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol has not been tested on live data"
 [Omi.Glossary.Testing.Unavailable]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol does not state a testing status"
-[Omi.Encoding.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Protocols/ReadMe.md "Encoding Directory"
+[Omi.Encoding.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Protocols/README.md "Encoding Directory"
 [Omi.Szse.Protocol.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Szse/Protocols "Szse Protocol Directory"
 [Omi.Szse.Specifications]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Szse/Specifications "Szse Specifications Directory"
 [Omi.Encoding.SzseBinary]: https://github.com/Open-Markets-Initiative/Directory/blob/main/Protocols/SzseBinary.md "SzseBinary Encoding"

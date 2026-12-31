@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -6446,6 +6447,1795 @@ SelectsPayload ==
         LET sent == EncodePayload(message)
             read == DecodePayload(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* The same bytes, each holding which 256 its position is in *)
+Paged(first, width) == [index \in 1 .. width |-> (first + index - 2) \div 256]
+
+(* Polling Data Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidPollingDataMessage ==
+    << [ value |-> [ currentTime1MinuteInterval |-> Placed(1, 4),
+                     endKeyword                 |-> Placed(5, 1) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* Polling Data Message writes every byte where the model places it, and reads it from there *)
+LayoutPollingDataMessage ==
+    \A at \in DOMAIN LaidPollingDataMessage :
+        LET laid == LaidPollingDataMessage[at]
+            read == DecodePollingDataMessage(laid.sent)
+        IN  /\ EncodePollingDataMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Five Levels laid out: what each field holds, and the bytes the model sends it as *)
+LaidFiveLevels ==
+    << [ value |-> [ askPrice       |-> Placed(1, 9),
+                     bidPrice       |-> Placed(10, 9),
+                     askVolume      |-> Placed(19, 9),
+                     bidVolume      |-> Placed(28, 9),
+                     askOrderCounts |-> Placed(37, 5),
+                     bidOrderCounts |-> Placed(42, 5) ],
+         sent  |-> Placed(1, 46) ] >>
+
+(* Five Levels writes every byte where the model places it, and reads it from there *)
+LayoutFiveLevels ==
+    \A at \in DOMAIN LaidFiveLevels :
+        LET laid == LaidFiveLevels[at]
+            read == DecodeFiveLevels(laid.sent)
+        IN  /\ EncodeFiveLevels(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Derivatives Quote Five Levels Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDerivativesQuoteFiveLevelsMessage ==
+    LET first ==
+            [ messageSequenceNumber         |-> Placed(1, 8),
+              boardId                       |-> Placed(9, 2),
+              sessionId                     |-> Placed(11, 2),
+              isinCode                      |-> Placed(13, 12),
+              aDesignatedNumberForAnIssue   |-> Placed(25, 6),
+              processingTimeOfTradingSystem |-> Placed(31, 12),
+              fiveLevels                    |-> <<LaidFiveLevels[1].value, LaidFiveLevels[1].value, LaidFiveLevels[1].value, LaidFiveLevels[1].value, LaidFiveLevels[1].value>>,
+              askTotalVolume                |-> Placed(273, 9),
+              bidTotalVolume                |-> Placed(282, 9),
+              askPriceValidCounts           |-> Placed(291, 5),
+              bidPriceValidCounts           |-> Placed(296, 5),
+              estimatedTradingPrice         |-> Placed(301, 9),
+              estimatedTradingVolume        |-> Placed(310, 9),
+              endKeyword                    |-> Placed(319, 1) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 42) \o LaidFiveLevels[1].sent \o LaidFiveLevels[1].sent \o LaidFiveLevels[1].sent \o LaidFiveLevels[1].sent \o LaidFiveLevels[1].sent \o Placed(273, 47) ],
+       [ value |-> [first EXCEPT !.messageSequenceNumber = Paged(1, 8), !.boardId = Paged(9, 2), !.sessionId = Paged(11, 2), !.isinCode = Paged(13, 12), !.aDesignatedNumberForAnIssue = Paged(25, 6), !.processingTimeOfTradingSystem = Paged(31, 12), !.askTotalVolume = Paged(273, 9), !.bidTotalVolume = Paged(282, 9), !.askPriceValidCounts = Paged(291, 5), !.bidPriceValidCounts = Paged(296, 5), !.estimatedTradingPrice = Paged(301, 9), !.estimatedTradingVolume = Paged(310, 9), !.endKeyword = Paged(319, 1)],
+         sent  |-> Paged(1, 42) \o LaidFiveLevels[1].sent \o LaidFiveLevels[1].sent \o LaidFiveLevels[1].sent \o LaidFiveLevels[1].sent \o LaidFiveLevels[1].sent \o Paged(273, 47) ] >>
+
+(* Derivatives Quote Five Levels Message writes every byte where the model places it, and reads it from there *)
+LayoutDerivativesQuoteFiveLevelsMessage ==
+    \A at \in DOMAIN LaidDerivativesQuoteFiveLevelsMessage :
+        LET laid == LaidDerivativesQuoteFiveLevelsMessage[at]
+            read == DecodeDerivativesQuoteFiveLevelsMessage(laid.sent)
+        IN  /\ EncodeDerivativesQuoteFiveLevelsMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ten Levels laid out: what each field holds, and the bytes the model sends it as *)
+LaidTenLevels ==
+    << [ value |-> [ askPrice       |-> Placed(1, 9),
+                     bidPrice       |-> Placed(10, 9),
+                     askVolume      |-> Placed(19, 9),
+                     bidVolume      |-> Placed(28, 9),
+                     askOrderCounts |-> Placed(37, 5),
+                     bidOrderCounts |-> Placed(42, 5) ],
+         sent  |-> Placed(1, 46) ] >>
+
+(* Ten Levels writes every byte where the model places it, and reads it from there *)
+LayoutTenLevels ==
+    \A at \in DOMAIN LaidTenLevels :
+        LET laid == LaidTenLevels[at]
+            read == DecodeTenLevels(laid.sent)
+        IN  /\ EncodeTenLevels(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Derivatives Quote Ten Levels Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDerivativesQuoteTenLevelsMessage ==
+    LET first ==
+            [ messageSequenceNumber         |-> Placed(1, 8),
+              boardId                       |-> Placed(9, 2),
+              sessionId                     |-> Placed(11, 2),
+              isinCode                      |-> Placed(13, 12),
+              aDesignatedNumberForAnIssue   |-> Placed(25, 6),
+              processingTimeOfTradingSystem |-> Placed(31, 12),
+              tenLevels                     |-> <<LaidTenLevels[1].value, LaidTenLevels[1].value, LaidTenLevels[1].value, LaidTenLevels[1].value, LaidTenLevels[1].value, LaidTenLevels[1].value, LaidTenLevels[1].value, LaidTenLevels[1].value, LaidTenLevels[1].value, LaidTenLevels[1].value>>,
+              askTotalVolume                |-> Placed(503, 9),
+              bidTotalVolume                |-> Placed(512, 9),
+              askPriceValidCounts           |-> Placed(521, 5),
+              bidPriceValidCounts           |-> Placed(526, 5),
+              estimatedTradingPrice         |-> Placed(531, 9),
+              estimatedTradingVolume        |-> Placed(540, 9),
+              endKeyword                    |-> Placed(549, 1) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 42) \o LaidTenLevels[1].sent \o LaidTenLevels[1].sent \o LaidTenLevels[1].sent \o LaidTenLevels[1].sent \o LaidTenLevels[1].sent \o LaidTenLevels[1].sent \o LaidTenLevels[1].sent \o LaidTenLevels[1].sent \o LaidTenLevels[1].sent \o LaidTenLevels[1].sent \o Placed(503, 47) ],
+       [ value |-> [first EXCEPT !.messageSequenceNumber = Paged(1, 8), !.boardId = Paged(9, 2), !.sessionId = Paged(11, 2), !.isinCode = Paged(13, 12), !.aDesignatedNumberForAnIssue = Paged(25, 6), !.processingTimeOfTradingSystem = Paged(31, 12), !.askTotalVolume = Paged(503, 9), !.bidTotalVolume = Paged(512, 9), !.askPriceValidCounts = Paged(521, 5), !.bidPriceValidCounts = Paged(526, 5), !.estimatedTradingPrice = Paged(531, 9), !.estimatedTradingVolume = Paged(540, 9), !.endKeyword = Paged(549, 1)],
+         sent  |-> Paged(1, 42) \o LaidTenLevels[1].sent \o LaidTenLevels[1].sent \o LaidTenLevels[1].sent \o LaidTenLevels[1].sent \o LaidTenLevels[1].sent \o LaidTenLevels[1].sent \o LaidTenLevels[1].sent \o LaidTenLevels[1].sent \o LaidTenLevels[1].sent \o LaidTenLevels[1].sent \o Paged(503, 47) ] >>
+
+(* Derivatives Quote Ten Levels Message writes every byte where the model places it, and reads it from there *)
+LayoutDerivativesQuoteTenLevelsMessage ==
+    \A at \in DOMAIN LaidDerivativesQuoteTenLevelsMessage :
+        LET laid == LaidDerivativesQuoteTenLevelsMessage[at]
+            read == DecodeDerivativesQuoteTenLevelsMessage(laid.sent)
+        IN  /\ EncodeDerivativesQuoteTenLevelsMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Five Levels laid out: what each field holds, and the bytes the model sends it as *)
+LaidFiveLevels2 ==
+    << [ value |-> [ askPrice       |-> Placed(1, 9),
+                     bidPrice       |-> Placed(10, 9),
+                     askVolume      |-> Placed(19, 9),
+                     bidVolume      |-> Placed(28, 9),
+                     askOrderCounts |-> Placed(37, 5),
+                     bidOrderCounts |-> Placed(42, 5) ],
+         sent  |-> Placed(1, 46) ] >>
+
+(* Five Levels writes every byte where the model places it, and reads it from there *)
+LayoutFiveLevels2 ==
+    \A at \in DOMAIN LaidFiveLevels2 :
+        LET laid == LaidFiveLevels2[at]
+            read == DecodeFiveLevels2(laid.sent)
+        IN  /\ EncodeFiveLevels2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Derivatives Snapshot Five Levels Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDerivativesSnapshotFiveLevelsMessage ==
+    LET first ==
+            [ boardId                          |-> Placed(1, 2),
+              sessionId                        |-> Placed(3, 2),
+              isinCode                         |-> Placed(5, 12),
+              aDesignatedNumberForAnIssue      |-> Placed(17, 6),
+              upperLimitPrice                  |-> Placed(23, 9),
+              lowerLimitPrice                  |-> Placed(32, 9),
+              tradingPrice                     |-> Placed(41, 9),
+              nearbyMonthContractTradingPrice  |-> Placed(50, 9),
+              distantMonthContractTradingPrice |-> Placed(59, 9),
+              openingPrice                     |-> Placed(68, 9),
+              todaysHigh                       |-> Placed(77, 9),
+              todaysLow                        |-> Placed(86, 9),
+              openInterest                     |-> Placed(95, 10),
+              accumulatedTradingVolume         |-> Placed(105, 12),
+              accumulatedTradingValue          |-> Placed(117, 22),
+              finalAskBidTypeCode              |-> Placed(139, 1),
+              fiveLevels                       |-> <<LaidFiveLevels2[1].value, LaidFiveLevels2[1].value, LaidFiveLevels2[1].value, LaidFiveLevels2[1].value, LaidFiveLevels2[1].value>>,
+              askTotalVolume                   |-> Placed(370, 9),
+              bidTotalVolume                   |-> Placed(379, 9),
+              askPriceValidCounts              |-> Placed(388, 5),
+              bidPriceValidCounts              |-> Placed(393, 5),
+              estimatedTradingPrice            |-> Placed(398, 9),
+              estimatedTradingVolume           |-> Placed(407, 9),
+              endKeyword                       |-> Placed(416, 1) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 139) \o LaidFiveLevels2[1].sent \o LaidFiveLevels2[1].sent \o LaidFiveLevels2[1].sent \o LaidFiveLevels2[1].sent \o LaidFiveLevels2[1].sent \o Placed(370, 47) ],
+       [ value |-> [first EXCEPT !.boardId = Paged(1, 2), !.sessionId = Paged(3, 2), !.isinCode = Paged(5, 12), !.aDesignatedNumberForAnIssue = Paged(17, 6), !.upperLimitPrice = Paged(23, 9), !.lowerLimitPrice = Paged(32, 9), !.tradingPrice = Paged(41, 9), !.nearbyMonthContractTradingPrice = Paged(50, 9), !.distantMonthContractTradingPrice = Paged(59, 9), !.openingPrice = Paged(68, 9), !.todaysHigh = Paged(77, 9), !.todaysLow = Paged(86, 9), !.openInterest = Paged(95, 10), !.accumulatedTradingVolume = Paged(105, 12), !.accumulatedTradingValue = Paged(117, 22), !.finalAskBidTypeCode = Paged(139, 1), !.askTotalVolume = Paged(370, 9), !.bidTotalVolume = Paged(379, 9), !.askPriceValidCounts = Paged(388, 5), !.bidPriceValidCounts = Paged(393, 5), !.estimatedTradingPrice = Paged(398, 9), !.estimatedTradingVolume = Paged(407, 9), !.endKeyword = Paged(416, 1)],
+         sent  |-> Paged(1, 139) \o LaidFiveLevels2[1].sent \o LaidFiveLevels2[1].sent \o LaidFiveLevels2[1].sent \o LaidFiveLevels2[1].sent \o LaidFiveLevels2[1].sent \o Paged(370, 47) ] >>
+
+(* Derivatives Snapshot Five Levels Message writes every byte where the model places it, and reads it from there *)
+LayoutDerivativesSnapshotFiveLevelsMessage ==
+    \A at \in DOMAIN LaidDerivativesSnapshotFiveLevelsMessage :
+        LET laid == LaidDerivativesSnapshotFiveLevelsMessage[at]
+            read == DecodeDerivativesSnapshotFiveLevelsMessage(laid.sent)
+        IN  /\ EncodeDerivativesSnapshotFiveLevelsMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ten Levels laid out: what each field holds, and the bytes the model sends it as *)
+LaidTenLevels2 ==
+    << [ value |-> [ askPrice       |-> Placed(1, 9),
+                     bidPrice       |-> Placed(10, 9),
+                     askVolume      |-> Placed(19, 9),
+                     bidVolume      |-> Placed(28, 9),
+                     askOrderCounts |-> Placed(37, 5),
+                     bidOrderCounts |-> Placed(42, 5) ],
+         sent  |-> Placed(1, 46) ] >>
+
+(* Ten Levels writes every byte where the model places it, and reads it from there *)
+LayoutTenLevels2 ==
+    \A at \in DOMAIN LaidTenLevels2 :
+        LET laid == LaidTenLevels2[at]
+            read == DecodeTenLevels2(laid.sent)
+        IN  /\ EncodeTenLevels2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Derivatives Snapshot Ten Levels Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDerivativesSnapshotTenLevelsMessage ==
+    LET first ==
+            [ boardId                          |-> Placed(1, 2),
+              sessionId                        |-> Placed(3, 2),
+              isinCode                         |-> Placed(5, 12),
+              aDesignatedNumberForAnIssue      |-> Placed(17, 6),
+              upperLimitPrice                  |-> Placed(23, 9),
+              lowerLimitPrice                  |-> Placed(32, 9),
+              tradingPrice                     |-> Placed(41, 9),
+              nearbyMonthContractTradingPrice  |-> Placed(50, 9),
+              distantMonthContractTradingPrice |-> Placed(59, 9),
+              openingPrice                     |-> Placed(68, 9),
+              todaysHigh                       |-> Placed(77, 9),
+              todaysLow                        |-> Placed(86, 9),
+              openInterest                     |-> Placed(95, 10),
+              accumulatedTradingVolume         |-> Placed(105, 12),
+              accumulatedTradingValue          |-> Placed(117, 22),
+              finalAskBidTypeCode              |-> Placed(139, 1),
+              tenLevels                        |-> <<LaidTenLevels2[1].value, LaidTenLevels2[1].value, LaidTenLevels2[1].value, LaidTenLevels2[1].value, LaidTenLevels2[1].value, LaidTenLevels2[1].value, LaidTenLevels2[1].value, LaidTenLevels2[1].value, LaidTenLevels2[1].value, LaidTenLevels2[1].value>>,
+              askTotalVolume                   |-> Placed(600, 9),
+              bidTotalVolume                   |-> Placed(609, 9),
+              askPriceValidCounts              |-> Placed(618, 5),
+              bidPriceValidCounts              |-> Placed(623, 5),
+              estimatedTradingPrice            |-> Placed(628, 9),
+              estimatedTradingVolume           |-> Placed(637, 9),
+              endKeyword                       |-> Placed(646, 1) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 139) \o LaidTenLevels2[1].sent \o LaidTenLevels2[1].sent \o LaidTenLevels2[1].sent \o LaidTenLevels2[1].sent \o LaidTenLevels2[1].sent \o LaidTenLevels2[1].sent \o LaidTenLevels2[1].sent \o LaidTenLevels2[1].sent \o LaidTenLevels2[1].sent \o LaidTenLevels2[1].sent \o Placed(600, 47) ],
+       [ value |-> [first EXCEPT !.boardId = Paged(1, 2), !.sessionId = Paged(3, 2), !.isinCode = Paged(5, 12), !.aDesignatedNumberForAnIssue = Paged(17, 6), !.upperLimitPrice = Paged(23, 9), !.lowerLimitPrice = Paged(32, 9), !.tradingPrice = Paged(41, 9), !.nearbyMonthContractTradingPrice = Paged(50, 9), !.distantMonthContractTradingPrice = Paged(59, 9), !.openingPrice = Paged(68, 9), !.todaysHigh = Paged(77, 9), !.todaysLow = Paged(86, 9), !.openInterest = Paged(95, 10), !.accumulatedTradingVolume = Paged(105, 12), !.accumulatedTradingValue = Paged(117, 22), !.finalAskBidTypeCode = Paged(139, 1), !.askTotalVolume = Paged(600, 9), !.bidTotalVolume = Paged(609, 9), !.askPriceValidCounts = Paged(618, 5), !.bidPriceValidCounts = Paged(623, 5), !.estimatedTradingPrice = Paged(628, 9), !.estimatedTradingVolume = Paged(637, 9), !.endKeyword = Paged(646, 1)],
+         sent  |-> Paged(1, 139) \o LaidTenLevels2[1].sent \o LaidTenLevels2[1].sent \o LaidTenLevels2[1].sent \o LaidTenLevels2[1].sent \o LaidTenLevels2[1].sent \o LaidTenLevels2[1].sent \o LaidTenLevels2[1].sent \o LaidTenLevels2[1].sent \o LaidTenLevels2[1].sent \o LaidTenLevels2[1].sent \o Paged(600, 47) ] >>
+
+(* Derivatives Snapshot Ten Levels Message writes every byte where the model places it, and reads it from there *)
+LayoutDerivativesSnapshotTenLevelsMessage ==
+    \A at \in DOMAIN LaidDerivativesSnapshotTenLevelsMessage :
+        LET laid == LaidDerivativesSnapshotTenLevelsMessage[at]
+            read == DecodeDerivativesSnapshotTenLevelsMessage(laid.sent)
+        IN  /\ EncodeDerivativesSnapshotTenLevelsMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Derivatives Order Filled Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDerivativesOrderFilledMessage ==
+    << [ value |-> [ messageSequenceNumber            |-> Placed(1, 8),
+                     boardId                          |-> Placed(9, 2),
+                     sessionId                        |-> Placed(11, 2),
+                     isinCode                         |-> Placed(13, 12),
+                     aDesignatedNumberForAnIssue      |-> Placed(25, 6),
+                     processingTimeOfTradingSystem    |-> Placed(31, 12),
+                     tradingPrice                     |-> Placed(43, 9),
+                     tradingVolume                    |-> Placed(52, 9),
+                     nearbyMonthContractTradingPrice  |-> Placed(61, 9),
+                     distantMonthContractTradingPrice |-> Placed(70, 9),
+                     openingPrice                     |-> Placed(79, 9),
+                     todaysHigh                       |-> Placed(88, 9),
+                     todaysLow                        |-> Placed(97, 9),
+                     previousPrice                    |-> Placed(106, 9),
+                     accumulatedTradingVolume         |-> Placed(115, 12),
+                     accumulatedTradingValue          |-> Placed(127, 22),
+                     finalAskBidTypeCode              |-> Placed(149, 1),
+                     upperLimitOfDynamicPriceRange    |-> Placed(150, 9),
+                     lowerLimitOfDynamicPriceRange    |-> Placed(159, 9),
+                     endKeyword                       |-> Placed(168, 1) ],
+         sent  |-> Placed(1, 168) ] >>
+
+(* Derivatives Order Filled Message writes every byte where the model places it, and reads it from there *)
+LayoutDerivativesOrderFilledMessage ==
+    \A at \in DOMAIN LaidDerivativesOrderFilledMessage :
+        LET laid == LaidDerivativesOrderFilledMessage[at]
+            read == DecodeDerivativesOrderFilledMessage(laid.sent)
+        IN  /\ EncodeDerivativesOrderFilledMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Five Levels laid out: what each field holds, and the bytes the model sends it as *)
+LaidFiveLevels3 ==
+    << [ value |-> [ askPrice       |-> Placed(1, 9),
+                     bidPrice       |-> Placed(10, 9),
+                     askVolume      |-> Placed(19, 9),
+                     bidVolume      |-> Placed(28, 9),
+                     askOrderCounts |-> Placed(37, 5),
+                     bidOrderCounts |-> Placed(42, 5) ],
+         sent  |-> Placed(1, 46) ] >>
+
+(* Five Levels writes every byte where the model places it, and reads it from there *)
+LayoutFiveLevels3 ==
+    \A at \in DOMAIN LaidFiveLevels3 :
+        LET laid == LaidFiveLevels3[at]
+            read == DecodeFiveLevels3(laid.sent)
+        IN  /\ EncodeFiveLevels3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Derivatives Order Filled Plus Quote Five Levels Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDerivativesOrderFilledPlusQuoteFiveLevelsMessage ==
+    LET first ==
+            [ messageSequenceNumber            |-> Placed(1, 8),
+              boardId                          |-> Placed(9, 2),
+              sessionId                        |-> Placed(11, 2),
+              isinCode                         |-> Placed(13, 12),
+              aDesignatedNumberForAnIssue      |-> Placed(25, 6),
+              processingTimeOfTradingSystem    |-> Placed(31, 12),
+              tradingPrice                     |-> Placed(43, 9),
+              tradingVolume                    |-> Placed(52, 9),
+              nearbyMonthContractTradingPrice  |-> Placed(61, 9),
+              distantMonthContractTradingPrice |-> Placed(70, 9),
+              openingPrice                     |-> Placed(79, 9),
+              todaysHigh                       |-> Placed(88, 9),
+              todaysLow                        |-> Placed(97, 9),
+              previousPrice                    |-> Placed(106, 9),
+              accumulatedTradingVolume         |-> Placed(115, 12),
+              accumulatedTradingValue          |-> Placed(127, 22),
+              finalAskBidTypeCode              |-> Placed(149, 1),
+              upperLimitOfDynamicPriceRange    |-> Placed(150, 9),
+              lowerLimitOfDynamicPriceRange    |-> Placed(159, 9),
+              fiveLevels                       |-> <<LaidFiveLevels3[1].value, LaidFiveLevels3[1].value, LaidFiveLevels3[1].value, LaidFiveLevels3[1].value, LaidFiveLevels3[1].value>>,
+              askTotalVolume                   |-> Placed(398, 9),
+              bidTotalVolume                   |-> Placed(407, 9),
+              askPriceValidCounts              |-> Placed(416, 5),
+              bidPriceValidCounts              |-> Placed(421, 5),
+              endKeyword                       |-> Placed(426, 1) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 167) \o LaidFiveLevels3[1].sent \o LaidFiveLevels3[1].sent \o LaidFiveLevels3[1].sent \o LaidFiveLevels3[1].sent \o LaidFiveLevels3[1].sent \o Placed(398, 29) ],
+       [ value |-> [first EXCEPT !.messageSequenceNumber = Paged(1, 8), !.boardId = Paged(9, 2), !.sessionId = Paged(11, 2), !.isinCode = Paged(13, 12), !.aDesignatedNumberForAnIssue = Paged(25, 6), !.processingTimeOfTradingSystem = Paged(31, 12), !.tradingPrice = Paged(43, 9), !.tradingVolume = Paged(52, 9), !.nearbyMonthContractTradingPrice = Paged(61, 9), !.distantMonthContractTradingPrice = Paged(70, 9), !.openingPrice = Paged(79, 9), !.todaysHigh = Paged(88, 9), !.todaysLow = Paged(97, 9), !.previousPrice = Paged(106, 9), !.accumulatedTradingVolume = Paged(115, 12), !.accumulatedTradingValue = Paged(127, 22), !.finalAskBidTypeCode = Paged(149, 1), !.upperLimitOfDynamicPriceRange = Paged(150, 9), !.lowerLimitOfDynamicPriceRange = Paged(159, 9), !.askTotalVolume = Paged(398, 9), !.bidTotalVolume = Paged(407, 9), !.askPriceValidCounts = Paged(416, 5), !.bidPriceValidCounts = Paged(421, 5), !.endKeyword = Paged(426, 1)],
+         sent  |-> Paged(1, 167) \o LaidFiveLevels3[1].sent \o LaidFiveLevels3[1].sent \o LaidFiveLevels3[1].sent \o LaidFiveLevels3[1].sent \o LaidFiveLevels3[1].sent \o Paged(398, 29) ] >>
+
+(* Derivatives Order Filled Plus Quote Five Levels Message writes every byte where the model places it, and reads it from there *)
+LayoutDerivativesOrderFilledPlusQuoteFiveLevelsMessage ==
+    \A at \in DOMAIN LaidDerivativesOrderFilledPlusQuoteFiveLevelsMessage :
+        LET laid == LaidDerivativesOrderFilledPlusQuoteFiveLevelsMessage[at]
+            read == DecodeDerivativesOrderFilledPlusQuoteFiveLevelsMessage(laid.sent)
+        IN  /\ EncodeDerivativesOrderFilledPlusQuoteFiveLevelsMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ten Levels laid out: what each field holds, and the bytes the model sends it as *)
+LaidTenLevels3 ==
+    << [ value |-> [ askPrice       |-> Placed(1, 9),
+                     bidPrice       |-> Placed(10, 9),
+                     askVolume      |-> Placed(19, 9),
+                     bidVolume      |-> Placed(28, 9),
+                     askOrderCounts |-> Placed(37, 5),
+                     bidOrderCounts |-> Placed(42, 5) ],
+         sent  |-> Placed(1, 46) ] >>
+
+(* Ten Levels writes every byte where the model places it, and reads it from there *)
+LayoutTenLevels3 ==
+    \A at \in DOMAIN LaidTenLevels3 :
+        LET laid == LaidTenLevels3[at]
+            read == DecodeTenLevels3(laid.sent)
+        IN  /\ EncodeTenLevels3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Derivatives Order Filled Plus Quote Ten Levels Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDerivativesOrderFilledPlusQuoteTenLevelsMessage ==
+    LET first ==
+            [ messageSequenceNumber            |-> Placed(1, 8),
+              boardId                          |-> Placed(9, 2),
+              sessionId                        |-> Placed(11, 2),
+              isinCode                         |-> Placed(13, 12),
+              aDesignatedNumberForAnIssue      |-> Placed(25, 6),
+              processingTimeOfTradingSystem    |-> Placed(31, 12),
+              tradingPrice                     |-> Placed(43, 9),
+              tradingVolume                    |-> Placed(52, 9),
+              nearbyMonthContractTradingPrice  |-> Placed(61, 9),
+              distantMonthContractTradingPrice |-> Placed(70, 9),
+              openingPrice                     |-> Placed(79, 9),
+              todaysHigh                       |-> Placed(88, 9),
+              todaysLow                        |-> Placed(97, 9),
+              previousPrice                    |-> Placed(106, 9),
+              accumulatedTradingVolume         |-> Placed(115, 12),
+              accumulatedTradingValue          |-> Placed(127, 22),
+              finalAskBidTypeCode              |-> Placed(149, 1),
+              upperLimitOfDynamicPriceRange    |-> Placed(150, 9),
+              lowerLimitOfDynamicPriceRange    |-> Placed(159, 9),
+              tenLevels                        |-> <<LaidTenLevels3[1].value, LaidTenLevels3[1].value, LaidTenLevels3[1].value, LaidTenLevels3[1].value, LaidTenLevels3[1].value, LaidTenLevels3[1].value, LaidTenLevels3[1].value, LaidTenLevels3[1].value, LaidTenLevels3[1].value, LaidTenLevels3[1].value>>,
+              askTotalVolume                   |-> Placed(628, 9),
+              bidTotalVolume                   |-> Placed(637, 9),
+              askPriceValidCounts              |-> Placed(646, 5),
+              bidPriceValidCounts              |-> Placed(651, 5),
+              endKeyword                       |-> Placed(656, 1) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 167) \o LaidTenLevels3[1].sent \o LaidTenLevels3[1].sent \o LaidTenLevels3[1].sent \o LaidTenLevels3[1].sent \o LaidTenLevels3[1].sent \o LaidTenLevels3[1].sent \o LaidTenLevels3[1].sent \o LaidTenLevels3[1].sent \o LaidTenLevels3[1].sent \o LaidTenLevels3[1].sent \o Placed(628, 29) ],
+       [ value |-> [first EXCEPT !.messageSequenceNumber = Paged(1, 8), !.boardId = Paged(9, 2), !.sessionId = Paged(11, 2), !.isinCode = Paged(13, 12), !.aDesignatedNumberForAnIssue = Paged(25, 6), !.processingTimeOfTradingSystem = Paged(31, 12), !.tradingPrice = Paged(43, 9), !.tradingVolume = Paged(52, 9), !.nearbyMonthContractTradingPrice = Paged(61, 9), !.distantMonthContractTradingPrice = Paged(70, 9), !.openingPrice = Paged(79, 9), !.todaysHigh = Paged(88, 9), !.todaysLow = Paged(97, 9), !.previousPrice = Paged(106, 9), !.accumulatedTradingVolume = Paged(115, 12), !.accumulatedTradingValue = Paged(127, 22), !.finalAskBidTypeCode = Paged(149, 1), !.upperLimitOfDynamicPriceRange = Paged(150, 9), !.lowerLimitOfDynamicPriceRange = Paged(159, 9), !.askTotalVolume = Paged(628, 9), !.bidTotalVolume = Paged(637, 9), !.askPriceValidCounts = Paged(646, 5), !.bidPriceValidCounts = Paged(651, 5), !.endKeyword = Paged(656, 1)],
+         sent  |-> Paged(1, 167) \o LaidTenLevels3[1].sent \o LaidTenLevels3[1].sent \o LaidTenLevels3[1].sent \o LaidTenLevels3[1].sent \o LaidTenLevels3[1].sent \o LaidTenLevels3[1].sent \o LaidTenLevels3[1].sent \o LaidTenLevels3[1].sent \o LaidTenLevels3[1].sent \o LaidTenLevels3[1].sent \o Paged(628, 29) ] >>
+
+(* Derivatives Order Filled Plus Quote Ten Levels Message writes every byte where the model places it, and reads it from there *)
+LayoutDerivativesOrderFilledPlusQuoteTenLevelsMessage ==
+    \A at \in DOMAIN LaidDerivativesOrderFilledPlusQuoteTenLevelsMessage :
+        LET laid == LaidDerivativesOrderFilledPlusQuoteTenLevelsMessage[at]
+            read == DecodeDerivativesOrderFilledPlusQuoteTenLevelsMessage(laid.sent)
+        IN  /\ EncodeDerivativesOrderFilledPlusQuoteTenLevelsMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Five Levels laid out: what each field holds, and the bytes the model sends it as *)
+LaidFiveLevels4 ==
+    << [ value |-> [ askPrice       |-> Placed(1, 9),
+                     bidPrice       |-> Placed(10, 9),
+                     askVolume      |-> Placed(19, 9),
+                     bidVolume      |-> Placed(28, 9),
+                     askOrderCounts |-> Placed(37, 5),
+                     bidOrderCounts |-> Placed(42, 5) ],
+         sent  |-> Placed(1, 46) ] >>
+
+(* Five Levels writes every byte where the model places it, and reads it from there *)
+LayoutFiveLevels4 ==
+    \A at \in DOMAIN LaidFiveLevels4 :
+        LET laid == LaidFiveLevels4[at]
+            read == DecodeFiveLevels4(laid.sent)
+        IN  /\ EncodeFiveLevels4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Derivatives Market Operation Ts Plus Quote Five Levels Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage ==
+    LET first ==
+            [ messageSequenceNumber         |-> Placed(1, 8),
+              boardId                       |-> Placed(9, 2),
+              sessionId                     |-> Placed(11, 2),
+              isinCode                      |-> Placed(13, 12),
+              aDesignatedNumberForAnIssue   |-> Placed(25, 6),
+              processingTimeOfTradingSystem |-> Placed(31, 12),
+              boardEventId                  |-> Placed(43, 3),
+              startTimeOfABoardEvent        |-> Placed(46, 9),
+              boardEventGroupCode           |-> Placed(55, 5),
+              upperLimitOfDynamicPriceRange |-> Placed(60, 9),
+              lowerLimitOfDynamicPriceRange |-> Placed(69, 9),
+              fiveLevels                    |-> <<LaidFiveLevels4[1].value, LaidFiveLevels4[1].value, LaidFiveLevels4[1].value, LaidFiveLevels4[1].value, LaidFiveLevels4[1].value>>,
+              askTotalVolume                |-> Placed(308, 9),
+              bidTotalVolume                |-> Placed(317, 9),
+              askPriceValidCounts           |-> Placed(326, 5),
+              bidPriceValidCounts           |-> Placed(331, 5),
+              estimatedTradingPrice         |-> Placed(336, 9),
+              estimatedTradingVolume        |-> Placed(345, 9),
+              endKeyword                    |-> Placed(354, 1) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 77) \o LaidFiveLevels4[1].sent \o LaidFiveLevels4[1].sent \o LaidFiveLevels4[1].sent \o LaidFiveLevels4[1].sent \o LaidFiveLevels4[1].sent \o Placed(308, 47) ],
+       [ value |-> [first EXCEPT !.messageSequenceNumber = Paged(1, 8), !.boardId = Paged(9, 2), !.sessionId = Paged(11, 2), !.isinCode = Paged(13, 12), !.aDesignatedNumberForAnIssue = Paged(25, 6), !.processingTimeOfTradingSystem = Paged(31, 12), !.boardEventId = Paged(43, 3), !.startTimeOfABoardEvent = Paged(46, 9), !.boardEventGroupCode = Paged(55, 5), !.upperLimitOfDynamicPriceRange = Paged(60, 9), !.lowerLimitOfDynamicPriceRange = Paged(69, 9), !.askTotalVolume = Paged(308, 9), !.bidTotalVolume = Paged(317, 9), !.askPriceValidCounts = Paged(326, 5), !.bidPriceValidCounts = Paged(331, 5), !.estimatedTradingPrice = Paged(336, 9), !.estimatedTradingVolume = Paged(345, 9), !.endKeyword = Paged(354, 1)],
+         sent  |-> Paged(1, 77) \o LaidFiveLevels4[1].sent \o LaidFiveLevels4[1].sent \o LaidFiveLevels4[1].sent \o LaidFiveLevels4[1].sent \o LaidFiveLevels4[1].sent \o Paged(308, 47) ] >>
+
+(* Derivatives Market Operation Ts Plus Quote Five Levels Message writes every byte where the model places it, and reads it from there *)
+LayoutDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage ==
+    \A at \in DOMAIN LaidDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage :
+        LET laid == LaidDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage[at]
+            read == DecodeDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage(laid.sent)
+        IN  /\ EncodeDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ten Levels laid out: what each field holds, and the bytes the model sends it as *)
+LaidTenLevels4 ==
+    << [ value |-> [ askPrice       |-> Placed(1, 9),
+                     bidPrice       |-> Placed(10, 9),
+                     askVolume      |-> Placed(19, 9),
+                     bidVolume      |-> Placed(28, 9),
+                     askOrderCounts |-> Placed(37, 5),
+                     bidOrderCounts |-> Placed(42, 5) ],
+         sent  |-> Placed(1, 46) ] >>
+
+(* Ten Levels writes every byte where the model places it, and reads it from there *)
+LayoutTenLevels4 ==
+    \A at \in DOMAIN LaidTenLevels4 :
+        LET laid == LaidTenLevels4[at]
+            read == DecodeTenLevels4(laid.sent)
+        IN  /\ EncodeTenLevels4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Derivatives Market Operation Ts Plus Quote Ten Levels Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDerivativesMarketOperationTsPlusQuoteTenLevelsMessage ==
+    LET first ==
+            [ messageSequenceNumber         |-> Placed(1, 8),
+              boardId                       |-> Placed(9, 2),
+              sessionId                     |-> Placed(11, 2),
+              isinCode                      |-> Placed(13, 12),
+              aDesignatedNumberForAnIssue   |-> Placed(25, 6),
+              processingTimeOfTradingSystem |-> Placed(31, 12),
+              boardEventId                  |-> Placed(43, 3),
+              startTimeOfABoardEvent        |-> Placed(46, 9),
+              boardEventGroupCode           |-> Placed(55, 5),
+              upperLimitOfDynamicPriceRange |-> Placed(60, 9),
+              lowerLimitOfDynamicPriceRange |-> Placed(69, 9),
+              tenLevels                     |-> <<LaidTenLevels4[1].value, LaidTenLevels4[1].value, LaidTenLevels4[1].value, LaidTenLevels4[1].value, LaidTenLevels4[1].value, LaidTenLevels4[1].value, LaidTenLevels4[1].value, LaidTenLevels4[1].value, LaidTenLevels4[1].value, LaidTenLevels4[1].value>>,
+              askTotalVolume                |-> Placed(538, 9),
+              bidTotalVolume                |-> Placed(547, 9),
+              askPriceValidCounts           |-> Placed(556, 5),
+              bidPriceValidCounts           |-> Placed(561, 5),
+              estimatedTradingPrice         |-> Placed(566, 9),
+              estimatedTradingVolume        |-> Placed(575, 9),
+              endKeyword                    |-> Placed(584, 1) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 77) \o LaidTenLevels4[1].sent \o LaidTenLevels4[1].sent \o LaidTenLevels4[1].sent \o LaidTenLevels4[1].sent \o LaidTenLevels4[1].sent \o LaidTenLevels4[1].sent \o LaidTenLevels4[1].sent \o LaidTenLevels4[1].sent \o LaidTenLevels4[1].sent \o LaidTenLevels4[1].sent \o Placed(538, 47) ],
+       [ value |-> [first EXCEPT !.messageSequenceNumber = Paged(1, 8), !.boardId = Paged(9, 2), !.sessionId = Paged(11, 2), !.isinCode = Paged(13, 12), !.aDesignatedNumberForAnIssue = Paged(25, 6), !.processingTimeOfTradingSystem = Paged(31, 12), !.boardEventId = Paged(43, 3), !.startTimeOfABoardEvent = Paged(46, 9), !.boardEventGroupCode = Paged(55, 5), !.upperLimitOfDynamicPriceRange = Paged(60, 9), !.lowerLimitOfDynamicPriceRange = Paged(69, 9), !.askTotalVolume = Paged(538, 9), !.bidTotalVolume = Paged(547, 9), !.askPriceValidCounts = Paged(556, 5), !.bidPriceValidCounts = Paged(561, 5), !.estimatedTradingPrice = Paged(566, 9), !.estimatedTradingVolume = Paged(575, 9), !.endKeyword = Paged(584, 1)],
+         sent  |-> Paged(1, 77) \o LaidTenLevels4[1].sent \o LaidTenLevels4[1].sent \o LaidTenLevels4[1].sent \o LaidTenLevels4[1].sent \o LaidTenLevels4[1].sent \o LaidTenLevels4[1].sent \o LaidTenLevels4[1].sent \o LaidTenLevels4[1].sent \o LaidTenLevels4[1].sent \o LaidTenLevels4[1].sent \o Paged(538, 47) ] >>
+
+(* Derivatives Market Operation Ts Plus Quote Ten Levels Message writes every byte where the model places it, and reads it from there *)
+LayoutDerivativesMarketOperationTsPlusQuoteTenLevelsMessage ==
+    \A at \in DOMAIN LaidDerivativesMarketOperationTsPlusQuoteTenLevelsMessage :
+        LET laid == LaidDerivativesMarketOperationTsPlusQuoteTenLevelsMessage[at]
+            read == DecodeDerivativesMarketOperationTsPlusQuoteTenLevelsMessage(laid.sent)
+        IN  /\ EncodeDerivativesMarketOperationTsPlusQuoteTenLevelsMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Derivatives Negotiated Trade Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDerivativesNegotiatedTradeMessage ==
+    << [ value |-> [ isinCode                      |-> Placed(1, 12),
+                     aDesignatedNumberForAnIssue   |-> Placed(13, 6),
+                     totalAccumulatedTradingVolume |-> Placed(19, 15),
+                     totalAccumulatedTradingValue  |-> Placed(34, 22),
+                     endKeyword                    |-> Placed(56, 1) ],
+         sent  |-> Placed(1, 56) ] >>
+
+(* Derivatives Negotiated Trade Message writes every byte where the model places it, and reads it from there *)
+LayoutDerivativesNegotiatedTradeMessage ==
+    \A at \in DOMAIN LaidDerivativesNegotiatedTradeMessage :
+        LET laid == LaidDerivativesNegotiatedTradeMessage[at]
+            read == DecodeDerivativesNegotiatedTradeMessage(laid.sent)
+        IN  /\ EncodeDerivativesNegotiatedTradeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Derivatives Market Operation Ts Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDerivativesMarketOperationTsMessage ==
+    << [ value |-> [ messageSequenceNumber         |-> Placed(1, 8),
+                     boardId                       |-> Placed(9, 2),
+                     sessionId                     |-> Placed(11, 2),
+                     isinCode                      |-> Placed(13, 12),
+                     aDesignatedNumberForAnIssue   |-> Placed(25, 6),
+                     processingTimeOfTradingSystem |-> Placed(31, 12),
+                     boardEventId                  |-> Placed(43, 3),
+                     startTimeOfABoardEvent        |-> Placed(46, 9),
+                     boardEventGroupCode           |-> Placed(55, 5),
+                     tradingHaltReasonCode         |-> Placed(60, 3),
+                     endKeyword                    |-> Placed(63, 1) ],
+         sent  |-> Placed(1, 63) ] >>
+
+(* Derivatives Market Operation Ts Message writes every byte where the model places it, and reads it from there *)
+LayoutDerivativesMarketOperationTsMessage ==
+    \A at \in DOMAIN LaidDerivativesMarketOperationTsMessage :
+        LET laid == LaidDerivativesMarketOperationTsMessage[at]
+            read == DecodeDerivativesMarketOperationTsMessage(laid.sent)
+        IN  /\ EncodeDerivativesMarketOperationTsMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Derivatives Issue Closing Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDerivativesIssueClosingMessage ==
+    << [ value |-> [ messageSequenceNumber       |-> Placed(1, 8),
+                     boardId                     |-> Placed(9, 2),
+                     isinCode                    |-> Placed(11, 12),
+                     aDesignatedNumberForAnIssue |-> Placed(23, 6),
+                     closingPrice                |-> Placed(29, 9),
+                     closingPriceTypeCode        |-> Placed(38, 1),
+                     accumulatedTradingVolume    |-> Placed(39, 12),
+                     accumulatedTradingValue     |-> Placed(51, 22),
+                     endKeyword                  |-> Placed(73, 1) ],
+         sent  |-> Placed(1, 73) ] >>
+
+(* Derivatives Issue Closing Message writes every byte where the model places it, and reads it from there *)
+LayoutDerivativesIssueClosingMessage ==
+    \A at \in DOMAIN LaidDerivativesIssueClosingMessage :
+        LET laid == LaidDerivativesIssueClosingMessage[at]
+            read == DecodeDerivativesIssueClosingMessage(laid.sent)
+        IN  /\ EncodeDerivativesIssueClosingMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Derivatives Market Operation Schedule Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDerivativesMarketOperationScheduleMessage ==
+    << [ value |-> [ marketOperationProductId                     |-> Placed(1, 3),
+                     boardId                                      |-> Placed(4, 2),
+                     boardEventId                                 |-> Placed(6, 3),
+                     startTimeOfABoardEvent                       |-> Placed(9, 9),
+                     boardEventGroupCode                          |-> Placed(18, 5),
+                     sessionStartEndCode                          |-> Placed(23, 2),
+                     sessionId                                    |-> Placed(25, 2),
+                     isinCode                                     |-> Placed(27, 12),
+                     isinCodeOfACommonStock                       |-> Placed(39, 12),
+                     productId                                    |-> Placed(51, 11),
+                     tradingHaltReasonCode                        |-> Placed(62, 3),
+                     tradingHaltTypeCode                          |-> Placed(65, 1),
+                     stepApplied                                  |-> Placed(66, 2),
+                     priceLimitRangeExpansionForBaseIssueTypeCode |-> Placed(68, 1),
+                     expectedTimeOfExpandingPriceLimitRange       |-> Placed(69, 9),
+                     endKeyword                                   |-> Placed(78, 1) ],
+         sent  |-> Placed(1, 78) ] >>
+
+(* Derivatives Market Operation Schedule Message writes every byte where the model places it, and reads it from there *)
+LayoutDerivativesMarketOperationScheduleMessage ==
+    \A at \in DOMAIN LaidDerivativesMarketOperationScheduleMessage :
+        LET laid == LaidDerivativesMarketOperationScheduleMessage[at]
+            read == DecodeDerivativesMarketOperationScheduleMessage(laid.sent)
+        IN  /\ EncodeDerivativesMarketOperationScheduleMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Derivatives Dynamic Upper Lower Limit Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDerivativesDynamicUpperLowerLimitMessage ==
+    << [ value |-> [ messageSequenceNumber         |-> Placed(1, 8),
+                     boardId                       |-> Placed(9, 2),
+                     isinCode                      |-> Placed(11, 12),
+                     aDesignatedNumberForAnIssue   |-> Placed(23, 6),
+                     processingTimeOfTradingSystem |-> Placed(29, 12),
+                     dynamicPriceLimitTypeCode     |-> Placed(41, 1),
+                     upperLimitOfDynamicPriceRange |-> Placed(42, 9),
+                     lowerLimitOfDynamicPriceRange |-> Placed(51, 9),
+                     endKeyword                    |-> Placed(60, 1) ],
+         sent  |-> Placed(1, 60) ] >>
+
+(* Derivatives Dynamic Upper Lower Limit Message writes every byte where the model places it, and reads it from there *)
+LayoutDerivativesDynamicUpperLowerLimitMessage ==
+    \A at \in DOMAIN LaidDerivativesDynamicUpperLowerLimitMessage :
+        LET laid == LaidDerivativesDynamicUpperLowerLimitMessage[at]
+            read == DecodeDerivativesDynamicUpperLowerLimitMessage(laid.sent)
+        IN  /\ EncodeDerivativesDynamicUpperLowerLimitMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Derivatives Price Limit Range Increase Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDerivativesPriceLimitRangeIncreaseMessage ==
+    << [ value |-> [ messageSequenceNumber         |-> Placed(1, 8),
+                     boardId                       |-> Placed(9, 2),
+                     isinCode                      |-> Placed(11, 12),
+                     aDesignatedNumberForAnIssue   |-> Placed(23, 6),
+                     theTimeImposingAPriceLimit    |-> Placed(29, 9),
+                     priceLimitExpansionUpperLimit |-> Placed(38, 2),
+                     priceLimitExpansionLowerLimit |-> Placed(40, 2),
+                     upperLimitPrice               |-> Placed(42, 9),
+                     lowerLimitPrice               |-> Placed(51, 9),
+                     endKeyword                    |-> Placed(60, 1) ],
+         sent  |-> Placed(1, 60) ] >>
+
+(* Derivatives Price Limit Range Increase Message writes every byte where the model places it, and reads it from there *)
+LayoutDerivativesPriceLimitRangeIncreaseMessage ==
+    \A at \in DOMAIN LaidDerivativesPriceLimitRangeIncreaseMessage :
+        LET laid == LaidDerivativesPriceLimitRangeIncreaseMessage[at]
+            read == DecodeDerivativesPriceLimitRangeIncreaseMessage(laid.sent)
+        IN  /\ EncodeDerivativesPriceLimitRangeIncreaseMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Derivatives Quantity Allocation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDerivativesQuantityAllocationMessage ==
+    << [ value |-> [ messageSequenceNumber       |-> Placed(1, 8),
+                     boardId                     |-> Placed(9, 2),
+                     isinCode                    |-> Placed(11, 12),
+                     aDesignatedNumberForAnIssue |-> Placed(23, 6),
+                     startEndOfAllocation        |-> Placed(29, 1),
+                     allocationTypeCode          |-> Placed(30, 1),
+                     timeWhenAllocationEnded     |-> Placed(31, 9),
+                     endKeyword                  |-> Placed(40, 1) ],
+         sent  |-> Placed(1, 40) ] >>
+
+(* Derivatives Quantity Allocation Message writes every byte where the model places it, and reads it from there *)
+LayoutDerivativesQuantityAllocationMessage ==
+    \A at \in DOMAIN LaidDerivativesQuantityAllocationMessage :
+        LET laid == LaidDerivativesQuantityAllocationMessage[at]
+            read == DecodeDerivativesQuantityAllocationMessage(laid.sent)
+        IN  /\ EncodeDerivativesQuantityAllocationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Derivatives Group Order Acceptance Halt Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDerivativesGroupOrderAcceptanceHaltMessage ==
+    << [ value |-> [ marketId                 |-> Placed(1, 3),
+                     meGroupNumber            |-> Placed(4, 5),
+                     boardId                  |-> Placed(9, 2),
+                     boardEventId             |-> Placed(11, 3),
+                     boardEventGroupCode      |-> Placed(14, 5),
+                     boardEventProcessingTime |-> Placed(19, 9),
+                     endKeyword               |-> Placed(28, 1) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Derivatives Group Order Acceptance Halt Message writes every byte where the model places it, and reads it from there *)
+LayoutDerivativesGroupOrderAcceptanceHaltMessage ==
+    \A at \in DOMAIN LaidDerivativesGroupOrderAcceptanceHaltMessage :
+        LET laid == LaidDerivativesGroupOrderAcceptanceHaltMessage[at]
+            read == DecodeDerivativesGroupOrderAcceptanceHaltMessage(laid.sent)
+        IN  /\ EncodeDerivativesGroupOrderAcceptanceHaltMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Derivatives Batch Data Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDerivativesBatchDataMessage ==
+    LET first ==
+            [ messageSequenceNumber                                  |-> Placed(1, 8),
+              totalNumberOfInstrumentsOfTheContract                  |-> Placed(9, 6),
+              businessDate                                           |-> Placed(15, 8),
+              isinCode                                               |-> Placed(23, 12),
+              aDesignatedNumberForAnIssue                            |-> Placed(35, 6),
+              futuresOptionsTypeCode                                 |-> Placed(41, 1),
+              productId                                              |-> Placed(42, 11),
+              abbreviatedIssueCode                                   |-> Placed(53, 9),
+              issueName                                              |-> Placed(62, 80),
+              abbreviatedIssueName                                   |-> Placed(142, 40),
+              englishIssueName                                       |-> Placed(182, 80),
+              abbreviatedIssueNameInEn                               |-> Placed(262, 40),
+              marketOperationProductId                               |-> Placed(302, 3),
+              listingDate                                            |-> Placed(305, 8),
+              delistingDate                                          |-> Placed(313, 8),
+              spreadTypeCode                                         |-> Placed(321, 1),
+              paymentMethods                                         |-> Placed(322, 1),
+              directionOfPriceLimitExpansionTypeCode                 |-> Placed(323, 1),
+              finalStageOfPriceLimitExpansion                        |-> Placed(324, 3),
+              upperPriceLimit1StStage                                |-> Placed(327, 11),
+              upperPriceLimit2NdStage                                |-> Placed(338, 11),
+              upperPriceLimit3RdStage                                |-> Placed(349, 11),
+              lowerPriceLimit1StStage                                |-> Placed(360, 11),
+              lowerPriceLimit2NdStage                                |-> Placed(371, 11),
+              lowerPriceLimit3RdStage                                |-> Placed(382, 11),
+              basePrice                                              |-> Placed(393, 11),
+              underlyingAssetId                                      |-> Placed(404, 3),
+              rightsExecutionTypeCode                                |-> Placed(407, 1),
+              spreadCompositionCode                                  |-> Placed(408, 2),
+              spreadIssueIsin1                                       |-> Placed(410, 12),
+              spreadIssueIsin2                                       |-> Placed(422, 12),
+              lastTradingDate                                        |-> Placed(434, 8),
+              lastPaymentDate                                        |-> Placed(442, 8),
+              sequenceNumberForDeliveryMonth                         |-> Placed(450, 3),
+              expirationDate                                         |-> Placed(453, 8),
+              exercisePrice                                          |-> Placed(461, 18),
+              basePriceAdjustmentTypeCode                            |-> Placed(479, 1),
+              tradingUnit                                            |-> Placed(480, 22),
+              tradingMultiplier                                      |-> Placed(502, 22),
+              typeOfLiquidityProvidingLp                             |-> Placed(524, 1),
+              listingTypeCode                                        |-> Placed(525, 1),
+              atm                                                    |-> Placed(526, 11),
+              adjustmentReasonCode                                   |-> Placed(537, 2),
+              isinOfUnderlyingAsset                                  |-> Placed(539, 12),
+              closingPriceOfUnderlyingAsset                          |-> Placed(551, 11),
+              remainingDays                                          |-> Placed(562, 8),
+              adjustedBasePrice                                      |-> Placed(570, 18),
+              basePriceTypeCode                                      |-> Placed(588, 2),
+              basePriceForTradingTypeCode                            |-> Placed(590, 1),
+              previousDaysAdjustedClosingPrice                       |-> Placed(591, 18),
+              blockTradingTypeCode                                   |-> Placed(609, 1),
+              previousDaysBpmm                                       |-> Placed(610, 23),
+              basePriceOfClearingMarginsTypeCode                     |-> Placed(633, 2),
+              theoreticalSettlementPrice                             |-> Placed(635, 16),
+              baseTheoreticalPrice                                   |-> Placed(651, 16),
+              previousDaysSettlementPrice                            |-> Placed(667, 18),
+              tradingHalt                                            |-> Placed(685, 1),
+              futuresCircuitBreakersUpperLimitPrice                  |-> Placed(686, 11),
+              futuresCircuitBreakersLowerLimitPrice                  |-> Placed(697, 11),
+              exercisePriceForDisplayingNotForTrading                |-> Placed(708, 18),
+              atmTypeCode                                            |-> Placed(726, 1),
+              lastTradingDay                                         |-> Placed(727, 1),
+              dividendValueForSettlementPrice                        |-> Placed(728, 16),
+              yesterdaysClosingPrice                                 |-> Placed(744, 11),
+              yesterdaysClosingPriceTypeCode                         |-> Placed(755, 1),
+              previousDaysOpeningPrice                               |-> Placed(756, 11),
+              previousDaysHighPrice                                  |-> Placed(767, 11),
+              previousDaysLowPrice                                   |-> Placed(778, 11),
+              theFirstTradingDate                                    |-> Placed(789, 8),
+              theLastTradingTime                                     |-> Placed(797, 9),
+              settlementPriceTypeCode                                |-> Placed(806, 2),
+              disparateRatio                                         |-> Placed(808, 13),
+              previousDaysOpenInterest                               |-> Placed(821, 12),
+              previousDaysBestAsk                                    |-> Placed(833, 11),
+              previousDaysBestBid                                    |-> Placed(844, 11),
+              impliedVolatility                                      |-> Placed(855, 11),
+              theHighestPremiumOfTheLifetime                         |-> Placed(866, 11),
+              theLowestPremiumOfTheLifetime                          |-> Placed(877, 11),
+              theHighestPremiumInAYear                               |-> Placed(888, 11),
+              theLowestPremiumInAYear                                |-> Placed(899, 11),
+              theDateOfTheHighestPremiumOfTheLifetime                |-> Placed(910, 8),
+              theDateOfTheLowestPremiumOfTheLifetime                 |-> Placed(918, 8),
+              theDateOfTheHighestPremiumInAYear                      |-> Placed(926, 8),
+              theDateOfTheLowestPremiumInAYear                       |-> Placed(934, 8),
+              numberOfListingDaysPerYear                             |-> Placed(942, 8),
+              numberOfTradingDaysPerMonth                            |-> Placed(950, 8),
+              numberOfTradingDaysPerYear                             |-> Placed(958, 8),
+              numberOfPreviousDaysTrading                            |-> Placed(966, 15),
+              yesterdaysAccumulatedTradingAmount                     |-> Placed(981, 12),
+              yesterdaysAccumulatedTradingValue                      |-> Placed(993, 22),
+              previousDaysTotalAccumulatedTradingVolume              |-> Placed(1015, 15),
+              previousDaysTotalAccumulatedTradingValue               |-> Placed(1030, 22),
+              interestRate                                           |-> Placed(1052, 11),
+              openInterestLimitQuantity                              |-> Placed(1063, 15),
+              underlyingAssetProductId                               |-> Placed(1078, 4),
+              offsetRateOfAssetGroup                                 |-> Placed(1082, 11),
+              limitOrderPermissionTypeCode                           |-> Placed(1093, 5),
+              marketPriceOrderPermissionTypeCode                     |-> Placed(1098, 5),
+              conditionedOrderPermissionTypeCode                     |-> Placed(1103, 5),
+              bestFavorableOrderPermissionTypeCode                   |-> Placed(1108, 5),
+              efpTradingItem                                         |-> Placed(1113, 1),
+              flexTradingItem                                        |-> Placed(1114, 1),
+              efpTradingVolume                                       |-> Placed(1115, 12),
+              efpTradingValue                                        |-> Placed(1127, 22),
+              marketHolidays                                         |-> Placed(1149, 1),
+              limitationOfDynamicPrice                               |-> Placed(1150, 1),
+              gapBetweenUpperLimitPriceOfDynamicPriceAndTradingValue |-> Placed(1151, 11),
+              gapBetweenLowerLimitPriceOfDynamicPriceAndTradingValue |-> Placed(1162, 11),
+              underlyingAssetMarketId                                |-> Placed(1173, 3),
+              upperLimitQuantity                                     |-> Placed(1176, 23),
+              lowerLimitQuantity                                     |-> Placed(1199, 23),
+              upperLimitQuantityForBlockTrade                        |-> Placed(1222, 23),
+              lowerLimitQuantityForBlockTrade                        |-> Placed(1245, 23),
+              baseProductId                                          |-> Placed(1268, 11),
+              subsidiaryProductId                                    |-> Placed(1279, 11),
+              numberOfIssuesForBaseProduct                           |-> Placed(1290, 6),
+              numberOfIssuesForSubsidiaryProduct                     |-> Placed(1296, 6),
+              settlementWeek                                         |-> Placed(1302, 2),
+              suspendedStocks                                        |-> Placed(1304, 1),
+              designationDateForSuspendedStocks                      |-> Placed(1305, 8),
+              endKeyword                                             |-> Placed(1313, 1) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 1313) ],
+       [ value |-> [first EXCEPT !.messageSequenceNumber = Paged(1, 8), !.totalNumberOfInstrumentsOfTheContract = Paged(9, 6), !.businessDate = Paged(15, 8), !.isinCode = Paged(23, 12), !.aDesignatedNumberForAnIssue = Paged(35, 6), !.futuresOptionsTypeCode = Paged(41, 1), !.productId = Paged(42, 11), !.abbreviatedIssueCode = Paged(53, 9), !.issueName = Paged(62, 80), !.abbreviatedIssueName = Paged(142, 40), !.englishIssueName = Paged(182, 80), !.abbreviatedIssueNameInEn = Paged(262, 40), !.marketOperationProductId = Paged(302, 3), !.listingDate = Paged(305, 8), !.delistingDate = Paged(313, 8), !.spreadTypeCode = Paged(321, 1), !.paymentMethods = Paged(322, 1), !.directionOfPriceLimitExpansionTypeCode = Paged(323, 1), !.finalStageOfPriceLimitExpansion = Paged(324, 3), !.upperPriceLimit1StStage = Paged(327, 11), !.upperPriceLimit2NdStage = Paged(338, 11), !.upperPriceLimit3RdStage = Paged(349, 11), !.lowerPriceLimit1StStage = Paged(360, 11), !.lowerPriceLimit2NdStage = Paged(371, 11), !.lowerPriceLimit3RdStage = Paged(382, 11), !.basePrice = Paged(393, 11), !.underlyingAssetId = Paged(404, 3), !.rightsExecutionTypeCode = Paged(407, 1), !.spreadCompositionCode = Paged(408, 2), !.spreadIssueIsin1 = Paged(410, 12), !.spreadIssueIsin2 = Paged(422, 12), !.lastTradingDate = Paged(434, 8), !.lastPaymentDate = Paged(442, 8), !.sequenceNumberForDeliveryMonth = Paged(450, 3), !.expirationDate = Paged(453, 8), !.exercisePrice = Paged(461, 18), !.basePriceAdjustmentTypeCode = Paged(479, 1), !.tradingUnit = Paged(480, 22), !.tradingMultiplier = Paged(502, 22), !.typeOfLiquidityProvidingLp = Paged(524, 1), !.listingTypeCode = Paged(525, 1), !.atm = Paged(526, 11), !.adjustmentReasonCode = Paged(537, 2), !.isinOfUnderlyingAsset = Paged(539, 12), !.closingPriceOfUnderlyingAsset = Paged(551, 11), !.remainingDays = Paged(562, 8), !.adjustedBasePrice = Paged(570, 18), !.basePriceTypeCode = Paged(588, 2), !.basePriceForTradingTypeCode = Paged(590, 1), !.previousDaysAdjustedClosingPrice = Paged(591, 18), !.blockTradingTypeCode = Paged(609, 1), !.previousDaysBpmm = Paged(610, 23), !.basePriceOfClearingMarginsTypeCode = Paged(633, 2), !.theoreticalSettlementPrice = Paged(635, 16), !.baseTheoreticalPrice = Paged(651, 16), !.previousDaysSettlementPrice = Paged(667, 18), !.tradingHalt = Paged(685, 1), !.futuresCircuitBreakersUpperLimitPrice = Paged(686, 11), !.futuresCircuitBreakersLowerLimitPrice = Paged(697, 11), !.exercisePriceForDisplayingNotForTrading = Paged(708, 18), !.atmTypeCode = Paged(726, 1), !.lastTradingDay = Paged(727, 1), !.dividendValueForSettlementPrice = Paged(728, 16), !.yesterdaysClosingPrice = Paged(744, 11), !.yesterdaysClosingPriceTypeCode = Paged(755, 1), !.previousDaysOpeningPrice = Paged(756, 11), !.previousDaysHighPrice = Paged(767, 11), !.previousDaysLowPrice = Paged(778, 11), !.theFirstTradingDate = Paged(789, 8), !.theLastTradingTime = Paged(797, 9), !.settlementPriceTypeCode = Paged(806, 2), !.disparateRatio = Paged(808, 13), !.previousDaysOpenInterest = Paged(821, 12), !.previousDaysBestAsk = Paged(833, 11), !.previousDaysBestBid = Paged(844, 11), !.impliedVolatility = Paged(855, 11), !.theHighestPremiumOfTheLifetime = Paged(866, 11), !.theLowestPremiumOfTheLifetime = Paged(877, 11), !.theHighestPremiumInAYear = Paged(888, 11), !.theLowestPremiumInAYear = Paged(899, 11), !.theDateOfTheHighestPremiumOfTheLifetime = Paged(910, 8), !.theDateOfTheLowestPremiumOfTheLifetime = Paged(918, 8), !.theDateOfTheHighestPremiumInAYear = Paged(926, 8), !.theDateOfTheLowestPremiumInAYear = Paged(934, 8), !.numberOfListingDaysPerYear = Paged(942, 8), !.numberOfTradingDaysPerMonth = Paged(950, 8), !.numberOfTradingDaysPerYear = Paged(958, 8), !.numberOfPreviousDaysTrading = Paged(966, 15), !.yesterdaysAccumulatedTradingAmount = Paged(981, 12), !.yesterdaysAccumulatedTradingValue = Paged(993, 22), !.previousDaysTotalAccumulatedTradingVolume = Paged(1015, 15), !.previousDaysTotalAccumulatedTradingValue = Paged(1030, 22), !.interestRate = Paged(1052, 11), !.openInterestLimitQuantity = Paged(1063, 15), !.underlyingAssetProductId = Paged(1078, 4), !.offsetRateOfAssetGroup = Paged(1082, 11), !.limitOrderPermissionTypeCode = Paged(1093, 5), !.marketPriceOrderPermissionTypeCode = Paged(1098, 5), !.conditionedOrderPermissionTypeCode = Paged(1103, 5), !.bestFavorableOrderPermissionTypeCode = Paged(1108, 5), !.efpTradingItem = Paged(1113, 1), !.flexTradingItem = Paged(1114, 1), !.efpTradingVolume = Paged(1115, 12), !.efpTradingValue = Paged(1127, 22), !.marketHolidays = Paged(1149, 1), !.limitationOfDynamicPrice = Paged(1150, 1), !.gapBetweenUpperLimitPriceOfDynamicPriceAndTradingValue = Paged(1151, 11), !.gapBetweenLowerLimitPriceOfDynamicPriceAndTradingValue = Paged(1162, 11), !.underlyingAssetMarketId = Paged(1173, 3), !.upperLimitQuantity = Paged(1176, 23), !.lowerLimitQuantity = Paged(1199, 23), !.upperLimitQuantityForBlockTrade = Paged(1222, 23), !.lowerLimitQuantityForBlockTrade = Paged(1245, 23), !.baseProductId = Paged(1268, 11), !.subsidiaryProductId = Paged(1279, 11), !.numberOfIssuesForBaseProduct = Paged(1290, 6), !.numberOfIssuesForSubsidiaryProduct = Paged(1296, 6), !.settlementWeek = Paged(1302, 2), !.suspendedStocks = Paged(1304, 1), !.designationDateForSuspendedStocks = Paged(1305, 8), !.endKeyword = Paged(1313, 1)],
+         sent  |-> Paged(1, 1313) ] >>
+
+(* Derivatives Batch Data Message writes every byte where the model places it, and reads it from there *)
+LayoutDerivativesBatchDataMessage ==
+    \A at \in DOMAIN LaidDerivativesBatchDataMessage :
+        LET laid == LaidDerivativesBatchDataMessage[at]
+            read == DecodeDerivativesBatchDataMessage(laid.sent)
+        IN  /\ EncodeDerivativesBatchDataMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Equity Derivatives Adjustment Details Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidEquityDerivativesAdjustmentDetailsMessage ==
+    << [ value |-> [ messageSequenceNumber                                          |-> Placed(1, 8),
+                     businessDate                                                   |-> Placed(9, 8),
+                     isinCode                                                       |-> Placed(17, 12),
+                     denominatorCoefficientOfAdjustment                             |-> Placed(29, 18),
+                     numeratorAdjustmentOfCoefficient                               |-> Placed(47, 18),
+                     tradingMultiplierBeforeAdjustment                              |-> Placed(65, 22),
+                     tradingMultiplierAfterAdjustmentEquityOptions10                |-> Placed(87, 22),
+                     exercisePriceBeforeAdjustment                                  |-> Placed(109, 18),
+                     exercisePriceAfterAdjustment                                   |-> Placed(127, 18),
+                     adjustmentCoefficientOfOpenIntetestVolumesThatHaveBeenAdjusted |-> Placed(145, 6),
+                     endKeyword                                                     |-> Placed(151, 1) ],
+         sent  |-> Placed(1, 151) ] >>
+
+(* Equity Derivatives Adjustment Details Message writes every byte where the model places it, and reads it from there *)
+LayoutEquityDerivativesAdjustmentDetailsMessage ==
+    \A at \in DOMAIN LaidEquityDerivativesAdjustmentDetailsMessage :
+        LET laid == LaidEquityDerivativesAdjustmentDetailsMessage[at]
+            read == DecodeEquityDerivativesAdjustmentDetailsMessage(laid.sent)
+        IN  /\ EncodeEquityDerivativesAdjustmentDetailsMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Commodity Futures Settlement Reference Ktb Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidCommodityFuturesSettlementReferenceKtbMessage ==
+    << [ value |-> [ messageSequenceNumber     |-> Placed(1, 8),
+                     applicationDate           |-> Placed(9, 8),
+                     underlyingAssetId         |-> Placed(17, 3),
+                     ktbIsin                   |-> Placed(20, 12),
+                     isinOfBaseIssueForPayment |-> Placed(32, 12),
+                     conversionFactor          |-> Placed(44, 22),
+                     endKeyword                |-> Placed(66, 1) ],
+         sent  |-> Placed(1, 66) ] >>
+
+(* Commodity Futures Settlement Reference Ktb Message writes every byte where the model places it, and reads it from there *)
+LayoutCommodityFuturesSettlementReferenceKtbMessage ==
+    \A at \in DOMAIN LaidCommodityFuturesSettlementReferenceKtbMessage :
+        LET laid == LaidCommodityFuturesSettlementReferenceKtbMessage[at]
+            read == DecodeCommodityFuturesSettlementReferenceKtbMessage(laid.sent)
+        IN  /\ EncodeCommodityFuturesSettlementReferenceKtbMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Derivatives Investor Activities Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDerivativesInvestorActivitiesMessage ==
+    << [ value |-> [ date                      |-> Placed(1, 8),
+                     calculationTimeActivities |-> Placed(9, 6),
+                     transactionStatusTypeCode |-> Placed(15, 2),
+                     productId                 |-> Placed(17, 11),
+                     futuresOptionsTypeCode    |-> Placed(28, 1),
+                     investorCode              |-> Placed(29, 4),
+                     bidTradingVolume          |-> Placed(33, 10),
+                     askTradingVolume          |-> Placed(43, 10),
+                     bidTradingValue           |-> Placed(53, 22),
+                     askTradingValue           |-> Placed(75, 22),
+                     spreadBidTradingVolume    |-> Placed(97, 10),
+                     spreadAskTradingVolume    |-> Placed(107, 10),
+                     spreadBidTradingValue     |-> Placed(117, 22),
+                     spreadAskTradingValue     |-> Placed(139, 22),
+                     endKeyword                |-> Placed(161, 1) ],
+         sent  |-> Placed(1, 161) ] >>
+
+(* Derivatives Investor Activities Message writes every byte where the model places it, and reads it from there *)
+LayoutDerivativesInvestorActivitiesMessage ==
+    \A at \in DOMAIN LaidDerivativesInvestorActivitiesMessage :
+        LET laid == LaidDerivativesInvestorActivitiesMessage[at]
+            read == DecodeDerivativesInvestorActivitiesMessage(laid.sent)
+        IN  /\ EncodeDerivativesInvestorActivitiesMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Derivatives Open Interest Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDerivativesOpenInterestMessage ==
+    << [ value |-> [ isinCode                    |-> Placed(1, 12),
+                     aDesignatedNumberForAnIssue |-> Placed(13, 6),
+                     openInterestTypeCode        |-> Placed(19, 2),
+                     tradingDate                 |-> Placed(21, 8),
+                     openInterest                |-> Placed(29, 10),
+                     endKeyword                  |-> Placed(39, 1) ],
+         sent  |-> Placed(1, 39) ] >>
+
+(* Derivatives Open Interest Message writes every byte where the model places it, and reads it from there *)
+LayoutDerivativesOpenInterestMessage ==
+    \A at \in DOMAIN LaidDerivativesOpenInterestMessage :
+        LET laid == LaidDerivativesOpenInterestMessage[at]
+            read == DecodeDerivativesOpenInterestMessage(laid.sent)
+        IN  /\ EncodeDerivativesOpenInterestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Futures Settled Price Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidFuturesSettledPriceMessage ==
+    << [ value |-> [ isinCode                    |-> Placed(1, 12),
+                     aDesignatedNumberForAnIssue |-> Placed(13, 6),
+                     settlementPrice             |-> Placed(19, 18),
+                     settlementPriceTypeCode     |-> Placed(37, 2),
+                     theLastSettlementPrice      |-> Placed(39, 18),
+                     lastSettlementPriceTypeCode |-> Placed(57, 1),
+                     endKeyword                  |-> Placed(58, 1) ],
+         sent  |-> Placed(1, 58) ] >>
+
+(* Futures Settled Price Message writes every byte where the model places it, and reads it from there *)
+LayoutFuturesSettledPriceMessage ==
+    \A at \in DOMAIN LaidFuturesSettledPriceMessage :
+        LET laid == LaidFuturesSettledPriceMessage[at]
+            read == DecodeFuturesSettledPriceMessage(laid.sent)
+        IN  /\ EncodeFuturesSettledPriceMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Options Base Price Of Clearing Margins Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOptionsBasePriceOfClearingMarginsMessage ==
+    << [ value |-> [ isinCode                                         |-> Placed(1, 12),
+                     aDesignatedNumberForAnIssue                      |-> Placed(13, 6),
+                     basePriceOfClearingMargins                       |-> Placed(19, 18),
+                     basePriceOfClearingMarginsTypeCode               |-> Placed(37, 2),
+                     settlementPriceAfterExercisingAnOption           |-> Placed(39, 18),
+                     typeCodeOfSettlementPriceAfterExercisingAnOption |-> Placed(57, 1),
+                     endKeyword                                       |-> Placed(58, 1) ],
+         sent  |-> Placed(1, 58) ] >>
+
+(* Options Base Price Of Clearing Margins Message writes every byte where the model places it, and reads it from there *)
+LayoutOptionsBasePriceOfClearingMarginsMessage ==
+    \A at \in DOMAIN LaidOptionsBasePriceOfClearingMarginsMessage :
+        LET laid == LaidOptionsBasePriceOfClearingMarginsMessage[at]
+            read == DecodeOptionsBasePriceOfClearingMarginsMessage(laid.sent)
+        IN  /\ EncodeOptionsBasePriceOfClearingMarginsMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Options Implied Volatility Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOptionsImpliedVolatilityMessage ==
+    << [ value |-> [ callAveragedImpliedVolatility   |-> Placed(1, 11),
+                     putAveragedImpliedVolatility    |-> Placed(12, 11),
+                     representativeImpliedVolatility |-> Placed(23, 11),
+                     historicalVolatility90Days      |-> Placed(34, 11),
+                     endKeyword                      |-> Placed(45, 1) ],
+         sent  |-> Placed(1, 45) ] >>
+
+(* Options Implied Volatility Message writes every byte where the model places it, and reads it from there *)
+LayoutOptionsImpliedVolatilityMessage ==
+    \A at \in DOMAIN LaidOptionsImpliedVolatilityMessage :
+        LET laid == LaidOptionsImpliedVolatilityMessage[at]
+            read == DecodeOptionsImpliedVolatilityMessage(laid.sent)
+        IN  /\ EncodeOptionsImpliedVolatilityMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Options Sensitivity Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOptionsSensitivityMessage ==
+    << [ value |-> [ isinCode                    |-> Placed(1, 12),
+                     aDesignatedNumberForAnIssue |-> Placed(13, 6),
+                     calculatingDate             |-> Placed(19, 8),
+                     calculationTimeSensitivity  |-> Placed(27, 9),
+                     impliedVolatilityTypeCode   |-> Placed(36, 1),
+                     underlyingAssetId           |-> Placed(37, 3),
+                     sensitivityDelta            |-> Placed(40, 20),
+                     sensitivityTheta            |-> Placed(60, 20),
+                     sensitivityVega             |-> Placed(80, 20),
+                     sensitivityGamma            |-> Placed(100, 20),
+                     sensitivityRho              |-> Placed(120, 20),
+                     endKeyword                  |-> Placed(140, 1) ],
+         sent  |-> Placed(1, 140) ] >>
+
+(* Options Sensitivity Message writes every byte where the model places it, and reads it from there *)
+LayoutOptionsSensitivityMessage ==
+    \A at \in DOMAIN LaidOptionsSensitivityMessage :
+        LET laid == LaidOptionsSensitivityMessage[at]
+            read == DecodeOptionsSensitivityMessage(laid.sent)
+        IN  /\ EncodeOptionsSensitivityMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Commodity Futures Spot Settlement Reference Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidCommodityFuturesSpotSettlementReferenceMessage ==
+    << [ value |-> [ bisAnnouncementDate         |-> Placed(1, 8),
+                     bisAnnouncementTime         |-> Placed(9, 6),
+                     underlyingAssetId           |-> Placed(15, 3),
+                     bisYieldRatio               |-> Placed(18, 9),
+                     isinOfBaseIssueForPayment   |-> Placed(27, 12),
+                     ktbIsin                     |-> Placed(39, 12),
+                     bisTimeOfInputtingYieldRate |-> Placed(51, 4),
+                     endKeyword                  |-> Placed(55, 1) ],
+         sent  |-> Placed(1, 55) ] >>
+
+(* Commodity Futures Spot Settlement Reference Message writes every byte where the model places it, and reads it from there *)
+LayoutCommodityFuturesSpotSettlementReferenceMessage ==
+    \A at \in DOMAIN LaidCommodityFuturesSpotSettlementReferenceMessage :
+        LET laid == LaidCommodityFuturesSpotSettlementReferenceMessage[at]
+            read == DecodeCommodityFuturesSpotSettlementReferenceMessage(laid.sent)
+        IN  /\ EncodeCommodityFuturesSpotSettlementReferenceMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Daily Disclosed Rfr Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDailyDisclosedRfrMessage ==
+    << [ value |-> [ baseDate            |-> Placed(1, 8),
+                     disclosureType      |-> Placed(9, 2),
+                     disclosureDate      |-> Placed(11, 14),
+                     rfr                 |-> Placed(25, 9),
+                     indexedInterestRate |-> Placed(34, 12),
+                     interestRate30Day   |-> Placed(46, 12),
+                     interestRate90Day   |-> Placed(58, 12),
+                     interestRate180Day  |-> Placed(70, 12),
+                     endKeyword          |-> Placed(82, 1) ],
+         sent  |-> Placed(1, 82) ] >>
+
+(* Daily Disclosed Rfr Message writes every byte where the model places it, and reads it from there *)
+LayoutDailyDisclosedRfrMessage ==
+    \A at \in DOMAIN LaidDailyDisclosedRfrMessage :
+        LET laid == LaidDailyDisclosedRfrMessage[at]
+            read == DecodeDailyDisclosedRfrMessage(laid.sent)
+        IN  /\ EncodeDailyDisclosedRfrMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    << [ value |-> [ payload |-> [tag |-> PollingDataMessageCode, body |-> LaidPollingDataMessage[1].value] ],
+         sent  |-> <<73, 50, 48, 48, 48>> \o LaidPollingDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuoteFiveLevelsMessageCode, body |-> LaidDerivativesQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<66, 54, 48, 49, 86>> \o LaidDerivativesQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuoteFiveLevelsMessageCode2, body |-> LaidDerivativesQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<66, 54, 48, 50, 86>> \o LaidDerivativesQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuoteFiveLevelsMessageCode3, body |-> LaidDerivativesQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<66, 54, 48, 51, 86>> \o LaidDerivativesQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuoteFiveLevelsMessageCode4, body |-> LaidDerivativesQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<66, 54, 48, 54, 86>> \o LaidDerivativesQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuoteFiveLevelsMessageCode5, body |-> LaidDerivativesQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<66, 54, 48, 55, 86>> \o LaidDerivativesQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuoteFiveLevelsMessageCode6, body |-> LaidDerivativesQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<66, 54, 48, 56, 86>> \o LaidDerivativesQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuoteFiveLevelsMessageCode7, body |-> LaidDerivativesQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<66, 54, 48, 57, 86>> \o LaidDerivativesQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuoteFiveLevelsMessageCode8, body |-> LaidDerivativesQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<66, 54, 49, 48, 86>> \o LaidDerivativesQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuoteFiveLevelsMessageCode9, body |-> LaidDerivativesQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<66, 54, 49, 49, 86>> \o LaidDerivativesQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuoteFiveLevelsMessageCode10, body |-> LaidDerivativesQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<66, 54, 49, 50, 86>> \o LaidDerivativesQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuoteFiveLevelsMessageCode11, body |-> LaidDerivativesQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<66, 54, 49, 51, 86>> \o LaidDerivativesQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuoteFiveLevelsMessageCode12, body |-> LaidDerivativesQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<66, 54, 49, 53, 86>> \o LaidDerivativesQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuoteFiveLevelsMessageCode13, body |-> LaidDerivativesQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<66, 54, 49, 54, 86>> \o LaidDerivativesQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuoteFiveLevelsMessageCode14, body |-> LaidDerivativesQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<66, 54, 49, 55, 86>> \o LaidDerivativesQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuoteTenLevelsMessageCode, body |-> LaidDerivativesQuoteTenLevelsMessage[1].value] ],
+         sent  |-> <<66, 54, 48, 52, 86>> \o LaidDerivativesQuoteTenLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuoteTenLevelsMessageCode2, body |-> LaidDerivativesQuoteTenLevelsMessage[1].value] ],
+         sent  |-> <<66, 54, 48, 53, 86>> \o LaidDerivativesQuoteTenLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuoteTenLevelsMessageCode3, body |-> LaidDerivativesQuoteTenLevelsMessage[1].value] ],
+         sent  |-> <<66, 54, 49, 56, 86>> \o LaidDerivativesQuoteTenLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesSnapshotFiveLevelsMessageCode, body |-> LaidDerivativesSnapshotFiveLevelsMessage[1].value] ],
+         sent  |-> <<66, 50, 48, 49, 86>> \o LaidDerivativesSnapshotFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesSnapshotFiveLevelsMessageCode2, body |-> LaidDerivativesSnapshotFiveLevelsMessage[1].value] ],
+         sent  |-> <<66, 50, 48, 50, 86>> \o LaidDerivativesSnapshotFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesSnapshotFiveLevelsMessageCode3, body |-> LaidDerivativesSnapshotFiveLevelsMessage[1].value] ],
+         sent  |-> <<66, 50, 48, 51, 86>> \o LaidDerivativesSnapshotFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesSnapshotFiveLevelsMessageCode4, body |-> LaidDerivativesSnapshotFiveLevelsMessage[1].value] ],
+         sent  |-> <<66, 50, 48, 54, 86>> \o LaidDerivativesSnapshotFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesSnapshotFiveLevelsMessageCode5, body |-> LaidDerivativesSnapshotFiveLevelsMessage[1].value] ],
+         sent  |-> <<66, 50, 48, 55, 86>> \o LaidDerivativesSnapshotFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesSnapshotFiveLevelsMessageCode6, body |-> LaidDerivativesSnapshotFiveLevelsMessage[1].value] ],
+         sent  |-> <<66, 50, 48, 56, 86>> \o LaidDerivativesSnapshotFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesSnapshotFiveLevelsMessageCode7, body |-> LaidDerivativesSnapshotFiveLevelsMessage[1].value] ],
+         sent  |-> <<66, 50, 48, 57, 86>> \o LaidDerivativesSnapshotFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesSnapshotFiveLevelsMessageCode8, body |-> LaidDerivativesSnapshotFiveLevelsMessage[1].value] ],
+         sent  |-> <<66, 50, 49, 48, 86>> \o LaidDerivativesSnapshotFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesSnapshotFiveLevelsMessageCode9, body |-> LaidDerivativesSnapshotFiveLevelsMessage[1].value] ],
+         sent  |-> <<66, 50, 49, 49, 86>> \o LaidDerivativesSnapshotFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesSnapshotFiveLevelsMessageCode10, body |-> LaidDerivativesSnapshotFiveLevelsMessage[1].value] ],
+         sent  |-> <<66, 50, 49, 50, 86>> \o LaidDerivativesSnapshotFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesSnapshotFiveLevelsMessageCode11, body |-> LaidDerivativesSnapshotFiveLevelsMessage[1].value] ],
+         sent  |-> <<66, 50, 49, 51, 86>> \o LaidDerivativesSnapshotFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesSnapshotFiveLevelsMessageCode12, body |-> LaidDerivativesSnapshotFiveLevelsMessage[1].value] ],
+         sent  |-> <<66, 50, 49, 53, 86>> \o LaidDerivativesSnapshotFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesSnapshotFiveLevelsMessageCode13, body |-> LaidDerivativesSnapshotFiveLevelsMessage[1].value] ],
+         sent  |-> <<66, 50, 49, 54, 86>> \o LaidDerivativesSnapshotFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesSnapshotFiveLevelsMessageCode14, body |-> LaidDerivativesSnapshotFiveLevelsMessage[1].value] ],
+         sent  |-> <<66, 50, 49, 55, 86>> \o LaidDerivativesSnapshotFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesSnapshotTenLevelsMessageCode, body |-> LaidDerivativesSnapshotTenLevelsMessage[1].value] ],
+         sent  |-> <<66, 50, 48, 52, 86>> \o LaidDerivativesSnapshotTenLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesSnapshotTenLevelsMessageCode2, body |-> LaidDerivativesSnapshotTenLevelsMessage[1].value] ],
+         sent  |-> <<66, 50, 48, 53, 86>> \o LaidDerivativesSnapshotTenLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesSnapshotTenLevelsMessageCode3, body |-> LaidDerivativesSnapshotTenLevelsMessage[1].value] ],
+         sent  |-> <<66, 50, 49, 56, 86>> \o LaidDerivativesSnapshotTenLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledMessageCode, body |-> LaidDerivativesOrderFilledMessage[1].value] ],
+         sent  |-> <<65, 51, 48, 49, 86>> \o LaidDerivativesOrderFilledMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledMessageCode2, body |-> LaidDerivativesOrderFilledMessage[1].value] ],
+         sent  |-> <<65, 51, 48, 50, 86>> \o LaidDerivativesOrderFilledMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledMessageCode3, body |-> LaidDerivativesOrderFilledMessage[1].value] ],
+         sent  |-> <<65, 51, 48, 51, 86>> \o LaidDerivativesOrderFilledMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledMessageCode4, body |-> LaidDerivativesOrderFilledMessage[1].value] ],
+         sent  |-> <<65, 51, 48, 52, 86>> \o LaidDerivativesOrderFilledMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledMessageCode5, body |-> LaidDerivativesOrderFilledMessage[1].value] ],
+         sent  |-> <<65, 51, 48, 53, 86>> \o LaidDerivativesOrderFilledMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledMessageCode6, body |-> LaidDerivativesOrderFilledMessage[1].value] ],
+         sent  |-> <<65, 51, 48, 54, 86>> \o LaidDerivativesOrderFilledMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledMessageCode7, body |-> LaidDerivativesOrderFilledMessage[1].value] ],
+         sent  |-> <<65, 51, 48, 55, 86>> \o LaidDerivativesOrderFilledMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledMessageCode8, body |-> LaidDerivativesOrderFilledMessage[1].value] ],
+         sent  |-> <<65, 51, 48, 56, 86>> \o LaidDerivativesOrderFilledMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledMessageCode9, body |-> LaidDerivativesOrderFilledMessage[1].value] ],
+         sent  |-> <<65, 51, 48, 57, 86>> \o LaidDerivativesOrderFilledMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledMessageCode10, body |-> LaidDerivativesOrderFilledMessage[1].value] ],
+         sent  |-> <<65, 51, 49, 48, 86>> \o LaidDerivativesOrderFilledMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledMessageCode11, body |-> LaidDerivativesOrderFilledMessage[1].value] ],
+         sent  |-> <<65, 51, 49, 49, 86>> \o LaidDerivativesOrderFilledMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledMessageCode12, body |-> LaidDerivativesOrderFilledMessage[1].value] ],
+         sent  |-> <<65, 51, 49, 50, 86>> \o LaidDerivativesOrderFilledMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledMessageCode13, body |-> LaidDerivativesOrderFilledMessage[1].value] ],
+         sent  |-> <<65, 51, 49, 51, 86>> \o LaidDerivativesOrderFilledMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledMessageCode14, body |-> LaidDerivativesOrderFilledMessage[1].value] ],
+         sent  |-> <<65, 51, 49, 53, 86>> \o LaidDerivativesOrderFilledMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledMessageCode15, body |-> LaidDerivativesOrderFilledMessage[1].value] ],
+         sent  |-> <<65, 51, 49, 54, 86>> \o LaidDerivativesOrderFilledMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledMessageCode16, body |-> LaidDerivativesOrderFilledMessage[1].value] ],
+         sent  |-> <<65, 51, 49, 55, 86>> \o LaidDerivativesOrderFilledMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledMessageCode17, body |-> LaidDerivativesOrderFilledMessage[1].value] ],
+         sent  |-> <<65, 51, 49, 56, 86>> \o LaidDerivativesOrderFilledMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledPlusQuoteFiveLevelsMessageCode, body |-> LaidDerivativesOrderFilledPlusQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<71, 55, 48, 49, 86>> \o LaidDerivativesOrderFilledPlusQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledPlusQuoteFiveLevelsMessageCode2, body |-> LaidDerivativesOrderFilledPlusQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<71, 55, 48, 50, 86>> \o LaidDerivativesOrderFilledPlusQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledPlusQuoteFiveLevelsMessageCode3, body |-> LaidDerivativesOrderFilledPlusQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<71, 55, 48, 51, 86>> \o LaidDerivativesOrderFilledPlusQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledPlusQuoteFiveLevelsMessageCode4, body |-> LaidDerivativesOrderFilledPlusQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<71, 55, 48, 54, 86>> \o LaidDerivativesOrderFilledPlusQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledPlusQuoteFiveLevelsMessageCode5, body |-> LaidDerivativesOrderFilledPlusQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<71, 55, 48, 55, 86>> \o LaidDerivativesOrderFilledPlusQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledPlusQuoteFiveLevelsMessageCode6, body |-> LaidDerivativesOrderFilledPlusQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<71, 55, 48, 56, 86>> \o LaidDerivativesOrderFilledPlusQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledPlusQuoteFiveLevelsMessageCode7, body |-> LaidDerivativesOrderFilledPlusQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<71, 55, 48, 57, 86>> \o LaidDerivativesOrderFilledPlusQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledPlusQuoteFiveLevelsMessageCode8, body |-> LaidDerivativesOrderFilledPlusQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<71, 55, 49, 48, 86>> \o LaidDerivativesOrderFilledPlusQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledPlusQuoteFiveLevelsMessageCode9, body |-> LaidDerivativesOrderFilledPlusQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<71, 55, 49, 49, 86>> \o LaidDerivativesOrderFilledPlusQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledPlusQuoteFiveLevelsMessageCode10, body |-> LaidDerivativesOrderFilledPlusQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<71, 55, 49, 50, 86>> \o LaidDerivativesOrderFilledPlusQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledPlusQuoteFiveLevelsMessageCode11, body |-> LaidDerivativesOrderFilledPlusQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<71, 55, 49, 51, 86>> \o LaidDerivativesOrderFilledPlusQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledPlusQuoteFiveLevelsMessageCode12, body |-> LaidDerivativesOrderFilledPlusQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<71, 55, 49, 53, 86>> \o LaidDerivativesOrderFilledPlusQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledPlusQuoteFiveLevelsMessageCode13, body |-> LaidDerivativesOrderFilledPlusQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<71, 55, 49, 54, 86>> \o LaidDerivativesOrderFilledPlusQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledPlusQuoteFiveLevelsMessageCode14, body |-> LaidDerivativesOrderFilledPlusQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<71, 55, 49, 55, 86>> \o LaidDerivativesOrderFilledPlusQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledPlusQuoteTenLevelsMessageCode, body |-> LaidDerivativesOrderFilledPlusQuoteTenLevelsMessage[1].value] ],
+         sent  |-> <<71, 55, 48, 52, 86>> \o LaidDerivativesOrderFilledPlusQuoteTenLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledPlusQuoteTenLevelsMessageCode2, body |-> LaidDerivativesOrderFilledPlusQuoteTenLevelsMessage[1].value] ],
+         sent  |-> <<71, 55, 48, 53, 86>> \o LaidDerivativesOrderFilledPlusQuoteTenLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOrderFilledPlusQuoteTenLevelsMessageCode3, body |-> LaidDerivativesOrderFilledPlusQuoteTenLevelsMessage[1].value] ],
+         sent  |-> <<71, 55, 49, 56, 86>> \o LaidDerivativesOrderFilledPlusQuoteTenLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsPlusQuoteFiveLevelsMessageCode, body |-> LaidDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<82, 49, 48, 49, 86>> \o LaidDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsPlusQuoteFiveLevelsMessageCode2, body |-> LaidDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<82, 49, 48, 50, 86>> \o LaidDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsPlusQuoteFiveLevelsMessageCode3, body |-> LaidDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<82, 49, 48, 51, 86>> \o LaidDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsPlusQuoteFiveLevelsMessageCode4, body |-> LaidDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<82, 49, 48, 54, 86>> \o LaidDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsPlusQuoteFiveLevelsMessageCode5, body |-> LaidDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<82, 49, 48, 55, 86>> \o LaidDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsPlusQuoteFiveLevelsMessageCode6, body |-> LaidDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<82, 49, 48, 56, 86>> \o LaidDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsPlusQuoteFiveLevelsMessageCode7, body |-> LaidDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<82, 49, 48, 57, 86>> \o LaidDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsPlusQuoteFiveLevelsMessageCode8, body |-> LaidDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<82, 49, 49, 48, 86>> \o LaidDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsPlusQuoteFiveLevelsMessageCode9, body |-> LaidDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<82, 49, 49, 49, 86>> \o LaidDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsPlusQuoteFiveLevelsMessageCode10, body |-> LaidDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<82, 49, 49, 50, 86>> \o LaidDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsPlusQuoteFiveLevelsMessageCode11, body |-> LaidDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<82, 49, 49, 51, 86>> \o LaidDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsPlusQuoteFiveLevelsMessageCode12, body |-> LaidDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<82, 49, 49, 53, 86>> \o LaidDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsPlusQuoteFiveLevelsMessageCode13, body |-> LaidDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<82, 49, 49, 54, 86>> \o LaidDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsPlusQuoteFiveLevelsMessageCode14, body |-> LaidDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage[1].value] ],
+         sent  |-> <<82, 49, 49, 55, 86>> \o LaidDerivativesMarketOperationTsPlusQuoteFiveLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsPlusQuoteTenLevelsMessageCode, body |-> LaidDerivativesMarketOperationTsPlusQuoteTenLevelsMessage[1].value] ],
+         sent  |-> <<82, 49, 48, 52, 86>> \o LaidDerivativesMarketOperationTsPlusQuoteTenLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsPlusQuoteTenLevelsMessageCode2, body |-> LaidDerivativesMarketOperationTsPlusQuoteTenLevelsMessage[1].value] ],
+         sent  |-> <<82, 49, 48, 53, 86>> \o LaidDerivativesMarketOperationTsPlusQuoteTenLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsPlusQuoteTenLevelsMessageCode3, body |-> LaidDerivativesMarketOperationTsPlusQuoteTenLevelsMessage[1].value] ],
+         sent  |-> <<82, 49, 49, 56, 86>> \o LaidDerivativesMarketOperationTsPlusQuoteTenLevelsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesNegotiatedTradeMessageCode, body |-> LaidDerivativesNegotiatedTradeMessage[1].value] ],
+         sent  |-> <<67, 52, 48, 49, 86>> \o LaidDerivativesNegotiatedTradeMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesNegotiatedTradeMessageCode2, body |-> LaidDerivativesNegotiatedTradeMessage[1].value] ],
+         sent  |-> <<67, 52, 48, 50, 86>> \o LaidDerivativesNegotiatedTradeMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesNegotiatedTradeMessageCode3, body |-> LaidDerivativesNegotiatedTradeMessage[1].value] ],
+         sent  |-> <<67, 52, 48, 51, 86>> \o LaidDerivativesNegotiatedTradeMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesNegotiatedTradeMessageCode4, body |-> LaidDerivativesNegotiatedTradeMessage[1].value] ],
+         sent  |-> <<67, 52, 48, 52, 86>> \o LaidDerivativesNegotiatedTradeMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesNegotiatedTradeMessageCode5, body |-> LaidDerivativesNegotiatedTradeMessage[1].value] ],
+         sent  |-> <<67, 52, 48, 53, 86>> \o LaidDerivativesNegotiatedTradeMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesNegotiatedTradeMessageCode6, body |-> LaidDerivativesNegotiatedTradeMessage[1].value] ],
+         sent  |-> <<67, 52, 48, 54, 86>> \o LaidDerivativesNegotiatedTradeMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesNegotiatedTradeMessageCode7, body |-> LaidDerivativesNegotiatedTradeMessage[1].value] ],
+         sent  |-> <<67, 52, 48, 55, 86>> \o LaidDerivativesNegotiatedTradeMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesNegotiatedTradeMessageCode8, body |-> LaidDerivativesNegotiatedTradeMessage[1].value] ],
+         sent  |-> <<67, 52, 48, 56, 86>> \o LaidDerivativesNegotiatedTradeMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesNegotiatedTradeMessageCode9, body |-> LaidDerivativesNegotiatedTradeMessage[1].value] ],
+         sent  |-> <<67, 52, 48, 57, 86>> \o LaidDerivativesNegotiatedTradeMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesNegotiatedTradeMessageCode10, body |-> LaidDerivativesNegotiatedTradeMessage[1].value] ],
+         sent  |-> <<67, 52, 49, 48, 86>> \o LaidDerivativesNegotiatedTradeMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesNegotiatedTradeMessageCode11, body |-> LaidDerivativesNegotiatedTradeMessage[1].value] ],
+         sent  |-> <<67, 52, 49, 49, 86>> \o LaidDerivativesNegotiatedTradeMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesNegotiatedTradeMessageCode12, body |-> LaidDerivativesNegotiatedTradeMessage[1].value] ],
+         sent  |-> <<67, 52, 49, 50, 86>> \o LaidDerivativesNegotiatedTradeMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesNegotiatedTradeMessageCode13, body |-> LaidDerivativesNegotiatedTradeMessage[1].value] ],
+         sent  |-> <<67, 52, 49, 51, 86>> \o LaidDerivativesNegotiatedTradeMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesNegotiatedTradeMessageCode14, body |-> LaidDerivativesNegotiatedTradeMessage[1].value] ],
+         sent  |-> <<67, 52, 49, 53, 86>> \o LaidDerivativesNegotiatedTradeMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesNegotiatedTradeMessageCode15, body |-> LaidDerivativesNegotiatedTradeMessage[1].value] ],
+         sent  |-> <<67, 52, 49, 54, 86>> \o LaidDerivativesNegotiatedTradeMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesNegotiatedTradeMessageCode16, body |-> LaidDerivativesNegotiatedTradeMessage[1].value] ],
+         sent  |-> <<67, 52, 49, 55, 86>> \o LaidDerivativesNegotiatedTradeMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesNegotiatedTradeMessageCode17, body |-> LaidDerivativesNegotiatedTradeMessage[1].value] ],
+         sent  |-> <<67, 52, 49, 56, 86>> \o LaidDerivativesNegotiatedTradeMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsMessageCode, body |-> LaidDerivativesMarketOperationTsMessage[1].value] ],
+         sent  |-> <<65, 55, 48, 49, 83>> \o LaidDerivativesMarketOperationTsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsMessageCode2, body |-> LaidDerivativesMarketOperationTsMessage[1].value] ],
+         sent  |-> <<65, 55, 48, 50, 83>> \o LaidDerivativesMarketOperationTsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsMessageCode3, body |-> LaidDerivativesMarketOperationTsMessage[1].value] ],
+         sent  |-> <<65, 55, 48, 51, 83>> \o LaidDerivativesMarketOperationTsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsMessageCode4, body |-> LaidDerivativesMarketOperationTsMessage[1].value] ],
+         sent  |-> <<65, 55, 48, 52, 83>> \o LaidDerivativesMarketOperationTsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsMessageCode5, body |-> LaidDerivativesMarketOperationTsMessage[1].value] ],
+         sent  |-> <<65, 55, 48, 53, 83>> \o LaidDerivativesMarketOperationTsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsMessageCode6, body |-> LaidDerivativesMarketOperationTsMessage[1].value] ],
+         sent  |-> <<65, 55, 48, 49, 81>> \o LaidDerivativesMarketOperationTsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsMessageCode7, body |-> LaidDerivativesMarketOperationTsMessage[1].value] ],
+         sent  |-> <<65, 55, 48, 49, 88>> \o LaidDerivativesMarketOperationTsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsMessageCode8, body |-> LaidDerivativesMarketOperationTsMessage[1].value] ],
+         sent  |-> <<65, 55, 48, 49, 66>> \o LaidDerivativesMarketOperationTsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsMessageCode9, body |-> LaidDerivativesMarketOperationTsMessage[1].value] ],
+         sent  |-> <<65, 55, 48, 49, 77>> \o LaidDerivativesMarketOperationTsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsMessageCode10, body |-> LaidDerivativesMarketOperationTsMessage[1].value] ],
+         sent  |-> <<65, 55, 48, 49, 75>> \o LaidDerivativesMarketOperationTsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsMessageCode11, body |-> LaidDerivativesMarketOperationTsMessage[1].value] ],
+         sent  |-> <<65, 55, 48, 49, 82>> \o LaidDerivativesMarketOperationTsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsMessageCode12, body |-> LaidDerivativesMarketOperationTsMessage[1].value] ],
+         sent  |-> <<65, 55, 48, 49, 86>> \o LaidDerivativesMarketOperationTsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsMessageCode13, body |-> LaidDerivativesMarketOperationTsMessage[1].value] ],
+         sent  |-> <<65, 55, 48, 50, 86>> \o LaidDerivativesMarketOperationTsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsMessageCode14, body |-> LaidDerivativesMarketOperationTsMessage[1].value] ],
+         sent  |-> <<65, 55, 48, 51, 86>> \o LaidDerivativesMarketOperationTsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsMessageCode15, body |-> LaidDerivativesMarketOperationTsMessage[1].value] ],
+         sent  |-> <<65, 55, 48, 52, 86>> \o LaidDerivativesMarketOperationTsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsMessageCode16, body |-> LaidDerivativesMarketOperationTsMessage[1].value] ],
+         sent  |-> <<65, 55, 48, 53, 86>> \o LaidDerivativesMarketOperationTsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsMessageCode17, body |-> LaidDerivativesMarketOperationTsMessage[1].value] ],
+         sent  |-> <<65, 55, 48, 54, 86>> \o LaidDerivativesMarketOperationTsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsMessageCode18, body |-> LaidDerivativesMarketOperationTsMessage[1].value] ],
+         sent  |-> <<65, 55, 48, 55, 86>> \o LaidDerivativesMarketOperationTsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsMessageCode19, body |-> LaidDerivativesMarketOperationTsMessage[1].value] ],
+         sent  |-> <<65, 55, 48, 56, 86>> \o LaidDerivativesMarketOperationTsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsMessageCode20, body |-> LaidDerivativesMarketOperationTsMessage[1].value] ],
+         sent  |-> <<65, 55, 48, 57, 86>> \o LaidDerivativesMarketOperationTsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsMessageCode21, body |-> LaidDerivativesMarketOperationTsMessage[1].value] ],
+         sent  |-> <<65, 55, 49, 48, 86>> \o LaidDerivativesMarketOperationTsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsMessageCode22, body |-> LaidDerivativesMarketOperationTsMessage[1].value] ],
+         sent  |-> <<65, 55, 49, 49, 86>> \o LaidDerivativesMarketOperationTsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsMessageCode23, body |-> LaidDerivativesMarketOperationTsMessage[1].value] ],
+         sent  |-> <<65, 55, 49, 50, 86>> \o LaidDerivativesMarketOperationTsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsMessageCode24, body |-> LaidDerivativesMarketOperationTsMessage[1].value] ],
+         sent  |-> <<65, 55, 49, 51, 86>> \o LaidDerivativesMarketOperationTsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsMessageCode25, body |-> LaidDerivativesMarketOperationTsMessage[1].value] ],
+         sent  |-> <<65, 55, 49, 53, 86>> \o LaidDerivativesMarketOperationTsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsMessageCode26, body |-> LaidDerivativesMarketOperationTsMessage[1].value] ],
+         sent  |-> <<65, 55, 49, 54, 86>> \o LaidDerivativesMarketOperationTsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsMessageCode27, body |-> LaidDerivativesMarketOperationTsMessage[1].value] ],
+         sent  |-> <<65, 55, 49, 55, 86>> \o LaidDerivativesMarketOperationTsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsMessageCode28, body |-> LaidDerivativesMarketOperationTsMessage[1].value] ],
+         sent  |-> <<65, 55, 49, 56, 86>> \o LaidDerivativesMarketOperationTsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsMessageCode29, body |-> LaidDerivativesMarketOperationTsMessage[1].value] ],
+         sent  |-> <<65, 55, 48, 49, 71>> \o LaidDerivativesMarketOperationTsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationTsMessageCode30, body |-> LaidDerivativesMarketOperationTsMessage[1].value] ],
+         sent  |-> <<65, 55, 48, 49, 69>> \o LaidDerivativesMarketOperationTsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesIssueClosingMessageCode, body |-> LaidDerivativesIssueClosingMessage[1].value] ],
+         sent  |-> <<65, 54, 48, 49, 86>> \o LaidDerivativesIssueClosingMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesIssueClosingMessageCode2, body |-> LaidDerivativesIssueClosingMessage[1].value] ],
+         sent  |-> <<65, 54, 48, 50, 86>> \o LaidDerivativesIssueClosingMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesIssueClosingMessageCode3, body |-> LaidDerivativesIssueClosingMessage[1].value] ],
+         sent  |-> <<65, 54, 48, 51, 86>> \o LaidDerivativesIssueClosingMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesIssueClosingMessageCode4, body |-> LaidDerivativesIssueClosingMessage[1].value] ],
+         sent  |-> <<65, 54, 48, 52, 86>> \o LaidDerivativesIssueClosingMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesIssueClosingMessageCode5, body |-> LaidDerivativesIssueClosingMessage[1].value] ],
+         sent  |-> <<65, 54, 48, 53, 86>> \o LaidDerivativesIssueClosingMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesIssueClosingMessageCode6, body |-> LaidDerivativesIssueClosingMessage[1].value] ],
+         sent  |-> <<65, 54, 48, 54, 86>> \o LaidDerivativesIssueClosingMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesIssueClosingMessageCode7, body |-> LaidDerivativesIssueClosingMessage[1].value] ],
+         sent  |-> <<65, 54, 48, 55, 86>> \o LaidDerivativesIssueClosingMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesIssueClosingMessageCode8, body |-> LaidDerivativesIssueClosingMessage[1].value] ],
+         sent  |-> <<65, 54, 48, 56, 86>> \o LaidDerivativesIssueClosingMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesIssueClosingMessageCode9, body |-> LaidDerivativesIssueClosingMessage[1].value] ],
+         sent  |-> <<65, 54, 48, 57, 86>> \o LaidDerivativesIssueClosingMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesIssueClosingMessageCode10, body |-> LaidDerivativesIssueClosingMessage[1].value] ],
+         sent  |-> <<65, 54, 49, 48, 86>> \o LaidDerivativesIssueClosingMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesIssueClosingMessageCode11, body |-> LaidDerivativesIssueClosingMessage[1].value] ],
+         sent  |-> <<65, 54, 49, 49, 86>> \o LaidDerivativesIssueClosingMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesIssueClosingMessageCode12, body |-> LaidDerivativesIssueClosingMessage[1].value] ],
+         sent  |-> <<65, 54, 49, 50, 86>> \o LaidDerivativesIssueClosingMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesIssueClosingMessageCode13, body |-> LaidDerivativesIssueClosingMessage[1].value] ],
+         sent  |-> <<65, 54, 49, 51, 86>> \o LaidDerivativesIssueClosingMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesIssueClosingMessageCode14, body |-> LaidDerivativesIssueClosingMessage[1].value] ],
+         sent  |-> <<65, 54, 49, 53, 86>> \o LaidDerivativesIssueClosingMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesIssueClosingMessageCode15, body |-> LaidDerivativesIssueClosingMessage[1].value] ],
+         sent  |-> <<65, 54, 49, 54, 86>> \o LaidDerivativesIssueClosingMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesIssueClosingMessageCode16, body |-> LaidDerivativesIssueClosingMessage[1].value] ],
+         sent  |-> <<65, 54, 49, 55, 86>> \o LaidDerivativesIssueClosingMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesIssueClosingMessageCode17, body |-> LaidDerivativesIssueClosingMessage[1].value] ],
+         sent  |-> <<65, 54, 49, 56, 86>> \o LaidDerivativesIssueClosingMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationScheduleMessageCode, body |-> LaidDerivativesMarketOperationScheduleMessage[1].value] ],
+         sent  |-> <<77, 52, 48, 49, 83>> \o LaidDerivativesMarketOperationScheduleMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationScheduleMessageCode2, body |-> LaidDerivativesMarketOperationScheduleMessage[1].value] ],
+         sent  |-> <<77, 52, 48, 50, 83>> \o LaidDerivativesMarketOperationScheduleMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationScheduleMessageCode3, body |-> LaidDerivativesMarketOperationScheduleMessage[1].value] ],
+         sent  |-> <<77, 52, 48, 51, 83>> \o LaidDerivativesMarketOperationScheduleMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationScheduleMessageCode4, body |-> LaidDerivativesMarketOperationScheduleMessage[1].value] ],
+         sent  |-> <<77, 52, 48, 52, 83>> \o LaidDerivativesMarketOperationScheduleMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationScheduleMessageCode5, body |-> LaidDerivativesMarketOperationScheduleMessage[1].value] ],
+         sent  |-> <<77, 52, 48, 53, 83>> \o LaidDerivativesMarketOperationScheduleMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationScheduleMessageCode6, body |-> LaidDerivativesMarketOperationScheduleMessage[1].value] ],
+         sent  |-> <<77, 52, 48, 49, 81>> \o LaidDerivativesMarketOperationScheduleMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationScheduleMessageCode7, body |-> LaidDerivativesMarketOperationScheduleMessage[1].value] ],
+         sent  |-> <<77, 52, 48, 49, 88>> \o LaidDerivativesMarketOperationScheduleMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationScheduleMessageCode8, body |-> LaidDerivativesMarketOperationScheduleMessage[1].value] ],
+         sent  |-> <<77, 52, 48, 49, 66>> \o LaidDerivativesMarketOperationScheduleMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationScheduleMessageCode9, body |-> LaidDerivativesMarketOperationScheduleMessage[1].value] ],
+         sent  |-> <<77, 52, 48, 49, 77>> \o LaidDerivativesMarketOperationScheduleMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationScheduleMessageCode10, body |-> LaidDerivativesMarketOperationScheduleMessage[1].value] ],
+         sent  |-> <<77, 52, 48, 49, 75>> \o LaidDerivativesMarketOperationScheduleMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationScheduleMessageCode11, body |-> LaidDerivativesMarketOperationScheduleMessage[1].value] ],
+         sent  |-> <<77, 52, 48, 49, 82>> \o LaidDerivativesMarketOperationScheduleMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationScheduleMessageCode12, body |-> LaidDerivativesMarketOperationScheduleMessage[1].value] ],
+         sent  |-> <<77, 52, 48, 49, 86>> \o LaidDerivativesMarketOperationScheduleMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationScheduleMessageCode13, body |-> LaidDerivativesMarketOperationScheduleMessage[1].value] ],
+         sent  |-> <<77, 52, 48, 50, 86>> \o LaidDerivativesMarketOperationScheduleMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationScheduleMessageCode14, body |-> LaidDerivativesMarketOperationScheduleMessage[1].value] ],
+         sent  |-> <<77, 52, 48, 51, 86>> \o LaidDerivativesMarketOperationScheduleMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationScheduleMessageCode15, body |-> LaidDerivativesMarketOperationScheduleMessage[1].value] ],
+         sent  |-> <<77, 52, 48, 52, 86>> \o LaidDerivativesMarketOperationScheduleMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationScheduleMessageCode16, body |-> LaidDerivativesMarketOperationScheduleMessage[1].value] ],
+         sent  |-> <<77, 52, 48, 53, 86>> \o LaidDerivativesMarketOperationScheduleMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationScheduleMessageCode17, body |-> LaidDerivativesMarketOperationScheduleMessage[1].value] ],
+         sent  |-> <<77, 52, 48, 54, 86>> \o LaidDerivativesMarketOperationScheduleMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationScheduleMessageCode18, body |-> LaidDerivativesMarketOperationScheduleMessage[1].value] ],
+         sent  |-> <<77, 52, 48, 55, 86>> \o LaidDerivativesMarketOperationScheduleMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationScheduleMessageCode19, body |-> LaidDerivativesMarketOperationScheduleMessage[1].value] ],
+         sent  |-> <<77, 52, 48, 56, 86>> \o LaidDerivativesMarketOperationScheduleMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationScheduleMessageCode20, body |-> LaidDerivativesMarketOperationScheduleMessage[1].value] ],
+         sent  |-> <<77, 52, 48, 57, 86>> \o LaidDerivativesMarketOperationScheduleMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationScheduleMessageCode21, body |-> LaidDerivativesMarketOperationScheduleMessage[1].value] ],
+         sent  |-> <<77, 52, 49, 48, 86>> \o LaidDerivativesMarketOperationScheduleMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationScheduleMessageCode22, body |-> LaidDerivativesMarketOperationScheduleMessage[1].value] ],
+         sent  |-> <<77, 52, 49, 49, 86>> \o LaidDerivativesMarketOperationScheduleMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationScheduleMessageCode23, body |-> LaidDerivativesMarketOperationScheduleMessage[1].value] ],
+         sent  |-> <<77, 52, 49, 50, 86>> \o LaidDerivativesMarketOperationScheduleMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationScheduleMessageCode24, body |-> LaidDerivativesMarketOperationScheduleMessage[1].value] ],
+         sent  |-> <<77, 52, 49, 51, 86>> \o LaidDerivativesMarketOperationScheduleMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationScheduleMessageCode25, body |-> LaidDerivativesMarketOperationScheduleMessage[1].value] ],
+         sent  |-> <<77, 52, 49, 53, 86>> \o LaidDerivativesMarketOperationScheduleMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationScheduleMessageCode26, body |-> LaidDerivativesMarketOperationScheduleMessage[1].value] ],
+         sent  |-> <<77, 52, 49, 54, 86>> \o LaidDerivativesMarketOperationScheduleMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationScheduleMessageCode27, body |-> LaidDerivativesMarketOperationScheduleMessage[1].value] ],
+         sent  |-> <<77, 52, 49, 55, 86>> \o LaidDerivativesMarketOperationScheduleMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationScheduleMessageCode28, body |-> LaidDerivativesMarketOperationScheduleMessage[1].value] ],
+         sent  |-> <<77, 52, 49, 56, 86>> \o LaidDerivativesMarketOperationScheduleMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationScheduleMessageCode29, body |-> LaidDerivativesMarketOperationScheduleMessage[1].value] ],
+         sent  |-> <<77, 52, 48, 49, 71>> \o LaidDerivativesMarketOperationScheduleMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesMarketOperationScheduleMessageCode30, body |-> LaidDerivativesMarketOperationScheduleMessage[1].value] ],
+         sent  |-> <<77, 52, 48, 49, 69>> \o LaidDerivativesMarketOperationScheduleMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesDynamicUpperLowerLimitMessageCode, body |-> LaidDerivativesDynamicUpperLowerLimitMessage[1].value] ],
+         sent  |-> <<81, 50, 48, 49, 86>> \o LaidDerivativesDynamicUpperLowerLimitMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesDynamicUpperLowerLimitMessageCode2, body |-> LaidDerivativesDynamicUpperLowerLimitMessage[1].value] ],
+         sent  |-> <<81, 50, 48, 50, 86>> \o LaidDerivativesDynamicUpperLowerLimitMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesDynamicUpperLowerLimitMessageCode3, body |-> LaidDerivativesDynamicUpperLowerLimitMessage[1].value] ],
+         sent  |-> <<81, 50, 48, 51, 86>> \o LaidDerivativesDynamicUpperLowerLimitMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesDynamicUpperLowerLimitMessageCode4, body |-> LaidDerivativesDynamicUpperLowerLimitMessage[1].value] ],
+         sent  |-> <<81, 50, 48, 52, 86>> \o LaidDerivativesDynamicUpperLowerLimitMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesDynamicUpperLowerLimitMessageCode5, body |-> LaidDerivativesDynamicUpperLowerLimitMessage[1].value] ],
+         sent  |-> <<81, 50, 48, 54, 86>> \o LaidDerivativesDynamicUpperLowerLimitMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesDynamicUpperLowerLimitMessageCode6, body |-> LaidDerivativesDynamicUpperLowerLimitMessage[1].value] ],
+         sent  |-> <<81, 50, 48, 56, 86>> \o LaidDerivativesDynamicUpperLowerLimitMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesDynamicUpperLowerLimitMessageCode7, body |-> LaidDerivativesDynamicUpperLowerLimitMessage[1].value] ],
+         sent  |-> <<81, 50, 48, 57, 86>> \o LaidDerivativesDynamicUpperLowerLimitMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesDynamicUpperLowerLimitMessageCode8, body |-> LaidDerivativesDynamicUpperLowerLimitMessage[1].value] ],
+         sent  |-> <<81, 50, 49, 48, 86>> \o LaidDerivativesDynamicUpperLowerLimitMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesDynamicUpperLowerLimitMessageCode9, body |-> LaidDerivativesDynamicUpperLowerLimitMessage[1].value] ],
+         sent  |-> <<81, 50, 49, 49, 86>> \o LaidDerivativesDynamicUpperLowerLimitMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesDynamicUpperLowerLimitMessageCode10, body |-> LaidDerivativesDynamicUpperLowerLimitMessage[1].value] ],
+         sent  |-> <<81, 50, 49, 50, 86>> \o LaidDerivativesDynamicUpperLowerLimitMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesDynamicUpperLowerLimitMessageCode11, body |-> LaidDerivativesDynamicUpperLowerLimitMessage[1].value] ],
+         sent  |-> <<81, 50, 49, 54, 86>> \o LaidDerivativesDynamicUpperLowerLimitMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesDynamicUpperLowerLimitMessageCode12, body |-> LaidDerivativesDynamicUpperLowerLimitMessage[1].value] ],
+         sent  |-> <<81, 50, 49, 55, 86>> \o LaidDerivativesDynamicUpperLowerLimitMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesPriceLimitRangeIncreaseMessageCode, body |-> LaidDerivativesPriceLimitRangeIncreaseMessage[1].value] ],
+         sent  |-> <<86, 49, 48, 49, 86>> \o LaidDerivativesPriceLimitRangeIncreaseMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesPriceLimitRangeIncreaseMessageCode2, body |-> LaidDerivativesPriceLimitRangeIncreaseMessage[1].value] ],
+         sent  |-> <<86, 49, 48, 50, 86>> \o LaidDerivativesPriceLimitRangeIncreaseMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesPriceLimitRangeIncreaseMessageCode3, body |-> LaidDerivativesPriceLimitRangeIncreaseMessage[1].value] ],
+         sent  |-> <<86, 49, 48, 51, 86>> \o LaidDerivativesPriceLimitRangeIncreaseMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesPriceLimitRangeIncreaseMessageCode4, body |-> LaidDerivativesPriceLimitRangeIncreaseMessage[1].value] ],
+         sent  |-> <<86, 49, 48, 52, 86>> \o LaidDerivativesPriceLimitRangeIncreaseMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesPriceLimitRangeIncreaseMessageCode5, body |-> LaidDerivativesPriceLimitRangeIncreaseMessage[1].value] ],
+         sent  |-> <<86, 49, 48, 53, 86>> \o LaidDerivativesPriceLimitRangeIncreaseMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesPriceLimitRangeIncreaseMessageCode6, body |-> LaidDerivativesPriceLimitRangeIncreaseMessage[1].value] ],
+         sent  |-> <<86, 49, 48, 56, 86>> \o LaidDerivativesPriceLimitRangeIncreaseMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesPriceLimitRangeIncreaseMessageCode7, body |-> LaidDerivativesPriceLimitRangeIncreaseMessage[1].value] ],
+         sent  |-> <<86, 49, 48, 57, 86>> \o LaidDerivativesPriceLimitRangeIncreaseMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesPriceLimitRangeIncreaseMessageCode8, body |-> LaidDerivativesPriceLimitRangeIncreaseMessage[1].value] ],
+         sent  |-> <<86, 49, 49, 49, 86>> \o LaidDerivativesPriceLimitRangeIncreaseMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesPriceLimitRangeIncreaseMessageCode9, body |-> LaidDerivativesPriceLimitRangeIncreaseMessage[1].value] ],
+         sent  |-> <<86, 49, 49, 50, 86>> \o LaidDerivativesPriceLimitRangeIncreaseMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesPriceLimitRangeIncreaseMessageCode10, body |-> LaidDerivativesPriceLimitRangeIncreaseMessage[1].value] ],
+         sent  |-> <<86, 49, 49, 51, 86>> \o LaidDerivativesPriceLimitRangeIncreaseMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesPriceLimitRangeIncreaseMessageCode11, body |-> LaidDerivativesPriceLimitRangeIncreaseMessage[1].value] ],
+         sent  |-> <<86, 49, 49, 53, 86>> \o LaidDerivativesPriceLimitRangeIncreaseMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesPriceLimitRangeIncreaseMessageCode12, body |-> LaidDerivativesPriceLimitRangeIncreaseMessage[1].value] ],
+         sent  |-> <<86, 49, 49, 54, 86>> \o LaidDerivativesPriceLimitRangeIncreaseMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesPriceLimitRangeIncreaseMessageCode13, body |-> LaidDerivativesPriceLimitRangeIncreaseMessage[1].value] ],
+         sent  |-> <<86, 49, 49, 55, 86>> \o LaidDerivativesPriceLimitRangeIncreaseMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesPriceLimitRangeIncreaseMessageCode14, body |-> LaidDerivativesPriceLimitRangeIncreaseMessage[1].value] ],
+         sent  |-> <<86, 49, 49, 56, 86>> \o LaidDerivativesPriceLimitRangeIncreaseMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuantityAllocationMessageCode, body |-> LaidDerivativesQuantityAllocationMessage[1].value] ],
+         sent  |-> <<79, 54, 48, 49, 83>> \o LaidDerivativesQuantityAllocationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuantityAllocationMessageCode2, body |-> LaidDerivativesQuantityAllocationMessage[1].value] ],
+         sent  |-> <<79, 54, 48, 51, 83>> \o LaidDerivativesQuantityAllocationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuantityAllocationMessageCode3, body |-> LaidDerivativesQuantityAllocationMessage[1].value] ],
+         sent  |-> <<79, 54, 48, 52, 83>> \o LaidDerivativesQuantityAllocationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuantityAllocationMessageCode4, body |-> LaidDerivativesQuantityAllocationMessage[1].value] ],
+         sent  |-> <<79, 54, 48, 53, 83>> \o LaidDerivativesQuantityAllocationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuantityAllocationMessageCode5, body |-> LaidDerivativesQuantityAllocationMessage[1].value] ],
+         sent  |-> <<79, 54, 48, 49, 81>> \o LaidDerivativesQuantityAllocationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuantityAllocationMessageCode6, body |-> LaidDerivativesQuantityAllocationMessage[1].value] ],
+         sent  |-> <<79, 54, 48, 49, 88>> \o LaidDerivativesQuantityAllocationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuantityAllocationMessageCode7, body |-> LaidDerivativesQuantityAllocationMessage[1].value] ],
+         sent  |-> <<79, 54, 48, 49, 86>> \o LaidDerivativesQuantityAllocationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuantityAllocationMessageCode8, body |-> LaidDerivativesQuantityAllocationMessage[1].value] ],
+         sent  |-> <<79, 54, 48, 50, 86>> \o LaidDerivativesQuantityAllocationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuantityAllocationMessageCode9, body |-> LaidDerivativesQuantityAllocationMessage[1].value] ],
+         sent  |-> <<79, 54, 48, 51, 86>> \o LaidDerivativesQuantityAllocationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuantityAllocationMessageCode10, body |-> LaidDerivativesQuantityAllocationMessage[1].value] ],
+         sent  |-> <<79, 54, 48, 52, 86>> \o LaidDerivativesQuantityAllocationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuantityAllocationMessageCode11, body |-> LaidDerivativesQuantityAllocationMessage[1].value] ],
+         sent  |-> <<79, 54, 48, 53, 86>> \o LaidDerivativesQuantityAllocationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuantityAllocationMessageCode12, body |-> LaidDerivativesQuantityAllocationMessage[1].value] ],
+         sent  |-> <<79, 54, 48, 54, 86>> \o LaidDerivativesQuantityAllocationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuantityAllocationMessageCode13, body |-> LaidDerivativesQuantityAllocationMessage[1].value] ],
+         sent  |-> <<79, 54, 48, 55, 86>> \o LaidDerivativesQuantityAllocationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuantityAllocationMessageCode14, body |-> LaidDerivativesQuantityAllocationMessage[1].value] ],
+         sent  |-> <<79, 54, 48, 56, 86>> \o LaidDerivativesQuantityAllocationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuantityAllocationMessageCode15, body |-> LaidDerivativesQuantityAllocationMessage[1].value] ],
+         sent  |-> <<79, 54, 48, 57, 86>> \o LaidDerivativesQuantityAllocationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuantityAllocationMessageCode16, body |-> LaidDerivativesQuantityAllocationMessage[1].value] ],
+         sent  |-> <<79, 54, 49, 48, 86>> \o LaidDerivativesQuantityAllocationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuantityAllocationMessageCode17, body |-> LaidDerivativesQuantityAllocationMessage[1].value] ],
+         sent  |-> <<79, 54, 49, 49, 86>> \o LaidDerivativesQuantityAllocationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuantityAllocationMessageCode18, body |-> LaidDerivativesQuantityAllocationMessage[1].value] ],
+         sent  |-> <<79, 54, 49, 50, 86>> \o LaidDerivativesQuantityAllocationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuantityAllocationMessageCode19, body |-> LaidDerivativesQuantityAllocationMessage[1].value] ],
+         sent  |-> <<79, 54, 49, 51, 86>> \o LaidDerivativesQuantityAllocationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuantityAllocationMessageCode20, body |-> LaidDerivativesQuantityAllocationMessage[1].value] ],
+         sent  |-> <<79, 54, 49, 53, 86>> \o LaidDerivativesQuantityAllocationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuantityAllocationMessageCode21, body |-> LaidDerivativesQuantityAllocationMessage[1].value] ],
+         sent  |-> <<79, 54, 49, 54, 86>> \o LaidDerivativesQuantityAllocationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuantityAllocationMessageCode22, body |-> LaidDerivativesQuantityAllocationMessage[1].value] ],
+         sent  |-> <<79, 54, 49, 55, 86>> \o LaidDerivativesQuantityAllocationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesQuantityAllocationMessageCode23, body |-> LaidDerivativesQuantityAllocationMessage[1].value] ],
+         sent  |-> <<79, 54, 49, 56, 86>> \o LaidDerivativesQuantityAllocationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesGroupOrderAcceptanceHaltMessageCode, body |-> LaidDerivativesGroupOrderAcceptanceHaltMessage[1].value] ],
+         sent  |-> <<73, 70, 48, 49, 83>> \o LaidDerivativesGroupOrderAcceptanceHaltMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesGroupOrderAcceptanceHaltMessageCode2, body |-> LaidDerivativesGroupOrderAcceptanceHaltMessage[1].value] ],
+         sent  |-> <<73, 70, 48, 50, 83>> \o LaidDerivativesGroupOrderAcceptanceHaltMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesGroupOrderAcceptanceHaltMessageCode3, body |-> LaidDerivativesGroupOrderAcceptanceHaltMessage[1].value] ],
+         sent  |-> <<73, 70, 48, 51, 83>> \o LaidDerivativesGroupOrderAcceptanceHaltMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesGroupOrderAcceptanceHaltMessageCode4, body |-> LaidDerivativesGroupOrderAcceptanceHaltMessage[1].value] ],
+         sent  |-> <<73, 70, 48, 52, 83>> \o LaidDerivativesGroupOrderAcceptanceHaltMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesGroupOrderAcceptanceHaltMessageCode5, body |-> LaidDerivativesGroupOrderAcceptanceHaltMessage[1].value] ],
+         sent  |-> <<73, 70, 48, 53, 83>> \o LaidDerivativesGroupOrderAcceptanceHaltMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesGroupOrderAcceptanceHaltMessageCode6, body |-> LaidDerivativesGroupOrderAcceptanceHaltMessage[1].value] ],
+         sent  |-> <<73, 70, 48, 49, 81>> \o LaidDerivativesGroupOrderAcceptanceHaltMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesGroupOrderAcceptanceHaltMessageCode7, body |-> LaidDerivativesGroupOrderAcceptanceHaltMessage[1].value] ],
+         sent  |-> <<73, 70, 48, 49, 86>> \o LaidDerivativesGroupOrderAcceptanceHaltMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesGroupOrderAcceptanceHaltMessageCode8, body |-> LaidDerivativesGroupOrderAcceptanceHaltMessage[1].value] ],
+         sent  |-> <<73, 70, 48, 50, 86>> \o LaidDerivativesGroupOrderAcceptanceHaltMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesGroupOrderAcceptanceHaltMessageCode9, body |-> LaidDerivativesGroupOrderAcceptanceHaltMessage[1].value] ],
+         sent  |-> <<73, 70, 48, 51, 86>> \o LaidDerivativesGroupOrderAcceptanceHaltMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesGroupOrderAcceptanceHaltMessageCode10, body |-> LaidDerivativesGroupOrderAcceptanceHaltMessage[1].value] ],
+         sent  |-> <<73, 70, 48, 52, 86>> \o LaidDerivativesGroupOrderAcceptanceHaltMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesGroupOrderAcceptanceHaltMessageCode11, body |-> LaidDerivativesGroupOrderAcceptanceHaltMessage[1].value] ],
+         sent  |-> <<73, 70, 48, 53, 86>> \o LaidDerivativesGroupOrderAcceptanceHaltMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesGroupOrderAcceptanceHaltMessageCode12, body |-> LaidDerivativesGroupOrderAcceptanceHaltMessage[1].value] ],
+         sent  |-> <<73, 70, 48, 54, 86>> \o LaidDerivativesGroupOrderAcceptanceHaltMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesGroupOrderAcceptanceHaltMessageCode13, body |-> LaidDerivativesGroupOrderAcceptanceHaltMessage[1].value] ],
+         sent  |-> <<73, 70, 48, 55, 86>> \o LaidDerivativesGroupOrderAcceptanceHaltMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesGroupOrderAcceptanceHaltMessageCode14, body |-> LaidDerivativesGroupOrderAcceptanceHaltMessage[1].value] ],
+         sent  |-> <<73, 70, 48, 56, 86>> \o LaidDerivativesGroupOrderAcceptanceHaltMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesGroupOrderAcceptanceHaltMessageCode15, body |-> LaidDerivativesGroupOrderAcceptanceHaltMessage[1].value] ],
+         sent  |-> <<73, 70, 48, 57, 86>> \o LaidDerivativesGroupOrderAcceptanceHaltMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesGroupOrderAcceptanceHaltMessageCode16, body |-> LaidDerivativesGroupOrderAcceptanceHaltMessage[1].value] ],
+         sent  |-> <<73, 70, 49, 48, 86>> \o LaidDerivativesGroupOrderAcceptanceHaltMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesGroupOrderAcceptanceHaltMessageCode17, body |-> LaidDerivativesGroupOrderAcceptanceHaltMessage[1].value] ],
+         sent  |-> <<73, 70, 49, 49, 86>> \o LaidDerivativesGroupOrderAcceptanceHaltMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesGroupOrderAcceptanceHaltMessageCode18, body |-> LaidDerivativesGroupOrderAcceptanceHaltMessage[1].value] ],
+         sent  |-> <<73, 70, 49, 50, 86>> \o LaidDerivativesGroupOrderAcceptanceHaltMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesGroupOrderAcceptanceHaltMessageCode19, body |-> LaidDerivativesGroupOrderAcceptanceHaltMessage[1].value] ],
+         sent  |-> <<73, 70, 49, 51, 86>> \o LaidDerivativesGroupOrderAcceptanceHaltMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesGroupOrderAcceptanceHaltMessageCode20, body |-> LaidDerivativesGroupOrderAcceptanceHaltMessage[1].value] ],
+         sent  |-> <<73, 70, 49, 53, 86>> \o LaidDerivativesGroupOrderAcceptanceHaltMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesGroupOrderAcceptanceHaltMessageCode21, body |-> LaidDerivativesGroupOrderAcceptanceHaltMessage[1].value] ],
+         sent  |-> <<73, 70, 49, 54, 86>> \o LaidDerivativesGroupOrderAcceptanceHaltMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesGroupOrderAcceptanceHaltMessageCode22, body |-> LaidDerivativesGroupOrderAcceptanceHaltMessage[1].value] ],
+         sent  |-> <<73, 70, 49, 55, 86>> \o LaidDerivativesGroupOrderAcceptanceHaltMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesGroupOrderAcceptanceHaltMessageCode23, body |-> LaidDerivativesGroupOrderAcceptanceHaltMessage[1].value] ],
+         sent  |-> <<73, 70, 49, 56, 86>> \o LaidDerivativesGroupOrderAcceptanceHaltMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesBatchDataMessageCode, body |-> LaidDerivativesBatchDataMessage[1].value] ],
+         sent  |-> <<65, 48, 48, 49, 86>> \o LaidDerivativesBatchDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesBatchDataMessageCode2, body |-> LaidDerivativesBatchDataMessage[1].value] ],
+         sent  |-> <<65, 48, 48, 50, 86>> \o LaidDerivativesBatchDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesBatchDataMessageCode3, body |-> LaidDerivativesBatchDataMessage[1].value] ],
+         sent  |-> <<65, 48, 48, 51, 86>> \o LaidDerivativesBatchDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesBatchDataMessageCode4, body |-> LaidDerivativesBatchDataMessage[1].value] ],
+         sent  |-> <<65, 48, 48, 52, 86>> \o LaidDerivativesBatchDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesBatchDataMessageCode5, body |-> LaidDerivativesBatchDataMessage[1].value] ],
+         sent  |-> <<65, 48, 48, 53, 86>> \o LaidDerivativesBatchDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesBatchDataMessageCode6, body |-> LaidDerivativesBatchDataMessage[1].value] ],
+         sent  |-> <<65, 48, 48, 54, 86>> \o LaidDerivativesBatchDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesBatchDataMessageCode7, body |-> LaidDerivativesBatchDataMessage[1].value] ],
+         sent  |-> <<65, 48, 48, 55, 86>> \o LaidDerivativesBatchDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesBatchDataMessageCode8, body |-> LaidDerivativesBatchDataMessage[1].value] ],
+         sent  |-> <<65, 48, 48, 56, 86>> \o LaidDerivativesBatchDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesBatchDataMessageCode9, body |-> LaidDerivativesBatchDataMessage[1].value] ],
+         sent  |-> <<65, 48, 48, 57, 86>> \o LaidDerivativesBatchDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesBatchDataMessageCode10, body |-> LaidDerivativesBatchDataMessage[1].value] ],
+         sent  |-> <<65, 48, 49, 48, 86>> \o LaidDerivativesBatchDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesBatchDataMessageCode11, body |-> LaidDerivativesBatchDataMessage[1].value] ],
+         sent  |-> <<65, 48, 49, 49, 86>> \o LaidDerivativesBatchDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesBatchDataMessageCode12, body |-> LaidDerivativesBatchDataMessage[1].value] ],
+         sent  |-> <<65, 48, 49, 50, 86>> \o LaidDerivativesBatchDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesBatchDataMessageCode13, body |-> LaidDerivativesBatchDataMessage[1].value] ],
+         sent  |-> <<65, 48, 49, 51, 86>> \o LaidDerivativesBatchDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesBatchDataMessageCode14, body |-> LaidDerivativesBatchDataMessage[1].value] ],
+         sent  |-> <<65, 48, 49, 53, 86>> \o LaidDerivativesBatchDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesBatchDataMessageCode15, body |-> LaidDerivativesBatchDataMessage[1].value] ],
+         sent  |-> <<65, 48, 49, 54, 86>> \o LaidDerivativesBatchDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesBatchDataMessageCode16, body |-> LaidDerivativesBatchDataMessage[1].value] ],
+         sent  |-> <<65, 48, 49, 55, 86>> \o LaidDerivativesBatchDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesBatchDataMessageCode17, body |-> LaidDerivativesBatchDataMessage[1].value] ],
+         sent  |-> <<65, 48, 49, 56, 86>> \o LaidDerivativesBatchDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> EquityDerivativesAdjustmentDetailsMessageCode, body |-> LaidEquityDerivativesAdjustmentDetailsMessage[1].value] ],
+         sent  |-> <<72, 52, 48, 52, 86>> \o LaidEquityDerivativesAdjustmentDetailsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> EquityDerivativesAdjustmentDetailsMessageCode2, body |-> LaidEquityDerivativesAdjustmentDetailsMessage[1].value] ],
+         sent  |-> <<72, 52, 48, 53, 86>> \o LaidEquityDerivativesAdjustmentDetailsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> EquityDerivativesAdjustmentDetailsMessageCode3, body |-> LaidEquityDerivativesAdjustmentDetailsMessage[1].value] ],
+         sent  |-> <<72, 52, 49, 56, 86>> \o LaidEquityDerivativesAdjustmentDetailsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> CommodityFuturesSettlementReferenceKtbMessageCode, body |-> LaidCommodityFuturesSettlementReferenceKtbMessage[1].value] ],
+         sent  |-> <<72, 54, 48, 54, 86>> \o LaidCommodityFuturesSettlementReferenceKtbMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesInvestorActivitiesMessageCode, body |-> LaidDerivativesInvestorActivitiesMessage[1].value] ],
+         sent  |-> <<72, 49, 48, 49, 86>> \o LaidDerivativesInvestorActivitiesMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesInvestorActivitiesMessageCode2, body |-> LaidDerivativesInvestorActivitiesMessage[1].value] ],
+         sent  |-> <<72, 49, 48, 50, 86>> \o LaidDerivativesInvestorActivitiesMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesInvestorActivitiesMessageCode3, body |-> LaidDerivativesInvestorActivitiesMessage[1].value] ],
+         sent  |-> <<72, 49, 48, 51, 86>> \o LaidDerivativesInvestorActivitiesMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesInvestorActivitiesMessageCode4, body |-> LaidDerivativesInvestorActivitiesMessage[1].value] ],
+         sent  |-> <<72, 49, 48, 52, 86>> \o LaidDerivativesInvestorActivitiesMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesInvestorActivitiesMessageCode5, body |-> LaidDerivativesInvestorActivitiesMessage[1].value] ],
+         sent  |-> <<72, 49, 48, 53, 86>> \o LaidDerivativesInvestorActivitiesMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesInvestorActivitiesMessageCode6, body |-> LaidDerivativesInvestorActivitiesMessage[1].value] ],
+         sent  |-> <<72, 49, 48, 54, 86>> \o LaidDerivativesInvestorActivitiesMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesInvestorActivitiesMessageCode7, body |-> LaidDerivativesInvestorActivitiesMessage[1].value] ],
+         sent  |-> <<72, 49, 48, 55, 86>> \o LaidDerivativesInvestorActivitiesMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesInvestorActivitiesMessageCode8, body |-> LaidDerivativesInvestorActivitiesMessage[1].value] ],
+         sent  |-> <<72, 49, 48, 56, 86>> \o LaidDerivativesInvestorActivitiesMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesInvestorActivitiesMessageCode9, body |-> LaidDerivativesInvestorActivitiesMessage[1].value] ],
+         sent  |-> <<72, 49, 48, 57, 86>> \o LaidDerivativesInvestorActivitiesMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesInvestorActivitiesMessageCode10, body |-> LaidDerivativesInvestorActivitiesMessage[1].value] ],
+         sent  |-> <<72, 49, 49, 48, 86>> \o LaidDerivativesInvestorActivitiesMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesInvestorActivitiesMessageCode11, body |-> LaidDerivativesInvestorActivitiesMessage[1].value] ],
+         sent  |-> <<72, 49, 49, 49, 86>> \o LaidDerivativesInvestorActivitiesMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesInvestorActivitiesMessageCode12, body |-> LaidDerivativesInvestorActivitiesMessage[1].value] ],
+         sent  |-> <<72, 49, 49, 50, 86>> \o LaidDerivativesInvestorActivitiesMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesInvestorActivitiesMessageCode13, body |-> LaidDerivativesInvestorActivitiesMessage[1].value] ],
+         sent  |-> <<72, 49, 49, 51, 86>> \o LaidDerivativesInvestorActivitiesMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesInvestorActivitiesMessageCode14, body |-> LaidDerivativesInvestorActivitiesMessage[1].value] ],
+         sent  |-> <<72, 49, 49, 53, 86>> \o LaidDerivativesInvestorActivitiesMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesInvestorActivitiesMessageCode15, body |-> LaidDerivativesInvestorActivitiesMessage[1].value] ],
+         sent  |-> <<72, 49, 49, 54, 86>> \o LaidDerivativesInvestorActivitiesMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesInvestorActivitiesMessageCode16, body |-> LaidDerivativesInvestorActivitiesMessage[1].value] ],
+         sent  |-> <<72, 49, 49, 55, 86>> \o LaidDerivativesInvestorActivitiesMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesInvestorActivitiesMessageCode17, body |-> LaidDerivativesInvestorActivitiesMessage[1].value] ],
+         sent  |-> <<72, 49, 49, 56, 86>> \o LaidDerivativesInvestorActivitiesMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOpenInterestMessageCode, body |-> LaidDerivativesOpenInterestMessage[1].value] ],
+         sent  |-> <<72, 50, 48, 49, 86>> \o LaidDerivativesOpenInterestMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOpenInterestMessageCode2, body |-> LaidDerivativesOpenInterestMessage[1].value] ],
+         sent  |-> <<72, 50, 48, 50, 86>> \o LaidDerivativesOpenInterestMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOpenInterestMessageCode3, body |-> LaidDerivativesOpenInterestMessage[1].value] ],
+         sent  |-> <<72, 50, 48, 51, 86>> \o LaidDerivativesOpenInterestMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOpenInterestMessageCode4, body |-> LaidDerivativesOpenInterestMessage[1].value] ],
+         sent  |-> <<72, 50, 48, 52, 86>> \o LaidDerivativesOpenInterestMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOpenInterestMessageCode5, body |-> LaidDerivativesOpenInterestMessage[1].value] ],
+         sent  |-> <<72, 50, 48, 53, 86>> \o LaidDerivativesOpenInterestMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOpenInterestMessageCode6, body |-> LaidDerivativesOpenInterestMessage[1].value] ],
+         sent  |-> <<72, 50, 48, 54, 86>> \o LaidDerivativesOpenInterestMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOpenInterestMessageCode7, body |-> LaidDerivativesOpenInterestMessage[1].value] ],
+         sent  |-> <<72, 50, 48, 55, 86>> \o LaidDerivativesOpenInterestMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOpenInterestMessageCode8, body |-> LaidDerivativesOpenInterestMessage[1].value] ],
+         sent  |-> <<72, 50, 48, 56, 86>> \o LaidDerivativesOpenInterestMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOpenInterestMessageCode9, body |-> LaidDerivativesOpenInterestMessage[1].value] ],
+         sent  |-> <<72, 50, 48, 57, 86>> \o LaidDerivativesOpenInterestMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOpenInterestMessageCode10, body |-> LaidDerivativesOpenInterestMessage[1].value] ],
+         sent  |-> <<72, 50, 49, 48, 86>> \o LaidDerivativesOpenInterestMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOpenInterestMessageCode11, body |-> LaidDerivativesOpenInterestMessage[1].value] ],
+         sent  |-> <<72, 50, 49, 49, 86>> \o LaidDerivativesOpenInterestMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOpenInterestMessageCode12, body |-> LaidDerivativesOpenInterestMessage[1].value] ],
+         sent  |-> <<72, 50, 49, 50, 86>> \o LaidDerivativesOpenInterestMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOpenInterestMessageCode13, body |-> LaidDerivativesOpenInterestMessage[1].value] ],
+         sent  |-> <<72, 50, 49, 51, 86>> \o LaidDerivativesOpenInterestMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOpenInterestMessageCode14, body |-> LaidDerivativesOpenInterestMessage[1].value] ],
+         sent  |-> <<72, 50, 49, 53, 86>> \o LaidDerivativesOpenInterestMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOpenInterestMessageCode15, body |-> LaidDerivativesOpenInterestMessage[1].value] ],
+         sent  |-> <<72, 50, 49, 54, 86>> \o LaidDerivativesOpenInterestMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOpenInterestMessageCode16, body |-> LaidDerivativesOpenInterestMessage[1].value] ],
+         sent  |-> <<72, 50, 49, 55, 86>> \o LaidDerivativesOpenInterestMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DerivativesOpenInterestMessageCode17, body |-> LaidDerivativesOpenInterestMessage[1].value] ],
+         sent  |-> <<72, 50, 49, 56, 86>> \o LaidDerivativesOpenInterestMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> FuturesSettledPriceMessageCode, body |-> LaidFuturesSettledPriceMessage[1].value] ],
+         sent  |-> <<72, 51, 48, 49, 86>> \o LaidFuturesSettledPriceMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> FuturesSettledPriceMessageCode2, body |-> LaidFuturesSettledPriceMessage[1].value] ],
+         sent  |-> <<72, 51, 48, 50, 86>> \o LaidFuturesSettledPriceMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> FuturesSettledPriceMessageCode3, body |-> LaidFuturesSettledPriceMessage[1].value] ],
+         sent  |-> <<72, 51, 48, 52, 86>> \o LaidFuturesSettledPriceMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> FuturesSettledPriceMessageCode4, body |-> LaidFuturesSettledPriceMessage[1].value] ],
+         sent  |-> <<72, 51, 48, 54, 86>> \o LaidFuturesSettledPriceMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> FuturesSettledPriceMessageCode5, body |-> LaidFuturesSettledPriceMessage[1].value] ],
+         sent  |-> <<72, 51, 48, 56, 86>> \o LaidFuturesSettledPriceMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> FuturesSettledPriceMessageCode6, body |-> LaidFuturesSettledPriceMessage[1].value] ],
+         sent  |-> <<72, 51, 48, 57, 86>> \o LaidFuturesSettledPriceMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> FuturesSettledPriceMessageCode7, body |-> LaidFuturesSettledPriceMessage[1].value] ],
+         sent  |-> <<72, 51, 49, 48, 86>> \o LaidFuturesSettledPriceMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> FuturesSettledPriceMessageCode8, body |-> LaidFuturesSettledPriceMessage[1].value] ],
+         sent  |-> <<72, 51, 49, 49, 86>> \o LaidFuturesSettledPriceMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> FuturesSettledPriceMessageCode9, body |-> LaidFuturesSettledPriceMessage[1].value] ],
+         sent  |-> <<72, 51, 49, 51, 86>> \o LaidFuturesSettledPriceMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OptionsBasePriceOfClearingMarginsMessageCode, body |-> LaidOptionsBasePriceOfClearingMarginsMessage[1].value] ],
+         sent  |-> <<73, 68, 48, 51, 86>> \o LaidOptionsBasePriceOfClearingMarginsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OptionsBasePriceOfClearingMarginsMessageCode2, body |-> LaidOptionsBasePriceOfClearingMarginsMessage[1].value] ],
+         sent  |-> <<73, 68, 48, 53, 86>> \o LaidOptionsBasePriceOfClearingMarginsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OptionsBasePriceOfClearingMarginsMessageCode3, body |-> LaidOptionsBasePriceOfClearingMarginsMessage[1].value] ],
+         sent  |-> <<73, 68, 48, 55, 86>> \o LaidOptionsBasePriceOfClearingMarginsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OptionsBasePriceOfClearingMarginsMessageCode4, body |-> LaidOptionsBasePriceOfClearingMarginsMessage[1].value] ],
+         sent  |-> <<73, 68, 49, 50, 86>> \o LaidOptionsBasePriceOfClearingMarginsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OptionsBasePriceOfClearingMarginsMessageCode5, body |-> LaidOptionsBasePriceOfClearingMarginsMessage[1].value] ],
+         sent  |-> <<73, 68, 49, 53, 86>> \o LaidOptionsBasePriceOfClearingMarginsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OptionsBasePriceOfClearingMarginsMessageCode6, body |-> LaidOptionsBasePriceOfClearingMarginsMessage[1].value] ],
+         sent  |-> <<73, 68, 49, 54, 86>> \o LaidOptionsBasePriceOfClearingMarginsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OptionsBasePriceOfClearingMarginsMessageCode7, body |-> LaidOptionsBasePriceOfClearingMarginsMessage[1].value] ],
+         sent  |-> <<73, 68, 49, 55, 86>> \o LaidOptionsBasePriceOfClearingMarginsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OptionsBasePriceOfClearingMarginsMessageCode8, body |-> LaidOptionsBasePriceOfClearingMarginsMessage[1].value] ],
+         sent  |-> <<73, 68, 49, 56, 86>> \o LaidOptionsBasePriceOfClearingMarginsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OptionsImpliedVolatilityMessageCode, body |-> LaidOptionsImpliedVolatilityMessage[1].value] ],
+         sent  |-> <<80, 49, 48, 51, 86>> \o LaidOptionsImpliedVolatilityMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OptionsImpliedVolatilityMessageCode2, body |-> LaidOptionsImpliedVolatilityMessage[1].value] ],
+         sent  |-> <<80, 49, 49, 50, 86>> \o LaidOptionsImpliedVolatilityMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OptionsImpliedVolatilityMessageCode3, body |-> LaidOptionsImpliedVolatilityMessage[1].value] ],
+         sent  |-> <<80, 49, 49, 53, 86>> \o LaidOptionsImpliedVolatilityMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OptionsImpliedVolatilityMessageCode4, body |-> LaidOptionsImpliedVolatilityMessage[1].value] ],
+         sent  |-> <<80, 49, 49, 54, 86>> \o LaidOptionsImpliedVolatilityMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OptionsImpliedVolatilityMessageCode5, body |-> LaidOptionsImpliedVolatilityMessage[1].value] ],
+         sent  |-> <<80, 49, 49, 55, 86>> \o LaidOptionsImpliedVolatilityMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OptionsSensitivityMessageCode, body |-> LaidOptionsSensitivityMessage[1].value] ],
+         sent  |-> <<78, 55, 48, 51, 86>> \o LaidOptionsSensitivityMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OptionsSensitivityMessageCode2, body |-> LaidOptionsSensitivityMessage[1].value] ],
+         sent  |-> <<78, 55, 48, 53, 86>> \o LaidOptionsSensitivityMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OptionsSensitivityMessageCode3, body |-> LaidOptionsSensitivityMessage[1].value] ],
+         sent  |-> <<78, 55, 48, 55, 86>> \o LaidOptionsSensitivityMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OptionsSensitivityMessageCode4, body |-> LaidOptionsSensitivityMessage[1].value] ],
+         sent  |-> <<78, 55, 49, 50, 86>> \o LaidOptionsSensitivityMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OptionsSensitivityMessageCode5, body |-> LaidOptionsSensitivityMessage[1].value] ],
+         sent  |-> <<78, 55, 49, 53, 86>> \o LaidOptionsSensitivityMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OptionsSensitivityMessageCode6, body |-> LaidOptionsSensitivityMessage[1].value] ],
+         sent  |-> <<78, 55, 49, 54, 86>> \o LaidOptionsSensitivityMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OptionsSensitivityMessageCode7, body |-> LaidOptionsSensitivityMessage[1].value] ],
+         sent  |-> <<78, 55, 49, 55, 86>> \o LaidOptionsSensitivityMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OptionsSensitivityMessageCode8, body |-> LaidOptionsSensitivityMessage[1].value] ],
+         sent  |-> <<78, 55, 49, 56, 86>> \o LaidOptionsSensitivityMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> CommodityFuturesSpotSettlementReferenceMessageCode, body |-> LaidCommodityFuturesSpotSettlementReferenceMessage[1].value] ],
+         sent  |-> <<72, 53, 48, 54, 86>> \o LaidCommodityFuturesSpotSettlementReferenceMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> CommodityFuturesSpotSettlementReferenceMessageCode2, body |-> LaidCommodityFuturesSpotSettlementReferenceMessage[1].value] ],
+         sent  |-> <<72, 53, 57, 57, 86>> \o LaidCommodityFuturesSpotSettlementReferenceMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DailyDisclosedRfrMessageCode, body |-> LaidDailyDisclosedRfrMessage[1].value] ],
+         sent  |-> <<72, 65, 48, 54, 86>> \o LaidDailyDisclosedRfrMessage[1].sent ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

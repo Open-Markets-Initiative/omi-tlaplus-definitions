@@ -5,7 +5,7 @@
 
 | Division | [Protocol][Omi.NsxAustralia.Protocol.Definitions] | [Encoding][Omi.Encoding.Definitions] | Version | Transport | Date | Size | [Deployment][Omi.Glossary.Deployment] | [Testing][Omi.Glossary.Testing] | [Documentation][Omi.NsxAustralia.Specifications] |
 | --- | --- | --- | --- | --- | ---: | ---: | --- | --- | --- |
-| [Nets][Nets.Platform] | [MarketDataFeed][NsxAustralia.Nets.MarketDataFeed] | [Itch][Omi.Encoding.Itch] | 4.2.55 | [Client][NsxAustralia.Nets.MarketDataFeed.Itch.v4.2.55.Client.Definition] [Server][NsxAustralia.Nets.MarketDataFeed.Itch.v4.2.55.Server.Definition] | 4/6/2026 | 2,123 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][NsxAustralia.Nets.MarketDataFeed.Itch.v4.2.55.Url] |
+| [Nets][Nets.Platform] | [MarketDataFeed][NsxAustralia.Nets.MarketDataFeed] | [Itch][Omi.Encoding.Itch] | 4.2.55 | [Client][NsxAustralia.Nets.MarketDataFeed.Itch.v4.2.55.Client.Definition] [Server][NsxAustralia.Nets.MarketDataFeed.Itch.v4.2.55.Server.Definition] | 4/6/2026 | 2,763 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][NsxAustralia.Nets.MarketDataFeed.Itch.v4.2.55.Url] |
 
 
 <p align="center"><a href="https://www.nsx.com.au" title="Nation Stock Exchange of Australia Website"><img src="https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/raw/main/About/Icons/Website.png" alt="Website" width="32" height="32"></a>&nbsp;&nbsp;<a href="https://www.linkedin.com/company/nsxa" title="Nation Stock Exchange of Australia on LinkedIn"><img src="https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/raw/main/About/Icons/LinkedIn.png" alt="LinkedIn" width="32" height="32"></a>&nbsp;&nbsp;<a href="https://en.wikipedia.org/wiki/National_Stock_Exchange_of_Australia" title="Nation Stock Exchange of Australia on Wikipedia"><img src="https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/raw/main/About/Icons/Wikipedia.png" alt="Wikipedia" width="32" height="32"></a></p>
@@ -24,7 +24,7 @@
 [Omi.Glossary.Testing.Beta]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol has not been tested and structure is speculative"
 [Omi.Glossary.Testing.Untested]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol has not been tested on live data"
 [Omi.Glossary.Testing.Unavailable]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol does not state a testing status"
-[Omi.Encoding.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Protocols/ReadMe.md "Encoding Directory"
+[Omi.Encoding.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Protocols/README.md "Encoding Directory"
 [Omi.NsxAustralia.Protocol.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/NsxAustralia/Protocols "NsxAustralia Protocol Directory"
 [Omi.NsxAustralia.Specifications]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/NsxAustralia/Specifications "NsxAustralia Specifications Directory"
 [Omi.Encoding.Itch]: https://github.com/Open-Markets-Initiative/Directory/blob/main/Protocols/Itch.md "Itch Encoding"

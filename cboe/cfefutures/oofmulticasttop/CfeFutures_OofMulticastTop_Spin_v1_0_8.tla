@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -1384,6 +1385,453 @@ FramesMessage ==
     \A message \in CheckedMessage :
         LET bytes == EncodeMessage(message)
         IN  DecodeUIntBE(SubSeq(bytes, 1, 1)) = Len(bytes) - 0
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Time Reference Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTimeReferenceMessage ==
+    << [ value |-> [ midnightReference |-> Placed(1, 4),
+                     timeReference     |-> Placed(5, 4),
+                     timeOffset        |-> Placed(9, 4),
+                     tradeDate         |-> Placed(13, 4) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Time Reference Message writes every byte where the model places it, and reads it from there *)
+LayoutTimeReferenceMessage ==
+    \A at \in DOMAIN LaidTimeReferenceMessage :
+        LET laid == LaidTimeReferenceMessage[at]
+            read == DecodeTimeReferenceMessage(laid.sent)
+        IN  /\ EncodeTimeReferenceMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Time Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTimeMessage ==
+    << [ value |-> [ timeReference |-> Placed(1, 4),
+                     epochTime     |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Time Message writes every byte where the model places it, and reads it from there *)
+LayoutTimeMessage ==
+    \A at \in DOMAIN LaidTimeMessage :
+        LET laid == LaidTimeMessage[at]
+            read == DecodeTimeMessage(laid.sent)
+        IN  /\ EncodeTimeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Oof Symbol Mapping Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOofSymbolMappingMessage ==
+    << [ value |-> [ timeOffset           |-> Placed(1, 4),
+                     feedSymbol           |-> Placed(5, 6),
+                     futuresProduct       |-> Placed(11, 8),
+                     futuresExpiration    |-> Placed(19, 4),
+                     futuresSymbol        |-> Placed(23, 6),
+                     strikePrice          |-> Placed(29, 8),
+                     callPutIndicator     |-> Placed(37, 1),
+                     optionsExpiration    |-> Placed(38, 4),
+                     optionsOnFuturesName |-> Placed(42, 16),
+                     symbolCondition      |-> Placed(58, 1) ],
+         sent  |-> Placed(1, 58) ] >>
+
+(* Oof Symbol Mapping Message writes every byte where the model places it, and reads it from there *)
+LayoutOofSymbolMappingMessage ==
+    \A at \in DOMAIN LaidOofSymbolMappingMessage :
+        LET laid == LaidOofSymbolMappingMessage[at]
+            read == DecodeOofSymbolMappingMessage(laid.sent)
+        IN  /\ EncodeOofSymbolMappingMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Option Leg laid out: what each field holds, and the bytes the model sends it as *)
+LaidOptionLeg ==
+    << [ value |-> [ legSymbol       |-> Placed(1, 8),
+                     legRatio        |-> Placed(9, 4),
+                     legSecurityType |-> Placed(13, 1) ],
+         sent  |-> Placed(1, 13) ] >>
+
+(* Option Leg writes every byte where the model places it, and reads it from there *)
+LayoutOptionLeg ==
+    \A at \in DOMAIN LaidOptionLeg :
+        LET laid == LaidOptionLeg[at]
+            read == DecodeOptionLeg(laid.sent)
+        IN  /\ EncodeOptionLeg(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Complex Instrument Definition Expanded Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidComplexInstrumentDefinitionExpandedMessage ==
+    << [ value |-> [ timeOffset                  |-> Placed(1, 4),
+                     complexInstrumentId         |-> Placed(5, 6),
+                     complexInstrumentUnderlying |-> Placed(11, 8),
+                     complexInstrumentType       |-> Placed(19, 4),
+                     optionLeg                   |-> <<LaidOptionLeg[1].value, LaidOptionLeg[1].value>> ],
+         sent  |-> Placed(1, 22) \o <<2>> \o LaidOptionLeg[1].sent \o LaidOptionLeg[1].sent ] >>
+
+(* Complex Instrument Definition Expanded Message writes every byte where the model places it, and reads it from there *)
+LayoutComplexInstrumentDefinitionExpandedMessage ==
+    \A at \in DOMAIN LaidComplexInstrumentDefinitionExpandedMessage :
+        LET laid == LaidComplexInstrumentDefinitionExpandedMessage[at]
+            read == DecodeComplexInstrumentDefinitionExpandedMessage(laid.sent)
+        IN  /\ EncodeComplexInstrumentDefinitionExpandedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trading Status Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradingStatusMessage ==
+    << [ value |-> [ timeOffset    |-> Placed(1, 4),
+                     symbol        |-> Placed(5, 6),
+                     reserved2     |-> Placed(11, 2),
+                     tradingStatus |-> Placed(13, 1),
+                     reserved3     |-> Placed(14, 3) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Trading Status Message writes every byte where the model places it, and reads it from there *)
+LayoutTradingStatusMessage ==
+    \A at \in DOMAIN LaidTradingStatusMessage :
+        LET laid == LaidTradingStatusMessage[at]
+            read == DecodeTradingStatusMessage(laid.sent)
+        IN  /\ EncodeTradingStatusMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Single Side Update Short Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSingleSideUpdateShortMessage ==
+    << [ value |-> [ timeOffset    |-> Placed(1, 4),
+                     symbol        |-> Placed(5, 6),
+                     side          |-> Placed(11, 1),
+                     priceShort    |-> Placed(12, 2),
+                     quantityShort |-> Placed(14, 2) ],
+         sent  |-> Placed(1, 15) ] >>
+
+(* Single Side Update Short Message writes every byte where the model places it, and reads it from there *)
+LayoutSingleSideUpdateShortMessage ==
+    \A at \in DOMAIN LaidSingleSideUpdateShortMessage :
+        LET laid == LaidSingleSideUpdateShortMessage[at]
+            read == DecodeSingleSideUpdateShortMessage(laid.sent)
+        IN  /\ EncodeSingleSideUpdateShortMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Single Side Update Long Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSingleSideUpdateLongMessage ==
+    << [ value |-> [ timeOffset   |-> Placed(1, 4),
+                     symbol       |-> Placed(5, 6),
+                     side         |-> Placed(11, 1),
+                     priceLong    |-> Placed(12, 8),
+                     quantityLong |-> Placed(20, 4) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Single Side Update Long Message writes every byte where the model places it, and reads it from there *)
+LayoutSingleSideUpdateLongMessage ==
+    \A at \in DOMAIN LaidSingleSideUpdateLongMessage :
+        LET laid == LaidSingleSideUpdateLongMessage[at]
+            read == DecodeSingleSideUpdateLongMessage(laid.sent)
+        IN  /\ EncodeSingleSideUpdateLongMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Two Side Update Short Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTwoSideUpdateShortMessage ==
+    << [ value |-> [ timeOffset       |-> Placed(1, 4),
+                     symbol           |-> Placed(5, 6),
+                     bidPriceShort    |-> Placed(11, 2),
+                     bidQuantityShort |-> Placed(13, 2),
+                     askPriceShort    |-> Placed(15, 2),
+                     askQuantityShort |-> Placed(17, 2) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Two Side Update Short Message writes every byte where the model places it, and reads it from there *)
+LayoutTwoSideUpdateShortMessage ==
+    \A at \in DOMAIN LaidTwoSideUpdateShortMessage :
+        LET laid == LaidTwoSideUpdateShortMessage[at]
+            read == DecodeTwoSideUpdateShortMessage(laid.sent)
+        IN  /\ EncodeTwoSideUpdateShortMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Two Side Update Long Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTwoSideUpdateLongMessage ==
+    << [ value |-> [ timeOffset      |-> Placed(1, 4),
+                     symbol          |-> Placed(5, 6),
+                     bidPriceLong    |-> Placed(11, 8),
+                     bidQuantityLong |-> Placed(19, 4),
+                     askPriceLong    |-> Placed(23, 8),
+                     askQuantityLong |-> Placed(31, 4) ],
+         sent  |-> Placed(1, 34) ] >>
+
+(* Two Side Update Long Message writes every byte where the model places it, and reads it from there *)
+LayoutTwoSideUpdateLongMessage ==
+    \A at \in DOMAIN LaidTwoSideUpdateLongMessage :
+        LET laid == LaidTwoSideUpdateLongMessage[at]
+            read == DecodeTwoSideUpdateLongMessage(laid.sent)
+        IN  /\ EncodeTwoSideUpdateLongMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Settlement Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSettlementMessage ==
+    << [ value |-> [ timeOffset      |-> Placed(1, 4),
+                     symbol          |-> Placed(5, 6),
+                     tradeDate       |-> Placed(11, 4),
+                     settlementPrice |-> Placed(15, 8),
+                     issue           |-> Placed(23, 1) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Settlement Message writes every byte where the model places it, and reads it from there *)
+LayoutSettlementMessage ==
+    \A at \in DOMAIN LaidSettlementMessage :
+        LET laid == LaidSettlementMessage[at]
+            read == DecodeSettlementMessage(laid.sent)
+        IN  /\ EncodeSettlementMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* End Of Day Summary Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidEndOfDaySummaryMessage ==
+    << [ value |-> [ timeOffset   |-> Placed(1, 4),
+                     symbol       |-> Placed(5, 6),
+                     tradeDate    |-> Placed(11, 4),
+                     openInterest |-> Placed(15, 4),
+                     highPrice    |-> Placed(19, 8),
+                     lowPrice     |-> Placed(27, 8),
+                     openPrice    |-> Placed(35, 8),
+                     closePrice   |-> Placed(43, 8),
+                     totalVolume  |-> Placed(51, 4),
+                     blockVolume  |-> Placed(55, 4),
+                     ecrpVolume   |-> Placed(59, 4),
+                     summaryFlags |-> Placed(63, 1) ],
+         sent  |-> Placed(1, 63) ] >>
+
+(* End Of Day Summary Message writes every byte where the model places it, and reads it from there *)
+LayoutEndOfDaySummaryMessage ==
+    \A at \in DOMAIN LaidEndOfDaySummaryMessage :
+        LET laid == LaidEndOfDaySummaryMessage[at]
+            read == DecodeEndOfDaySummaryMessage(laid.sent)
+        IN  /\ EncodeEndOfDaySummaryMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Login Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLoginMessage ==
+    << [ value |-> [ sessionSubId |-> Placed(1, 4),
+                     username     |-> Placed(5, 4),
+                     filler       |-> Placed(9, 2),
+                     password     |-> Placed(11, 10) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Login Message writes every byte where the model places it, and reads it from there *)
+LayoutLoginMessage ==
+    \A at \in DOMAIN LaidLoginMessage :
+        LET laid == LaidLoginMessage[at]
+            read == DecodeLoginMessage(laid.sent)
+        IN  /\ EncodeLoginMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Login Response Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLoginResponseMessage ==
+    << [ value |-> [ loginResponseStatus |-> Placed(1, 1) ],
+         sent  |-> Placed(1, 1) ] >>
+
+(* Login Response Message writes every byte where the model places it, and reads it from there *)
+LayoutLoginResponseMessage ==
+    \A at \in DOMAIN LaidLoginResponseMessage :
+        LET laid == LaidLoginResponseMessage[at]
+            read == DecodeLoginResponseMessage(laid.sent)
+        IN  /\ EncodeLoginResponseMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Spin Image Available Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSpinImageAvailableMessage ==
+    << [ value |-> [ sequence |-> Placed(1, 4) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Spin Image Available Message writes every byte where the model places it, and reads it from there *)
+LayoutSpinImageAvailableMessage ==
+    \A at \in DOMAIN LaidSpinImageAvailableMessage :
+        LET laid == LaidSpinImageAvailableMessage[at]
+            read == DecodeSpinImageAvailableMessage(laid.sent)
+        IN  /\ EncodeSpinImageAvailableMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Spin Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSpinRequestMessage ==
+    << [ value |-> [ sequence |-> Placed(1, 4) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Spin Request Message writes every byte where the model places it, and reads it from there *)
+LayoutSpinRequestMessage ==
+    \A at \in DOMAIN LaidSpinRequestMessage :
+        LET laid == LaidSpinRequestMessage[at]
+            read == DecodeSpinRequestMessage(laid.sent)
+        IN  /\ EncodeSpinRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Spin Response Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSpinResponseMessage ==
+    << [ value |-> [ sequence           |-> Placed(1, 4),
+                     orderCount         |-> Placed(5, 4),
+                     spinResponseStatus |-> Placed(9, 1) ],
+         sent  |-> Placed(1, 9) ] >>
+
+(* Spin Response Message writes every byte where the model places it, and reads it from there *)
+LayoutSpinResponseMessage ==
+    \A at \in DOMAIN LaidSpinResponseMessage :
+        LET laid == LaidSpinResponseMessage[at]
+            read == DecodeSpinResponseMessage(laid.sent)
+        IN  /\ EncodeSpinResponseMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Spin Finished Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSpinFinishedMessage ==
+    << [ value |-> [ sequence |-> Placed(1, 4) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Spin Finished Message writes every byte where the model places it, and reads it from there *)
+LayoutSpinFinishedMessage ==
+    \A at \in DOMAIN LaidSpinFinishedMessage :
+        LET laid == LaidSpinFinishedMessage[at]
+            read == DecodeSpinFinishedMessage(laid.sent)
+        IN  /\ EncodeSpinFinishedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Instrument Definition Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidInstrumentDefinitionRequestMessage ==
+    << [ value |-> [ sequence |-> Placed(1, 4) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Instrument Definition Request Message writes every byte where the model places it, and reads it from there *)
+LayoutInstrumentDefinitionRequestMessage ==
+    \A at \in DOMAIN LaidInstrumentDefinitionRequestMessage :
+        LET laid == LaidInstrumentDefinitionRequestMessage[at]
+            read == DecodeInstrumentDefinitionRequestMessage(laid.sent)
+        IN  /\ EncodeInstrumentDefinitionRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Instrument Definition Response Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidInstrumentDefinitionResponseMessage ==
+    << [ value |-> [ sequence                           |-> Placed(1, 4),
+                     instrumentCount                    |-> Placed(5, 4),
+                     instrumentDefinitionResponseStatus |-> Placed(9, 1) ],
+         sent  |-> Placed(1, 9) ] >>
+
+(* Instrument Definition Response Message writes every byte where the model places it, and reads it from there *)
+LayoutInstrumentDefinitionResponseMessage ==
+    \A at \in DOMAIN LaidInstrumentDefinitionResponseMessage :
+        LET laid == LaidInstrumentDefinitionResponseMessage[at]
+            read == DecodeInstrumentDefinitionResponseMessage(laid.sent)
+        IN  /\ EncodeInstrumentDefinitionResponseMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessage ==
+    << [ value |-> [ payload |-> [tag |-> TimeReferenceMessageCode, body |-> LaidTimeReferenceMessage[1].value] ],
+         sent  |-> <<18, 177>> \o LaidTimeReferenceMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> TimeMessageCode, body |-> LaidTimeMessage[1].value] ],
+         sent  |-> <<10, 32>> \o LaidTimeMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OofSymbolMappingMessageCode, body |-> LaidOofSymbolMappingMessage[1].value] ],
+         sent  |-> <<60, 249>> \o LaidOofSymbolMappingMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> ComplexInstrumentDefinitionExpandedMessageCode, body |-> LaidComplexInstrumentDefinitionExpandedMessage[1].value] ],
+         sent  |-> <<51, 154>> \o LaidComplexInstrumentDefinitionExpandedMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> TradingStatusMessageCode, body |-> LaidTradingStatusMessage[1].value] ],
+         sent  |-> <<18, 49>> \o LaidTradingStatusMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SingleSideUpdateShortMessageCode, body |-> LaidSingleSideUpdateShortMessage[1].value] ],
+         sent  |-> <<17, 180>> \o LaidSingleSideUpdateShortMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SingleSideUpdateLongMessageCode, body |-> LaidSingleSideUpdateLongMessage[1].value] ],
+         sent  |-> <<25, 181>> \o LaidSingleSideUpdateLongMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> TwoSideUpdateShortMessageCode, body |-> LaidTwoSideUpdateShortMessage[1].value] ],
+         sent  |-> <<20, 182>> \o LaidTwoSideUpdateShortMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> TwoSideUpdateLongMessageCode, body |-> LaidTwoSideUpdateLongMessage[1].value] ],
+         sent  |-> <<36, 183>> \o LaidTwoSideUpdateLongMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SettlementMessageCode, body |-> LaidSettlementMessage[1].value] ],
+         sent  |-> <<25, 185>> \o LaidSettlementMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> EndOfDaySummaryMessageCode, body |-> LaidEndOfDaySummaryMessage[1].value] ],
+         sent  |-> <<65, 186>> \o LaidEndOfDaySummaryMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> LoginMessageCode, body |-> LaidLoginMessage[1].value] ],
+         sent  |-> <<22, 1>> \o LaidLoginMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> LoginResponseMessageCode, body |-> LaidLoginResponseMessage[1].value] ],
+         sent  |-> <<3, 2>> \o LaidLoginResponseMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SpinImageAvailableMessageCode, body |-> LaidSpinImageAvailableMessage[1].value] ],
+         sent  |-> <<6, 128>> \o LaidSpinImageAvailableMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SpinRequestMessageCode, body |-> LaidSpinRequestMessage[1].value] ],
+         sent  |-> <<6, 129>> \o LaidSpinRequestMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SpinResponseMessageCode, body |-> LaidSpinResponseMessage[1].value] ],
+         sent  |-> <<11, 130>> \o LaidSpinResponseMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SpinFinishedMessageCode, body |-> LaidSpinFinishedMessage[1].value] ],
+         sent  |-> <<6, 131>> \o LaidSpinFinishedMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> InstrumentDefinitionRequestMessageCode, body |-> LaidInstrumentDefinitionRequestMessage[1].value] ],
+         sent  |-> <<6, 132>> \o LaidInstrumentDefinitionRequestMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> InstrumentDefinitionResponseMessageCode, body |-> LaidInstrumentDefinitionResponseMessage[1].value] ],
+         sent  |-> <<11, 133>> \o LaidInstrumentDefinitionResponseMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> InstrumentDefinitionFinishedMessageCode, body |-> [empty |-> 0]] ],
+         sent  |-> <<2, 134>> ] >>
+
+(* Message writes every byte where the model places it, and reads it from there *)
+LayoutMessage ==
+    \A at \in DOMAIN LaidMessage :
+        LET laid == LaidMessage[at]
+            read == DecodeMessage(laid.sent)
+        IN  /\ EncodeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    << [ value |-> [ length   |-> Placed(1, 2),
+                     unit     |-> Placed(4, 1),
+                     sequence |-> Placed(5, 4),
+                     message  |-> <<LaidMessage[1].value, LaidMessage[2].value>> ],
+         sent  |-> Placed(1, 2) \o <<2>> \o Placed(4, 5) \o LaidMessage[1].sent \o LaidMessage[2].sent ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

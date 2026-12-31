@@ -4,13 +4,16 @@
 
 Source generated TLA+ definitions of common binary exchange protocols, model checked with TLC, held one directory deep as Organization/Protocol/Version.
 
-For every organization and protocol published here: [ReadMe](ReadMe.md "Omi TLA+ Definitions ReadMe")
+For every organization and protocol published here: [ReadMe](README.md "Omi TLA+ Definitions ReadMe")
 
 ## Helping Users
 
-- Check a specification with TLC: `tlc <file>.tla` using the `.cfg` beside it, which names the invariants and the bounded constants.
-- These are models of protocol state and message sequencing, not wire layout. For parsing bytes, the Kaitai, DFDL or Spicy definitions are the ones to reach for.
-- TLC explores a bounded state space set by the `.cfg` constants. Raising them to find a deeper counterexample costs time and memory quickly; say so before suggesting it.
+- Check a specification with TLC: `tlc <file>.tla` using the `.cfg` beside it, which names the invariants.
+- These are models of the wire format: how each record is written as bytes and read back. They model no protocol state or message sequencing, but for a module whose name ends in `_Exchange`. For parsing bytes in a program, the Kaitai, DFDL or Spicy definitions are the ones to reach for.
+- `RoundTrip` invariants check that a record decodes back to what was encoded, over a few values of each field. `Layout` invariants check a record against messages laid out from the model: the `Laid` operators state each field's position, width and byte order as numbers.
+- A `_Captures` module holds recorded packets. `CapturesHoldValues` compares what the definition reads from them with what another parser of the same model reads. Not every definition has one.
+- A module whose name ends in `_Exchange` models a whole exchange, from its clients to the book its feed builds, and none of its bytes. TLC explores its states, so give it memory and a larger stack (`-Xss64m`), and `-config` for each other `.cfg` beside it.
+- A field is kept as its bytes, and only a number a rule reads is an integer, so prices, times and text are not interpreted here.
 
 ## How This Was Generated
 

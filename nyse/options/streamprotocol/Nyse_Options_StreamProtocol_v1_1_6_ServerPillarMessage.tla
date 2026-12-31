@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -736,6 +737,224 @@ FramesServerSeqMsg ==
     \A message \in CheckedServerSeqMsg :
         LET bytes == EncodeServerSeqMsg(message)
         IN  DecodeUIntLE(SubSeq(bytes, 3, 4)) = Len(bytes) - 0
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Login Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidLoginResponse ==
+    << [ value |-> [ username |-> Placed(5, 16),
+                     status   |-> Placed(21, 1) ],
+         sent  |-> <<2, 2, 21, 0>> \o Placed(5, 17) ] >>
+
+(* Login Response writes every byte where the model places it, and reads it from there *)
+LayoutLoginResponse ==
+    \A at \in DOMAIN LaidLoginResponse :
+        LET laid == LaidLoginResponse[at]
+            read == DecodeLoginResponse(laid.sent)
+        IN  /\ EncodeLoginResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Stream Id laid out: what each field holds, and the bytes the model sends it as *)
+LaidStreamId ==
+    << [ value |-> [ sess |-> Placed(1, 4),
+                     user |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Stream Id writes every byte where the model places it, and reads it from there *)
+LayoutStreamId ==
+    \A at \in DOMAIN LaidStreamId :
+        LET laid == LaidStreamId[at]
+            read == DecodeStreamId(laid.sent)
+        IN  /\ EncodeStreamId(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Stream Avail laid out: what each field holds, and the bytes the model sends it as *)
+LaidStreamAvail ==
+    << [ value |-> [ streamId |-> LaidStreamId[1].value,
+                     nextSeq  |-> Placed(13, 8),
+                     access   |-> Placed(21, 1) ],
+         sent  |-> <<3, 2, 21, 0>> \o LaidStreamId[1].sent \o Placed(13, 9) ] >>
+
+(* Stream Avail writes every byte where the model places it, and reads it from there *)
+LayoutStreamAvail ==
+    \A at \in DOMAIN LaidStreamAvail :
+        LET laid == LaidStreamAvail[at]
+            read == DecodeStreamAvail(laid.sent)
+        IN  /\ EncodeStreamAvail(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Heartbeat laid out: what each field holds, and the bytes the model sends it as *)
+LaidHeartbeat ==
+    << [ value |-> [empty |-> 0],
+         sent  |-> <<4, 2, 4, 0>> ] >>
+
+(* Heartbeat writes every byte where the model places it, and reads it from there *)
+LayoutHeartbeat ==
+    \A at \in DOMAIN LaidHeartbeat :
+        LET laid == LaidHeartbeat[at]
+            read == DecodeHeartbeat(laid.sent)
+        IN  /\ EncodeHeartbeat(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Stream Id laid out: what each field holds, and the bytes the model sends it as *)
+LaidStreamId2 ==
+    << [ value |-> [ sess |-> Placed(1, 4),
+                     user |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Stream Id writes every byte where the model places it, and reads it from there *)
+LayoutStreamId2 ==
+    \A at \in DOMAIN LaidStreamId2 :
+        LET laid == LaidStreamId2[at]
+            read == DecodeStreamId2(laid.sent)
+        IN  /\ EncodeStreamId2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Open Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidOpenResponse ==
+    << [ value |-> [ streamId |-> LaidStreamId2[1].value,
+                     status   |-> Placed(13, 1),
+                     access   |-> Placed(14, 1) ],
+         sent  |-> <<6, 2, 14, 0>> \o LaidStreamId2[1].sent \o Placed(13, 2) ] >>
+
+(* Open Response writes every byte where the model places it, and reads it from there *)
+LayoutOpenResponse ==
+    \A at \in DOMAIN LaidOpenResponse :
+        LET laid == LaidOpenResponse[at]
+            read == DecodeOpenResponse(laid.sent)
+        IN  /\ EncodeOpenResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Stream Id laid out: what each field holds, and the bytes the model sends it as *)
+LaidStreamId3 ==
+    << [ value |-> [ sess |-> Placed(1, 4),
+                     user |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Stream Id writes every byte where the model places it, and reads it from there *)
+LayoutStreamId3 ==
+    \A at \in DOMAIN LaidStreamId3 :
+        LET laid == LaidStreamId3[at]
+            read == DecodeStreamId3(laid.sent)
+        IN  /\ EncodeStreamId3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Close Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidCloseResponse ==
+    << [ value |-> [ streamId |-> LaidStreamId3[1].value,
+                     status   |-> Placed(13, 1) ],
+         sent  |-> <<8, 2, 13, 0>> \o LaidStreamId3[1].sent \o Placed(13, 1) ] >>
+
+(* Close Response writes every byte where the model places it, and reads it from there *)
+LayoutCloseResponse ==
+    \A at \in DOMAIN LaidCloseResponse :
+        LET laid == LaidCloseResponse[at]
+            read == DecodeCloseResponse(laid.sent)
+        IN  /\ EncodeCloseResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Stream Id laid out: what each field holds, and the bytes the model sends it as *)
+LaidStreamId4 ==
+    << [ value |-> [ sess |-> Placed(1, 4),
+                     user |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Stream Id writes every byte where the model places it, and reads it from there *)
+LayoutStreamId4 ==
+    \A at \in DOMAIN LaidStreamId4 :
+        LET laid == LaidStreamId4[at]
+            read == DecodeStreamId4(laid.sent)
+        IN  /\ EncodeStreamId4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Seq Msg Id laid out: what each field holds, and the bytes the model sends it as *)
+LaidSeqMsgId ==
+    << [ value |-> [ streamId |-> LaidStreamId4[1].value,
+                     seq      |-> Placed(9, 8) ],
+         sent  |-> LaidStreamId4[1].sent \o Placed(9, 8) ] >>
+
+(* Seq Msg Id writes every byte where the model places it, and reads it from there *)
+LayoutSeqMsgId ==
+    \A at \in DOMAIN LaidSeqMsgId :
+        LET laid == LaidSeqMsgId[at]
+            read == DecodeSeqMsgId(laid.sent)
+        IN  /\ EncodeSeqMsgId(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Seq Msg laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerSeqMsg ==
+    << [ value |-> [ seqMsgId               |-> LaidSeqMsgId[1].value,
+                     reserved4              |-> Placed(21, 4),
+                     timestamp              |-> Placed(25, 8),
+                     seqMsgType             |-> Placed(33, 2),
+                     serverSequencedMessage |-> Placed(37, 3) ],
+         sent  |-> <<5, 9, 39, 0>> \o LaidSeqMsgId[1].sent \o Placed(21, 14) \o <<7, 0>> \o Placed(37, 3) ] >>
+
+(* Server Seq Msg writes every byte where the model places it, and reads it from there *)
+LayoutServerSeqMsg ==
+    \A at \in DOMAIN LaidServerSeqMsg :
+        LET laid == LaidServerSeqMsg[at]
+            read == DecodeServerSeqMsg(laid.sent)
+        IN  /\ EncodeServerSeqMsg(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Pillar Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerPillarMessage ==
+    << [ value |-> [ serverMessage |-> [tag |-> LoginResponseCode, body |-> LaidLoginResponse[1].value] ],
+         sent  |-> LaidLoginResponse[1].sent ],
+       [ value |-> [ serverMessage |-> [tag |-> StreamAvailCode, body |-> LaidStreamAvail[1].value] ],
+         sent  |-> LaidStreamAvail[1].sent ],
+       [ value |-> [ serverMessage |-> [tag |-> HeartbeatCode, body |-> LaidHeartbeat[1].value] ],
+         sent  |-> LaidHeartbeat[1].sent ],
+       [ value |-> [ serverMessage |-> [tag |-> OpenResponseCode, body |-> LaidOpenResponse[1].value] ],
+         sent  |-> LaidOpenResponse[1].sent ],
+       [ value |-> [ serverMessage |-> [tag |-> CloseResponseCode, body |-> LaidCloseResponse[1].value] ],
+         sent  |-> LaidCloseResponse[1].sent ],
+       [ value |-> [ serverMessage |-> [tag |-> ServerSeqMsgCode, body |-> LaidServerSeqMsg[1].value] ],
+         sent  |-> LaidServerSeqMsg[1].sent ] >>
+
+(* Server Pillar Message writes every byte where the model places it, and reads it from there *)
+LayoutServerPillarMessage ==
+    \A at \in DOMAIN LaidServerPillarMessage :
+        LET laid == LaidServerPillarMessage[at]
+            read == DecodeServerPillarMessage(laid.sent)
+        IN  /\ EncodeServerPillarMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -812,6 +813,218 @@ FramesOptiqMessage ==
     \A message \in CheckedOptiqMessage :
         LET bytes == EncodeOptiqMessage(message)
         IN  DecodeUIntLE(SubSeq(bytes, 1, 2)) = Len(bytes) - 0
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* The same bytes, each holding which 256 its position is in *)
+Paged(first, width) == [index \in 1 .. width |-> (first + index - 2) \div 256]
+
+(* Optiq Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOptiqMessageLz4 ==
+    << [ value |-> [ transformed |-> Placed(1, 3) ],
+         sent  |-> Placed(1, 3) ] >>
+
+(* Optiq Message writes every byte where the model places it, and reads it from there *)
+LayoutOptiqMessageLz4 ==
+    \A at \in DOMAIN LaidOptiqMessageLz4 :
+        LET laid == LaidOptiqMessageLz4[at]
+            read == DecodeOptiqMessageLz4(laid.sent)
+        IN  /\ EncodeOptiqMessageLz4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rts 1 Pre Trade Transparency Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRts1PreTradeTransparencyMessage ==
+    << [ value |-> [ updateDateAndTime                 |-> Placed(1, 28),
+                     instrumentIdentificationCode      |-> Placed(29, 12),
+                     side                              |-> Placed(41, 4),
+                     marketMaker                       |-> Placed(45, 20),
+                     price                             |-> Placed(65, 20),
+                     priceCurrency                     |-> Placed(85, 3),
+                     priceNotation                     |-> Placed(88, 4),
+                     quantity                          |-> Placed(92, 20),
+                     quantityCurrency                  |-> Placed(112, 3),
+                     aggregatedNumberOfOrdersAndQuotes |-> Placed(115, 18),
+                     venue                             |-> Placed(133, 4),
+                     tradingSystemType                 |-> Placed(137, 4),
+                     tradingPhase                      |-> Placed(141, 4),
+                     publicationDateAndTime            |-> Placed(145, 28) ],
+         sent  |-> Placed(1, 172) ] >>
+
+(* Rts 1 Pre Trade Transparency Message writes every byte where the model places it, and reads it from there *)
+LayoutRts1PreTradeTransparencyMessage ==
+    \A at \in DOMAIN LaidRts1PreTradeTransparencyMessage :
+        LET laid == LaidRts1PreTradeTransparencyMessage[at]
+            read == DecodeRts1PreTradeTransparencyMessage(laid.sent)
+        IN  /\ EncodeRts1PreTradeTransparencyMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rts 1 Post Trade Transparency Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRts1PostTradeTransparencyMessage ==
+    LET first ==
+            [ tradingDateAndTime                |-> Placed(1, 28),
+              instrumentIdentificationCode      |-> Placed(29, 12),
+              price                             |-> Placed(41, 20),
+              missingPrice                      |-> Placed(61, 4),
+              priceCurrency                     |-> Placed(65, 3),
+              priceNotation                     |-> Placed(68, 4),
+              quantity                          |-> Placed(72, 20),
+              venueOfExecution                  |-> Placed(92, 4),
+              thirdCountryTradingVenueExecution |-> Placed(96, 4),
+              tradingSystemType                 |-> Placed(100, 4),
+              publicationDateAndTime            |-> Placed(104, 28),
+              venueOfPublication                |-> Placed(132, 4),
+              transactionIdentificationCode     |-> Placed(136, 52),
+              flags                             |-> Placed(188, 100) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 287) ],
+       [ value |-> [first EXCEPT !.tradingDateAndTime = Paged(1, 28), !.instrumentIdentificationCode = Paged(29, 12), !.price = Paged(41, 20), !.missingPrice = Paged(61, 4), !.priceCurrency = Paged(65, 3), !.priceNotation = Paged(68, 4), !.quantity = Paged(72, 20), !.venueOfExecution = Paged(92, 4), !.thirdCountryTradingVenueExecution = Paged(96, 4), !.tradingSystemType = Paged(100, 4), !.publicationDateAndTime = Paged(104, 28), !.venueOfPublication = Paged(132, 4), !.transactionIdentificationCode = Paged(136, 52), !.flags = Paged(188, 100)],
+         sent  |-> Paged(1, 287) ] >>
+
+(* Rts 1 Post Trade Transparency Message writes every byte where the model places it, and reads it from there *)
+LayoutRts1PostTradeTransparencyMessage ==
+    \A at \in DOMAIN LaidRts1PostTradeTransparencyMessage :
+        LET laid == LaidRts1PostTradeTransparencyMessage[at]
+            read == DecodeRts1PostTradeTransparencyMessage(laid.sent)
+        IN  /\ EncodeRts1PostTradeTransparencyMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rts 2 Post Trade Transparency Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRts2PostTradeTransparencyMessage ==
+    LET first ==
+            [ tradingDateAndTime                     |-> Placed(1, 28),
+              instrumentIdentificationCode           |-> Placed(29, 12),
+              price                                  |-> Placed(41, 20),
+              missingPrice                           |-> Placed(61, 4),
+              priceCurrency                          |-> Placed(65, 3),
+              priceNotation                          |-> Placed(68, 4),
+              quantity                               |-> Placed(72, 20),
+              quantityInMeasurementUnit              |-> Placed(92, 20),
+              notationOfTheQuantityInMeasurementUnit |-> Placed(112, 4),
+              notionalAmount                         |-> Placed(116, 20),
+              notionalCurrency                       |-> Placed(136, 3),
+              venueOfExecution                       |-> Placed(139, 4),
+              thirdCountryTradingVenueExecution      |-> Placed(143, 4),
+              publicationDateAndTime                 |-> Placed(147, 28),
+              venueOfPublication                     |-> Placed(175, 4),
+              transactionIdentificationCode          |-> Placed(179, 52),
+              transactionToBeCleared                 |-> Placed(231, 5),
+              flags                                  |-> Placed(236, 100),
+              tradingSystem                          |-> Placed(336, 4),
+              numberOfTransactions                   |-> Placed(340, 20) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 359) ],
+       [ value |-> [first EXCEPT !.tradingDateAndTime = Paged(1, 28), !.instrumentIdentificationCode = Paged(29, 12), !.price = Paged(41, 20), !.missingPrice = Paged(61, 4), !.priceCurrency = Paged(65, 3), !.priceNotation = Paged(68, 4), !.quantity = Paged(72, 20), !.quantityInMeasurementUnit = Paged(92, 20), !.notationOfTheQuantityInMeasurementUnit = Paged(112, 4), !.notionalAmount = Paged(116, 20), !.notionalCurrency = Paged(136, 3), !.venueOfExecution = Paged(139, 4), !.thirdCountryTradingVenueExecution = Paged(143, 4), !.publicationDateAndTime = Paged(147, 28), !.venueOfPublication = Paged(175, 4), !.transactionIdentificationCode = Paged(179, 52), !.transactionToBeCleared = Paged(231, 5), !.flags = Paged(236, 100), !.tradingSystem = Paged(336, 4), !.numberOfTransactions = Paged(340, 20)],
+         sent  |-> Paged(1, 359) ] >>
+
+(* Rts 2 Post Trade Transparency Message writes every byte where the model places it, and reads it from there *)
+LayoutRts2PostTradeTransparencyMessage ==
+    \A at \in DOMAIN LaidRts2PostTradeTransparencyMessage :
+        LET laid == LaidRts2PostTradeTransparencyMessage[at]
+            read == DecodeRts2PostTradeTransparencyMessage(laid.sent)
+        IN  /\ EncodeRts2PostTradeTransparencyMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Channels Configuration Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidChannelsConfigurationMessage ==
+    LET first ==
+            [ messageName            |-> Placed(1, 255),
+              sessionTradingDay      |-> Placed(256, 2),
+              kafkaTopicName         |-> Placed(258, 20),
+              kafkaTopicContentLabel |-> Placed(278, 255),
+              dataSetFamily          |-> Placed(533, 255),
+              environment            |-> Placed(788, 1),
+              partitionNumber        |-> Placed(789, 1),
+              optiqSegment           |-> Placed(790, 1),
+              subsegment             |-> Placed(791, 1),
+              channelType            |-> Placed(792, 1),
+              emitterType            |-> Placed(793, 1) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 793) ],
+       [ value |-> [first EXCEPT !.messageName = Paged(1, 255), !.sessionTradingDay = Paged(256, 2), !.kafkaTopicName = Paged(258, 20), !.kafkaTopicContentLabel = Paged(278, 255), !.dataSetFamily = Paged(533, 255), !.environment = Paged(788, 1), !.partitionNumber = Paged(789, 1), !.optiqSegment = Paged(790, 1), !.subsegment = Paged(791, 1), !.channelType = Paged(792, 1), !.emitterType = Paged(793, 1)],
+         sent  |-> Paged(1, 793) ] >>
+
+(* Channels Configuration Message writes every byte where the model places it, and reads it from there *)
+LayoutChannelsConfigurationMessage ==
+    \A at \in DOMAIN LaidChannelsConfigurationMessage :
+        LET laid == LaidChannelsConfigurationMessage[at]
+            read == DecodeChannelsConfigurationMessage(laid.sent)
+        IN  /\ EncodeChannelsConfigurationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Optiq Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOptiqMessage ==
+    LET first ==
+            [ blockLength |-> Placed(3, 2),
+              schemaId    |-> Placed(7, 2),
+              version     |-> Placed(9, 2),
+              payload     |-> [tag |-> Rts1PreTradeTransparencyMessageCode, body |-> LaidRts1PreTradeTransparencyMessage[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<182, 0>> \o Placed(3, 2) \o <<34, 3>> \o Placed(7, 4) \o LaidRts1PreTradeTransparencyMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> Rts1PostTradeTransparencyMessageCode, body |-> LaidRts1PostTradeTransparencyMessage[1].value]],
+         sent  |-> <<41, 1>> \o Placed(3, 2) \o <<35, 3>> \o Placed(7, 4) \o LaidRts1PostTradeTransparencyMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> Rts2PostTradeTransparencyMessageCode, body |-> LaidRts2PostTradeTransparencyMessage[1].value]],
+         sent  |-> <<113, 1>> \o Placed(3, 2) \o <<36, 3>> \o Placed(7, 4) \o LaidRts2PostTradeTransparencyMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> ChannelsConfigurationMessageCode, body |-> LaidChannelsConfigurationMessage[1].value]],
+         sent  |-> <<35, 3>> \o Placed(3, 2) \o <<37, 3>> \o Placed(7, 4) \o LaidChannelsConfigurationMessage[1].sent ] >>
+
+(* Optiq Message writes every byte where the model places it, and reads it from there *)
+LayoutOptiqMessage ==
+    \A at \in DOMAIN LaidOptiqMessage :
+        LET laid == LaidOptiqMessage[at]
+            read == DecodeOptiqMessage(laid.sent)
+        IN  /\ EncodeOptiqMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    LET first ==
+            [ packetTime           |-> Placed(1, 8),
+              packetSequenceNumber |-> Placed(9, 4),
+              packetFlagsBeyond    |-> 3596,
+              channelId            |-> Placed(15, 2),
+              optiqMessage         |-> [tag |-> OptiqMessageLz4Code, body |-> LaidOptiqMessageLz4[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 12) \o <<13, 14>> \o Placed(15, 2) \o LaidOptiqMessageLz4[1].sent ],
+       [ value |-> [first EXCEPT !.optiqMessage = [tag |-> 0, body |-> LaidOptiqMessage[1].value]],
+         sent  |-> Placed(1, 12) \o <<12, 14>> \o Placed(15, 2) \o LaidOptiqMessage[1].sent ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -438,6 +439,117 @@ SelectsPayload ==
         LET sent == EncodePayload(message)
             read == DecodePayload(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Block Timestamp laid out: what each field holds, and the bytes the model sends it as *)
+LaidBlockTimestamp ==
+    << [ value |-> [ seconds     |-> Placed(1, 4),
+                     nanoseconds |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Block Timestamp writes every byte where the model places it, and reads it from there *)
+LayoutBlockTimestamp ==
+    \A at \in DOMAIN LaidBlockTimestamp :
+        LET laid == LaidBlockTimestamp[at]
+            read == DecodeBlockTimestamp(laid.sent)
+        IN  /\ EncodeBlockTimestamp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Administrative Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidAdministrativeMessage ==
+    << [ value |-> [ messageType                |-> Placed(1, 1),
+                     messageIndicator           |-> Placed(2, 1),
+                     transactionId              |-> Placed(3, 4),
+                     participantReferenceNumber |-> Placed(7, 4),
+                     messageData                |-> Placed(13, 3) ],
+         sent  |-> Placed(1, 10) \o <<0, 3>> \o Placed(13, 3) ] >>
+
+(* Administrative Message writes every byte where the model places it, and reads it from there *)
+LayoutAdministrativeMessage ==
+    \A at \in DOMAIN LaidAdministrativeMessage :
+        LET laid == LaidAdministrativeMessage[at]
+            read == DecodeAdministrativeMessage(laid.sent)
+        IN  /\ EncodeAdministrativeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Control Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidControlMessage ==
+    << [ value |-> [ controlMessageType         |-> Placed(1, 1),
+                     messageIndicator           |-> Placed(2, 1),
+                     transactionId              |-> Placed(3, 4),
+                     participantReferenceNumber |-> Placed(7, 4) ],
+         sent  |-> Placed(1, 10) ] >>
+
+(* Control Message writes every byte where the model places it, and reads it from there *)
+LayoutControlMessage ==
+    \A at \in DOMAIN LaidControlMessage :
+        LET laid == LaidControlMessage[at]
+            read == DecodeControlMessage(laid.sent)
+        IN  /\ EncodeControlMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessage ==
+    LET first ==
+            [ participantId |-> Placed(1, 1),
+              payload       |-> [tag |-> AdministrativeMessageCode, body |-> LaidAdministrativeMessage[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 1) \o <<67>> \o LaidAdministrativeMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> ControlMessageCode, body |-> LaidControlMessage[1].value]],
+         sent  |-> Placed(1, 1) \o <<72>> \o LaidControlMessage[1].sent ] >>
+
+(* Message writes every byte where the model places it, and reads it from there *)
+LayoutMessage ==
+    \A at \in DOMAIN LaidMessage :
+        LET laid == LaidMessage[at]
+            read == DecodeMessage(laid.sent)
+        IN  /\ EncodeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    << [ value |-> [ version                 |-> Placed(1, 1),
+                     blockSize               |-> Placed(2, 2),
+                     dataFeedIndicator       |-> Placed(4, 1),
+                     retransmissionIndicator |-> Placed(5, 1),
+                     sessionIndicator        |-> Placed(6, 1),
+                     blockSequenceNumber     |-> Placed(7, 4),
+                     blockTimestamp          |-> LaidBlockTimestamp[1].value,
+                     blockChecksum           |-> Placed(20, 2),
+                     message                 |-> <<LaidMessage[1].value, LaidMessage[2].value>>,
+                     blockPadByte            |-> Placed(51, 3) ],
+         sent  |-> Placed(1, 10) \o <<2>> \o LaidBlockTimestamp[1].sent \o Placed(20, 2) \o LaidMessage[1].sent \o LaidMessage[2].sent \o Placed(51, 3) ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

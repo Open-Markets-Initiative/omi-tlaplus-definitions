@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -152,6 +153,36 @@ RoundTripRewindRequestPacket ==
         LET read == DecodeRewindRequestPacket(EncodeRewindRequestPacket(message))
         IN  /\ read.ok
             /\ read.value = message
+            /\ read.rest = << >>
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Rewind Request Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidRewindRequestPacket ==
+    << [ value |-> [ session               |-> Placed(1, 10),
+                     sequenceNumber        |-> Placed(11, 8),
+                     requestedMessageCount |-> Placed(19, 2) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Rewind Request Packet writes every byte where the model places it, and reads it from there *)
+LayoutRewindRequestPacket ==
+    \A at \in DOMAIN LaidRewindRequestPacket :
+        LET laid == LaidRewindRequestPacket[at]
+            read == DecodeRewindRequestPacket(laid.sent)
+        IN  /\ EncodeRewindRequestPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
             /\ read.rest = << >>
 
 -----------------------------------------------------------------------------

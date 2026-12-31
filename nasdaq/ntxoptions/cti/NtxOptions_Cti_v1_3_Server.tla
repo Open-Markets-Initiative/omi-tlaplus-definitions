@@ -7,9 +7,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -1266,6 +1267,313 @@ EndsSessionLastServerSoupBinTcpPacket ==
     \A last \in { one \in OneServerSoupBinTcpPacket : EndsSessionServerSoupBinTcpPacket(one) } :
         \A after \in OneServerSoupBinTcpPacket :
             ~ReadServerSoupBinTcpPacketAll(EncodeServerSoupBinTcpPacketList(<<last, after>>)).ok
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* The same bytes, each holding which 256 its position is in *)
+Paged(first, width) == [index \in 1 .. width |-> (first + index - 2) \div 256]
+
+(* Debug Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidDebugPacket ==
+    << [ value |-> [ debugText |-> Placed(1, 3) ],
+         sent  |-> Placed(1, 3) ] >>
+
+(* Debug Packet writes every byte where the model places it, and reads it from there *)
+LayoutDebugPacket ==
+    \A at \in DOMAIN LaidDebugPacket :
+        LET laid == LaidDebugPacket[at]
+            read == DecodeDebugPacket(laid.sent)
+        IN  /\ EncodeDebugPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Login Accepted Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidLoginAcceptedPacket ==
+    << [ value |-> [ acceptedSession        |-> Placed(1, 10),
+                     acceptedSequenceNumber |-> Placed(11, 20) ],
+         sent  |-> Placed(1, 30) ] >>
+
+(* Login Accepted Packet writes every byte where the model places it, and reads it from there *)
+LayoutLoginAcceptedPacket ==
+    \A at \in DOMAIN LaidLoginAcceptedPacket :
+        LET laid == LaidLoginAcceptedPacket[at]
+            read == DecodeLoginAcceptedPacket(laid.sent)
+        IN  /\ EncodeLoginAcceptedPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Login Rejected Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidLoginRejectedPacket ==
+    << [ value |-> [ rejectReasonCode |-> Placed(1, 1) ],
+         sent  |-> Placed(1, 1) ] >>
+
+(* Login Rejected Packet writes every byte where the model places it, and reads it from there *)
+LayoutLoginRejectedPacket ==
+    \A at \in DOMAIN LaidLoginRejectedPacket :
+        LET laid == LaidLoginRejectedPacket[at]
+            read == DecodeLoginRejectedPacket(laid.sent)
+        IN  /\ EncodeLoginRejectedPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* System Event Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSystemEventMessage ==
+    << [ value |-> [ seconds     |-> Placed(1, 4),
+                     nanoseconds |-> Placed(5, 4),
+                     eventCode   |-> Placed(9, 1),
+                     version     |-> Placed(10, 1) ],
+         sent  |-> Placed(1, 10) ] >>
+
+(* System Event Message writes every byte where the model places it, and reads it from there *)
+LayoutSystemEventMessage ==
+    \A at \in DOMAIN LaidSystemEventMessage :
+        LET laid == LaidSystemEventMessage[at]
+            read == DecodeSystemEventMessage(laid.sent)
+        IN  /\ EncodeSystemEventMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Options Directory Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOptionsDirectoryMessage ==
+    << [ value |-> [ seconds           |-> Placed(1, 4),
+                     nanoseconds       |-> Placed(5, 4),
+                     optionId          |-> Placed(9, 4),
+                     securitySymbol    |-> Placed(13, 5),
+                     expiration        |-> Placed(18, 2),
+                     strikePrice       |-> Placed(20, 4),
+                     optionKind        |-> Placed(24, 1),
+                     source            |-> Placed(25, 1),
+                     underlyingSymbol  |-> Placed(26, 13),
+                     optionClosingType |-> Placed(39, 1),
+                     tradable          |-> Placed(40, 1),
+                     mpv               |-> Placed(41, 1) ],
+         sent  |-> Placed(1, 41) ] >>
+
+(* Options Directory Message writes every byte where the model places it, and reads it from there *)
+LayoutOptionsDirectoryMessage ==
+    \A at \in DOMAIN LaidOptionsDirectoryMessage :
+        LET laid == LaidOptionsDirectoryMessage[at]
+            read == DecodeOptionsDirectoryMessage(laid.sent)
+        IN  /\ EncodeOptionsDirectoryMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Security Trading Action Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSecurityTradingActionMessage ==
+    << [ value |-> [ seconds             |-> Placed(1, 4),
+                     nanoseconds         |-> Placed(5, 4),
+                     optionId            |-> Placed(9, 4),
+                     securitySymbol      |-> Placed(13, 5),
+                     expiration          |-> Placed(18, 2),
+                     strikePrice         |-> Placed(20, 4),
+                     optionKind          |-> Placed(24, 1),
+                     currentTradingState |-> Placed(25, 1) ],
+         sent  |-> Placed(1, 25) ] >>
+
+(* Security Trading Action Message writes every byte where the model places it, and reads it from there *)
+LayoutSecurityTradingActionMessage ==
+    \A at \in DOMAIN LaidSecurityTradingActionMessage :
+        LET laid == LaidSecurityTradingActionMessage[at]
+            read == DecodeSecurityTradingActionMessage(laid.sent)
+        IN  /\ EncodeSecurityTradingActionMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeMessage ==
+    LET first ==
+            [ seconds                       |-> Placed(1, 4),
+              nanoseconds                   |-> Placed(5, 4),
+              sendType                      |-> Placed(9, 1),
+              optionId                      |-> Placed(10, 4),
+              underlyingSymbol              |-> Placed(14, 13),
+              securitySymbol                |-> Placed(27, 5),
+              expiration                    |-> Placed(32, 2),
+              strikePrice                   |-> Placed(34, 4),
+              optionKind                    |-> Placed(38, 1),
+              tradeFlags                    |-> Placed(39, 2),
+              transactionType               |-> Placed(41, 1),
+              liquidity                     |-> Placed(42, 1),
+              tradeId                       |-> Placed(43, 4),
+              correctionNumber              |-> Placed(47, 2),
+              crossId                       |-> Placed(49, 4),
+              matchId                       |-> Placed(53, 4),
+              auctionId                     |-> Placed(57, 4),
+              auctionType                   |-> Placed(61, 1),
+              refTradeId                    |-> Placed(62, 4),
+              refCorrectionNumber           |-> Placed(66, 2),
+              executionType                 |-> Placed(68, 1),
+              executionMarket               |-> Placed(69, 1),
+              tradeSide                     |-> Placed(70, 1),
+              tradePrice                    |-> Placed(71, 4),
+              tradeContracts                |-> Placed(75, 4),
+              sideChanged                   |-> Placed(79, 1),
+              strategyId                    |-> Placed(80, 4),
+              strategyLeg                   |-> Placed(84, 2),
+              reserved8                     |-> Placed(86, 8),
+              occClearingNumber             |-> Placed(94, 4),
+              giveUpOccClearingNumber       |-> Placed(98, 4),
+              exchangeClearingNumber        |-> Placed(102, 4),
+              exchangeHouse                 |-> Placed(106, 4),
+              exchangeSuffix                |-> Placed(110, 1),
+              capacity                      |-> Placed(111, 1),
+              multiAccount                  |-> Placed(112, 5),
+              broker                        |-> Placed(117, 4),
+              secondBroker                  |-> Placed(121, 4),
+              originMarket                  |-> Placed(125, 1),
+              account                       |-> Placed(126, 32),
+              nscc                          |-> Placed(158, 4),
+              mpid                          |-> Placed(162, 5),
+              clearingFlags                 |-> Placed(167, 2),
+              reserved6                     |-> Placed(169, 6),
+              contraOccClearingNumber       |-> Placed(175, 4),
+              contraGiveUpOccClearingNumber |-> Placed(179, 4),
+              contraExchangeClearingNumber  |-> Placed(183, 4),
+              contraExchangeHouse           |-> Placed(187, 4),
+              contraCapacity                |-> Placed(191, 1),
+              contraBroker                  |-> Placed(192, 4),
+              contraSecondBroker            |-> Placed(196, 4),
+              contraNscc                    |-> Placed(200, 4),
+              contraMpid                    |-> Placed(204, 5),
+              secondReserved8               |-> Placed(209, 8),
+              firm                          |-> Placed(217, 4),
+              orderDate                     |-> Placed(221, 2),
+              orderId                       |-> Placed(223, 30),
+              quoteId                       |-> Placed(253, 8),
+              sweepId                       |-> Placed(261, 8),
+              openCloseIndicator            |-> Placed(269, 1),
+              customerStrategyLeg           |-> Placed(270, 5),
+              shortSell                     |-> Placed(275, 1),
+              principalAgent                |-> Placed(276, 1),
+              supplementaryId               |-> Placed(277, 13),
+              orderIndicators               |-> Placed(290, 2),
+              originType                    |-> Placed(292, 1),
+              orderSize                     |-> Placed(293, 4),
+              orderPrice                    |-> Placed(297, 4),
+              tif                           |-> Placed(301, 1),
+              thirdReserved8                |-> Placed(302, 8) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 309) ],
+       [ value |-> [first EXCEPT !.seconds = Paged(1, 4), !.nanoseconds = Paged(5, 4), !.sendType = Paged(9, 1), !.optionId = Paged(10, 4), !.underlyingSymbol = Paged(14, 13), !.securitySymbol = Paged(27, 5), !.expiration = Paged(32, 2), !.strikePrice = Paged(34, 4), !.optionKind = Paged(38, 1), !.tradeFlags = Paged(39, 2), !.transactionType = Paged(41, 1), !.liquidity = Paged(42, 1), !.tradeId = Paged(43, 4), !.correctionNumber = Paged(47, 2), !.crossId = Paged(49, 4), !.matchId = Paged(53, 4), !.auctionId = Paged(57, 4), !.auctionType = Paged(61, 1), !.refTradeId = Paged(62, 4), !.refCorrectionNumber = Paged(66, 2), !.executionType = Paged(68, 1), !.executionMarket = Paged(69, 1), !.tradeSide = Paged(70, 1), !.tradePrice = Paged(71, 4), !.tradeContracts = Paged(75, 4), !.sideChanged = Paged(79, 1), !.strategyId = Paged(80, 4), !.strategyLeg = Paged(84, 2), !.reserved8 = Paged(86, 8), !.occClearingNumber = Paged(94, 4), !.giveUpOccClearingNumber = Paged(98, 4), !.exchangeClearingNumber = Paged(102, 4), !.exchangeHouse = Paged(106, 4), !.exchangeSuffix = Paged(110, 1), !.capacity = Paged(111, 1), !.multiAccount = Paged(112, 5), !.broker = Paged(117, 4), !.secondBroker = Paged(121, 4), !.originMarket = Paged(125, 1), !.account = Paged(126, 32), !.nscc = Paged(158, 4), !.mpid = Paged(162, 5), !.clearingFlags = Paged(167, 2), !.reserved6 = Paged(169, 6), !.contraOccClearingNumber = Paged(175, 4), !.contraGiveUpOccClearingNumber = Paged(179, 4), !.contraExchangeClearingNumber = Paged(183, 4), !.contraExchangeHouse = Paged(187, 4), !.contraCapacity = Paged(191, 1), !.contraBroker = Paged(192, 4), !.contraSecondBroker = Paged(196, 4), !.contraNscc = Paged(200, 4), !.contraMpid = Paged(204, 5), !.secondReserved8 = Paged(209, 8), !.firm = Paged(217, 4), !.orderDate = Paged(221, 2), !.orderId = Paged(223, 30), !.quoteId = Paged(253, 8), !.sweepId = Paged(261, 8), !.openCloseIndicator = Paged(269, 1), !.customerStrategyLeg = Paged(270, 5), !.shortSell = Paged(275, 1), !.principalAgent = Paged(276, 1), !.supplementaryId = Paged(277, 13), !.orderIndicators = Paged(290, 2), !.originType = Paged(292, 1), !.orderSize = Paged(293, 4), !.orderPrice = Paged(297, 4), !.tif = Paged(301, 1), !.thirdReserved8 = Paged(302, 8)],
+         sent  |-> Paged(1, 309) ] >>
+
+(* Trade Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeMessage ==
+    \A at \in DOMAIN LaidTradeMessage :
+        LET laid == LaidTradeMessage[at]
+            read == DecodeTradeMessage(laid.sent)
+        IN  /\ EncodeTradeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Cancel Trade Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidCancelTradeMessage ==
+    << [ value |-> [ seconds          |-> Placed(1, 4),
+                     nanoseconds      |-> Placed(5, 4),
+                     sendType         |-> Placed(9, 1),
+                     optionId         |-> Placed(10, 4),
+                     underlyingSymbol |-> Placed(14, 13),
+                     securitySymbol   |-> Placed(27, 5),
+                     expiration       |-> Placed(32, 2),
+                     strikePrice      |-> Placed(34, 4),
+                     optionKind       |-> Placed(38, 1),
+                     tradeId          |-> Placed(39, 4),
+                     correctionNumber |-> Placed(43, 2),
+                     crossId          |-> Placed(45, 4),
+                     tradeSide        |-> Placed(49, 1) ],
+         sent  |-> Placed(1, 49) ] >>
+
+(* Cancel Trade Message writes every byte where the model places it, and reads it from there *)
+LayoutCancelTradeMessage ==
+    \A at \in DOMAIN LaidCancelTradeMessage :
+        LET laid == LaidCancelTradeMessage[at]
+            read == DecodeCancelTradeMessage(laid.sent)
+        IN  /\ EncodeCancelTradeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sequenced Data Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidSequencedDataPacket ==
+    << [ value |-> [ sequencedMessage |-> [tag |-> SystemEventMessageCode, body |-> LaidSystemEventMessage[1].value] ],
+         sent  |-> <<83>> \o LaidSystemEventMessage[1].sent ],
+       [ value |-> [ sequencedMessage |-> [tag |-> OptionsDirectoryMessageCode, body |-> LaidOptionsDirectoryMessage[1].value] ],
+         sent  |-> <<68>> \o LaidOptionsDirectoryMessage[1].sent ],
+       [ value |-> [ sequencedMessage |-> [tag |-> SecurityTradingActionMessageCode, body |-> LaidSecurityTradingActionMessage[1].value] ],
+         sent  |-> <<72>> \o LaidSecurityTradingActionMessage[1].sent ],
+       [ value |-> [ sequencedMessage |-> [tag |-> TradeMessageCode, body |-> LaidTradeMessage[1].value] ],
+         sent  |-> <<84>> \o LaidTradeMessage[1].sent ],
+       [ value |-> [ sequencedMessage |-> [tag |-> CancelTradeMessageCode, body |-> LaidCancelTradeMessage[1].value] ],
+         sent  |-> <<86>> \o LaidCancelTradeMessage[1].sent ] >>
+
+(* Sequenced Data Packet writes every byte where the model places it, and reads it from there *)
+LayoutSequencedDataPacket ==
+    \A at \in DOMAIN LaidSequencedDataPacket :
+        LET laid == LaidSequencedDataPacket[at]
+            read == DecodeSequencedDataPacket(laid.sent)
+        IN  /\ EncodeSequencedDataPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Soup Bin Tcp Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerSoupBinTcpPacket ==
+    << [ value |-> [ serverPayload |-> [tag |-> DebugPacketCode, body |-> LaidDebugPacket[1].value] ],
+         sent  |-> <<0, 4, 43>> \o LaidDebugPacket[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> LoginAcceptedPacketCode, body |-> LaidLoginAcceptedPacket[1].value] ],
+         sent  |-> <<0, 31, 65>> \o LaidLoginAcceptedPacket[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> LoginRejectedPacketCode, body |-> LaidLoginRejectedPacket[1].value] ],
+         sent  |-> <<0, 2, 74>> \o LaidLoginRejectedPacket[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> SequencedDataPacketCode, body |-> LaidSequencedDataPacket[1].value] ],
+         sent  |-> <<0, 12, 83>> \o LaidSequencedDataPacket[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> ServerHeartbeatCode, body |-> [empty |-> 0]] ],
+         sent  |-> <<0, 1, 72>> ],
+       [ value |-> [ serverPayload |-> [tag |-> EndOfSessionCode, body |-> [empty |-> 0]] ],
+         sent  |-> <<0, 1, 90>> ] >>
+
+(* Server Soup Bin Tcp Packet writes every byte where the model places it, and reads it from there *)
+LayoutServerSoupBinTcpPacket ==
+    \A at \in DOMAIN LaidServerSoupBinTcpPacket :
+        LET laid == LaidServerSoupBinTcpPacket[at]
+            read == DecodeServerSoupBinTcpPacket(laid.sent)
+        IN  /\ EncodeServerSoupBinTcpPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerPacket ==
+    << [ value |-> [ serverSoupBinTcpPacket |-> <<LaidServerSoupBinTcpPacket[1].value, LaidServerSoupBinTcpPacket[2].value>> ],
+         sent  |-> LaidServerSoupBinTcpPacket[1].sent \o LaidServerSoupBinTcpPacket[2].sent ] >>
+
+(* Server Packet writes every byte where the model places it, and reads it from there *)
+LayoutServerPacket ==
+    \A at \in DOMAIN LaidServerPacket :
+        LET laid == LaidServerPacket[at]
+            read == DecodeServerPacket(laid.sent)
+        IN  /\ EncodeServerPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

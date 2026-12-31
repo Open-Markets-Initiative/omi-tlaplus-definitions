@@ -7,9 +7,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -1567,6 +1568,454 @@ FramesMessage ==
     \A message \in CheckedMessage :
         LET bytes == EncodeMessage(message)
         IN  DecodeUIntBE(SubSeq(bytes, 1, 2)) = Len(bytes) - 2
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* System Event Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSystemEventMessage ==
+    << [ value |-> [ timestamp      |-> Placed(1, 8),
+                     trackingNumber |-> Placed(9, 2),
+                     eventCode      |-> Placed(11, 1) ],
+         sent  |-> Placed(1, 11) ] >>
+
+(* System Event Message writes every byte where the model places it, and reads it from there *)
+LayoutSystemEventMessage ==
+    \A at \in DOMAIN LaidSystemEventMessage :
+        LET laid == LaidSystemEventMessage[at]
+            read == DecodeSystemEventMessage(laid.sent)
+        IN  /\ EncodeSystemEventMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Book Trading Action Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderBookTradingActionMessage ==
+    << [ value |-> [ timestamp      |-> Placed(1, 8),
+                     trackingNumber |-> Placed(9, 2),
+                     orderBook      |-> Placed(11, 4),
+                     symbolState    |-> Placed(15, 1),
+                     extension      |-> Placed(16, 1),
+                     reason         |-> Placed(17, 4) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Order Book Trading Action Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderBookTradingActionMessage ==
+    \A at \in DOMAIN LaidOrderBookTradingActionMessage :
+        LET laid == LaidOrderBookTradingActionMessage[at]
+            read == DecodeOrderBookTradingActionMessage(laid.sent)
+        IN  /\ EncodeOrderBookTradingActionMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Book Directory Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderBookDirectoryMessage ==
+    << [ value |-> [ timestamp                                         |-> Placed(1, 8),
+                     trackingNumber                                    |-> Placed(9, 2),
+                     orderBook                                         |-> Placed(11, 4),
+                     symbol                                            |-> Placed(15, 16),
+                     isin                                              |-> Placed(31, 12),
+                     financialProduct                                  |-> Placed(43, 1),
+                     tradingCurrency                                   |-> Placed(44, 3),
+                     mic                                               |-> Placed(47, 4),
+                     marketSegmentId                                   |-> Placed(51, 2),
+                     noteCodesBitField1                                |-> Placed(53, 1),
+                     noteCodesBitField2                                |-> Placed(54, 1),
+                     noteCodesBitField3                                |-> Placed(55, 1),
+                     noteCodesBitField4                                |-> Placed(56, 1),
+                     noteCodesBitField5                                |-> Placed(57, 1),
+                     noteCodesBitField6                                |-> Placed(58, 1),
+                     noteCodesBitField7                                |-> Placed(59, 1),
+                     noteCodesBitField8                                |-> Placed(60, 1),
+                     roundLotSize                                      |-> Placed(61, 4),
+                     nordicMidMic                                      |-> Placed(65, 4),
+                     aodMic                                            |-> Placed(69, 4),
+                     notationOfQty                                     |-> Placed(73, 4),
+                     notionalAmount                                    |-> Placed(77, 8),
+                     currency                                          |-> Placed(85, 3),
+                     priceNotation                                     |-> Placed(88, 1),
+                     multiplierForCalculatingQuantityInMeasurementUnit |-> Placed(89, 8),
+                     pureStreamMic                                     |-> Placed(97, 4) ],
+         sent  |-> Placed(1, 100) ] >>
+
+(* Order Book Directory Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderBookDirectoryMessage ==
+    \A at \in DOMAIN LaidOrderBookDirectoryMessage :
+        LET laid == LaidOrderBookDirectoryMessage[at]
+            read == DecodeOrderBookDirectoryMessage(laid.sent)
+        IN  /\ EncodeOrderBookDirectoryMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Add Order Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidAddOrderMessage ==
+    << [ value |-> [ timestamp            |-> Placed(1, 8),
+                     trackingNumber       |-> Placed(9, 2),
+                     orderReferenceNumber |-> Placed(11, 8),
+                     buySellIndicator     |-> Placed(19, 1),
+                     quantity             |-> Placed(20, 4),
+                     orderBook            |-> Placed(24, 4),
+                     price                |-> Placed(28, 4) ],
+         sent  |-> Placed(1, 31) ] >>
+
+(* Add Order Message writes every byte where the model places it, and reads it from there *)
+LayoutAddOrderMessage ==
+    \A at \in DOMAIN LaidAddOrderMessage :
+        LET laid == LaidAddOrderMessage[at]
+            read == DecodeAddOrderMessage(laid.sent)
+        IN  /\ EncodeAddOrderMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Add Order Mpid Attribution Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidAddOrderMpidAttributionMessage ==
+    << [ value |-> [ timestamp            |-> Placed(1, 8),
+                     trackingNumber       |-> Placed(9, 2),
+                     orderReferenceNumber |-> Placed(11, 8),
+                     buySellIndicator     |-> Placed(19, 1),
+                     quantity             |-> Placed(20, 4),
+                     orderBook            |-> Placed(24, 4),
+                     price                |-> Placed(28, 4),
+                     attribution          |-> Placed(32, 4) ],
+         sent  |-> Placed(1, 35) ] >>
+
+(* Add Order Mpid Attribution Message writes every byte where the model places it, and reads it from there *)
+LayoutAddOrderMpidAttributionMessage ==
+    \A at \in DOMAIN LaidAddOrderMpidAttributionMessage :
+        LET laid == LaidAddOrderMpidAttributionMessage[at]
+            read == DecodeAddOrderMpidAttributionMessage(laid.sent)
+        IN  /\ EncodeAddOrderMpidAttributionMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Executed Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderExecutedMessage ==
+    << [ value |-> [ timestamp            |-> Placed(1, 8),
+                     trackingNumber       |-> Placed(9, 2),
+                     orderReferenceNumber |-> Placed(11, 8),
+                     executedQuantity     |-> Placed(19, 4),
+                     matchNumber          |-> Placed(23, 4),
+                     mpid                 |-> Placed(27, 4),
+                     mpidCounterparty     |-> Placed(31, 4) ],
+         sent  |-> Placed(1, 34) ] >>
+
+(* Order Executed Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderExecutedMessage ==
+    \A at \in DOMAIN LaidOrderExecutedMessage :
+        LET laid == LaidOrderExecutedMessage[at]
+            read == DecodeOrderExecutedMessage(laid.sent)
+        IN  /\ EncodeOrderExecutedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Executed With Price Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderExecutedWithPriceMessage ==
+    << [ value |-> [ timestamp            |-> Placed(1, 8),
+                     trackingNumber       |-> Placed(9, 2),
+                     orderReferenceNumber |-> Placed(11, 8),
+                     executedQuantity     |-> Placed(19, 4),
+                     matchNumber          |-> Placed(23, 4),
+                     printable            |-> Placed(27, 1),
+                     tradePrice           |-> Placed(28, 4),
+                     mpidOwner            |-> Placed(32, 4),
+                     mpidCounterparty     |-> Placed(36, 4) ],
+         sent  |-> Placed(1, 39) ] >>
+
+(* Order Executed With Price Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderExecutedWithPriceMessage ==
+    \A at \in DOMAIN LaidOrderExecutedWithPriceMessage :
+        LET laid == LaidOrderExecutedWithPriceMessage[at]
+            read == DecodeOrderExecutedWithPriceMessage(laid.sent)
+        IN  /\ EncodeOrderExecutedWithPriceMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Cancel Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderCancelMessage ==
+    << [ value |-> [ timestamp            |-> Placed(1, 8),
+                     trackingNumber       |-> Placed(9, 2),
+                     orderReferenceNumber |-> Placed(11, 8),
+                     canceledQuantity     |-> Placed(19, 4) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Order Cancel Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderCancelMessage ==
+    \A at \in DOMAIN LaidOrderCancelMessage :
+        LET laid == LaidOrderCancelMessage[at]
+            read == DecodeOrderCancelMessage(laid.sent)
+        IN  /\ EncodeOrderCancelMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Delete Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderDeleteMessage ==
+    << [ value |-> [ timestamp            |-> Placed(1, 8),
+                     trackingNumber       |-> Placed(9, 2),
+                     orderReferenceNumber |-> Placed(11, 8) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Order Delete Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderDeleteMessage ==
+    \A at \in DOMAIN LaidOrderDeleteMessage :
+        LET laid == LaidOrderDeleteMessage[at]
+            read == DecodeOrderDeleteMessage(laid.sent)
+        IN  /\ EncodeOrderDeleteMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Book Flush Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderBookFlushMessage ==
+    << [ value |-> [ timestamp      |-> Placed(1, 8),
+                     trackingNumber |-> Placed(9, 2),
+                     orderBook      |-> Placed(11, 4) ],
+         sent  |-> Placed(1, 14) ] >>
+
+(* Order Book Flush Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderBookFlushMessage ==
+    \A at \in DOMAIN LaidOrderBookFlushMessage :
+        LET laid == LaidOrderBookFlushMessage[at]
+            read == DecodeOrderBookFlushMessage(laid.sent)
+        IN  /\ EncodeOrderBookFlushMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Replace Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderReplaceMessage ==
+    << [ value |-> [ timestamp                    |-> Placed(1, 8),
+                     trackingNumber               |-> Placed(9, 2),
+                     originalOrderReferenceNumber |-> Placed(11, 8),
+                     newOrderReferenceNumber      |-> Placed(19, 8),
+                     quantity                     |-> Placed(27, 4),
+                     price                        |-> Placed(31, 4) ],
+         sent  |-> Placed(1, 34) ] >>
+
+(* Order Replace Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderReplaceMessage ==
+    \A at \in DOMAIN LaidOrderReplaceMessage :
+        LET laid == LaidOrderReplaceMessage[at]
+            read == DecodeOrderReplaceMessage(laid.sent)
+        IN  /\ EncodeOrderReplaceMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeMessage ==
+    << [ value |-> [ timestamp            |-> Placed(1, 8),
+                     trackingNumber       |-> Placed(9, 2),
+                     orderReferenceNumber |-> Placed(11, 8),
+                     tradeType            |-> Placed(19, 1),
+                     quantity             |-> Placed(20, 4),
+                     orderBook            |-> Placed(24, 4),
+                     matchNumber          |-> Placed(28, 4),
+                     tradePrice           |-> Placed(32, 4),
+                     participantIdBuyer   |-> Placed(36, 4),
+                     participantIdSeller  |-> Placed(40, 4) ],
+         sent  |-> Placed(1, 43) ] >>
+
+(* Trade Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeMessage ==
+    \A at \in DOMAIN LaidTradeMessage :
+        LET laid == LaidTradeMessage[at]
+            read == DecodeTradeMessage(laid.sent)
+        IN  /\ EncodeTradeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Cross Trade Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidCrossTradeMessage ==
+    << [ value |-> [ timestamp      |-> Placed(1, 8),
+                     trackingNumber |-> Placed(9, 2),
+                     quantity       |-> Placed(11, 4),
+                     orderBook      |-> Placed(15, 4),
+                     crossPrice     |-> Placed(19, 4),
+                     matchNumber    |-> Placed(23, 4),
+                     crossType      |-> Placed(27, 1),
+                     numberOfTrades |-> Placed(28, 4),
+                     avdQuantity    |-> Placed(32, 4) ],
+         sent  |-> Placed(1, 35) ] >>
+
+(* Cross Trade Message writes every byte where the model places it, and reads it from there *)
+LayoutCrossTradeMessage ==
+    \A at \in DOMAIN LaidCrossTradeMessage :
+        LET laid == LaidCrossTradeMessage[at]
+            read == DecodeCrossTradeMessage(laid.sent)
+        IN  /\ EncodeCrossTradeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Broken Trade Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidBrokenTradeMessage ==
+    << [ value |-> [ timestamp      |-> Placed(1, 8),
+                     trackingNumber |-> Placed(9, 2),
+                     matchNumber    |-> Placed(11, 4) ],
+         sent  |-> Placed(1, 14) ] >>
+
+(* Broken Trade Message writes every byte where the model places it, and reads it from there *)
+LayoutBrokenTradeMessage ==
+    \A at \in DOMAIN LaidBrokenTradeMessage :
+        LET laid == LaidBrokenTradeMessage[at]
+            read == DecodeBrokenTradeMessage(laid.sent)
+        IN  /\ EncodeBrokenTradeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Noii Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidNoiiMessage ==
+    << [ value |-> [ timestamp          |-> Placed(1, 8),
+                     trackingNumber     |-> Placed(9, 2),
+                     pairedQuantity     |-> Placed(11, 8),
+                     imbalanceQuantity  |-> Placed(19, 8),
+                     imbalanceDirection |-> Placed(27, 1),
+                     orderBook          |-> Placed(28, 4),
+                     equilibriumPrice   |-> Placed(32, 4),
+                     crossType          |-> Placed(36, 1),
+                     bestBidPrice       |-> Placed(37, 4),
+                     bestBidQuantity    |-> Placed(41, 8),
+                     bestAskPrice       |-> Placed(49, 4),
+                     bestAskQuantity    |-> Placed(53, 8) ],
+         sent  |-> Placed(1, 60) ] >>
+
+(* Noii Message writes every byte where the model places it, and reads it from there *)
+LayoutNoiiMessage ==
+    \A at \in DOMAIN LaidNoiiMessage :
+        LET laid == LaidNoiiMessage[at]
+            read == DecodeNoiiMessage(laid.sent)
+        IN  /\ EncodeNoiiMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Moii Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMoiiMessage ==
+    << [ value |-> [ timestamp        |-> Placed(1, 8),
+                     trackingNumber   |-> Placed(9, 2),
+                     pairedQuantity   |-> Placed(11, 8),
+                     orderBook        |-> Placed(19, 4),
+                     equilibriumPrice |-> Placed(23, 4),
+                     crossType        |-> Placed(27, 1),
+                     crossLevel       |-> Placed(28, 1) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Moii Message writes every byte where the model places it, and reads it from there *)
+LayoutMoiiMessage ==
+    \A at \in DOMAIN LaidMoiiMessage :
+        LET laid == LaidMoiiMessage[at]
+            read == DecodeMoiiMessage(laid.sent)
+        IN  /\ EncodeMoiiMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Execution Summary Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidExecutionSummaryMessage ==
+    << [ value |-> [ timestamp             |-> Placed(1, 8),
+                     trackingNumber        |-> Placed(9, 2),
+                     orderBook             |-> Placed(11, 4),
+                     aggressingSide        |-> Placed(15, 1),
+                     quantity              |-> Placed(16, 4),
+                     hiddenQuantity        |-> Placed(20, 4),
+                     stpCancelQuantity     |-> Placed(24, 4),
+                     farPrice              |-> Placed(28, 4),
+                     addQuantity           |-> Placed(32, 4),
+                     numberOfLitExecutions |-> Placed(36, 2) ],
+         sent  |-> Placed(1, 37) ] >>
+
+(* Execution Summary Message writes every byte where the model places it, and reads it from there *)
+LayoutExecutionSummaryMessage ==
+    \A at \in DOMAIN LaidExecutionSummaryMessage :
+        LET laid == LaidExecutionSummaryMessage[at]
+            read == DecodeExecutionSummaryMessage(laid.sent)
+        IN  /\ EncodeExecutionSummaryMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessage ==
+    << [ value |-> [ payload |-> [tag |-> SystemEventMessageCode, body |-> LaidSystemEventMessage[1].value] ],
+         sent  |-> <<0, 12, 83>> \o LaidSystemEventMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OrderBookTradingActionMessageCode, body |-> LaidOrderBookTradingActionMessage[1].value] ],
+         sent  |-> <<0, 21, 72>> \o LaidOrderBookTradingActionMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OrderBookDirectoryMessageCode, body |-> LaidOrderBookDirectoryMessage[1].value] ],
+         sent  |-> <<0, 101, 82>> \o LaidOrderBookDirectoryMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> AddOrderMessageCode, body |-> LaidAddOrderMessage[1].value] ],
+         sent  |-> <<0, 32, 65>> \o LaidAddOrderMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> AddOrderMpidAttributionMessageCode, body |-> LaidAddOrderMpidAttributionMessage[1].value] ],
+         sent  |-> <<0, 36, 70>> \o LaidAddOrderMpidAttributionMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OrderExecutedMessageCode, body |-> LaidOrderExecutedMessage[1].value] ],
+         sent  |-> <<0, 35, 69>> \o LaidOrderExecutedMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OrderExecutedWithPriceMessageCode, body |-> LaidOrderExecutedWithPriceMessage[1].value] ],
+         sent  |-> <<0, 40, 67>> \o LaidOrderExecutedWithPriceMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OrderCancelMessageCode, body |-> LaidOrderCancelMessage[1].value] ],
+         sent  |-> <<0, 23, 88>> \o LaidOrderCancelMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OrderDeleteMessageCode, body |-> LaidOrderDeleteMessage[1].value] ],
+         sent  |-> <<0, 19, 68>> \o LaidOrderDeleteMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OrderBookFlushMessageCode, body |-> LaidOrderBookFlushMessage[1].value] ],
+         sent  |-> <<0, 15, 89>> \o LaidOrderBookFlushMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OrderReplaceMessageCode, body |-> LaidOrderReplaceMessage[1].value] ],
+         sent  |-> <<0, 35, 85>> \o LaidOrderReplaceMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> TradeMessageCode, body |-> LaidTradeMessage[1].value] ],
+         sent  |-> <<0, 44, 80>> \o LaidTradeMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> CrossTradeMessageCode, body |-> LaidCrossTradeMessage[1].value] ],
+         sent  |-> <<0, 36, 81>> \o LaidCrossTradeMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> BrokenTradeMessageCode, body |-> LaidBrokenTradeMessage[1].value] ],
+         sent  |-> <<0, 15, 66>> \o LaidBrokenTradeMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> NoiiMessageCode, body |-> LaidNoiiMessage[1].value] ],
+         sent  |-> <<0, 61, 73>> \o LaidNoiiMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> MoiiMessageCode, body |-> LaidMoiiMessage[1].value] ],
+         sent  |-> <<0, 29, 74>> \o LaidMoiiMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> ExecutionSummaryMessageCode, body |-> LaidExecutionSummaryMessage[1].value] ],
+         sent  |-> <<0, 38, 75>> \o LaidExecutionSummaryMessage[1].sent ] >>
+
+(* Message writes every byte where the model places it, and reads it from there *)
+LayoutMessage ==
+    \A at \in DOMAIN LaidMessage :
+        LET laid == LaidMessage[at]
+            read == DecodeMessage(laid.sent)
+        IN  /\ EncodeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    << [ value |-> [ session        |-> Placed(1, 10),
+                     sequenceNumber |-> Placed(11, 8),
+                     message        |-> <<LaidMessage[1].value, LaidMessage[2].value>> ],
+         sent  |-> Placed(1, 18) \o <<0, 2>> \o LaidMessage[1].sent \o LaidMessage[2].sent ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

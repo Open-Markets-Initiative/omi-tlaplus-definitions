@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -363,6 +364,109 @@ SelectsClientData ==
         LET sent == EncodeClientData(message)
             read == DecodeClientData(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Login Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLoginMessage ==
+    << [ value |-> [ username              |-> Placed(1, 8),
+                     password              |-> Placed(9, 10),
+                     loginSequenceNumber   |-> Placed(19, 10),
+                     listedSubscription    |-> Placed(29, 1),
+                     etfSubscription       |-> Placed(30, 1),
+                     otcSubscription       |-> Placed(31, 1),
+                     globalOtcSubscription |-> Placed(32, 1),
+                     bondSubscription      |-> Placed(33, 1),
+                     etx                   |-> Placed(34, 1) ],
+         sent  |-> Placed(1, 34) ] >>
+
+(* Login Message writes every byte where the model places it, and reads it from there *)
+LayoutLoginMessage ==
+    \A at \in DOMAIN LaidLoginMessage :
+        LET laid == LaidLoginMessage[at]
+            read == DecodeLoginMessage(laid.sent)
+        IN  /\ EncodeLoginMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Logoff Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLogoffMessage ==
+    << [ value |-> [ etx |-> Placed(1, 1) ],
+         sent  |-> Placed(1, 1) ] >>
+
+(* Logoff Message writes every byte where the model places it, and reads it from there *)
+LayoutLogoffMessage ==
+    \A at \in DOMAIN LaidLogoffMessage :
+        LET laid == LaidLogoffMessage[at]
+            read == DecodeLogoffMessage(laid.sent)
+        IN  /\ EncodeLogoffMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Heartbeat Response Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidHeartbeatResponseMessage ==
+    << [ value |-> [ etx |-> Placed(1, 1) ],
+         sent  |-> Placed(1, 1) ] >>
+
+(* Heartbeat Response Message writes every byte where the model places it, and reads it from there *)
+LayoutHeartbeatResponseMessage ==
+    \A at \in DOMAIN LaidHeartbeatResponseMessage :
+        LET laid == LaidHeartbeatResponseMessage[at]
+            read == DecodeHeartbeatResponseMessage(laid.sent)
+        IN  /\ EncodeHeartbeatResponseMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Test Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTestRequestMessage ==
+    << [ value |-> [ testRequestText |-> Placed(1, 20),
+                     etx             |-> Placed(21, 1) ],
+         sent  |-> Placed(1, 21) ] >>
+
+(* Test Request Message writes every byte where the model places it, and reads it from there *)
+LayoutTestRequestMessage ==
+    \A at \in DOMAIN LaidTestRequestMessage :
+        LET laid == LaidTestRequestMessage[at]
+            read == DecodeTestRequestMessage(laid.sent)
+        IN  /\ EncodeTestRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Client Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidClientPacket ==
+    << [ value |-> [ clientData |-> [tag |-> LoginMessageCode, body |-> LaidLoginMessage[1].value] ],
+         sent  |-> <<76>> \o LaidLoginMessage[1].sent ],
+       [ value |-> [ clientData |-> [tag |-> LogoffMessageCode, body |-> LaidLogoffMessage[1].value] ],
+         sent  |-> <<79>> \o LaidLogoffMessage[1].sent ],
+       [ value |-> [ clientData |-> [tag |-> HeartbeatResponseMessageCode, body |-> LaidHeartbeatResponseMessage[1].value] ],
+         sent  |-> <<72>> \o LaidHeartbeatResponseMessage[1].sent ],
+       [ value |-> [ clientData |-> [tag |-> TestRequestMessageCode, body |-> LaidTestRequestMessage[1].value] ],
+         sent  |-> <<84>> \o LaidTestRequestMessage[1].sent ] >>
+
+(* Client Packet writes every byte where the model places it, and reads it from there *)
+LayoutClientPacket ==
+    \A at \in DOMAIN LaidClientPacket :
+        LET laid == LaidClientPacket[at]
+            read == DecodeClientPacket(laid.sent)
+        IN  /\ EncodeClientPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

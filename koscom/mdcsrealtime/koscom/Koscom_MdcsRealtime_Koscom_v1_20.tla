@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -3524,6 +3525,939 @@ SelectsPayload ==
         LET sent == EncodePayload(message)
             read == DecodePayload(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* K Otc Issue Closing Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidKOtcIssueClosingMessage ==
+    << [ value |-> [ isin              |-> Placed(1, 12),
+                     dataSeqNumber     |-> Placed(13, 8),
+                     closingPrice      |-> Placed(21, 9),
+                     quotationCategory |-> Placed(30, 1),
+                     filler4           |-> Placed(31, 4),
+                     endKeyword        |-> Placed(35, 1) ],
+         sent  |-> Placed(1, 35) ] >>
+
+(* K Otc Issue Closing Message writes every byte where the model places it, and reads it from there *)
+LayoutKOtcIssueClosingMessage ==
+    \A at \in DOMAIN LaidKOtcIssueClosingMessage :
+        LET laid == LaidKOtcIssueClosingMessage[at]
+            read == DecodeKOtcIssueClosingMessage(laid.sent)
+        IN  /\ EncodeKOtcIssueClosingMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* K Otc Market Operation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidKOtcMarketOperationMessage ==
+    << [ value |-> [ isin          |-> Placed(1, 12),
+                     dataSeqNumber |-> Placed(13, 8),
+                     type          |-> Placed(21, 1),
+                     reason        |-> Placed(22, 2),
+                     filler1       |-> Placed(24, 1),
+                     endKeyword    |-> Placed(25, 1) ],
+         sent  |-> Placed(1, 25) ] >>
+
+(* K Otc Market Operation Message writes every byte where the model places it, and reads it from there *)
+LayoutKOtcMarketOperationMessage ==
+    \A at \in DOMAIN LaidKOtcMarketOperationMessage :
+        LET laid == LaidKOtcMarketOperationMessage[at]
+            read == DecodeKOtcMarketOperationMessage(laid.sent)
+        IN  /\ EncodeKOtcMarketOperationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* K Otc Market Action Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidKOtcMarketActionMessage ==
+    << [ value |-> [ isinNullable                |-> Placed(1, 12),
+                     dataType                    |-> Placed(13, 2),
+                     changeDate                  |-> Placed(15, 8),
+                     changeTime                  |-> Placed(23, 8),
+                     basisPriceBeforeAction      |-> Placed(31, 9),
+                     upperLimitPriceBeforeAction |-> Placed(40, 9),
+                     lowerLimitPriceBeforeAction |-> Placed(49, 9),
+                     basisPriceAfterAction       |-> Placed(58, 9),
+                     upperLimitPriceAfterAction  |-> Placed(67, 9),
+                     lowerLimitPriceAfterAction  |-> Placed(76, 9),
+                     filler10                    |-> Placed(85, 10),
+                     endKeyword                  |-> Placed(95, 1) ],
+         sent  |-> Placed(1, 95) ] >>
+
+(* K Otc Market Action Message writes every byte where the model places it, and reads it from there *)
+LayoutKOtcMarketActionMessage ==
+    \A at \in DOMAIN LaidKOtcMarketActionMessage :
+        LET laid == LaidKOtcMarketActionMessage[at]
+            read == DecodeKOtcMarketActionMessage(laid.sent)
+        IN  /\ EncodeKOtcMarketActionMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* K Otc Quote Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidKOtcQuoteMessage ==
+    << [ value |-> [ isin                                         |-> Placed(1, 12),
+                     dataSeqNumber                                |-> Placed(13, 8),
+                     processType                                  |-> Placed(21, 1),
+                     quoteNumber                                  |-> Placed(22, 6),
+                     originalQuoteNumber                          |-> Placed(28, 6),
+                     originalQuotePrice                           |-> Placed(34, 9),
+                     bidaskType                                   |-> Placed(43, 1),
+                     price                                        |-> Placed(44, 9),
+                     quantity                                     |-> Placed(53, 10),
+                     subscriptionTime                             |-> Placed(63, 6),
+                     totalRemainingQuantityOfAsk                  |-> Placed(69, 10),
+                     totalRemainingQuantityOfBid                  |-> Placed(79, 10),
+                     askBestOrder                                 |-> Placed(89, 9),
+                     remainingQuantityOfAskBestOrder              |-> Placed(98, 10),
+                     bidBestOrder                                 |-> Placed(108, 9),
+                     remainingQuantityOfBidBestOrder              |-> Placed(117, 10),
+                     priceCompareRemainingQuantityOfOrder         |-> Placed(127, 10),
+                     originalPriceCompareRemainingQuantityOfOrder |-> Placed(137, 10),
+                     securitiesCompanyNumber                      |-> Placed(147, 3),
+                     branchName                                   |-> Placed(150, 12),
+                     filler33                                     |-> Placed(162, 33),
+                     endKeyword                                   |-> Placed(195, 1) ],
+         sent  |-> Placed(1, 195) ] >>
+
+(* K Otc Quote Message writes every byte where the model places it, and reads it from there *)
+LayoutKOtcQuoteMessage ==
+    \A at \in DOMAIN LaidKOtcQuoteMessage :
+        LET laid == LaidKOtcQuoteMessage[at]
+            read == DecodeKOtcQuoteMessage(laid.sent)
+        IN  /\ EncodeKOtcQuoteMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* K Otc Order Filled Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidKOtcOrderFilledMessage ==
+    << [ value |-> [ isin                                      |-> Placed(1, 12),
+                     dataSeqNumber                             |-> Placed(13, 8),
+                     tradingNumber                             |-> Placed(21, 6),
+                     tradingPrice                              |-> Placed(27, 9),
+                     tradingVolumeShort                        |-> Placed(36, 10),
+                     tradingTime                               |-> Placed(46, 6),
+                     askQuoteNumber                            |-> Placed(52, 6),
+                     bidQuoteNumber                            |-> Placed(58, 6),
+                     highPrice                                 |-> Placed(64, 9),
+                     lowPrice                                  |-> Placed(73, 9),
+                     weightedAverageStockPrice                 |-> Placed(82, 9),
+                     totalTradingAccumulatedVolume             |-> Placed(91, 12),
+                     totalTradingAccumulatedValue              |-> Placed(103, 14),
+                     totalRemainingQuantityOfAsk               |-> Placed(117, 10),
+                     totalRemainingQuantityOfBid               |-> Placed(127, 10),
+                     bestAskOrder                              |-> Placed(137, 9),
+                     remainingQuantityOfBestAskOrder           |-> Placed(146, 10),
+                     bestBidOrder                              |-> Placed(156, 9),
+                     remainingQuantityOfBestBidOrder           |-> Placed(165, 10),
+                     comparedToPreviousDayType                 |-> Placed(175, 1),
+                     comparedToPreviousDay                     |-> Placed(176, 9),
+                     tradingPriceCompareRemainingQuantityOfAsk |-> Placed(185, 10),
+                     tradingPriceCompareRemainingQuantityOfBid |-> Placed(195, 10),
+                     filler40                                  |-> Placed(205, 40),
+                     endKeyword                                |-> Placed(245, 1) ],
+         sent  |-> Placed(1, 245) ] >>
+
+(* K Otc Order Filled Message writes every byte where the model places it, and reads it from there *)
+LayoutKOtcOrderFilledMessage ==
+    \A at \in DOMAIN LaidKOtcOrderFilledMessage :
+        LET laid == LaidKOtcOrderFilledMessage[at]
+            read == DecodeKOtcOrderFilledMessage(laid.sent)
+        IN  /\ EncodeKOtcOrderFilledMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Otc Bond Traded Info Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOtcBondTradedInfoMessage ==
+    << [ value |-> [ isin                       |-> Placed(1, 12),
+                     subcategory                |-> Placed(13, 2),
+                     tradingDate                |-> Placed(15, 8),
+                     registeredTime             |-> Placed(23, 6),
+                     processCategory            |-> Placed(29, 1),
+                     registeredNumber           |-> Placed(30, 8),
+                     originallyRegisteredNumber |-> Placed(38, 8),
+                     tradingTypeCategory        |-> Placed(46, 1),
+                     volume                     |-> Placed(47, 16),
+                     pretaxUnitPrice            |-> Placed(63, 8),
+                     pretaxYield                |-> Placed(71, 8),
+                     settlementDateOtc          |-> Placed(79, 8),
+                     marketBaseRate             |-> Placed(87, 8),
+                     fxCategory                 |-> Placed(95, 1),
+                     basedFx                    |-> Placed(96, 8),
+                     tradingCategory            |-> Placed(104, 1),
+                     endKeyword                 |-> Placed(105, 1) ],
+         sent  |-> Placed(1, 105) ] >>
+
+(* Otc Bond Traded Info Message writes every byte where the model places it, and reads it from there *)
+LayoutOtcBondTradedInfoMessage ==
+    \A at \in DOMAIN LaidOtcBondTradedInfoMessage :
+        LET laid == LaidOtcBondTradedInfoMessage[at]
+            read == DecodeOtcBondTradedInfoMessage(laid.sent)
+        IN  /\ EncodeOtcBondTradedInfoMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Otc Bond Trades Per Institution Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOtcBondTradesPerInstitutionMessage ==
+    << [ value |-> [ dataProcessCategory         |-> Placed(1, 1),
+                     date                        |-> Placed(2, 8),
+                     institutionCode             |-> Placed(10, 4),
+                     bondTypeCode                |-> Placed(14, 4),
+                     askYieldInstitution         |-> Placed(18, 8),
+                     askTradingVolumeInstitution |-> Placed(26, 15),
+                     askTradingValueInstitution  |-> Placed(41, 15),
+                     bidYieldInstitution         |-> Placed(56, 8),
+                     bidTradingVolumeInstitution |-> Placed(64, 15),
+                     bidTradingValueInstitution  |-> Placed(79, 15),
+                     filler11                    |-> Placed(94, 11),
+                     endKeyword                  |-> Placed(105, 1) ],
+         sent  |-> Placed(1, 105) ] >>
+
+(* Otc Bond Trades Per Institution Message writes every byte where the model places it, and reads it from there *)
+LayoutOtcBondTradesPerInstitutionMessage ==
+    \A at \in DOMAIN LaidOtcBondTradesPerInstitutionMessage :
+        LET laid == LaidOtcBondTradesPerInstitutionMessage[at]
+            read == DecodeOtcBondTradesPerInstitutionMessage(laid.sent)
+        IN  /\ EncodeOtcBondTradesPerInstitutionMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Otc Bond Types Per Investor Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOtcBondTypesPerInvestorMessage ==
+    << [ value |-> [ isin                     |-> Placed(1, 12),
+                     sequenceNumber           |-> Placed(13, 8),
+                     tradingDate              |-> Placed(21, 8),
+                     investorCategory         |-> Placed(29, 4),
+                     askYieldInvestor         |-> Placed(33, 10),
+                     bidYieldInvestor         |-> Placed(43, 10),
+                     askTradingVolumeInvestor |-> Placed(53, 20),
+                     bidTradingVolumeInvestor |-> Placed(73, 20),
+                     askTradingValueInvestor  |-> Placed(93, 20),
+                     bidTradingValueInvestor  |-> Placed(113, 20),
+                     filler2                  |-> Placed(133, 2),
+                     endKeyword               |-> Placed(135, 1) ],
+         sent  |-> Placed(1, 135) ] >>
+
+(* Otc Bond Types Per Investor Message writes every byte where the model places it, and reads it from there *)
+LayoutOtcBondTypesPerInvestorMessage ==
+    \A at \in DOMAIN LaidOtcBondTypesPerInvestorMessage :
+        LET laid == LaidOtcBondTypesPerInvestorMessage[at]
+            read == DecodeOtcBondTypesPerInvestorMessage(laid.sent)
+        IN  /\ EncodeOtcBondTypesPerInvestorMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* K Bond Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidKBondMessage ==
+    << [ value |-> [ isin                      |-> Placed(1, 12),
+                     dataSmallCategory         |-> Placed(13, 2),
+                     dataSourceType            |-> Placed(15, 1),
+                     sequenceNumber            |-> Placed(16, 8),
+                     originalSequenceNumber    |-> Placed(24, 8),
+                     replacementType           |-> Placed(32, 1),
+                     previousIsinOfReplacement |-> Placed(33, 8),
+                     inputDate                 |-> Placed(41, 8),
+                     quotesOfferTime           |-> Placed(49, 6),
+                     bondTypeName              |-> Placed(55, 40),
+                     changeCategory            |-> Placed(95, 1),
+                     marketDataType            |-> Placed(96, 1),
+                     profitRateQuotesTrading   |-> Placed(97, 8),
+                     priceQuotesTrading        |-> Placed(105, 8),
+                     contractCategory          |-> Placed(113, 1),
+                     quotesAmount              |-> Placed(114, 16),
+                     contractDate              |-> Placed(130, 2),
+                     settlementDateKBond       |-> Placed(132, 2),
+                     filler11                  |-> Placed(134, 11),
+                     endKeyword                |-> Placed(145, 1) ],
+         sent  |-> Placed(1, 145) ] >>
+
+(* K Bond Message writes every byte where the model places it, and reads it from there *)
+LayoutKBondMessage ==
+    \A at \in DOMAIN LaidKBondMessage :
+        LET laid == LaidKBondMessage[at]
+            read == DecodeKBondMessage(laid.sent)
+        IN  /\ EncodeKBondMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Mkf Index Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMkfIndexMessage ==
+    << [ value |-> [ indexId           |-> Placed(1, 6),
+                     isin              |-> Placed(7, 12),
+                     time              |-> Placed(19, 6),
+                     index             |-> Placed(25, 9),
+                     sign              |-> Placed(34, 1),
+                     comparison        |-> Placed(35, 9),
+                     tradingVolumeLong |-> Placed(44, 12),
+                     tradingValue      |-> Placed(56, 12),
+                     filler4           |-> Placed(68, 4),
+                     endKeyword        |-> Placed(72, 1) ],
+         sent  |-> Placed(1, 72) ] >>
+
+(* Mkf Index Message writes every byte where the model places it, and reads it from there *)
+LayoutMkfIndexMessage ==
+    \A at \in DOMAIN LaidMkfIndexMessage :
+        LET laid == LaidMkfIndexMessage[at]
+            read == DecodeMkfIndexMessage(laid.sent)
+        IN  /\ EncodeMkfIndexMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Mkf Index Jpy Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMkfIndexJpyMessage ==
+    << [ value |-> [ indexId           |-> Placed(1, 6),
+                     isin              |-> Placed(7, 12),
+                     time              |-> Placed(19, 6),
+                     index             |-> Placed(25, 9),
+                     sign              |-> Placed(34, 1),
+                     comparison        |-> Placed(35, 9),
+                     tradingVolumeLong |-> Placed(44, 12),
+                     tradingValue      |-> Placed(56, 12),
+                     filler4           |-> Placed(68, 4),
+                     endKeyword        |-> Placed(72, 1) ],
+         sent  |-> Placed(1, 72) ] >>
+
+(* Mkf Index Jpy Message writes every byte where the model places it, and reads it from there *)
+LayoutMkfIndexJpyMessage ==
+    \A at \in DOMAIN LaidMkfIndexJpyMessage :
+        LET laid == LaidMkfIndexJpyMessage[at]
+            read == DecodeMkfIndexJpyMessage(laid.sent)
+        IN  /\ EncodeMkfIndexJpyMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Wisefn Index Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidWisefnIndexMessage ==
+    << [ value |-> [ indexId           |-> Placed(1, 6),
+                     isin              |-> Placed(7, 12),
+                     time              |-> Placed(19, 6),
+                     index             |-> Placed(25, 9),
+                     sign              |-> Placed(34, 1),
+                     comparison        |-> Placed(35, 9),
+                     tradingVolumeLong |-> Placed(44, 12),
+                     tradingValue      |-> Placed(56, 12),
+                     filler4           |-> Placed(68, 4),
+                     endKeyword        |-> Placed(72, 1) ],
+         sent  |-> Placed(1, 72) ] >>
+
+(* Wisefn Index Message writes every byte where the model places it, and reads it from there *)
+LayoutWisefnIndexMessage ==
+    \A at \in DOMAIN LaidWisefnIndexMessage :
+        LET laid == LaidWisefnIndexMessage[at]
+            read == DecodeWisefnIndexMessage(laid.sent)
+        IN  /\ EncodeWisefnIndexMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Kis Index Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidKisIndexMessage ==
+    << [ value |-> [ indexId           |-> Placed(1, 6),
+                     isin              |-> Placed(7, 12),
+                     time              |-> Placed(19, 6),
+                     index             |-> Placed(25, 9),
+                     sign              |-> Placed(34, 1),
+                     comparison        |-> Placed(35, 9),
+                     tradingVolumeLong |-> Placed(44, 12),
+                     tradingValue      |-> Placed(56, 12),
+                     filler4           |-> Placed(68, 4),
+                     endKeyword        |-> Placed(72, 1) ],
+         sent  |-> Placed(1, 72) ] >>
+
+(* Kis Index Message writes every byte where the model places it, and reads it from there *)
+LayoutKisIndexMessage ==
+    \A at \in DOMAIN LaidKisIndexMessage :
+        LET laid == LaidKisIndexMessage[at]
+            read == DecodeKisIndexMessage(laid.sent)
+        IN  /\ EncodeKisIndexMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Mkf Bond Index Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMkfBondIndexMessage ==
+    << [ value |-> [ filler4                 |-> Placed(1, 4),
+                     indexId                 |-> Placed(5, 6),
+                     standardDate            |-> Placed(11, 8),
+                     standardTime            |-> Placed(19, 6),
+                     totalProfitIndex        |-> Placed(25, 10),
+                     cleanPriceIndex         |-> Placed(35, 10),
+                     marketPriceIndex        |-> Placed(45, 10),
+                     callReInvestmentIndex   |-> Placed(55, 10),
+                     zeroReInvestmentIndex   |-> Placed(65, 10),
+                     futuresBasisPrice       |-> Placed(75, 9),
+                     averageDurationNullable |-> Placed(84, 6),
+                     averageConvexity        |-> Placed(90, 6),
+                     averageYtm              |-> Placed(96, 6),
+                     averageForwardYtm       |-> Placed(102, 6),
+                     filler1                 |-> Placed(108, 1),
+                     endKeyword              |-> Placed(109, 1) ],
+         sent  |-> Placed(1, 109) ] >>
+
+(* Mkf Bond Index Message writes every byte where the model places it, and reads it from there *)
+LayoutMkfBondIndexMessage ==
+    \A at \in DOMAIN LaidMkfBondIndexMessage :
+        LET laid == LaidMkfBondIndexMessage[at]
+            read == DecodeMkfBondIndexMessage(laid.sent)
+        IN  /\ EncodeMkfBondIndexMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Kis Bond Index Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidKisBondIndexMessage ==
+    << [ value |-> [ filler4               |-> Placed(1, 4),
+                     indexId               |-> Placed(5, 6),
+                     standardDate          |-> Placed(11, 8),
+                     standardTime          |-> Placed(19, 6),
+                     totalProfitIndex      |-> Placed(25, 10),
+                     cleanPriceIndex       |-> Placed(35, 10),
+                     marketPriceIndex      |-> Placed(45, 10),
+                     callReInvestmentIndex |-> Placed(55, 10),
+                     zeroReInvestmentIndex |-> Placed(65, 10),
+                     futuresBasisPrice     |-> Placed(75, 9),
+                     averageDuration       |-> Placed(84, 6),
+                     averageConvexity      |-> Placed(90, 6),
+                     averageYtm            |-> Placed(96, 6),
+                     averageForwardYtm     |-> Placed(102, 6),
+                     filler1               |-> Placed(108, 1),
+                     endKeyword            |-> Placed(109, 1) ],
+         sent  |-> Placed(1, 109) ] >>
+
+(* Kis Bond Index Message writes every byte where the model places it, and reads it from there *)
+LayoutKisBondIndexMessage ==
+    \A at \in DOMAIN LaidKisBondIndexMessage :
+        LET laid == LaidKisBondIndexMessage[at]
+            read == DecodeKisBondIndexMessage(laid.sent)
+        IN  /\ EncodeKisBondIndexMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Kebi Bond Index Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidKebiBondIndexMessage ==
+    << [ value |-> [ filler4                 |-> Placed(1, 4),
+                     indexId                 |-> Placed(5, 6),
+                     standardDate            |-> Placed(11, 8),
+                     standardTime            |-> Placed(19, 6),
+                     totalProfitIndex        |-> Placed(25, 10),
+                     cleanPriceIndex         |-> Placed(35, 10),
+                     marketPriceIndex        |-> Placed(45, 10),
+                     callReInvestmentIndex   |-> Placed(55, 10),
+                     zeroReInvestmentIndex   |-> Placed(65, 10),
+                     futuresBasisPrice       |-> Placed(75, 9),
+                     averageDurationNullable |-> Placed(84, 6),
+                     averageConvexity        |-> Placed(90, 6),
+                     averageYtm              |-> Placed(96, 6),
+                     averageForwardYtm       |-> Placed(102, 6),
+                     filler1                 |-> Placed(108, 1),
+                     endKeyword              |-> Placed(109, 1) ],
+         sent  |-> Placed(1, 109) ] >>
+
+(* Kebi Bond Index Message writes every byte where the model places it, and reads it from there *)
+LayoutKebiBondIndexMessage ==
+    \A at \in DOMAIN LaidKebiBondIndexMessage :
+        LET laid == LaidKebiBondIndexMessage[at]
+            read == DecodeKebiBondIndexMessage(laid.sent)
+        IN  /\ EncodeKebiBondIndexMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Kabi Bond Index Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidKabiBondIndexMessage ==
+    << [ value |-> [ filler4                   |-> Placed(1, 4),
+                     indexId                   |-> Placed(5, 6),
+                     standardDate              |-> Placed(11, 8),
+                     standardTime              |-> Placed(19, 6),
+                     totalProfitIndex          |-> Placed(25, 10),
+                     cleanPriceIndex           |-> Placed(35, 10),
+                     marketPriceIndex          |-> Placed(45, 10),
+                     callReInvestmentIndex     |-> Placed(55, 10),
+                     zeroReInvestmentIndex     |-> Placed(65, 10),
+                     futuresBasisPriceNullable |-> Placed(75, 9),
+                     averageDuration           |-> Placed(84, 6),
+                     averageConvexity          |-> Placed(90, 6),
+                     averageYtm                |-> Placed(96, 6),
+                     averageForwardYtmNullable |-> Placed(102, 6),
+                     filler1                   |-> Placed(108, 1),
+                     endKeyword                |-> Placed(109, 1) ],
+         sent  |-> Placed(1, 109) ] >>
+
+(* Kabi Bond Index Message writes every byte where the model places it, and reads it from there *)
+LayoutKabiBondIndexMessage ==
+    \A at \in DOMAIN LaidKabiBondIndexMessage :
+        LET laid == LaidKabiBondIndexMessage[at]
+            read == DecodeKabiBondIndexMessage(laid.sent)
+        IN  /\ EncodeKabiBondIndexMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Nicepni Bond Index Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidNicepniBondIndexMessage ==
+    << [ value |-> [ filler4                 |-> Placed(1, 4),
+                     indexId                 |-> Placed(5, 6),
+                     standardDate            |-> Placed(11, 8),
+                     standardTime            |-> Placed(19, 6),
+                     totalProfitIndex        |-> Placed(25, 10),
+                     cleanPriceIndex         |-> Placed(35, 10),
+                     marketPriceIndex        |-> Placed(45, 10),
+                     callReInvestmentIndex   |-> Placed(55, 10),
+                     zeroReInvestmentIndex   |-> Placed(65, 10),
+                     futuresBasisPrice       |-> Placed(75, 9),
+                     averageDurationNullable |-> Placed(84, 6),
+                     averageConvexity        |-> Placed(90, 6),
+                     averageYtm              |-> Placed(96, 6),
+                     averageForwardYtm       |-> Placed(102, 6),
+                     filler1                 |-> Placed(108, 1),
+                     endKeyword              |-> Placed(109, 1) ],
+         sent  |-> Placed(1, 109) ] >>
+
+(* Nicepni Bond Index Message writes every byte where the model places it, and reads it from there *)
+LayoutNicepniBondIndexMessage ==
+    \A at \in DOMAIN LaidNicepniBondIndexMessage :
+        LET laid == LaidNicepniBondIndexMessage[at]
+            read == DecodeNicepniBondIndexMessage(laid.sent)
+        IN  /\ EncodeNicepniBondIndexMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Domestic Etf Inav Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDomesticEtfInavMessage ==
+    << [ value |-> [ isin                 |-> Placed(1, 12),
+                     time                 |-> Placed(13, 6),
+                     previousNav          |-> Placed(19, 9),
+                     duringMarketfinalNav |-> Placed(28, 9),
+                     filler28             |-> Placed(37, 28),
+                     endKeyword           |-> Placed(65, 1) ],
+         sent  |-> Placed(1, 65) ] >>
+
+(* Domestic Etf Inav Message writes every byte where the model places it, and reads it from there *)
+LayoutDomesticEtfInavMessage ==
+    \A at \in DOMAIN LaidDomesticEtfInavMessage :
+        LET laid == LaidDomesticEtfInavMessage[at]
+            read == DecodeDomesticEtfInavMessage(laid.sent)
+        IN  /\ EncodeDomesticEtfInavMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Domestic Etf Estimated Inav Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDomesticEtfEstimatedInavMessage ==
+    << [ value |-> [ isin                       |-> Placed(1, 12),
+                     time                       |-> Placed(13, 6),
+                     previousNav                |-> Placed(19, 9),
+                     duringMarketfinalMarketNav |-> Placed(28, 9),
+                     filler8                    |-> Placed(37, 8),
+                     endKeyword                 |-> Placed(45, 1) ],
+         sent  |-> Placed(1, 45) ] >>
+
+(* Domestic Etf Estimated Inav Message writes every byte where the model places it, and reads it from there *)
+LayoutDomesticEtfEstimatedInavMessage ==
+    \A at \in DOMAIN LaidDomesticEtfEstimatedInavMessage :
+        LET laid == LaidDomesticEtfEstimatedInavMessage[at]
+            read == DecodeDomesticEtfEstimatedInavMessage(laid.sent)
+        IN  /\ EncodeDomesticEtfEstimatedInavMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Global Etf Inav Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidGlobalEtfInavMessage ==
+    << [ value |-> [ isin                 |-> Placed(1, 12),
+                     time                 |-> Placed(13, 6),
+                     previousNav          |-> Placed(19, 9),
+                     duringMarketfinalNav |-> Placed(28, 9),
+                     filler28             |-> Placed(37, 28),
+                     endKeyword           |-> Placed(65, 1) ],
+         sent  |-> Placed(1, 65) ] >>
+
+(* Global Etf Inav Message writes every byte where the model places it, and reads it from there *)
+LayoutGlobalEtfInavMessage ==
+    \A at \in DOMAIN LaidGlobalEtfInavMessage :
+        LET laid == LaidGlobalEtfInavMessage[at]
+            read == DecodeGlobalEtfInavMessage(laid.sent)
+        IN  /\ EncodeGlobalEtfInavMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Etf Tracking Error Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidEtfTrackingErrorMessage ==
+    << [ value |-> [ isin               |-> Placed(1, 12),
+                     seqNumber          |-> Placed(13, 8),
+                     date               |-> Placed(21, 8),
+                     trackingError      |-> Placed(29, 9),
+                     disparateRatioSign |-> Placed(38, 1),
+                     disparateRatio     |-> Placed(39, 9),
+                     filler7            |-> Placed(48, 7),
+                     endKeyword         |-> Placed(55, 1) ],
+         sent  |-> Placed(1, 55) ] >>
+
+(* Etf Tracking Error Message writes every byte where the model places it, and reads it from there *)
+LayoutEtfTrackingErrorMessage ==
+    \A at \in DOMAIN LaidEtfTrackingErrorMessage :
+        LET laid == LaidEtfTrackingErrorMessage[at]
+            read == DecodeEtfTrackingErrorMessage(laid.sent)
+        IN  /\ EncodeEtfTrackingErrorMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Global Etf Tracking Error Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidGlobalEtfTrackingErrorMessage ==
+    << [ value |-> [ isin               |-> Placed(1, 12),
+                     seqNumber          |-> Placed(13, 8),
+                     date               |-> Placed(21, 8),
+                     trackingError      |-> Placed(29, 9),
+                     disparateRatioSign |-> Placed(38, 1),
+                     disparateRatio     |-> Placed(39, 9),
+                     filler7            |-> Placed(48, 7),
+                     endKeyword         |-> Placed(55, 1) ],
+         sent  |-> Placed(1, 55) ] >>
+
+(* Global Etf Tracking Error Message writes every byte where the model places it, and reads it from there *)
+LayoutGlobalEtfTrackingErrorMessage ==
+    \A at \in DOMAIN LaidGlobalEtfTrackingErrorMessage :
+        LET laid == LaidGlobalEtfTrackingErrorMessage[at]
+            read == DecodeGlobalEtfTrackingErrorMessage(laid.sent)
+        IN  /\ EncodeGlobalEtfTrackingErrorMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Etp Pdf Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidEtpPdfMessage ==
+    << [ value |-> [ isin                                                        |-> Placed(1, 12),
+                     dataSeqNumber                                               |-> Placed(13, 8),
+                     date                                                        |-> Placed(21, 8),
+                     officeConsignmentCompanysRegistrationNumber                 |-> Placed(29, 3),
+                     compositionIssueNumber                                      |-> Placed(32, 4),
+                     compositionIssueCode                                        |-> Placed(36, 12),
+                     cuUnitSharenumberOfContractkrwCashusdCashconvertedAmountkrw |-> Placed(48, 18),
+                     compositionIssueMarketType                                  |-> Placed(66, 1),
+                     compositionIssueName                                        |-> Placed(67, 40),
+                     parValueAmountCashAmountConvertedAmountKrw                  |-> Placed(107, 18),
+                     profitDistributionBasisDate                                 |-> Placed(125, 8),
+                     appraisedValue                                              |-> Placed(133, 18),
+                     filler4                                                     |-> Placed(151, 4),
+                     endKeyword                                                  |-> Placed(155, 1) ],
+         sent  |-> Placed(1, 155) ] >>
+
+(* Etp Pdf Message writes every byte where the model places it, and reads it from there *)
+LayoutEtpPdfMessage ==
+    \A at \in DOMAIN LaidEtpPdfMessage :
+        LET laid == LaidEtpPdfMessage[at]
+            read == DecodeEtpPdfMessage(laid.sent)
+        IN  /\ EncodeEtpPdfMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Etp Operator Information Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidEtpOperatorInformationMessage ==
+    << [ value |-> [ isin                                        |-> Placed(1, 12),
+                     seqNumber                                   |-> Placed(13, 8),
+                     officeConsignmentCompanysRegistrationNumber |-> Placed(21, 3),
+                     operatorCode                                |-> Placed(24, 6),
+                     operatorAbbreviatedNameKorean               |-> Placed(30, 50),
+                     operatorAbbreviatedNameEnglish              |-> Placed(80, 40),
+                     filler5                                     |-> Placed(120, 5),
+                     endKeyword                                  |-> Placed(125, 1) ],
+         sent  |-> Placed(1, 125) ] >>
+
+(* Etp Operator Information Message writes every byte where the model places it, and reads it from there *)
+LayoutEtpOperatorInformationMessage ==
+    \A at \in DOMAIN LaidEtpOperatorInformationMessage :
+        LET laid == LaidEtpOperatorInformationMessage[at]
+            read == DecodeEtpOperatorInformationMessage(laid.sent)
+        IN  /\ EncodeEtpOperatorInformationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Etp Transfer Agent Batch Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidEtpTransferAgentBatchMessage ==
+    << [ value |-> [ isin                                                           |-> Placed(1, 12),
+                     dataSeqNumber                                                  |-> Placed(13, 8),
+                     filler10                                                       |-> Placed(21, 10),
+                     etfFlowNetAssetTotalAmount                                     |-> Placed(31, 15),
+                     etfForeignNetAssetValueAmount                                  |-> Placed(46, 15),
+                     etfNetAssetValueAmount                                         |-> Placed(61, 9),
+                     etfForeignFlowNetAssetTotalAmount                              |-> Placed(70, 15),
+                     etfForeignNetAssetTotal                                        |-> Placed(85, 15),
+                     etfForeignFinalNetAssetValue                                   |-> Placed(100, 9),
+                     etfCuQuantity                                                  |-> Placed(109, 8),
+                     previousDaysTaxBaseNav                                         |-> Placed(117, 9),
+                     previousDaysTaxBaseNavBeforeDividend                           |-> Placed(126, 9),
+                     previousDaysCashDividendAmount                                 |-> Placed(135, 12),
+                     taxBaseNavAsOfTheDayBeforeThePreviousDay                       |-> Placed(147, 9),
+                     previousDaysNonTaxableBasePriceForOverseasStocks               |-> Placed(156, 9),
+                     previousDaysNonTaxableBasePriceBeforeDividendForOverseasStocks |-> Placed(165, 9),
+                     dayBeforePreviousDaysNonTaxableBasePriceForOverseasStocks      |-> Placed(174, 9),
+                     numberOfFreeFloatingEtfShares                                  |-> Placed(183, 16),
+                     filler46                                                       |-> Placed(199, 46),
+                     endKeyword                                                     |-> Placed(245, 1) ],
+         sent  |-> Placed(1, 245) ] >>
+
+(* Etp Transfer Agent Batch Message writes every byte where the model places it, and reads it from there *)
+LayoutEtpTransferAgentBatchMessage ==
+    \A at \in DOMAIN LaidEtpTransferAgentBatchMessage :
+        LET laid == LaidEtpTransferAgentBatchMessage[at]
+            read == DecodeEtpTransferAgentBatchMessage(laid.sent)
+        IN  /\ EncodeEtpTransferAgentBatchMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Etf Risk Appraisement Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidEtfRiskAppraisementMessage ==
+    << [ value |-> [ isin                                        |-> Placed(1, 12),
+                     dataSeqNumber                               |-> Placed(13, 8),
+                     date                                        |-> Placed(21, 8),
+                     officeConsignmentCompanysRegistrationNumber |-> Placed(29, 3),
+                     nameOfCounterparty                          |-> Placed(32, 50),
+                     otcDerivativesType                          |-> Placed(82, 1),
+                     netAssetsAmount                             |-> Placed(83, 15),
+                     totalDangerExposureAmount                   |-> Placed(98, 15),
+                     securityAppraisalAmount                     |-> Placed(113, 15),
+                     securityRate                                |-> Placed(128, 7),
+                     riskAppraisalAmount                         |-> Placed(135, 15),
+                     riskAppraisalAmountRate                     |-> Placed(150, 7),
+                     filler38                                    |-> Placed(157, 38),
+                     endKeyword                                  |-> Placed(195, 1) ],
+         sent  |-> Placed(1, 195) ] >>
+
+(* Etf Risk Appraisement Message writes every byte where the model places it, and reads it from there *)
+LayoutEtfRiskAppraisementMessage ==
+    \A at \in DOMAIN LaidEtfRiskAppraisementMessage :
+        LET laid == LaidEtfRiskAppraisementMessage[at]
+            read == DecodeEtfRiskAppraisementMessage(laid.sent)
+        IN  /\ EncodeEtfRiskAppraisementMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Synthetic Etf Constituents Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSyntheticEtfConstituentsMessage ==
+    << [ value |-> [ isin                                        |-> Placed(1, 12),
+                     dataSeqNumber                               |-> Placed(13, 8),
+                     date                                        |-> Placed(21, 8),
+                     officeConsignmentCompanysRegistrationNumber |-> Placed(29, 3),
+                     compositionConstituentsNumber               |-> Placed(32, 4),
+                     compositionConstituentsCode                 |-> Placed(36, 12),
+                     compositionConstituentsName                 |-> Placed(48, 80),
+                     compositionRatio                            |-> Placed(128, 7),
+                     filler60                                    |-> Placed(135, 60),
+                     endKeyword                                  |-> Placed(195, 1) ],
+         sent  |-> Placed(1, 195) ] >>
+
+(* Synthetic Etf Constituents Message writes every byte where the model places it, and reads it from there *)
+LayoutSyntheticEtfConstituentsMessage ==
+    \A at \in DOMAIN LaidSyntheticEtfConstituentsMessage :
+        LET laid == LaidSyntheticEtfConstituentsMessage[at]
+            read == DecodeSyntheticEtfConstituentsMessage(laid.sent)
+        IN  /\ EncodeSyntheticEtfConstituentsMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Elw Investment Indicator Sensitivity Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidElwInvestmentIndicatorSensitivityMessage ==
+    << [ value |-> [ isin                    |-> Placed(1, 12),
+                     time                    |-> Placed(13, 6),
+                     theoreticalWarrantPrice |-> Placed(19, 10),
+                     sensitivityDeltaSign    |-> Placed(29, 1),
+                     sensitivityDelta        |-> Placed(30, 7),
+                     sensitivityGammaSign    |-> Placed(37, 1),
+                     sensitivityGamma        |-> Placed(38, 7),
+                     sensitivityThetaSign    |-> Placed(45, 1),
+                     sensitivityTheta        |-> Placed(46, 12),
+                     sensitivityVegaSign     |-> Placed(58, 1),
+                     sensitivityVega         |-> Placed(59, 12),
+                     sensitivityRhoSign      |-> Placed(71, 1),
+                     sensitivityRho          |-> Placed(72, 12),
+                     intrinsicVolatility     |-> Placed(84, 5),
+                     prerequisiteCost        |-> Placed(89, 10),
+                     filler6                 |-> Placed(99, 6),
+                     endKeyword              |-> Placed(105, 1) ],
+         sent  |-> Placed(1, 105) ] >>
+
+(* Elw Investment Indicator Sensitivity Message writes every byte where the model places it, and reads it from there *)
+LayoutElwInvestmentIndicatorSensitivityMessage ==
+    \A at \in DOMAIN LaidElwInvestmentIndicatorSensitivityMessage :
+        LET laid == LaidElwInvestmentIndicatorSensitivityMessage[at]
+            read == DecodeElwInvestmentIndicatorSensitivityMessage(laid.sent)
+        IN  /\ EncodeElwInvestmentIndicatorSensitivityMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Etn Iiv Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidEtnIivMessage ==
+    << [ value |-> [ isin                     |-> Placed(1, 12),
+                     hours                    |-> Placed(13, 6),
+                     previousDaysIv           |-> Placed(19, 9),
+                     duringMarketHoursFinalIv |-> Placed(28, 9),
+                     filler28                 |-> Placed(37, 28),
+                     endKeyword               |-> Placed(65, 1) ],
+         sent  |-> Placed(1, 65) ] >>
+
+(* Etn Iiv Message writes every byte where the model places it, and reads it from there *)
+LayoutEtnIivMessage ==
+    \A at \in DOMAIN LaidEtnIivMessage :
+        LET laid == LaidEtnIivMessage[at]
+            read == DecodeEtnIivMessage(laid.sent)
+        IN  /\ EncodeEtnIivMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Etn Disparate Ratio Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidEtnDisparateRatioMessage ==
+    << [ value |-> [ isin               |-> Placed(1, 12),
+                     seqNumber          |-> Placed(13, 8),
+                     date               |-> Placed(21, 8),
+                     disparateRatioSign |-> Placed(29, 1),
+                     disparateRatio     |-> Placed(30, 9),
+                     filler56           |-> Placed(39, 56),
+                     endKeyword         |-> Placed(95, 1) ],
+         sent  |-> Placed(1, 95) ] >>
+
+(* Etn Disparate Ratio Message writes every byte where the model places it, and reads it from there *)
+LayoutEtnDisparateRatioMessage ==
+    \A at \in DOMAIN LaidEtnDisparateRatioMessage :
+        LET laid == LaidEtnDisparateRatioMessage[at]
+            read == DecodeEtnDisparateRatioMessage(laid.sent)
+        IN  /\ EncodeEtnDisparateRatioMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Loan Transaction Available Quantity Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLoanTransactionAvailableQuantityMessage ==
+    << [ value |-> [ issueCode                |-> Placed(1, 12),
+                     businessCode             |-> Placed(13, 3),
+                     availableLendingQuantity |-> Placed(16, 10),
+                     filler19                 |-> Placed(26, 19),
+                     endKeyword               |-> Placed(45, 1) ],
+         sent  |-> Placed(1, 45) ] >>
+
+(* Loan Transaction Available Quantity Message writes every byte where the model places it, and reads it from there *)
+LayoutLoanTransactionAvailableQuantityMessage ==
+    \A at \in DOMAIN LaidLoanTransactionAvailableQuantityMessage :
+        LET laid == LaidLoanTransactionAvailableQuantityMessage[at]
+            read == DecodeLoanTransactionAvailableQuantityMessage(laid.sent)
+        IN  /\ EncodeLoanTransactionAvailableQuantityMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    << [ value |-> [ payload |-> [tag |-> KOtcIssueClosingMessageCode, body |-> LaidKOtcIssueClosingMessage[1].value] ],
+         sent  |-> <<65, 54, 48, 49, 51>> \o LaidKOtcIssueClosingMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> KOtcMarketOperationMessageCode, body |-> LaidKOtcMarketOperationMessage[1].value] ],
+         sent  |-> <<65, 55, 48, 49, 51>> \o LaidKOtcMarketOperationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> KOtcMarketActionMessageCode, body |-> LaidKOtcMarketActionMessage[1].value] ],
+         sent  |-> <<71, 53, 48, 49, 51>> \o LaidKOtcMarketActionMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> KOtcQuoteMessageCode, body |-> LaidKOtcQuoteMessage[1].value] ],
+         sent  |-> <<65, 50, 48, 49, 51>> \o LaidKOtcQuoteMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> KOtcOrderFilledMessageCode, body |-> LaidKOtcOrderFilledMessage[1].value] ],
+         sent  |-> <<65, 51, 48, 49, 51>> \o LaidKOtcOrderFilledMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OtcBondTradedInfoMessageCode, body |-> LaidOtcBondTradedInfoMessage[1].value] ],
+         sent  |-> <<74, 54, 48, 55, 55>> \o LaidOtcBondTradedInfoMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OtcBondTradesPerInstitutionMessageCode, body |-> LaidOtcBondTradesPerInstitutionMessage[1].value] ],
+         sent  |-> <<74, 55, 48, 55, 55>> \o LaidOtcBondTradesPerInstitutionMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OtcBondTypesPerInvestorMessageCode, body |-> LaidOtcBondTypesPerInvestorMessage[1].value] ],
+         sent  |-> <<67, 49, 48, 55, 55>> \o LaidOtcBondTypesPerInvestorMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> KBondMessageCode, body |-> LaidKBondMessage[1].value] ],
+         sent  |-> <<76, 57, 48, 55, 55>> \o LaidKBondMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> MkfIndexMessageCode, body |-> LaidMkfIndexMessage[1].value] ],
+         sent  |-> <<69, 50, 48, 48, 48>> \o LaidMkfIndexMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> MkfIndexJpyMessageCode, body |-> LaidMkfIndexJpyMessage[1].value] ],
+         sent  |-> <<79, 57, 48, 48, 48>> \o LaidMkfIndexJpyMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> WisefnIndexMessageCode, body |-> LaidWisefnIndexMessage[1].value] ],
+         sent  |-> <<80, 51, 48, 48, 48>> \o LaidWisefnIndexMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> KisIndexMessageCode, body |-> LaidKisIndexMessage[1].value] ],
+         sent  |-> <<66, 80, 48, 48, 48>> \o LaidKisIndexMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> MkfBondIndexMessageCode, body |-> LaidMkfBondIndexMessage[1].value] ],
+         sent  |-> <<75, 48, 48, 48, 48>> \o LaidMkfBondIndexMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> KisBondIndexMessageCode, body |-> LaidKisBondIndexMessage[1].value] ],
+         sent  |-> <<76, 54, 48, 48, 48>> \o LaidKisBondIndexMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> KebiBondIndexMessageCode, body |-> LaidKebiBondIndexMessage[1].value] ],
+         sent  |-> <<75, 54, 48, 48, 48>> \o LaidKebiBondIndexMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> KabiBondIndexMessageCode, body |-> LaidKabiBondIndexMessage[1].value] ],
+         sent  |-> <<81, 54, 48, 48, 48>> \o LaidKabiBondIndexMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> NicepniBondIndexMessageCode, body |-> LaidNicepniBondIndexMessage[1].value] ],
+         sent  |-> <<67, 69, 48, 48, 48>> \o LaidNicepniBondIndexMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DomesticEtfInavMessageCode, body |-> LaidDomesticEtfInavMessage[1].value] ],
+         sent  |-> <<66, 86, 48, 51, 83>> \o LaidDomesticEtfInavMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DomesticEtfEstimatedInavMessageCode, body |-> LaidDomesticEtfEstimatedInavMessage[1].value] ],
+         sent  |-> <<66, 87, 48, 51, 83>> \o LaidDomesticEtfEstimatedInavMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> GlobalEtfInavMessageCode, body |-> LaidGlobalEtfInavMessage[1].value] ],
+         sent  |-> <<76, 53, 48, 51, 83>> \o LaidGlobalEtfInavMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> EtfTrackingErrorMessageCode, body |-> LaidEtfTrackingErrorMessage[1].value] ],
+         sent  |-> <<80, 54, 48, 51, 83>> \o LaidEtfTrackingErrorMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> GlobalEtfTrackingErrorMessageCode, body |-> LaidGlobalEtfTrackingErrorMessage[1].value] ],
+         sent  |-> <<80, 55, 48, 51, 83>> \o LaidGlobalEtfTrackingErrorMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> EtpPdfMessageCode, body |-> LaidEtpPdfMessage[1].value] ],
+         sent  |-> <<70, 56, 48, 51, 83>> \o LaidEtpPdfMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> EtpOperatorInformationMessageCode, body |-> LaidEtpOperatorInformationMessage[1].value] ],
+         sent  |-> <<77, 56, 48, 51, 83>> \o LaidEtpOperatorInformationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> EtpOperatorInformationMessageCode2, body |-> LaidEtpOperatorInformationMessage[1].value] ],
+         sent  |-> <<77, 56, 48, 53, 83>> \o LaidEtpOperatorInformationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> EtpOperatorInformationMessageCode3, body |-> LaidEtpOperatorInformationMessage[1].value] ],
+         sent  |-> <<77, 56, 48, 49, 81>> \o LaidEtpOperatorInformationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> EtpTransferAgentBatchMessageCode, body |-> LaidEtpTransferAgentBatchMessage[1].value] ],
+         sent  |-> <<78, 56, 48, 51, 83>> \o LaidEtpTransferAgentBatchMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> EtpTransferAgentBatchMessageCode2, body |-> LaidEtpTransferAgentBatchMessage[1].value] ],
+         sent  |-> <<78, 56, 48, 53, 83>> \o LaidEtpTransferAgentBatchMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> EtpTransferAgentBatchMessageCode3, body |-> LaidEtpTransferAgentBatchMessage[1].value] ],
+         sent  |-> <<78, 56, 48, 49, 81>> \o LaidEtpTransferAgentBatchMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> EtfRiskAppraisementMessageCode, body |-> LaidEtfRiskAppraisementMessage[1].value] ],
+         sent  |-> <<81, 52, 48, 51, 83>> \o LaidEtfRiskAppraisementMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SyntheticEtfConstituentsMessageCode, body |-> LaidSyntheticEtfConstituentsMessage[1].value] ],
+         sent  |-> <<81, 53, 48, 51, 83>> \o LaidSyntheticEtfConstituentsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> ElwInvestmentIndicatorSensitivityMessageCode, body |-> LaidElwInvestmentIndicatorSensitivityMessage[1].value] ],
+         sent  |-> <<67, 55, 48, 50, 83>> \o LaidElwInvestmentIndicatorSensitivityMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> EtnIivMessageCode, body |-> LaidEtnIivMessage[1].value] ],
+         sent  |-> <<83, 51, 48, 52, 83>> \o LaidEtnIivMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> EtnDisparateRatioMessageCode, body |-> LaidEtnDisparateRatioMessage[1].value] ],
+         sent  |-> <<88, 52, 48, 52, 83>> \o LaidEtnDisparateRatioMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> LoanTransactionAvailableQuantityMessageCode, body |-> LaidLoanTransactionAvailableQuantityMessage[1].value] ],
+         sent  |-> <<67, 67, 48, 48, 48>> \o LaidLoanTransactionAvailableQuantityMessage[1].sent ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

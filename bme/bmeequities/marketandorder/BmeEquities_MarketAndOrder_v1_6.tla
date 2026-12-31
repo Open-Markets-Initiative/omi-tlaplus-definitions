@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -7207,6 +7208,1737 @@ FramesMessage ==
     \A message \in CheckedMessage :
         LET bytes == EncodeMessage(message)
         IN  DecodeUIntLE(SubSeq(bytes, 1, 2)) = Len(bytes) - 0
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* The same bytes, each holding which 256 its position is in *)
+Paged(first, width) == [index \in 1 .. width |-> (first + index - 2) \div 256]
+
+(* Logon Response Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLogonResponseMessage ==
+    << [ value |-> [ sequenceNumber         |-> Placed(1, 4),
+                     heartBtInt             |-> Placed(5, 1),
+                     protocolVersion        |-> Placed(6, 6),
+                     testProductionInd      |-> Placed(12, 1),
+                     environmentCode        |-> Placed(13, 2),
+                     sessionDate            |-> Placed(15, 4),
+                     expectedSequenceNumber |-> Placed(19, 4),
+                     sequenceNumberTo       |-> Placed(23, 4) ],
+         sent  |-> Placed(1, 26) ] >>
+
+(* Logon Response Message writes every byte where the model places it, and reads it from there *)
+LayoutLogonResponseMessage ==
+    \A at \in DOMAIN LaidLogonResponseMessage :
+        LET laid == LaidLogonResponseMessage[at]
+            read == DecodeLogonResponseMessage(laid.sent)
+        IN  /\ EncodeLogonResponseMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Logout Response Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLogoutResponseMessage ==
+    << [ value |-> [ sequenceNumber |-> Placed(1, 4),
+                     logoutReason   |-> Placed(5, 1) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* Logout Response Message writes every byte where the model places it, and reads it from there *)
+LayoutLogoutResponseMessage ==
+    \A at \in DOMAIN LaidLogoutResponseMessage :
+        LET laid == LaidLogoutResponseMessage[at]
+            read == DecodeLogoutResponseMessage(laid.sent)
+        IN  /\ EncodeLogoutResponseMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Heartbeat Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidHeartbeatMessage ==
+    << [ value |-> [ sequenceNumber |-> Placed(1, 4) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Heartbeat Message writes every byte where the model places it, and reads it from there *)
+LayoutHeartbeatMessage ==
+    \A at \in DOMAIN LaidHeartbeatMessage :
+        LET laid == LaidHeartbeatMessage[at]
+            read == DecodeHeartbeatMessage(laid.sent)
+        IN  /\ EncodeHeartbeatMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Network Status Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidNetworkStatusMessage ==
+    << [ value |-> [ sequenceNumber     |-> Placed(1, 4),
+                     networkStatusValue |-> Placed(5, 1) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* Network Status Message writes every byte where the model places it, and reads it from there *)
+LayoutNetworkStatusMessage ==
+    \A at \in DOMAIN LaidNetworkStatusMessage :
+        LET laid == LaidNetworkStatusMessage[at]
+            read == DecodeNetworkStatusMessage(laid.sent)
+        IN  /\ EncodeNetworkStatusMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Logon Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLogonMessage ==
+    << [ value |-> [ username               |-> Placed(1, 7),
+                     password               |-> Placed(8, 10),
+                     softwareName           |-> Placed(18, 25),
+                     expectedSequenceNumber |-> Placed(43, 4),
+                     subscriptions          |-> Placed(47, 1),
+                     protocolVersion        |-> Placed(48, 6) ],
+         sent  |-> Placed(1, 53) ] >>
+
+(* Logon Message writes every byte where the model places it, and reads it from there *)
+LayoutLogonMessage ==
+    \A at \in DOMAIN LaidLogonMessage :
+        LET laid == LaidLogonMessage[at]
+            read == DecodeLogonMessage(laid.sent)
+        IN  /\ EncodeLogonMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Reject Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRejectMessage ==
+    << [ value |-> [ sequenceNumber       |-> Placed(1, 4),
+                     sessionRejectReason  |-> Placed(5, 1),
+                     textC58              |-> Placed(6, 58),
+                     msgRejectedReference |-> Placed(64, 7) ],
+         sent  |-> Placed(1, 70) ] >>
+
+(* Reject Message writes every byte where the model places it, and reads it from there *)
+LayoutRejectMessage ==
+    \A at \in DOMAIN LaidRejectMessage :
+        LET laid == LaidRejectMessage[at]
+            read == DecodeRejectMessage(laid.sent)
+        IN  /\ EncodeRejectMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trading Session Status Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradingSessionStatusMessage ==
+    << [ value |-> [ sequenceNumber         |-> Placed(1, 4),
+                     tradingSessionId       |-> Placed(5, 1),
+                     tradingSessionSubId    |-> Placed(6, 1),
+                     tradSesStatus          |-> Placed(7, 1),
+                     transactionDateAndTime |-> Placed(8, 8) ],
+         sent  |-> Placed(1, 15) ] >>
+
+(* Trading Session Status Message writes every byte where the model places it, and reads it from there *)
+LayoutTradingSessionStatusMessage ==
+    \A at \in DOMAIN LaidTradingSessionStatusMessage :
+        LET laid == LaidTradingSessionStatusMessage[at]
+            read == DecodeTradingSessionStatusMessage(laid.sent)
+        IN  /\ EncodeTradingSessionStatusMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* News Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidNewsMessage ==
+    << [ value |-> [ sequenceNumber |-> Placed(1, 4),
+                     newsText       |-> Placed(5, 78) ],
+         sent  |-> Placed(1, 82) ] >>
+
+(* News Message writes every byte where the model places it, and reads it from there *)
+LayoutNewsMessage ==
+    \A at \in DOMAIN LaidNewsMessage :
+        LET laid == LaidNewsMessage[at]
+            read == DecodeNewsMessage(laid.sent)
+        IN  /\ EncodeNewsMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Security List Cancellation Report Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSecurityListCancellationReportMessage ==
+    << [ value |-> [ sequenceNumber  |-> Placed(1, 4),
+                     marketId        |-> Placed(5, 4),
+                     marketSegmentId |-> Placed(9, 4),
+                     securityCode    |-> Placed(13, 4),
+                     symbol          |-> Placed(17, 22),
+                     symbolIsin      |-> Placed(39, 12) ],
+         sent  |-> Placed(1, 50) ] >>
+
+(* Security List Cancellation Report Message writes every byte where the model places it, and reads it from there *)
+LayoutSecurityListCancellationReportMessage ==
+    \A at \in DOMAIN LaidSecurityListCancellationReportMessage :
+        LET laid == LaidSecurityListCancellationReportMessage[at]
+            read == DecodeSecurityListCancellationReportMessage(laid.sent)
+        IN  /\ EncodeSecurityListCancellationReportMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Statistics Repeating Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidStatisticsRepeatingGroup ==
+    << [ value |-> [ dataCode  |-> Placed(1, 1),
+                     dataValue |-> Placed(2, 8) ],
+         sent  |-> Placed(1, 9) ] >>
+
+(* Statistics Repeating Group writes every byte where the model places it, and reads it from there *)
+LayoutStatisticsRepeatingGroup ==
+    \A at \in DOMAIN LaidStatisticsRepeatingGroup :
+        LET laid == LaidStatisticsRepeatingGroup[at]
+            read == DecodeStatisticsRepeatingGroup(laid.sent)
+        IN  /\ EncodeStatisticsRepeatingGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Statistics Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidStatisticsMessage ==
+    << [ value |-> [ sequenceNumber           |-> Placed(1, 4),
+                     securityCode             |-> Placed(5, 4),
+                     transactionDateAndTime   |-> Placed(9, 8),
+                     statisticsRepeatingGroup |-> <<LaidStatisticsRepeatingGroup[1].value, LaidStatisticsRepeatingGroup[1].value>> ],
+         sent  |-> Placed(1, 16) \o <<2>> \o LaidStatisticsRepeatingGroup[1].sent \o LaidStatisticsRepeatingGroup[1].sent ] >>
+
+(* Statistics Message writes every byte where the model places it, and reads it from there *)
+LayoutStatisticsMessage ==
+    \A at \in DOMAIN LaidStatisticsMessage :
+        LET laid == LaidStatisticsMessage[at]
+            read == DecodeStatisticsMessage(laid.sent)
+        IN  /\ EncodeStatisticsMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Security List Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSecurityListMessage ==
+    LET first ==
+            [ sequenceNumber                          |-> Placed(1, 4),
+              marketId                                |-> Placed(5, 4),
+              marketSegmentId                         |-> Placed(9, 4),
+              securityCode                            |-> Placed(13, 4),
+              symbol                                  |-> Placed(17, 22),
+              symbolIsin                              |-> Placed(39, 12),
+              fisn                                    |-> Placed(51, 35),
+              issuerLei                               |-> Placed(86, 20),
+              securityGroup                           |-> Placed(106, 2),
+              cfiCode                                 |-> Placed(108, 6),
+              securityType                            |-> Placed(114, 2),
+              maturityDate                            |-> Placed(116, 4),
+              issueDate                               |-> Placed(120, 4),
+              contractMultiplier                      |-> Placed(124, 8),
+              liSpre                                  |-> Placed(132, 8),
+              sstIpre                                 |-> Placed(140, 8),
+              liSpost                                 |-> Placed(148, 8),
+              sstIpost                                |-> Placed(156, 8),
+              liquidInstrument                        |-> Placed(164, 1),
+              admissionRequestedByIssuer              |-> Placed(165, 1),
+              minTradeVol                             |-> Placed(166, 4),
+              roundLot                                |-> Placed(170, 4),
+              currency                                |-> Placed(174, 3),
+              modalityMaskB4                          |-> Placed(177, 4),
+              securityDescription                     |-> Placed(181, 80),
+              tradingObligation                       |-> Placed(261, 1),
+              securityName                            |-> Placed(262, 40),
+              netAssetValueIdentifier                 |-> Placed(302, 7),
+              securitySubType                         |-> Placed(309, 2),
+              maturityMonthYear                       |-> Placed(311, 8),
+              securityStatus                          |-> Placed(319, 1),
+              strikePrice                             |-> Placed(320, 8),
+              strikeValue                             |-> Placed(328, 8),
+              exerciseStyle                           |-> Placed(336, 1),
+              putOrCall                               |-> Placed(337, 1),
+              positionLimit                           |-> Placed(338, 8),
+              ntPositionLimit                         |-> Placed(346, 8),
+              issuer                                  |-> Placed(354, 12),
+              cpRegType                               |-> Placed(366, 1),
+              barrier                                 |-> Placed(367, 8),
+              lastTradingDay                          |-> Placed(375, 4),
+              automaticExpiration                     |-> Placed(379, 1),
+              feeType                                 |-> Placed(380, 2),
+              barrier2                                |-> Placed(382, 8),
+              triggerBarrier                          |-> Placed(390, 8),
+              triggerUpperBarrier                     |-> Placed(398, 8),
+              averageQuarterlyTurnover                |-> Placed(406, 8),
+              tradingScope                            |-> Placed(414, 1),
+              sicavCounterpartyMember                 |-> Placed(415, 4),
+              netAssetValueIndicator                  |-> Placed(419, 1),
+              referenceTradingVenue                   |-> Placed(420, 1),
+              outstandingCapital                      |-> Placed(421, 8),
+              firstTradingDate                        |-> Placed(429, 4),
+              settlementSystem                        |-> Placed(433, 1),
+              numberOfDecimals                        |-> Placed(434, 1),
+              numberOfHolders                         |-> Placed(435, 4),
+              outstandingShares                       |-> Placed(439, 4),
+              minimumAuthorizedShares                 |-> Placed(443, 4),
+              minimumCapital                          |-> Placed(447, 8),
+              lastAdmissionDate                       |-> Placed(455, 4),
+              barrierReturn                           |-> Placed(459, 8),
+              investmentFundManager                   |-> Placed(467, 80),
+              effectiveAmountFiltersRoutedOrders      |-> Placed(547, 8),
+              orderNumberOfDecimals                   |-> Placed(555, 1),
+              investmentFundClass                     |-> Placed(556, 1),
+              masterFundName                          |-> Placed(557, 80),
+              investmentFundManagementCompany         |-> Placed(637, 80),
+              investmentFundDepository                |-> Placed(717, 80),
+              investmentFundCategory                  |-> Placed(797, 80),
+              investmentFundMinimumSubscriptionAmount |-> Placed(877, 8),
+              investmentFundMinimumMaintenanceAmount  |-> Placed(885, 8),
+              investmentFundCutOffTime                |-> Placed(893, 8),
+              navCommunicationTerm                    |-> Placed(901, 1),
+              investmentFundNumberOfDecimals          |-> Placed(902, 1),
+              commodityDerivativeIndicator            |-> Placed(903, 1),
+              doubleVolumeCapReached                  |-> Placed(904, 1),
+              adt                                     |-> Placed(905, 8),
+              baseProduct                             |-> Placed(913, 4),
+              subProduct                              |-> Placed(917, 4),
+              furtherSubProduct                       |-> Placed(921, 4),
+              adnt                                    |-> Placed(925, 8),
+              priceTickRule                           |-> Placed(933, 1),
+              underlyingSymbol                        |-> Placed(934, 22),
+              underlyingIsin                          |-> Placed(956, 12),
+              underlyingCurrency                      |-> Placed(968, 3),
+              minimumDisplayQty                       |-> Placed(971, 4),
+              retailServiceFlag                       |-> Placed(975, 1),
+              selfMatchPrevention                     |-> Placed(976, 1) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 976) ],
+       [ value |-> [first EXCEPT !.sequenceNumber = Paged(1, 4), !.marketId = Paged(5, 4), !.marketSegmentId = Paged(9, 4), !.securityCode = Paged(13, 4), !.symbol = Paged(17, 22), !.symbolIsin = Paged(39, 12), !.fisn = Paged(51, 35), !.issuerLei = Paged(86, 20), !.securityGroup = Paged(106, 2), !.cfiCode = Paged(108, 6), !.securityType = Paged(114, 2), !.maturityDate = Paged(116, 4), !.issueDate = Paged(120, 4), !.contractMultiplier = Paged(124, 8), !.liSpre = Paged(132, 8), !.sstIpre = Paged(140, 8), !.liSpost = Paged(148, 8), !.sstIpost = Paged(156, 8), !.liquidInstrument = Paged(164, 1), !.admissionRequestedByIssuer = Paged(165, 1), !.minTradeVol = Paged(166, 4), !.roundLot = Paged(170, 4), !.currency = Paged(174, 3), !.modalityMaskB4 = Paged(177, 4), !.securityDescription = Paged(181, 80), !.tradingObligation = Paged(261, 1), !.securityName = Paged(262, 40), !.netAssetValueIdentifier = Paged(302, 7), !.securitySubType = Paged(309, 2), !.maturityMonthYear = Paged(311, 8), !.securityStatus = Paged(319, 1), !.strikePrice = Paged(320, 8), !.strikeValue = Paged(328, 8), !.exerciseStyle = Paged(336, 1), !.putOrCall = Paged(337, 1), !.positionLimit = Paged(338, 8), !.ntPositionLimit = Paged(346, 8), !.issuer = Paged(354, 12), !.cpRegType = Paged(366, 1), !.barrier = Paged(367, 8), !.lastTradingDay = Paged(375, 4), !.automaticExpiration = Paged(379, 1), !.feeType = Paged(380, 2), !.barrier2 = Paged(382, 8), !.triggerBarrier = Paged(390, 8), !.triggerUpperBarrier = Paged(398, 8), !.averageQuarterlyTurnover = Paged(406, 8), !.tradingScope = Paged(414, 1), !.sicavCounterpartyMember = Paged(415, 4), !.netAssetValueIndicator = Paged(419, 1), !.referenceTradingVenue = Paged(420, 1), !.outstandingCapital = Paged(421, 8), !.firstTradingDate = Paged(429, 4), !.settlementSystem = Paged(433, 1), !.numberOfDecimals = Paged(434, 1), !.numberOfHolders = Paged(435, 4), !.outstandingShares = Paged(439, 4), !.minimumAuthorizedShares = Paged(443, 4), !.minimumCapital = Paged(447, 8), !.lastAdmissionDate = Paged(455, 4), !.barrierReturn = Paged(459, 8), !.investmentFundManager = Paged(467, 80), !.effectiveAmountFiltersRoutedOrders = Paged(547, 8), !.orderNumberOfDecimals = Paged(555, 1), !.investmentFundClass = Paged(556, 1), !.masterFundName = Paged(557, 80), !.investmentFundManagementCompany = Paged(637, 80), !.investmentFundDepository = Paged(717, 80), !.investmentFundCategory = Paged(797, 80), !.investmentFundMinimumSubscriptionAmount = Paged(877, 8), !.investmentFundMinimumMaintenanceAmount = Paged(885, 8), !.investmentFundCutOffTime = Paged(893, 8), !.navCommunicationTerm = Paged(901, 1), !.investmentFundNumberOfDecimals = Paged(902, 1), !.commodityDerivativeIndicator = Paged(903, 1), !.doubleVolumeCapReached = Paged(904, 1), !.adt = Paged(905, 8), !.baseProduct = Paged(913, 4), !.subProduct = Paged(917, 4), !.furtherSubProduct = Paged(921, 4), !.adnt = Paged(925, 8), !.priceTickRule = Paged(933, 1), !.underlyingSymbol = Paged(934, 22), !.underlyingIsin = Paged(956, 12), !.underlyingCurrency = Paged(968, 3), !.minimumDisplayQty = Paged(971, 4), !.retailServiceFlag = Paged(975, 1), !.selfMatchPrevention = Paged(976, 1)],
+         sent  |-> Paged(1, 976) ] >>
+
+(* Security List Message writes every byte where the model places it, and reads it from there *)
+LayoutSecurityListMessage ==
+    \A at \in DOMAIN LaidSecurityListMessage :
+        LET laid == LaidSecurityListMessage[at]
+            read == DecodeSecurityListMessage(laid.sent)
+        IN  /\ EncodeSecurityListMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Security List Update Report Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSecurityListUpdateReportMessage ==
+    LET first ==
+            [ sequenceNumber                          |-> Placed(1, 4),
+              marketId                                |-> Placed(5, 4),
+              marketSegmentId                         |-> Placed(9, 4),
+              securityCode                            |-> Placed(13, 4),
+              symbol                                  |-> Placed(17, 22),
+              symbolIsin                              |-> Placed(39, 12),
+              fisn                                    |-> Placed(51, 35),
+              issuerLei                               |-> Placed(86, 20),
+              securityGroup                           |-> Placed(106, 2),
+              cfiCode                                 |-> Placed(108, 6),
+              securityType                            |-> Placed(114, 2),
+              maturityDate                            |-> Placed(116, 4),
+              issueDate                               |-> Placed(120, 4),
+              contractMultiplier                      |-> Placed(124, 8),
+              liSpre                                  |-> Placed(132, 8),
+              sstIpre                                 |-> Placed(140, 8),
+              liSpost                                 |-> Placed(148, 8),
+              sstIpost                                |-> Placed(156, 8),
+              liquidInstrument                        |-> Placed(164, 1),
+              admissionRequestedByIssuer              |-> Placed(165, 1),
+              minTradeVol                             |-> Placed(166, 4),
+              roundLot                                |-> Placed(170, 4),
+              currency                                |-> Placed(174, 3),
+              modalityMaskB4                          |-> Placed(177, 4),
+              securityDescription                     |-> Placed(181, 80),
+              tradingObligation                       |-> Placed(261, 1),
+              securityName                            |-> Placed(262, 40),
+              netAssetValueIdentifier                 |-> Placed(302, 7),
+              securitySubType                         |-> Placed(309, 2),
+              maturityMonthYear                       |-> Placed(311, 8),
+              securityStatus                          |-> Placed(319, 1),
+              strikePrice                             |-> Placed(320, 8),
+              strikeValue                             |-> Placed(328, 8),
+              exerciseStyle                           |-> Placed(336, 1),
+              putOrCall                               |-> Placed(337, 1),
+              positionLimit                           |-> Placed(338, 8),
+              ntPositionLimit                         |-> Placed(346, 8),
+              issuer                                  |-> Placed(354, 12),
+              cpRegType                               |-> Placed(366, 1),
+              barrier                                 |-> Placed(367, 8),
+              lastTradingDay                          |-> Placed(375, 4),
+              automaticExpiration                     |-> Placed(379, 1),
+              feeType                                 |-> Placed(380, 2),
+              barrier2                                |-> Placed(382, 8),
+              triggerBarrier                          |-> Placed(390, 8),
+              triggerUpperBarrier                     |-> Placed(398, 8),
+              averageQuarterlyTurnover                |-> Placed(406, 8),
+              tradingScope                            |-> Placed(414, 1),
+              sicavCounterpartyMember                 |-> Placed(415, 4),
+              netAssetValueIndicator                  |-> Placed(419, 1),
+              referenceTradingVenue                   |-> Placed(420, 1),
+              outstandingCapital                      |-> Placed(421, 8),
+              firstTradingDate                        |-> Placed(429, 4),
+              settlementSystem                        |-> Placed(433, 1),
+              numberOfDecimals                        |-> Placed(434, 1),
+              numberOfHolders                         |-> Placed(435, 4),
+              outstandingShares                       |-> Placed(439, 4),
+              minimumAuthorizedShares                 |-> Placed(443, 4),
+              minimumCapital                          |-> Placed(447, 8),
+              lastAdmissionDate                       |-> Placed(455, 4),
+              barrierReturn                           |-> Placed(459, 8),
+              investmentFundManager                   |-> Placed(467, 80),
+              effectiveAmountFiltersRoutedOrders      |-> Placed(547, 8),
+              orderNumberOfDecimals                   |-> Placed(555, 1),
+              investmentFundClass                     |-> Placed(556, 1),
+              masterFundName                          |-> Placed(557, 80),
+              investmentFundManagementCompany         |-> Placed(637, 80),
+              investmentFundDepository                |-> Placed(717, 80),
+              investmentFundCategory                  |-> Placed(797, 80),
+              investmentFundMinimumSubscriptionAmount |-> Placed(877, 8),
+              investmentFundMinimumMaintenanceAmount  |-> Placed(885, 8),
+              investmentFundCutOffTime                |-> Placed(893, 8),
+              navCommunicationTerm                    |-> Placed(901, 1),
+              investmentFundNumberOfDecimals          |-> Placed(902, 1),
+              commodityDerivativeIndicator            |-> Placed(903, 1),
+              doubleVolumeCapReached                  |-> Placed(904, 1),
+              adt                                     |-> Placed(905, 8),
+              baseProduct                             |-> Placed(913, 4),
+              subProduct                              |-> Placed(917, 4),
+              furtherSubProduct                       |-> Placed(921, 4),
+              adnt                                    |-> Placed(925, 8),
+              priceTickRule                           |-> Placed(933, 1),
+              underlyingSymbol                        |-> Placed(934, 22),
+              underlyingIsin                          |-> Placed(956, 12),
+              underlyingCurrency                      |-> Placed(968, 3),
+              minimumDisplayQty                       |-> Placed(971, 4),
+              retailServiceFlag                       |-> Placed(975, 1),
+              selfMatchPrevention                     |-> Placed(976, 1) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 976) ],
+       [ value |-> [first EXCEPT !.sequenceNumber = Paged(1, 4), !.marketId = Paged(5, 4), !.marketSegmentId = Paged(9, 4), !.securityCode = Paged(13, 4), !.symbol = Paged(17, 22), !.symbolIsin = Paged(39, 12), !.fisn = Paged(51, 35), !.issuerLei = Paged(86, 20), !.securityGroup = Paged(106, 2), !.cfiCode = Paged(108, 6), !.securityType = Paged(114, 2), !.maturityDate = Paged(116, 4), !.issueDate = Paged(120, 4), !.contractMultiplier = Paged(124, 8), !.liSpre = Paged(132, 8), !.sstIpre = Paged(140, 8), !.liSpost = Paged(148, 8), !.sstIpost = Paged(156, 8), !.liquidInstrument = Paged(164, 1), !.admissionRequestedByIssuer = Paged(165, 1), !.minTradeVol = Paged(166, 4), !.roundLot = Paged(170, 4), !.currency = Paged(174, 3), !.modalityMaskB4 = Paged(177, 4), !.securityDescription = Paged(181, 80), !.tradingObligation = Paged(261, 1), !.securityName = Paged(262, 40), !.netAssetValueIdentifier = Paged(302, 7), !.securitySubType = Paged(309, 2), !.maturityMonthYear = Paged(311, 8), !.securityStatus = Paged(319, 1), !.strikePrice = Paged(320, 8), !.strikeValue = Paged(328, 8), !.exerciseStyle = Paged(336, 1), !.putOrCall = Paged(337, 1), !.positionLimit = Paged(338, 8), !.ntPositionLimit = Paged(346, 8), !.issuer = Paged(354, 12), !.cpRegType = Paged(366, 1), !.barrier = Paged(367, 8), !.lastTradingDay = Paged(375, 4), !.automaticExpiration = Paged(379, 1), !.feeType = Paged(380, 2), !.barrier2 = Paged(382, 8), !.triggerBarrier = Paged(390, 8), !.triggerUpperBarrier = Paged(398, 8), !.averageQuarterlyTurnover = Paged(406, 8), !.tradingScope = Paged(414, 1), !.sicavCounterpartyMember = Paged(415, 4), !.netAssetValueIndicator = Paged(419, 1), !.referenceTradingVenue = Paged(420, 1), !.outstandingCapital = Paged(421, 8), !.firstTradingDate = Paged(429, 4), !.settlementSystem = Paged(433, 1), !.numberOfDecimals = Paged(434, 1), !.numberOfHolders = Paged(435, 4), !.outstandingShares = Paged(439, 4), !.minimumAuthorizedShares = Paged(443, 4), !.minimumCapital = Paged(447, 8), !.lastAdmissionDate = Paged(455, 4), !.barrierReturn = Paged(459, 8), !.investmentFundManager = Paged(467, 80), !.effectiveAmountFiltersRoutedOrders = Paged(547, 8), !.orderNumberOfDecimals = Paged(555, 1), !.investmentFundClass = Paged(556, 1), !.masterFundName = Paged(557, 80), !.investmentFundManagementCompany = Paged(637, 80), !.investmentFundDepository = Paged(717, 80), !.investmentFundCategory = Paged(797, 80), !.investmentFundMinimumSubscriptionAmount = Paged(877, 8), !.investmentFundMinimumMaintenanceAmount = Paged(885, 8), !.investmentFundCutOffTime = Paged(893, 8), !.navCommunicationTerm = Paged(901, 1), !.investmentFundNumberOfDecimals = Paged(902, 1), !.commodityDerivativeIndicator = Paged(903, 1), !.doubleVolumeCapReached = Paged(904, 1), !.adt = Paged(905, 8), !.baseProduct = Paged(913, 4), !.subProduct = Paged(917, 4), !.furtherSubProduct = Paged(921, 4), !.adnt = Paged(925, 8), !.priceTickRule = Paged(933, 1), !.underlyingSymbol = Paged(934, 22), !.underlyingIsin = Paged(956, 12), !.underlyingCurrency = Paged(968, 3), !.minimumDisplayQty = Paged(971, 4), !.retailServiceFlag = Paged(975, 1), !.selfMatchPrevention = Paged(976, 1)],
+         sent  |-> Paged(1, 976) ] >>
+
+(* Security List Update Report Message writes every byte where the model places it, and reads it from there *)
+LayoutSecurityListUpdateReportMessage ==
+    \A at \in DOMAIN LaidSecurityListUpdateReportMessage :
+        LET laid == LaidSecurityListUpdateReportMessage[at]
+            read == DecodeSecurityListUpdateReportMessage(laid.sent)
+        IN  /\ EncodeSecurityListUpdateReportMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Security Status Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSecurityStatusMessage ==
+    << [ value |-> [ sequenceNumber                   |-> Placed(1, 4),
+                     securityCode                     |-> Placed(5, 4),
+                     transactionDateAndTime           |-> Placed(9, 8),
+                     referencePrice                   |-> Placed(17, 8),
+                     staticPrice                      |-> Placed(25, 8),
+                     dynamicPriceOscilationPercentage |-> Placed(33, 8),
+                     dynamicRangeMultiplier           |-> Placed(41, 1),
+                     auctionTriggerPrice              |-> Placed(42, 8),
+                     auctionEndTime                   |-> Placed(50, 8),
+                     liquidativeValueDate             |-> Placed(58, 4),
+                     bonusWarrantsWithActiveBonus     |-> Placed(62, 1),
+                     securityTradingStatus            |-> Placed(63, 1),
+                     auctionOrigin                    |-> Placed(64, 1),
+                     nonAvailabilityReason            |-> Placed(65, 1),
+                     exemptionSituation               |-> Placed(66, 1),
+                     blockOscilationPercentage        |-> Placed(67, 8),
+                     highLimitPrice                   |-> Placed(75, 8),
+                     lowLimitPrice                    |-> Placed(83, 8),
+                     liquidativeValue                 |-> Placed(91, 8),
+                     staticRangeType                  |-> Placed(99, 1),
+                     orderStaticRange                 |-> Placed(100, 8),
+                     blockStaticRange                 |-> Placed(108, 8) ],
+         sent  |-> Placed(1, 115) ] >>
+
+(* Security Status Message writes every byte where the model places it, and reads it from there *)
+LayoutSecurityStatusMessage ==
+    \A at \in DOMAIN LaidSecurityStatusMessage :
+        LET laid == LaidSecurityStatusMessage[at]
+            read == DecodeSecurityStatusMessage(laid.sent)
+        IN  /\ EncodeSecurityStatusMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Book Clear Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderBookClearMessage ==
+    << [ value |-> [ sequenceNumber         |-> Placed(1, 4),
+                     securityCode           |-> Placed(5, 4),
+                     transactionDateAndTime |-> Placed(9, 8) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Order Book Clear Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderBookClearMessage ==
+    \A at \in DOMAIN LaidOrderBookClearMessage :
+        LET laid == LaidOrderBookClearMessage[at]
+            read == DecodeOrderBookClearMessage(laid.sent)
+        IN  /\ EncodeOrderBookClearMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Market Pre Transparency Information Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderMarketPreTransparencyInformationMessage ==
+    << [ value |-> [ sequenceNumber         |-> Placed(1, 4),
+                     securityCode           |-> Placed(5, 4),
+                     transactionDateAndTime |-> Placed(9, 8),
+                     secondaryOrderId       |-> Placed(17, 4),
+                     entryDate              |-> Placed(21, 4),
+                     retailFlag             |-> Placed(25, 1),
+                     side                   |-> Placed(26, 1),
+                     priority               |-> Placed(27, 4),
+                     price                  |-> Placed(31, 8),
+                     displayQty             |-> Placed(39, 4) ],
+         sent  |-> Placed(1, 42) ] >>
+
+(* Order Market Pre Transparency Information Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderMarketPreTransparencyInformationMessage ==
+    \A at \in DOMAIN LaidOrderMarketPreTransparencyInformationMessage :
+        LET laid == LaidOrderMarketPreTransparencyInformationMessage[at]
+            read == DecodeOrderMarketPreTransparencyInformationMessage(laid.sent)
+        IN  /\ EncodeOrderMarketPreTransparencyInformationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Market Pre Transparency Information Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteMarketPreTransparencyInformationMessage ==
+    << [ value |-> [ sequenceNumber         |-> Placed(1, 4),
+                     securityCode           |-> Placed(5, 4),
+                     transactionDateAndTime |-> Placed(9, 8),
+                     secondaryOrderId       |-> Placed(17, 4),
+                     secondaryOrderId2      |-> Placed(21, 4),
+                     retailFlag             |-> Placed(25, 1),
+                     priority               |-> Placed(26, 4),
+                     price                  |-> Placed(30, 8),
+                     displayQty             |-> Placed(38, 4),
+                     priority2              |-> Placed(42, 4),
+                     price2                 |-> Placed(46, 8),
+                     displayQty2            |-> Placed(54, 4) ],
+         sent  |-> Placed(1, 57) ] >>
+
+(* Quote Market Pre Transparency Information Message writes every byte where the model places it, and reads it from there *)
+LayoutQuoteMarketPreTransparencyInformationMessage ==
+    \A at \in DOMAIN LaidQuoteMarketPreTransparencyInformationMessage :
+        LET laid == LaidQuoteMarketPreTransparencyInformationMessage[at]
+            read == DecodeQuoteMarketPreTransparencyInformationMessage(laid.sent)
+        IN  /\ EncodeQuoteMarketPreTransparencyInformationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Cancellation Market Member Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderCancellationMarketMemberMessage ==
+    << [ value |-> [ sequenceNumber         |-> Placed(1, 4),
+                     securityCode           |-> Placed(5, 4),
+                     transactionDateAndTime |-> Placed(9, 8),
+                     secondaryOrderId       |-> Placed(17, 4),
+                     entryDate              |-> Placed(21, 4),
+                     retailFlag             |-> Placed(25, 1) ],
+         sent  |-> Placed(1, 25) ] >>
+
+(* Order Cancellation Market Member Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderCancellationMarketMemberMessage ==
+    \A at \in DOMAIN LaidOrderCancellationMarketMemberMessage :
+        LET laid == LaidOrderCancellationMarketMemberMessage[at]
+            read == DecodeOrderCancellationMarketMemberMessage(laid.sent)
+        IN  /\ EncodeOrderCancellationMarketMemberMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Cancellation Market Member Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteCancellationMarketMemberMessage ==
+    << [ value |-> [ sequenceNumber         |-> Placed(1, 4),
+                     securityCode           |-> Placed(5, 4),
+                     transactionDateAndTime |-> Placed(9, 8),
+                     secondaryOrderId       |-> Placed(17, 4),
+                     secondaryOrderId2      |-> Placed(21, 4),
+                     retailFlag             |-> Placed(25, 1) ],
+         sent  |-> Placed(1, 25) ] >>
+
+(* Quote Cancellation Market Member Message writes every byte where the model places it, and reads it from there *)
+LayoutQuoteCancellationMarketMemberMessage ==
+    \A at \in DOMAIN LaidQuoteCancellationMarketMemberMessage :
+        LET laid == LaidQuoteCancellationMarketMemberMessage[at]
+            read == DecodeQuoteCancellationMarketMemberMessage(laid.sent)
+        IN  /\ EncodeQuoteCancellationMarketMemberMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Market Post Transparency Information Top Of Book Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeMarketPostTransparencyInformationTopOfBookMessage ==
+    << [ value |-> [ sequenceNumber         |-> Placed(1, 4),
+                     securityCode           |-> Placed(5, 4),
+                     transactionDateAndTime |-> Placed(9, 8),
+                     marketSegmentId        |-> Placed(17, 4),
+                     tradingSessionId       |-> Placed(21, 1),
+                     trdMatchId             |-> Placed(22, 4),
+                     tradeType              |-> Placed(26, 1),
+                     lastPx                 |-> Placed(27, 8),
+                     lastQty                |-> Placed(35, 4),
+                     grossTradeAmt          |-> Placed(39, 8),
+                     designation            |-> Placed(47, 1),
+                     marketMechanism        |-> Placed(48, 1),
+                     algoFlag               |-> Placed(49, 1),
+                     buyerBolsaCode         |-> Placed(50, 1),
+                     settlDate              |-> Placed(51, 4),
+                     transactionCategory    |-> Placed(55, 1) ],
+         sent  |-> Placed(1, 55) ] >>
+
+(* Trade Market Post Transparency Information Top Of Book Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeMarketPostTransparencyInformationTopOfBookMessage ==
+    \A at \in DOMAIN LaidTradeMarketPostTransparencyInformationTopOfBookMessage :
+        LET laid == LaidTradeMarketPostTransparencyInformationTopOfBookMessage[at]
+            read == DecodeTradeMarketPostTransparencyInformationTopOfBookMessage(laid.sent)
+        IN  /\ EncodeTradeMarketPostTransparencyInformationTopOfBookMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Trade Amendment Or Cancellation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeTradeAmendmentOrCancellationMessage ==
+    << [ value |-> [ sequenceNumber             |-> Placed(1, 4),
+                     securityCode               |-> Placed(5, 4),
+                     transactionDateAndTime     |-> Placed(9, 8),
+                     marketSegmentId            |-> Placed(17, 4),
+                     tradingSessionId           |-> Placed(21, 1),
+                     trdMatchId                 |-> Placed(22, 4),
+                     tradeType                  |-> Placed(26, 1),
+                     lastPx                     |-> Placed(27, 8),
+                     lastQty                    |-> Placed(35, 4),
+                     grossTradeAmt              |-> Placed(39, 8),
+                     designation                |-> Placed(47, 1),
+                     marketMechanism            |-> Placed(48, 1),
+                     algoFlag                   |-> Placed(49, 1),
+                     buyerBolsaCode             |-> Placed(50, 1),
+                     settlDate                  |-> Placed(51, 4),
+                     transactionCategory        |-> Placed(55, 1),
+                     lastChangeFlag             |-> Placed(56, 1),
+                     bencRfptFlag               |-> Placed(57, 1),
+                     tradePriceCondition        |-> Placed(58, 1),
+                     preTradeTransparencyWaiver |-> Placed(59, 1),
+                     deferralWaiver             |-> Placed(60, 1),
+                     publishDateAndTime         |-> Placed(61, 8),
+                     tradeDate                  |-> Placed(69, 8),
+                     tradeSessionDate           |-> Placed(77, 4),
+                     volumeFloat                |-> Placed(81, 8),
+                     sicavFundCounterpartySide  |-> Placed(89, 1),
+                     amendedTradeType           |-> Placed(90, 1),
+                     execRefId                  |-> Placed(91, 4),
+                     amendedTradeDate           |-> Placed(95, 4) ],
+         sent  |-> Placed(1, 98) ] >>
+
+(* Trade Trade Amendment Or Cancellation Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeTradeAmendmentOrCancellationMessage ==
+    \A at \in DOMAIN LaidTradeTradeAmendmentOrCancellationMessage :
+        LET laid == LaidTradeTradeAmendmentOrCancellationMessage[at]
+            read == DecodeTradeTradeAmendmentOrCancellationMessage(laid.sent)
+        IN  /\ EncodeTradeTradeAmendmentOrCancellationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Market Post Transparency Information Full Depth Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeMarketPostTransparencyInformationFullDepthMessage ==
+    << [ value |-> [ sequenceNumber         |-> Placed(1, 4),
+                     securityCode           |-> Placed(5, 4),
+                     transactionDateAndTime |-> Placed(9, 8),
+                     marketSegmentId        |-> Placed(17, 4),
+                     tradingSessionId       |-> Placed(21, 1),
+                     trdMatchId             |-> Placed(22, 4),
+                     tradeType              |-> Placed(26, 1),
+                     lastPx                 |-> Placed(27, 8),
+                     lastQty                |-> Placed(35, 4),
+                     grossTradeAmt          |-> Placed(39, 8),
+                     designation            |-> Placed(47, 1),
+                     marketMechanism        |-> Placed(48, 1),
+                     algoFlag               |-> Placed(49, 1),
+                     buyerBolsaCode         |-> Placed(50, 1),
+                     settlDate              |-> Placed(51, 4),
+                     transactionCategory    |-> Placed(55, 1),
+                     secondaryOrderId       |-> Placed(56, 4),
+                     entryDate              |-> Placed(60, 4),
+                     priority               |-> Placed(64, 4),
+                     price                  |-> Placed(68, 8),
+                     displayQty             |-> Placed(76, 4),
+                     retailFlag             |-> Placed(80, 1),
+                     secondaryOrderId2      |-> Placed(81, 4),
+                     entryDate2             |-> Placed(85, 4),
+                     priority2              |-> Placed(89, 4),
+                     price2                 |-> Placed(93, 8),
+                     displayQty2            |-> Placed(101, 4),
+                     retailFlag2            |-> Placed(105, 1) ],
+         sent  |-> Placed(1, 105) ] >>
+
+(* Trade Market Post Transparency Information Full Depth Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeMarketPostTransparencyInformationFullDepthMessage ==
+    \A at \in DOMAIN LaidTradeMarketPostTransparencyInformationFullDepthMessage :
+        LET laid == LaidTradeMarketPostTransparencyInformationFullDepthMessage[at]
+            read == DecodeTradeMarketPostTransparencyInformationFullDepthMessage(laid.sent)
+        IN  /\ EncodeTradeMarketPostTransparencyInformationFullDepthMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Top Of Book Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTopOfBookMessage ==
+    << [ value |-> [ sequenceNumber         |-> Placed(1, 4),
+                     securityCode           |-> Placed(5, 4),
+                     transactionDateAndTime |-> Placed(9, 8),
+                     bidOrders1             |-> Placed(17, 2),
+                     bidSize1               |-> Placed(19, 4),
+                     bidPx1                 |-> Placed(23, 8),
+                     askOrders1             |-> Placed(31, 2),
+                     askSize1               |-> Placed(33, 4),
+                     askPx1                 |-> Placed(37, 8) ],
+         sent  |-> Placed(1, 44) ] >>
+
+(* Top Of Book Message writes every byte where the model places it, and reads it from there *)
+LayoutTopOfBookMessage ==
+    \A at \in DOMAIN LaidTopOfBookMessage :
+        LET laid == LaidTopOfBookMessage[at]
+            read == DecodeTopOfBookMessage(laid.sent)
+        IN  /\ EncodeTopOfBookMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order And Quote Client Data Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderAndQuoteClientDataMessage ==
+    << [ value |-> [ requestId                  |-> Placed(1, 4),
+                     clientDataId               |-> Placed(5, 2),
+                     algorithmicTradeIndicator  |-> Placed(7, 1),
+                     clientId                   |-> Placed(8, 4),
+                     accountBolsa               |-> Placed(12, 16),
+                     account                    |-> Placed(28, 5),
+                     deaFlag                    |-> Placed(33, 1),
+                     decisorId                  |-> Placed(34, 4),
+                     executorId                 |-> Placed(38, 4),
+                     liquidityProvisionActivity |-> Placed(42, 1),
+                     giveInMember               |-> Placed(43, 4),
+                     firmMnemonic               |-> Placed(47, 10),
+                     allocText                  |-> Placed(57, 18),
+                     lastCapacity               |-> Placed(75, 1),
+                     selfMatchPreventionId      |-> Placed(76, 2),
+                     automaticOrderFilterFlag   |-> Placed(78, 1),
+                     receivedDeptId             |-> Placed(79, 1),
+                     persistence                |-> Placed(80, 1),
+                     accountType                |-> Placed(81, 1),
+                     selfMatchPreventionType    |-> Placed(82, 1),
+                     clientDataReference        |-> Placed(83, 15) ],
+         sent  |-> Placed(1, 97) ] >>
+
+(* Order And Quote Client Data Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderAndQuoteClientDataMessage ==
+    \A at \in DOMAIN LaidOrderAndQuoteClientDataMessage :
+        LET laid == LaidOrderAndQuoteClientDataMessage[at]
+            read == DecodeOrderAndQuoteClientDataMessage(laid.sent)
+        IN  /\ EncodeOrderAndQuoteClientDataMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Simple New Order Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSimpleNewOrderMessage ==
+    << [ value |-> [ requestId      |-> Placed(1, 4),
+                     securityCode   |-> Placed(5, 4),
+                     clientDataId   |-> Placed(9, 2),
+                     orderId        |-> Placed(11, 4),
+                     side           |-> Placed(15, 1),
+                     price          |-> Placed(16, 8),
+                     orderQty       |-> Placed(24, 4),
+                     timeInForce    |-> Placed(28, 1),
+                     orderPlacement |-> Placed(29, 1) ],
+         sent  |-> Placed(1, 29) ] >>
+
+(* Simple New Order Message writes every byte where the model places it, and reads it from there *)
+LayoutSimpleNewOrderMessage ==
+    \A at \in DOMAIN LaidSimpleNewOrderMessage :
+        LET laid == LaidSimpleNewOrderMessage[at]
+            read == DecodeSimpleNewOrderMessage(laid.sent)
+        IN  /\ EncodeSimpleNewOrderMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Simple New Order With Client Data Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSimpleNewOrderWithClientDataMessage ==
+    << [ value |-> [ requestId                  |-> Placed(1, 4),
+                     securityCode               |-> Placed(5, 4),
+                     orderId                    |-> Placed(9, 4),
+                     side                       |-> Placed(13, 1),
+                     price                      |-> Placed(14, 8),
+                     orderQty                   |-> Placed(22, 4),
+                     timeInForce                |-> Placed(26, 1),
+                     orderPlacement             |-> Placed(27, 1),
+                     algorithmicTradeIndicator  |-> Placed(28, 1),
+                     clientId                   |-> Placed(29, 4),
+                     accountBolsa               |-> Placed(33, 16),
+                     account                    |-> Placed(49, 5),
+                     deaFlag                    |-> Placed(54, 1),
+                     decisorId                  |-> Placed(55, 4),
+                     executorId                 |-> Placed(59, 4),
+                     liquidityProvisionActivity |-> Placed(63, 1),
+                     giveInMember               |-> Placed(64, 4),
+                     firmMnemonic               |-> Placed(68, 10),
+                     allocText                  |-> Placed(78, 18),
+                     lastCapacity               |-> Placed(96, 1),
+                     selfMatchPreventionId      |-> Placed(97, 2),
+                     automaticOrderFilterFlag   |-> Placed(99, 1),
+                     receivedDeptId             |-> Placed(100, 1),
+                     persistence                |-> Placed(101, 1),
+                     accountType                |-> Placed(102, 1),
+                     selfMatchPreventionType    |-> Placed(103, 1),
+                     clientDataReference        |-> Placed(104, 15) ],
+         sent  |-> Placed(1, 118) ] >>
+
+(* Simple New Order With Client Data Message writes every byte where the model places it, and reads it from there *)
+LayoutSimpleNewOrderWithClientDataMessage ==
+    \A at \in DOMAIN LaidSimpleNewOrderWithClientDataMessage :
+        LET laid == LaidSimpleNewOrderWithClientDataMessage[at]
+            read == DecodeSimpleNewOrderWithClientDataMessage(laid.sent)
+        IN  /\ EncodeSimpleNewOrderWithClientDataMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Simple Order Modification Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSimpleOrderModificationMessage ==
+    << [ value |-> [ requestId    |-> Placed(1, 4),
+                     securityCode |-> Placed(5, 4),
+                     orderId      |-> Placed(9, 4),
+                     side         |-> Placed(13, 1),
+                     price        |-> Placed(14, 8),
+                     orderQty     |-> Placed(22, 4),
+                     clientDataId |-> Placed(26, 2) ],
+         sent  |-> Placed(1, 27) ] >>
+
+(* Simple Order Modification Message writes every byte where the model places it, and reads it from there *)
+LayoutSimpleOrderModificationMessage ==
+    \A at \in DOMAIN LaidSimpleOrderModificationMessage :
+        LET laid == LaidSimpleOrderModificationMessage[at]
+            read == DecodeSimpleOrderModificationMessage(laid.sent)
+        IN  /\ EncodeSimpleOrderModificationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Simple Order Modification With Client Data Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSimpleOrderModificationWithClientDataMessage ==
+    << [ value |-> [ requestId                  |-> Placed(1, 4),
+                     securityCode               |-> Placed(5, 4),
+                     orderId                    |-> Placed(9, 4),
+                     side                       |-> Placed(13, 1),
+                     price                      |-> Placed(14, 8),
+                     orderQty                   |-> Placed(22, 4),
+                     algorithmicTradeIndicator  |-> Placed(26, 1),
+                     clientId                   |-> Placed(27, 4),
+                     accountBolsa               |-> Placed(31, 16),
+                     account                    |-> Placed(47, 5),
+                     deaFlag                    |-> Placed(52, 1),
+                     decisorId                  |-> Placed(53, 4),
+                     executorId                 |-> Placed(57, 4),
+                     liquidityProvisionActivity |-> Placed(61, 1),
+                     giveInMember               |-> Placed(62, 4),
+                     firmMnemonic               |-> Placed(66, 10),
+                     allocText                  |-> Placed(76, 18),
+                     lastCapacity               |-> Placed(94, 1),
+                     selfMatchPreventionId      |-> Placed(95, 2),
+                     automaticOrderFilterFlag   |-> Placed(97, 1),
+                     receivedDeptId             |-> Placed(98, 1),
+                     persistence                |-> Placed(99, 1),
+                     accountType                |-> Placed(100, 1),
+                     selfMatchPreventionType    |-> Placed(101, 1),
+                     clientDataReference        |-> Placed(102, 15) ],
+         sent  |-> Placed(1, 116) ] >>
+
+(* Simple Order Modification With Client Data Message writes every byte where the model places it, and reads it from there *)
+LayoutSimpleOrderModificationWithClientDataMessage ==
+    \A at \in DOMAIN LaidSimpleOrderModificationWithClientDataMessage :
+        LET laid == LaidSimpleOrderModificationWithClientDataMessage[at]
+            read == DecodeSimpleOrderModificationWithClientDataMessage(laid.sent)
+        IN  /\ EncodeSimpleOrderModificationWithClientDataMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Cancellation Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderCancellationRequestMessage ==
+    << [ value |-> [ requestId    |-> Placed(1, 4),
+                     securityCode |-> Placed(5, 4),
+                     orderId      |-> Placed(9, 4) ],
+         sent  |-> Placed(1, 12) ] >>
+
+(* Order Cancellation Request Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderCancellationRequestMessage ==
+    \A at \in DOMAIN LaidOrderCancellationRequestMessage :
+        LET laid == LaidOrderCancellationRequestMessage[at]
+            read == DecodeOrderCancellationRequestMessage(laid.sent)
+        IN  /\ EncodeOrderCancellationRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* New Quote Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidNewQuoteMessage ==
+    << [ value |-> [ requestId    |-> Placed(1, 4),
+                     securityCode |-> Placed(5, 4),
+                     clientDataId |-> Placed(9, 2),
+                     bidSize1     |-> Placed(11, 4),
+                     bidPx1       |-> Placed(15, 8),
+                     askSize1     |-> Placed(23, 4),
+                     askPx1       |-> Placed(27, 8) ],
+         sent  |-> Placed(1, 34) ] >>
+
+(* New Quote Message writes every byte where the model places it, and reads it from there *)
+LayoutNewQuoteMessage ==
+    \A at \in DOMAIN LaidNewQuoteMessage :
+        LET laid == LaidNewQuoteMessage[at]
+            read == DecodeNewQuoteMessage(laid.sent)
+        IN  /\ EncodeNewQuoteMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Modification Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteModificationRequestMessage ==
+    << [ value |-> [ requestId    |-> Placed(1, 4),
+                     securityCode |-> Placed(5, 4),
+                     clientDataId |-> Placed(9, 2),
+                     bidPx1       |-> Placed(11, 8),
+                     askPx1       |-> Placed(19, 8) ],
+         sent  |-> Placed(1, 26) ] >>
+
+(* Quote Modification Request Message writes every byte where the model places it, and reads it from there *)
+LayoutQuoteModificationRequestMessage ==
+    \A at \in DOMAIN LaidQuoteModificationRequestMessage :
+        LET laid == LaidQuoteModificationRequestMessage[at]
+            read == DecodeQuoteModificationRequestMessage(laid.sent)
+        IN  /\ EncodeQuoteModificationRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Cancellation Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteCancellationRequestMessage ==
+    << [ value |-> [ requestId    |-> Placed(1, 4),
+                     securityCode |-> Placed(5, 4),
+                     clientDataId |-> Placed(9, 2) ],
+         sent  |-> Placed(1, 10) ] >>
+
+(* Quote Cancellation Request Message writes every byte where the model places it, and reads it from there *)
+LayoutQuoteCancellationRequestMessage ==
+    \A at \in DOMAIN LaidQuoteCancellationRequestMessage :
+        LET laid == LaidQuoteCancellationRequestMessage[at]
+            read == DecodeQuoteCancellationRequestMessage(laid.sent)
+        IN  /\ EncodeQuoteCancellationRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Mass Orderquote Cancellation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMassOrderquoteCancellationMessage ==
+    << [ value |-> [ requestId          |-> Placed(1, 4),
+                     securityCode       |-> Placed(5, 4),
+                     side               |-> Placed(9, 1),
+                     issuer             |-> Placed(10, 12),
+                     accountBolsa       |-> Placed(22, 16),
+                     orderOrQuoteCancel |-> Placed(38, 1) ],
+         sent  |-> Placed(1, 38) ] >>
+
+(* Mass Orderquote Cancellation Message writes every byte where the model places it, and reads it from there *)
+LayoutMassOrderquoteCancellationMessage ==
+    \A at \in DOMAIN LaidMassOrderquoteCancellationMessage :
+        LET laid == LaidMassOrderquoteCancellationMessage[at]
+            read == DecodeMassOrderquoteCancellationMessage(laid.sent)
+        IN  /\ EncodeMassOrderquoteCancellationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order And Quote Client Data Parameters Ack Nack Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderAndQuoteClientDataParametersAckNackMessage ==
+    << [ value |-> [ sequenceNumber             |-> Placed(1, 4),
+                     requestId                  |-> Placed(5, 4),
+                     status                     |-> Placed(9, 1),
+                     clientDataId               |-> Placed(10, 2),
+                     algorithmicTradeIndicator  |-> Placed(12, 1),
+                     clientId                   |-> Placed(13, 4),
+                     accountBolsa               |-> Placed(17, 16),
+                     account                    |-> Placed(33, 5),
+                     deaFlag                    |-> Placed(38, 1),
+                     decisorId                  |-> Placed(39, 4),
+                     executorId                 |-> Placed(43, 4),
+                     liquidityProvisionActivity |-> Placed(47, 1),
+                     giveInMember               |-> Placed(48, 4),
+                     firmMnemonic               |-> Placed(52, 10),
+                     allocText                  |-> Placed(62, 18),
+                     lastCapacity               |-> Placed(80, 1),
+                     selfMatchPreventionId      |-> Placed(81, 2),
+                     automaticOrderFilterFlag   |-> Placed(83, 1),
+                     receivedDeptId             |-> Placed(84, 1),
+                     persistence                |-> Placed(85, 1),
+                     accountType                |-> Placed(86, 1),
+                     selfMatchPreventionType    |-> Placed(87, 1),
+                     clientDataReference        |-> Placed(88, 15) ],
+         sent  |-> Placed(1, 102) ] >>
+
+(* Order And Quote Client Data Parameters Ack Nack Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderAndQuoteClientDataParametersAckNackMessage ==
+    \A at \in DOMAIN LaidOrderAndQuoteClientDataParametersAckNackMessage :
+        LET laid == LaidOrderAndQuoteClientDataParametersAckNackMessage[at]
+            read == DecodeOrderAndQuoteClientDataParametersAckNackMessage(laid.sent)
+        IN  /\ EncodeOrderAndQuoteClientDataParametersAckNackMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Simple Order Status Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSimpleOrderStatusMessage ==
+    << [ value |-> [ sequenceNumber         |-> Placed(1, 4),
+                     securityCode           |-> Placed(5, 4),
+                     transactionDateAndTime |-> Placed(9, 8),
+                     secondaryOrderId       |-> Placed(17, 4),
+                     entryDate              |-> Placed(21, 4),
+                     side                   |-> Placed(25, 1),
+                     priority               |-> Placed(26, 4),
+                     price                  |-> Placed(30, 8),
+                     displayQty             |-> Placed(38, 4),
+                     orderId                |-> Placed(42, 4),
+                     secondaryExecId        |-> Placed(46, 4),
+                     orderQty               |-> Placed(50, 4),
+                     ordStatus              |-> Placed(54, 1),
+                     ordRejReason           |-> Placed(55, 1),
+                     execType               |-> Placed(56, 1),
+                     requestId              |-> Placed(57, 4),
+                     clientDataId           |-> Placed(61, 2) ],
+         sent  |-> Placed(1, 62) ] >>
+
+(* Simple Order Status Message writes every byte where the model places it, and reads it from there *)
+LayoutSimpleOrderStatusMessage ==
+    \A at \in DOMAIN LaidSimpleOrderStatusMessage :
+        LET laid == LaidSimpleOrderStatusMessage[at]
+            read == DecodeSimpleOrderStatusMessage(laid.sent)
+        IN  /\ EncodeSimpleOrderStatusMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Status Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteStatusMessage ==
+    << [ value |-> [ sequenceNumber         |-> Placed(1, 4),
+                     securityCode           |-> Placed(5, 4),
+                     transactionDateAndTime |-> Placed(9, 8),
+                     secondaryOrderId       |-> Placed(17, 4),
+                     secondaryOrderId2      |-> Placed(21, 4),
+                     priority               |-> Placed(25, 4),
+                     price                  |-> Placed(29, 8),
+                     displayQty             |-> Placed(37, 4),
+                     priority2              |-> Placed(41, 4),
+                     price2                 |-> Placed(45, 8),
+                     displayQty2            |-> Placed(53, 4),
+                     orderId                |-> Placed(57, 4),
+                     secondaryExecId        |-> Placed(61, 4),
+                     orderQty               |-> Placed(65, 4),
+                     ordStatus              |-> Placed(69, 1),
+                     ordRejReason           |-> Placed(70, 1),
+                     execType               |-> Placed(71, 1),
+                     orderId2               |-> Placed(72, 4),
+                     secondaryExecId2       |-> Placed(76, 4),
+                     orderQty2              |-> Placed(80, 4),
+                     ordStatus2             |-> Placed(84, 1),
+                     ordRejReason2          |-> Placed(85, 1),
+                     execType2              |-> Placed(86, 1),
+                     requestId              |-> Placed(87, 4),
+                     clientDataId           |-> Placed(91, 2) ],
+         sent  |-> Placed(1, 92) ] >>
+
+(* Quote Status Message writes every byte where the model places it, and reads it from there *)
+LayoutQuoteStatusMessage ==
+    \A at \in DOMAIN LaidQuoteStatusMessage :
+        LET laid == LaidQuoteStatusMessage[at]
+            read == DecodeQuoteStatusMessage(laid.sent)
+        IN  /\ EncodeQuoteStatusMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Cancel Reject Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderCancelRejectMessage ==
+    << [ value |-> [ sequenceNumber         |-> Placed(1, 4),
+                     transactionDateAndTime |-> Placed(5, 8),
+                     orderId                |-> Placed(13, 4),
+                     ordStatus              |-> Placed(17, 1),
+                     cxlRejResponseTo       |-> Placed(18, 1),
+                     cxlRejReason           |-> Placed(19, 1),
+                     requestId              |-> Placed(20, 4) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Order Cancel Reject Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderCancelRejectMessage ==
+    \A at \in DOMAIN LaidOrderCancelRejectMessage :
+        LET laid == LaidOrderCancelRejectMessage[at]
+            read == DecodeOrderCancelRejectMessage(laid.sent)
+        IN  /\ EncodeOrderCancelRejectMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Mass Orderquote Cancellation Completion Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMassOrderquoteCancellationCompletionMessage ==
+    << [ value |-> [ sequenceNumber         |-> Placed(1, 4),
+                     transactionDateAndTime |-> Placed(5, 8),
+                     tradingUnit            |-> Placed(13, 1),
+                     orderOrQuoteCancel     |-> Placed(14, 1),
+                     requestId              |-> Placed(15, 4) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Mass Orderquote Cancellation Completion Message writes every byte where the model places it, and reads it from there *)
+LayoutMassOrderquoteCancellationCompletionMessage ==
+    \A at \in DOMAIN LaidMassOrderquoteCancellationCompletionMessage :
+        LET laid == LaidMassOrderquoteCancellationCompletionMessage[at]
+            read == DecodeMassOrderquoteCancellationCompletionMessage(laid.sent)
+        IN  /\ EncodeMassOrderquoteCancellationCompletionMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Mass Orderquote Cancellation Reject Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMassOrderquoteCancellationRejectMessage ==
+    << [ value |-> [ sequenceNumber         |-> Placed(1, 4),
+                     transactionDateAndTime |-> Placed(5, 8),
+                     tradingUnit            |-> Placed(13, 1),
+                     massCancelRejectReason |-> Placed(14, 1) ],
+         sent  |-> Placed(1, 14) ] >>
+
+(* Mass Orderquote Cancellation Reject Message writes every byte where the model places it, and reads it from there *)
+LayoutMassOrderquoteCancellationRejectMessage ==
+    \A at \in DOMAIN LaidMassOrderquoteCancellationRejectMessage :
+        LET laid == LaidMassOrderquoteCancellationRejectMessage[at]
+            read == DecodeMassOrderquoteCancellationRejectMessage(laid.sent)
+        IN  /\ EncodeMassOrderquoteCancellationRejectMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Business Message Reject Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidBusinessMessageRejectMessage ==
+    << [ value |-> [ sequenceNumber         |-> Placed(1, 4),
+                     transactionDateAndTime |-> Placed(5, 8),
+                     refMsgType             |-> Placed(13, 1),
+                     businessRejectReason   |-> Placed(14, 1),
+                     textC65                |-> Placed(15, 65),
+                     requestId              |-> Placed(80, 4) ],
+         sent  |-> Placed(1, 83) ] >>
+
+(* Business Message Reject Message writes every byte where the model places it, and reads it from there *)
+LayoutBusinessMessageRejectMessage ==
+    \A at \in DOMAIN LaidBusinessMessageRejectMessage :
+        LET laid == LaidBusinessMessageRejectMessage[at]
+            read == DecodeBusinessMessageRejectMessage(laid.sent)
+        IN  /\ EncodeBusinessMessageRejectMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Execution Private Information 2 Legs Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidExecutionPrivateInformation2LegsMessage ==
+    << [ value |-> [ sequenceNumber         |-> Placed(1, 4),
+                     securityCode           |-> Placed(5, 4),
+                     transactionDateAndTime |-> Placed(9, 8),
+                     marketSegmentId        |-> Placed(17, 4),
+                     tradingSessionId       |-> Placed(21, 1),
+                     trdMatchId             |-> Placed(22, 4),
+                     tradeType              |-> Placed(26, 1),
+                     lastPx                 |-> Placed(27, 8),
+                     lastQty                |-> Placed(35, 4),
+                     grossTradeAmt          |-> Placed(39, 8),
+                     designation            |-> Placed(47, 1),
+                     marketMechanism        |-> Placed(48, 1),
+                     algoFlag               |-> Placed(49, 1),
+                     buyerBolsaCode         |-> Placed(50, 1),
+                     settlDate              |-> Placed(51, 4),
+                     transactionCategory    |-> Placed(55, 1),
+                     secondaryOrderId       |-> Placed(56, 4),
+                     entryDate              |-> Placed(60, 4),
+                     priority               |-> Placed(64, 4),
+                     price                  |-> Placed(68, 8),
+                     displayQty             |-> Placed(76, 4),
+                     orderId                |-> Placed(80, 4),
+                     secondaryExecId        |-> Placed(84, 4),
+                     orderQty               |-> Placed(88, 4),
+                     ordStatus              |-> Placed(92, 1),
+                     ccpCode                |-> Placed(93, 1),
+                     aggressorIndicator     |-> Placed(94, 1),
+                     requestId              |-> Placed(95, 4),
+                     clientDataId           |-> Placed(99, 2),
+                     secondaryOrderId2      |-> Placed(101, 4),
+                     entryDate2             |-> Placed(105, 4),
+                     priority2              |-> Placed(109, 4),
+                     price2                 |-> Placed(113, 8),
+                     displayQty2            |-> Placed(121, 4),
+                     orderId2               |-> Placed(125, 4),
+                     secondaryExecId2       |-> Placed(129, 4),
+                     orderQty2              |-> Placed(133, 4),
+                     ordStatus2             |-> Placed(137, 1),
+                     ccpCode2               |-> Placed(138, 1),
+                     aggressorIndicator2    |-> Placed(139, 1),
+                     requestId2             |-> Placed(140, 4),
+                     clientDataId2          |-> Placed(144, 2) ],
+         sent  |-> Placed(1, 145) ] >>
+
+(* Execution Private Information 2 Legs Message writes every byte where the model places it, and reads it from there *)
+LayoutExecutionPrivateInformation2LegsMessage ==
+    \A at \in DOMAIN LaidExecutionPrivateInformation2LegsMessage :
+        LET laid == LaidExecutionPrivateInformation2LegsMessage[at]
+            read == DecodeExecutionPrivateInformation2LegsMessage(laid.sent)
+        IN  /\ EncodeExecutionPrivateInformation2LegsMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Trade Amendment Or Cancellation 1 Leg Buy Private Information Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeTradeAmendmentOrCancellation1LegBuyPrivateInformationMessage ==
+    LET first ==
+            [ sequenceNumber             |-> Placed(1, 4),
+              securityCode               |-> Placed(5, 4),
+              transactionDateAndTime     |-> Placed(9, 8),
+              marketSegmentId            |-> Placed(17, 4),
+              tradingSessionId           |-> Placed(21, 1),
+              trdMatchId                 |-> Placed(22, 4),
+              tradeType                  |-> Placed(26, 1),
+              lastPx                     |-> Placed(27, 8),
+              lastQty                    |-> Placed(35, 4),
+              grossTradeAmt              |-> Placed(39, 8),
+              designation                |-> Placed(47, 1),
+              marketMechanism            |-> Placed(48, 1),
+              algoFlag                   |-> Placed(49, 1),
+              buyerBolsaCode             |-> Placed(50, 1),
+              settlDate                  |-> Placed(51, 4),
+              transactionCategory        |-> Placed(55, 1),
+              lastChangeFlag             |-> Placed(56, 1),
+              bencRfptFlag               |-> Placed(57, 1),
+              tradePriceCondition        |-> Placed(58, 1),
+              preTradeTransparencyWaiver |-> Placed(59, 1),
+              deferralWaiver             |-> Placed(60, 1),
+              publishDateAndTime         |-> Placed(61, 8),
+              tradeDate                  |-> Placed(69, 8),
+              tradeSessionDate           |-> Placed(77, 4),
+              volumeFloat                |-> Placed(81, 8),
+              sicavFundCounterpartySide  |-> Placed(89, 1),
+              amendedTradeType           |-> Placed(90, 1),
+              execRefId                  |-> Placed(91, 4),
+              amendedTradeDate           |-> Placed(95, 4),
+              secondaryOrderId           |-> Placed(99, 4),
+              entryDate                  |-> Placed(103, 4),
+              priority                   |-> Placed(107, 4),
+              price                      |-> Placed(111, 8),
+              displayQty                 |-> Placed(119, 4),
+              orderId                    |-> Placed(123, 4),
+              secondaryExecId            |-> Placed(127, 4),
+              orderQty                   |-> Placed(131, 4),
+              ordStatus                  |-> Placed(135, 1),
+              ccpCode                    |-> Placed(136, 1),
+              aggressorIndicator         |-> Placed(137, 1),
+              requestId                  |-> Placed(138, 4),
+              clientDataId               |-> Placed(142, 2),
+              algorithmicTradeIndicator  |-> Placed(144, 1),
+              clientId                   |-> Placed(145, 4),
+              accountBolsa               |-> Placed(149, 16),
+              account                    |-> Placed(165, 5),
+              deaFlag                    |-> Placed(170, 1),
+              decisorId                  |-> Placed(171, 4),
+              executorId                 |-> Placed(175, 4),
+              liquidityProvisionActivity |-> Placed(179, 1),
+              giveInMember               |-> Placed(180, 4),
+              firmMnemonic               |-> Placed(184, 10),
+              allocText                  |-> Placed(194, 18),
+              lastCapacity               |-> Placed(212, 1),
+              selfMatchPreventionId      |-> Placed(213, 2),
+              automaticOrderFilterFlag   |-> Placed(215, 1),
+              receivedDeptId             |-> Placed(216, 1),
+              persistence                |-> Placed(217, 1),
+              accountType                |-> Placed(218, 1),
+              selfMatchPreventionType    |-> Placed(219, 1),
+              member                     |-> Placed(220, 4),
+              trader                     |-> Placed(224, 3),
+              subMember                  |-> Placed(227, 1),
+              crossId                    |-> Placed(228, 4),
+              bolsaCode                  |-> Placed(232, 1),
+              csdbic                     |-> Placed(233, 11),
+              participant                |-> Placed(244, 11),
+              ctaLiq                     |-> Placed(255, 35),
+              ccv                        |-> Placed(290, 20),
+              orderSecurityCode          |-> Placed(310, 4),
+              externalMember             |-> Placed(314, 4) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 317) ],
+       [ value |-> [first EXCEPT !.sequenceNumber = Paged(1, 4), !.securityCode = Paged(5, 4), !.transactionDateAndTime = Paged(9, 8), !.marketSegmentId = Paged(17, 4), !.tradingSessionId = Paged(21, 1), !.trdMatchId = Paged(22, 4), !.tradeType = Paged(26, 1), !.lastPx = Paged(27, 8), !.lastQty = Paged(35, 4), !.grossTradeAmt = Paged(39, 8), !.designation = Paged(47, 1), !.marketMechanism = Paged(48, 1), !.algoFlag = Paged(49, 1), !.buyerBolsaCode = Paged(50, 1), !.settlDate = Paged(51, 4), !.transactionCategory = Paged(55, 1), !.lastChangeFlag = Paged(56, 1), !.bencRfptFlag = Paged(57, 1), !.tradePriceCondition = Paged(58, 1), !.preTradeTransparencyWaiver = Paged(59, 1), !.deferralWaiver = Paged(60, 1), !.publishDateAndTime = Paged(61, 8), !.tradeDate = Paged(69, 8), !.tradeSessionDate = Paged(77, 4), !.volumeFloat = Paged(81, 8), !.sicavFundCounterpartySide = Paged(89, 1), !.amendedTradeType = Paged(90, 1), !.execRefId = Paged(91, 4), !.amendedTradeDate = Paged(95, 4), !.secondaryOrderId = Paged(99, 4), !.entryDate = Paged(103, 4), !.priority = Paged(107, 4), !.price = Paged(111, 8), !.displayQty = Paged(119, 4), !.orderId = Paged(123, 4), !.secondaryExecId = Paged(127, 4), !.orderQty = Paged(131, 4), !.ordStatus = Paged(135, 1), !.ccpCode = Paged(136, 1), !.aggressorIndicator = Paged(137, 1), !.requestId = Paged(138, 4), !.clientDataId = Paged(142, 2), !.algorithmicTradeIndicator = Paged(144, 1), !.clientId = Paged(145, 4), !.accountBolsa = Paged(149, 16), !.account = Paged(165, 5), !.deaFlag = Paged(170, 1), !.decisorId = Paged(171, 4), !.executorId = Paged(175, 4), !.liquidityProvisionActivity = Paged(179, 1), !.giveInMember = Paged(180, 4), !.firmMnemonic = Paged(184, 10), !.allocText = Paged(194, 18), !.lastCapacity = Paged(212, 1), !.selfMatchPreventionId = Paged(213, 2), !.automaticOrderFilterFlag = Paged(215, 1), !.receivedDeptId = Paged(216, 1), !.persistence = Paged(217, 1), !.accountType = Paged(218, 1), !.selfMatchPreventionType = Paged(219, 1), !.member = Paged(220, 4), !.trader = Paged(224, 3), !.subMember = Paged(227, 1), !.crossId = Paged(228, 4), !.bolsaCode = Paged(232, 1), !.csdbic = Paged(233, 11), !.participant = Paged(244, 11), !.ctaLiq = Paged(255, 35), !.ccv = Paged(290, 20), !.orderSecurityCode = Paged(310, 4), !.externalMember = Paged(314, 4)],
+         sent  |-> Paged(1, 317) ] >>
+
+(* Trade Trade Amendment Or Cancellation 1 Leg Buy Private Information Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeTradeAmendmentOrCancellation1LegBuyPrivateInformationMessage ==
+    \A at \in DOMAIN LaidTradeTradeAmendmentOrCancellation1LegBuyPrivateInformationMessage :
+        LET laid == LaidTradeTradeAmendmentOrCancellation1LegBuyPrivateInformationMessage[at]
+            read == DecodeTradeTradeAmendmentOrCancellation1LegBuyPrivateInformationMessage(laid.sent)
+        IN  /\ EncodeTradeTradeAmendmentOrCancellation1LegBuyPrivateInformationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Trade Amendment Or Cancellation 1 Leg Sell Private Information Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeTradeAmendmentOrCancellation1LegSellPrivateInformationMessage ==
+    LET first ==
+            [ sequenceNumber             |-> Placed(1, 4),
+              securityCode               |-> Placed(5, 4),
+              transactionDateAndTime     |-> Placed(9, 8),
+              marketSegmentId            |-> Placed(17, 4),
+              tradingSessionId           |-> Placed(21, 1),
+              trdMatchId                 |-> Placed(22, 4),
+              tradeType                  |-> Placed(26, 1),
+              lastPx                     |-> Placed(27, 8),
+              lastQty                    |-> Placed(35, 4),
+              grossTradeAmt              |-> Placed(39, 8),
+              designation                |-> Placed(47, 1),
+              marketMechanism            |-> Placed(48, 1),
+              algoFlag                   |-> Placed(49, 1),
+              buyerBolsaCode             |-> Placed(50, 1),
+              settlDate                  |-> Placed(51, 4),
+              transactionCategory        |-> Placed(55, 1),
+              lastChangeFlag             |-> Placed(56, 1),
+              bencRfptFlag               |-> Placed(57, 1),
+              tradePriceCondition        |-> Placed(58, 1),
+              preTradeTransparencyWaiver |-> Placed(59, 1),
+              deferralWaiver             |-> Placed(60, 1),
+              publishDateAndTime         |-> Placed(61, 8),
+              tradeDate                  |-> Placed(69, 8),
+              tradeSessionDate           |-> Placed(77, 4),
+              volumeFloat                |-> Placed(81, 8),
+              sicavFundCounterpartySide  |-> Placed(89, 1),
+              amendedTradeType           |-> Placed(90, 1),
+              execRefId                  |-> Placed(91, 4),
+              amendedTradeDate           |-> Placed(95, 4),
+              secondaryOrderId           |-> Placed(99, 4),
+              entryDate                  |-> Placed(103, 4),
+              priority                   |-> Placed(107, 4),
+              price                      |-> Placed(111, 8),
+              displayQty                 |-> Placed(119, 4),
+              orderId                    |-> Placed(123, 4),
+              secondaryExecId            |-> Placed(127, 4),
+              orderQty                   |-> Placed(131, 4),
+              ordStatus                  |-> Placed(135, 1),
+              ccpCode                    |-> Placed(136, 1),
+              aggressorIndicator         |-> Placed(137, 1),
+              requestId                  |-> Placed(138, 4),
+              clientDataId               |-> Placed(142, 2),
+              algorithmicTradeIndicator  |-> Placed(144, 1),
+              clientId                   |-> Placed(145, 4),
+              accountBolsa               |-> Placed(149, 16),
+              account                    |-> Placed(165, 5),
+              deaFlag                    |-> Placed(170, 1),
+              decisorId                  |-> Placed(171, 4),
+              executorId                 |-> Placed(175, 4),
+              liquidityProvisionActivity |-> Placed(179, 1),
+              giveInMember               |-> Placed(180, 4),
+              firmMnemonic               |-> Placed(184, 10),
+              allocText                  |-> Placed(194, 18),
+              lastCapacity               |-> Placed(212, 1),
+              selfMatchPreventionId      |-> Placed(213, 2),
+              automaticOrderFilterFlag   |-> Placed(215, 1),
+              receivedDeptId             |-> Placed(216, 1),
+              persistence                |-> Placed(217, 1),
+              accountType                |-> Placed(218, 1),
+              selfMatchPreventionType    |-> Placed(219, 1),
+              member                     |-> Placed(220, 4),
+              trader                     |-> Placed(224, 3),
+              subMember                  |-> Placed(227, 1),
+              crossId                    |-> Placed(228, 4),
+              bolsaCode                  |-> Placed(232, 1),
+              csdbic                     |-> Placed(233, 11),
+              participant                |-> Placed(244, 11),
+              ctaLiq                     |-> Placed(255, 35),
+              ccv                        |-> Placed(290, 20),
+              orderSecurityCode          |-> Placed(310, 4),
+              externalMember             |-> Placed(314, 4) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 317) ],
+       [ value |-> [first EXCEPT !.sequenceNumber = Paged(1, 4), !.securityCode = Paged(5, 4), !.transactionDateAndTime = Paged(9, 8), !.marketSegmentId = Paged(17, 4), !.tradingSessionId = Paged(21, 1), !.trdMatchId = Paged(22, 4), !.tradeType = Paged(26, 1), !.lastPx = Paged(27, 8), !.lastQty = Paged(35, 4), !.grossTradeAmt = Paged(39, 8), !.designation = Paged(47, 1), !.marketMechanism = Paged(48, 1), !.algoFlag = Paged(49, 1), !.buyerBolsaCode = Paged(50, 1), !.settlDate = Paged(51, 4), !.transactionCategory = Paged(55, 1), !.lastChangeFlag = Paged(56, 1), !.bencRfptFlag = Paged(57, 1), !.tradePriceCondition = Paged(58, 1), !.preTradeTransparencyWaiver = Paged(59, 1), !.deferralWaiver = Paged(60, 1), !.publishDateAndTime = Paged(61, 8), !.tradeDate = Paged(69, 8), !.tradeSessionDate = Paged(77, 4), !.volumeFloat = Paged(81, 8), !.sicavFundCounterpartySide = Paged(89, 1), !.amendedTradeType = Paged(90, 1), !.execRefId = Paged(91, 4), !.amendedTradeDate = Paged(95, 4), !.secondaryOrderId = Paged(99, 4), !.entryDate = Paged(103, 4), !.priority = Paged(107, 4), !.price = Paged(111, 8), !.displayQty = Paged(119, 4), !.orderId = Paged(123, 4), !.secondaryExecId = Paged(127, 4), !.orderQty = Paged(131, 4), !.ordStatus = Paged(135, 1), !.ccpCode = Paged(136, 1), !.aggressorIndicator = Paged(137, 1), !.requestId = Paged(138, 4), !.clientDataId = Paged(142, 2), !.algorithmicTradeIndicator = Paged(144, 1), !.clientId = Paged(145, 4), !.accountBolsa = Paged(149, 16), !.account = Paged(165, 5), !.deaFlag = Paged(170, 1), !.decisorId = Paged(171, 4), !.executorId = Paged(175, 4), !.liquidityProvisionActivity = Paged(179, 1), !.giveInMember = Paged(180, 4), !.firmMnemonic = Paged(184, 10), !.allocText = Paged(194, 18), !.lastCapacity = Paged(212, 1), !.selfMatchPreventionId = Paged(213, 2), !.automaticOrderFilterFlag = Paged(215, 1), !.receivedDeptId = Paged(216, 1), !.persistence = Paged(217, 1), !.accountType = Paged(218, 1), !.selfMatchPreventionType = Paged(219, 1), !.member = Paged(220, 4), !.trader = Paged(224, 3), !.subMember = Paged(227, 1), !.crossId = Paged(228, 4), !.bolsaCode = Paged(232, 1), !.csdbic = Paged(233, 11), !.participant = Paged(244, 11), !.ctaLiq = Paged(255, 35), !.ccv = Paged(290, 20), !.orderSecurityCode = Paged(310, 4), !.externalMember = Paged(314, 4)],
+         sent  |-> Paged(1, 317) ] >>
+
+(* Trade Trade Amendment Or Cancellation 1 Leg Sell Private Information Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeTradeAmendmentOrCancellation1LegSellPrivateInformationMessage ==
+    \A at \in DOMAIN LaidTradeTradeAmendmentOrCancellation1LegSellPrivateInformationMessage :
+        LET laid == LaidTradeTradeAmendmentOrCancellation1LegSellPrivateInformationMessage[at]
+            read == DecodeTradeTradeAmendmentOrCancellation1LegSellPrivateInformationMessage(laid.sent)
+        IN  /\ EncodeTradeTradeAmendmentOrCancellation1LegSellPrivateInformationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Trade Amendment Or Cancellation 2 Legs Private Information Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeTradeAmendmentOrCancellation2LegsPrivateInformationMessage ==
+    LET first ==
+            [ sequenceNumber              |-> Placed(1, 4),
+              securityCode                |-> Placed(5, 4),
+              transactionDateAndTime      |-> Placed(9, 8),
+              marketSegmentId             |-> Placed(17, 4),
+              tradingSessionId            |-> Placed(21, 1),
+              trdMatchId                  |-> Placed(22, 4),
+              tradeType                   |-> Placed(26, 1),
+              lastPx                      |-> Placed(27, 8),
+              lastQty                     |-> Placed(35, 4),
+              grossTradeAmt               |-> Placed(39, 8),
+              designation                 |-> Placed(47, 1),
+              marketMechanism             |-> Placed(48, 1),
+              algoFlag                    |-> Placed(49, 1),
+              buyerBolsaCode              |-> Placed(50, 1),
+              settlDate                   |-> Placed(51, 4),
+              transactionCategory         |-> Placed(55, 1),
+              lastChangeFlag              |-> Placed(56, 1),
+              bencRfptFlag                |-> Placed(57, 1),
+              tradePriceCondition         |-> Placed(58, 1),
+              preTradeTransparencyWaiver  |-> Placed(59, 1),
+              deferralWaiver              |-> Placed(60, 1),
+              publishDateAndTime          |-> Placed(61, 8),
+              tradeDate                   |-> Placed(69, 8),
+              tradeSessionDate            |-> Placed(77, 4),
+              volumeFloat                 |-> Placed(81, 8),
+              sicavFundCounterpartySide   |-> Placed(89, 1),
+              amendedTradeType            |-> Placed(90, 1),
+              execRefId                   |-> Placed(91, 4),
+              amendedTradeDate            |-> Placed(95, 4),
+              secondaryOrderId            |-> Placed(99, 4),
+              entryDate                   |-> Placed(103, 4),
+              priority                    |-> Placed(107, 4),
+              price                       |-> Placed(111, 8),
+              displayQty                  |-> Placed(119, 4),
+              orderId                     |-> Placed(123, 4),
+              secondaryExecId             |-> Placed(127, 4),
+              orderQty                    |-> Placed(131, 4),
+              ordStatus                   |-> Placed(135, 1),
+              ccpCode                     |-> Placed(136, 1),
+              aggressorIndicator          |-> Placed(137, 1),
+              requestId                   |-> Placed(138, 4),
+              clientDataId                |-> Placed(142, 2),
+              algorithmicTradeIndicator   |-> Placed(144, 1),
+              clientId                    |-> Placed(145, 4),
+              accountBolsa                |-> Placed(149, 16),
+              account                     |-> Placed(165, 5),
+              deaFlag                     |-> Placed(170, 1),
+              decisorId                   |-> Placed(171, 4),
+              executorId                  |-> Placed(175, 4),
+              liquidityProvisionActivity  |-> Placed(179, 1),
+              giveInMember                |-> Placed(180, 4),
+              firmMnemonic                |-> Placed(184, 10),
+              allocText                   |-> Placed(194, 18),
+              lastCapacity                |-> Placed(212, 1),
+              selfMatchPreventionId       |-> Placed(213, 2),
+              automaticOrderFilterFlag    |-> Placed(215, 1),
+              receivedDeptId              |-> Placed(216, 1),
+              persistence                 |-> Placed(217, 1),
+              accountType                 |-> Placed(218, 1),
+              selfMatchPreventionType     |-> Placed(219, 1),
+              member                      |-> Placed(220, 4),
+              trader                      |-> Placed(224, 3),
+              subMember                   |-> Placed(227, 1),
+              crossId                     |-> Placed(228, 4),
+              bolsaCode                   |-> Placed(232, 1),
+              csdbic                      |-> Placed(233, 11),
+              participant                 |-> Placed(244, 11),
+              ctaLiq                      |-> Placed(255, 35),
+              ccv                         |-> Placed(290, 20),
+              orderSecurityCode           |-> Placed(310, 4),
+              externalMember              |-> Placed(314, 4),
+              secondaryOrderId2           |-> Placed(318, 4),
+              entryDate2                  |-> Placed(322, 4),
+              priority2                   |-> Placed(326, 4),
+              price2                      |-> Placed(330, 8),
+              displayQty2                 |-> Placed(338, 4),
+              orderId2                    |-> Placed(342, 4),
+              secondaryExecId2            |-> Placed(346, 4),
+              orderQty2                   |-> Placed(350, 4),
+              ordStatus2                  |-> Placed(354, 1),
+              ccpCode2                    |-> Placed(355, 1),
+              aggressorIndicator2         |-> Placed(356, 1),
+              requestId2                  |-> Placed(357, 4),
+              clientDataId2               |-> Placed(361, 2),
+              algorithmicTradeIndicator2  |-> Placed(363, 1),
+              clientId2                   |-> Placed(364, 4),
+              accountBolsa2               |-> Placed(368, 16),
+              account2                    |-> Placed(384, 5),
+              deaFlag2                    |-> Placed(389, 1),
+              decisorId2                  |-> Placed(390, 4),
+              executorId2                 |-> Placed(394, 4),
+              liquidityProvisionActivity2 |-> Placed(398, 1),
+              giveInMember2               |-> Placed(399, 4),
+              firmMnemonic2               |-> Placed(403, 10),
+              allocText2                  |-> Placed(413, 18),
+              lastCapacity2               |-> Placed(431, 1),
+              selfMatchPreventionId2      |-> Placed(432, 2),
+              automaticOrderFilterFlag2   |-> Placed(434, 1),
+              receivedDeptId2             |-> Placed(435, 1),
+              persistence2                |-> Placed(436, 1),
+              accountType2                |-> Placed(437, 1),
+              selfMatchPreventionType2    |-> Placed(438, 1),
+              member2                     |-> Placed(439, 4),
+              trader2                     |-> Placed(443, 3),
+              subMember2                  |-> Placed(446, 1),
+              crossId2                    |-> Placed(447, 4),
+              bolsaCode2                  |-> Placed(451, 1),
+              csdbic2                     |-> Placed(452, 11),
+              participant2                |-> Placed(463, 11),
+              ctaLiq2                     |-> Placed(474, 35),
+              ccv2                        |-> Placed(509, 20),
+              orderSecurityCode2          |-> Placed(529, 4),
+              externalMember2             |-> Placed(533, 4) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 536) ],
+       [ value |-> [first EXCEPT !.sequenceNumber = Paged(1, 4), !.securityCode = Paged(5, 4), !.transactionDateAndTime = Paged(9, 8), !.marketSegmentId = Paged(17, 4), !.tradingSessionId = Paged(21, 1), !.trdMatchId = Paged(22, 4), !.tradeType = Paged(26, 1), !.lastPx = Paged(27, 8), !.lastQty = Paged(35, 4), !.grossTradeAmt = Paged(39, 8), !.designation = Paged(47, 1), !.marketMechanism = Paged(48, 1), !.algoFlag = Paged(49, 1), !.buyerBolsaCode = Paged(50, 1), !.settlDate = Paged(51, 4), !.transactionCategory = Paged(55, 1), !.lastChangeFlag = Paged(56, 1), !.bencRfptFlag = Paged(57, 1), !.tradePriceCondition = Paged(58, 1), !.preTradeTransparencyWaiver = Paged(59, 1), !.deferralWaiver = Paged(60, 1), !.publishDateAndTime = Paged(61, 8), !.tradeDate = Paged(69, 8), !.tradeSessionDate = Paged(77, 4), !.volumeFloat = Paged(81, 8), !.sicavFundCounterpartySide = Paged(89, 1), !.amendedTradeType = Paged(90, 1), !.execRefId = Paged(91, 4), !.amendedTradeDate = Paged(95, 4), !.secondaryOrderId = Paged(99, 4), !.entryDate = Paged(103, 4), !.priority = Paged(107, 4), !.price = Paged(111, 8), !.displayQty = Paged(119, 4), !.orderId = Paged(123, 4), !.secondaryExecId = Paged(127, 4), !.orderQty = Paged(131, 4), !.ordStatus = Paged(135, 1), !.ccpCode = Paged(136, 1), !.aggressorIndicator = Paged(137, 1), !.requestId = Paged(138, 4), !.clientDataId = Paged(142, 2), !.algorithmicTradeIndicator = Paged(144, 1), !.clientId = Paged(145, 4), !.accountBolsa = Paged(149, 16), !.account = Paged(165, 5), !.deaFlag = Paged(170, 1), !.decisorId = Paged(171, 4), !.executorId = Paged(175, 4), !.liquidityProvisionActivity = Paged(179, 1), !.giveInMember = Paged(180, 4), !.firmMnemonic = Paged(184, 10), !.allocText = Paged(194, 18), !.lastCapacity = Paged(212, 1), !.selfMatchPreventionId = Paged(213, 2), !.automaticOrderFilterFlag = Paged(215, 1), !.receivedDeptId = Paged(216, 1), !.persistence = Paged(217, 1), !.accountType = Paged(218, 1), !.selfMatchPreventionType = Paged(219, 1), !.member = Paged(220, 4), !.trader = Paged(224, 3), !.subMember = Paged(227, 1), !.crossId = Paged(228, 4), !.bolsaCode = Paged(232, 1), !.csdbic = Paged(233, 11), !.participant = Paged(244, 11), !.ctaLiq = Paged(255, 35), !.ccv = Paged(290, 20), !.orderSecurityCode = Paged(310, 4), !.externalMember = Paged(314, 4), !.secondaryOrderId2 = Paged(318, 4), !.entryDate2 = Paged(322, 4), !.priority2 = Paged(326, 4), !.price2 = Paged(330, 8), !.displayQty2 = Paged(338, 4), !.orderId2 = Paged(342, 4), !.secondaryExecId2 = Paged(346, 4), !.orderQty2 = Paged(350, 4), !.ordStatus2 = Paged(354, 1), !.ccpCode2 = Paged(355, 1), !.aggressorIndicator2 = Paged(356, 1), !.requestId2 = Paged(357, 4), !.clientDataId2 = Paged(361, 2), !.algorithmicTradeIndicator2 = Paged(363, 1), !.clientId2 = Paged(364, 4), !.accountBolsa2 = Paged(368, 16), !.account2 = Paged(384, 5), !.deaFlag2 = Paged(389, 1), !.decisorId2 = Paged(390, 4), !.executorId2 = Paged(394, 4), !.liquidityProvisionActivity2 = Paged(398, 1), !.giveInMember2 = Paged(399, 4), !.firmMnemonic2 = Paged(403, 10), !.allocText2 = Paged(413, 18), !.lastCapacity2 = Paged(431, 1), !.selfMatchPreventionId2 = Paged(432, 2), !.automaticOrderFilterFlag2 = Paged(434, 1), !.receivedDeptId2 = Paged(435, 1), !.persistence2 = Paged(436, 1), !.accountType2 = Paged(437, 1), !.selfMatchPreventionType2 = Paged(438, 1), !.member2 = Paged(439, 4), !.trader2 = Paged(443, 3), !.subMember2 = Paged(446, 1), !.crossId2 = Paged(447, 4), !.bolsaCode2 = Paged(451, 1), !.csdbic2 = Paged(452, 11), !.participant2 = Paged(463, 11), !.ctaLiq2 = Paged(474, 35), !.ccv2 = Paged(509, 20), !.orderSecurityCode2 = Paged(529, 4), !.externalMember2 = Paged(533, 4)],
+         sent  |-> Paged(1, 536) ] >>
+
+(* Trade Trade Amendment Or Cancellation 2 Legs Private Information Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeTradeAmendmentOrCancellation2LegsPrivateInformationMessage ==
+    \A at \in DOMAIN LaidTradeTradeAmendmentOrCancellation2LegsPrivateInformationMessage :
+        LET laid == LaidTradeTradeAmendmentOrCancellation2LegsPrivateInformationMessage[at]
+            read == DecodeTradeTradeAmendmentOrCancellation2LegsPrivateInformationMessage(laid.sent)
+        IN  /\ EncodeTradeTradeAmendmentOrCancellation2LegsPrivateInformationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Execution Private Information 1 Leg Buy Market Order Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidExecutionPrivateInformation1LegBuyMarketOrderMessage ==
+    << [ value |-> [ sequenceNumber         |-> Placed(1, 4),
+                     securityCode           |-> Placed(5, 4),
+                     transactionDateAndTime |-> Placed(9, 8),
+                     marketSegmentId        |-> Placed(17, 4),
+                     tradingSessionId       |-> Placed(21, 1),
+                     trdMatchId             |-> Placed(22, 4),
+                     tradeType              |-> Placed(26, 1),
+                     lastPx                 |-> Placed(27, 8),
+                     lastQty                |-> Placed(35, 4),
+                     grossTradeAmt          |-> Placed(39, 8),
+                     designation            |-> Placed(47, 1),
+                     marketMechanism        |-> Placed(48, 1),
+                     algoFlag               |-> Placed(49, 1),
+                     buyerBolsaCode         |-> Placed(50, 1),
+                     settlDate              |-> Placed(51, 4),
+                     transactionCategory    |-> Placed(55, 1),
+                     secondaryOrderId       |-> Placed(56, 4),
+                     entryDate              |-> Placed(60, 4),
+                     priority               |-> Placed(64, 4),
+                     price                  |-> Placed(68, 8),
+                     displayQty             |-> Placed(76, 4),
+                     orderId                |-> Placed(80, 4),
+                     secondaryExecId        |-> Placed(84, 4),
+                     orderQty               |-> Placed(88, 4),
+                     ordStatus              |-> Placed(92, 1),
+                     ccpCode                |-> Placed(93, 1),
+                     aggressorIndicator     |-> Placed(94, 1),
+                     requestId              |-> Placed(95, 4),
+                     clientDataId           |-> Placed(99, 2),
+                     secondaryOrderId2      |-> Placed(101, 4),
+                     entryDate2             |-> Placed(105, 4),
+                     priority2              |-> Placed(109, 4),
+                     price2                 |-> Placed(113, 8),
+                     displayQty2            |-> Placed(121, 4),
+                     retailFlag2            |-> Placed(125, 1) ],
+         sent  |-> Placed(1, 125) ] >>
+
+(* Execution Private Information 1 Leg Buy Market Order Message writes every byte where the model places it, and reads it from there *)
+LayoutExecutionPrivateInformation1LegBuyMarketOrderMessage ==
+    \A at \in DOMAIN LaidExecutionPrivateInformation1LegBuyMarketOrderMessage :
+        LET laid == LaidExecutionPrivateInformation1LegBuyMarketOrderMessage[at]
+            read == DecodeExecutionPrivateInformation1LegBuyMarketOrderMessage(laid.sent)
+        IN  /\ EncodeExecutionPrivateInformation1LegBuyMarketOrderMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Execution Private Information 1 Leg Sell Market Order Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidExecutionPrivateInformation1LegSellMarketOrderMessage ==
+    << [ value |-> [ sequenceNumber         |-> Placed(1, 4),
+                     securityCode           |-> Placed(5, 4),
+                     transactionDateAndTime |-> Placed(9, 8),
+                     marketSegmentId        |-> Placed(17, 4),
+                     tradingSessionId       |-> Placed(21, 1),
+                     trdMatchId             |-> Placed(22, 4),
+                     tradeType              |-> Placed(26, 1),
+                     lastPx                 |-> Placed(27, 8),
+                     lastQty                |-> Placed(35, 4),
+                     grossTradeAmt          |-> Placed(39, 8),
+                     designation            |-> Placed(47, 1),
+                     marketMechanism        |-> Placed(48, 1),
+                     algoFlag               |-> Placed(49, 1),
+                     buyerBolsaCode         |-> Placed(50, 1),
+                     settlDate              |-> Placed(51, 4),
+                     transactionCategory    |-> Placed(55, 1),
+                     secondaryOrderId       |-> Placed(56, 4),
+                     entryDate              |-> Placed(60, 4),
+                     priority               |-> Placed(64, 4),
+                     price                  |-> Placed(68, 8),
+                     displayQty             |-> Placed(76, 4),
+                     retailFlag             |-> Placed(80, 1),
+                     secondaryOrderId2      |-> Placed(81, 4),
+                     entryDate2             |-> Placed(85, 4),
+                     priority2              |-> Placed(89, 4),
+                     price2                 |-> Placed(93, 8),
+                     displayQty2            |-> Placed(101, 4),
+                     orderId2               |-> Placed(105, 4),
+                     secondaryExecId2       |-> Placed(109, 4),
+                     orderQty2              |-> Placed(113, 4),
+                     ordStatus2             |-> Placed(117, 1),
+                     ccpCode2               |-> Placed(118, 1),
+                     aggressorIndicator2    |-> Placed(119, 1),
+                     requestId2             |-> Placed(120, 4),
+                     clientDataId2          |-> Placed(124, 2) ],
+         sent  |-> Placed(1, 125) ] >>
+
+(* Execution Private Information 1 Leg Sell Market Order Message writes every byte where the model places it, and reads it from there *)
+LayoutExecutionPrivateInformation1LegSellMarketOrderMessage ==
+    \A at \in DOMAIN LaidExecutionPrivateInformation1LegSellMarketOrderMessage :
+        LET laid == LaidExecutionPrivateInformation1LegSellMarketOrderMessage[at]
+            read == DecodeExecutionPrivateInformation1LegSellMarketOrderMessage(laid.sent)
+        IN  /\ EncodeExecutionPrivateInformation1LegSellMarketOrderMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessage ==
+    << [ value |-> [ payload |-> [tag |-> LogonResponseMessageCode, body |-> LaidLogonResponseMessage[1].value] ],
+         sent  |-> <<29, 0, 8>> \o LaidLogonResponseMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> LogoutResponseMessageCode, body |-> LaidLogoutResponseMessage[1].value] ],
+         sent  |-> <<8, 0, 11>> \o LaidLogoutResponseMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> HeartbeatMessageCode, body |-> LaidHeartbeatMessage[1].value] ],
+         sent  |-> <<7, 0, 48>> \o LaidHeartbeatMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> NetworkStatusMessageCode, body |-> LaidNetworkStatusMessage[1].value] ],
+         sent  |-> <<8, 0, 10>> \o LaidNetworkStatusMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> LogonMessageCode, body |-> LaidLogonMessage[1].value] ],
+         sent  |-> <<56, 0, 65>> \o LaidLogonMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> LogoutMessageCode, body |-> [empty |-> 0]] ],
+         sent  |-> <<3, 0, 53>> ],
+       [ value |-> [ payload |-> [tag |-> RejectMessageCode, body |-> LaidRejectMessage[1].value] ],
+         sent  |-> <<73, 0, 13>> \o LaidRejectMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> TradingSessionStatusMessageCode, body |-> LaidTradingSessionStatusMessage[1].value] ],
+         sent  |-> <<18, 0, 104>> \o LaidTradingSessionStatusMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> NewsMessageCode, body |-> LaidNewsMessage[1].value] ],
+         sent  |-> <<85, 0, 66>> \o LaidNewsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecurityListCancellationReportMessageCode, body |-> LaidSecurityListCancellationReportMessage[1].value] ],
+         sent  |-> <<53, 0, 120>> \o LaidSecurityListCancellationReportMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> StatisticsMessageCode, body |-> LaidStatisticsMessage[1].value] ],
+         sent  |-> <<38, 0, 132>> \o LaidStatisticsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecurityListMessageCode, body |-> LaidSecurityListMessage[1].value] ],
+         sent  |-> <<211, 3, 121>> \o LaidSecurityListMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecurityListUpdateReportMessageCode, body |-> LaidSecurityListUpdateReportMessage[1].value] ],
+         sent  |-> <<211, 3, 128>> \o LaidSecurityListUpdateReportMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecurityStatusMessageCode, body |-> LaidSecurityStatusMessage[1].value] ],
+         sent  |-> <<118, 0, 102>> \o LaidSecurityStatusMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OrderBookClearMessageCode, body |-> LaidOrderBookClearMessage[1].value] ],
+         sent  |-> <<19, 0, 129>> \o LaidOrderBookClearMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OrderMarketPreTransparencyInformationMessageCode, body |-> LaidOrderMarketPreTransparencyInformationMessage[1].value] ],
+         sent  |-> <<45, 0, 3>> \o LaidOrderMarketPreTransparencyInformationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> QuoteMarketPreTransparencyInformationMessageCode, body |-> LaidQuoteMarketPreTransparencyInformationMessage[1].value] ],
+         sent  |-> <<60, 0, 7>> \o LaidQuoteMarketPreTransparencyInformationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OrderCancellationMarketMemberMessageCode, body |-> LaidOrderCancellationMarketMemberMessage[1].value] ],
+         sent  |-> <<28, 0, 1>> \o LaidOrderCancellationMarketMemberMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> QuoteCancellationMarketMemberMessageCode, body |-> LaidQuoteCancellationMarketMemberMessage[1].value] ],
+         sent  |-> <<28, 0, 5>> \o LaidQuoteCancellationMarketMemberMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> TradeMarketPostTransparencyInformationTopOfBookMessageCode, body |-> LaidTradeMarketPostTransparencyInformationTopOfBookMessage[1].value] ],
+         sent  |-> <<58, 0, 16>> \o LaidTradeMarketPostTransparencyInformationTopOfBookMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> TradeTradeAmendmentOrCancellationMessageCode, body |-> LaidTradeTradeAmendmentOrCancellationMessage[1].value] ],
+         sent  |-> <<101, 0, 24>> \o LaidTradeTradeAmendmentOrCancellationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> TradeMarketPostTransparencyInformationFullDepthMessageCode, body |-> LaidTradeMarketPostTransparencyInformationFullDepthMessage[1].value] ],
+         sent  |-> <<108, 0, 17>> \o LaidTradeMarketPostTransparencyInformationFullDepthMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> TopOfBookMessageCode, body |-> LaidTopOfBookMessage[1].value] ],
+         sent  |-> <<47, 0, 130>> \o LaidTopOfBookMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OrderAndQuoteClientDataMessageCode, body |-> LaidOrderAndQuoteClientDataMessage[1].value] ],
+         sent  |-> <<100, 0, 111>> \o LaidOrderAndQuoteClientDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SimpleNewOrderMessageCode, body |-> LaidSimpleNewOrderMessage[1].value] ],
+         sent  |-> <<32, 0, 68>> \o LaidSimpleNewOrderMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SimpleNewOrderWithClientDataMessageCode, body |-> LaidSimpleNewOrderWithClientDataMessage[1].value] ],
+         sent  |-> <<121, 0, 69>> \o LaidSimpleNewOrderWithClientDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SimpleOrderModificationMessageCode, body |-> LaidSimpleOrderModificationMessage[1].value] ],
+         sent  |-> <<30, 0, 71>> \o LaidSimpleOrderModificationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SimpleOrderModificationWithClientDataMessageCode, body |-> LaidSimpleOrderModificationWithClientDataMessage[1].value] ],
+         sent  |-> <<119, 0, 72>> \o LaidSimpleOrderModificationWithClientDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OrderCancellationRequestMessageCode, body |-> LaidOrderCancellationRequestMessage[1].value] ],
+         sent  |-> <<15, 0, 70>> \o LaidOrderCancellationRequestMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> NewQuoteMessageCode, body |-> LaidNewQuoteMessage[1].value] ],
+         sent  |-> <<37, 0, 83>> \o LaidNewQuoteMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> QuoteModificationRequestMessageCode, body |-> LaidQuoteModificationRequestMessage[1].value] ],
+         sent  |-> <<29, 0, 97>> \o LaidQuoteModificationRequestMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> QuoteCancellationRequestMessageCode, body |-> LaidQuoteCancellationRequestMessage[1].value] ],
+         sent  |-> <<13, 0, 90>> \o LaidQuoteCancellationRequestMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> MassOrderquoteCancellationMessageCode, body |-> LaidMassOrderquoteCancellationMessage[1].value] ],
+         sent  |-> <<41, 0, 113>> \o LaidMassOrderquoteCancellationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OrderAndQuoteClientDataParametersAckNackMessageCode, body |-> LaidOrderAndQuoteClientDataParametersAckNackMessage[1].value] ],
+         sent  |-> <<105, 0, 135>> \o LaidOrderAndQuoteClientDataParametersAckNackMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SimpleOrderStatusMessageCode, body |-> LaidSimpleOrderStatusMessage[1].value] ],
+         sent  |-> <<65, 0, 2>> \o LaidSimpleOrderStatusMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> QuoteStatusMessageCode, body |-> LaidQuoteStatusMessage[1].value] ],
+         sent  |-> <<95, 0, 6>> \o LaidQuoteStatusMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> OrderCancelRejectMessageCode, body |-> LaidOrderCancelRejectMessage[1].value] ],
+         sent  |-> <<26, 0, 57>> \o LaidOrderCancelRejectMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> MassOrderquoteCancellationCompletionMessageCode, body |-> LaidMassOrderquoteCancellationCompletionMessage[1].value] ],
+         sent  |-> <<21, 0, 114>> \o LaidMassOrderquoteCancellationCompletionMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> MassOrderquoteCancellationRejectMessageCode, body |-> LaidMassOrderquoteCancellationRejectMessage[1].value] ],
+         sent  |-> <<17, 0, 115>> \o LaidMassOrderquoteCancellationRejectMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> BusinessMessageRejectMessageCode, body |-> LaidBusinessMessageRejectMessage[1].value] ],
+         sent  |-> <<86, 0, 106>> \o LaidBusinessMessageRejectMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> ExecutionPrivateInformation2LegsMessageCode, body |-> LaidExecutionPrivateInformation2LegsMessage[1].value] ],
+         sent  |-> <<148, 0, 23>> \o LaidExecutionPrivateInformation2LegsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> TradeTradeAmendmentOrCancellation1LegBuyPrivateInformationMessageCode, body |-> LaidTradeTradeAmendmentOrCancellation1LegBuyPrivateInformationMessage[1].value] ],
+         sent  |-> <<64, 1, 26>> \o LaidTradeTradeAmendmentOrCancellation1LegBuyPrivateInformationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> TradeTradeAmendmentOrCancellation1LegSellPrivateInformationMessageCode, body |-> LaidTradeTradeAmendmentOrCancellation1LegSellPrivateInformationMessage[1].value] ],
+         sent  |-> <<64, 1, 28>> \o LaidTradeTradeAmendmentOrCancellation1LegSellPrivateInformationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> TradeTradeAmendmentOrCancellation2LegsPrivateInformationMessageCode, body |-> LaidTradeTradeAmendmentOrCancellation2LegsPrivateInformationMessage[1].value] ],
+         sent  |-> <<27, 2, 30>> \o LaidTradeTradeAmendmentOrCancellation2LegsPrivateInformationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> ExecutionPrivateInformation1LegBuyMarketOrderMessageCode, body |-> LaidExecutionPrivateInformation1LegBuyMarketOrderMessage[1].value] ],
+         sent  |-> <<128, 0, 19>> \o LaidExecutionPrivateInformation1LegBuyMarketOrderMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> ExecutionPrivateInformation1LegSellMarketOrderMessageCode, body |-> LaidExecutionPrivateInformation1LegSellMarketOrderMessage[1].value] ],
+         sent  |-> <<128, 0, 21>> \o LaidExecutionPrivateInformation1LegSellMarketOrderMessage[1].sent ] >>
+
+(* Message writes every byte where the model places it, and reads it from there *)
+LayoutMessage ==
+    \A at \in DOMAIN LaidMessage :
+        LET laid == LaidMessage[at]
+            read == DecodeMessage(laid.sent)
+        IN  /\ EncodeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    << [ value |-> [ message |-> <<LaidMessage[1].value, LaidMessage[2].value>> ],
+         sent  |-> LaidMessage[1].sent \o LaidMessage[2].sent ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

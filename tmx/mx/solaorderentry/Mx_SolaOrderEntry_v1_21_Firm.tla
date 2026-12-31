@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -5894,6 +5895,1921 @@ SelectsFirmMessage ==
         LET sent == EncodeFirmMessage(message)
             read == DecodeFirmMessage(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* User Connection Occurrence laid out: what each field holds, and the bytes the model sends it as *)
+LaidUserConnectionOccurrence ==
+    << [ value |-> [ messageTypesToBeReceived |-> Placed(1, 2) ],
+         sent  |-> Placed(1, 2) ] >>
+
+(* User Connection Occurrence writes every byte where the model places it, and reads it from there *)
+LayoutUserConnectionOccurrence ==
+    \A at \in DOMAIN LaidUserConnectionOccurrence :
+        LET laid == LaidUserConnectionOccurrence[at]
+            read == DecodeUserConnectionOccurrence(laid.sent)
+        IN  /\ EncodeUserConnectionOccurrence(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* User Connection laid out: what each field holds, and the bytes the model sends it as *)
+LaidUserConnection ==
+    << [ value |-> [ protocolId                      |-> Placed(1, 2),
+                     userId                          |-> Placed(3, 8),
+                     passwordMd5Encryption           |-> Placed(11, 8),
+                     sessionId                       |-> Placed(19, 4),
+                     userMessageTimestampLocalHhmmss |-> Placed(23, 6),
+                     exchangeMessageId               |-> Placed(29, 6),
+                     inactivityInterval              |-> Placed(35, 2),
+                     userConnectionOccurrence        |-> <<LaidUserConnectionOccurrence[1].value, LaidUserConnectionOccurrence[1].value>> ],
+         sent  |-> Placed(1, 36) \o <<48, 50>> \o LaidUserConnectionOccurrence[1].sent \o LaidUserConnectionOccurrence[1].sent ] >>
+
+(* User Connection writes every byte where the model places it, and reads it from there *)
+LayoutUserConnection ==
+    \A at \in DOMAIN LaidUserConnection :
+        LET laid == LaidUserConnection[at]
+            read == DecodeUserConnection(laid.sent)
+        IN  /\ EncodeUserConnection(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Disconnection Instruction Occurrence laid out: what each field holds, and the bytes the model sends it as *)
+LaidDisconnectionInstructionOccurrence ==
+    << [ value |-> [ traderId                                                |-> Placed(1, 8),
+                     disconnectionInstructionNoteCancelQuotesOnlyQQuotesOnly |-> Placed(9, 1),
+                     activeYOnNOff                                           |-> Placed(10, 1) ],
+         sent  |-> Placed(1, 10) ] >>
+
+(* Disconnection Instruction Occurrence writes every byte where the model places it, and reads it from there *)
+LayoutDisconnectionInstructionOccurrence ==
+    \A at \in DOMAIN LaidDisconnectionInstructionOccurrence :
+        LET laid == LaidDisconnectionInstructionOccurrence[at]
+            read == DecodeDisconnectionInstructionOccurrence(laid.sent)
+        IN  /\ EncodeDisconnectionInstructionOccurrence(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Disconnection Instruction laid out: what each field holds, and the bytes the model sends it as *)
+LaidDisconnectionInstruction ==
+    << [ value |-> [ disconnectionInstructionOccurrence |-> <<LaidDisconnectionInstructionOccurrence[1].value, LaidDisconnectionInstructionOccurrence[1].value>> ],
+         sent  |-> <<48, 50>> \o LaidDisconnectionInstructionOccurrence[1].sent \o LaidDisconnectionInstructionOccurrence[1].sent ] >>
+
+(* Disconnection Instruction writes every byte where the model places it, and reads it from there *)
+LayoutDisconnectionInstruction ==
+    \A at \in DOMAIN LaidDisconnectionInstruction :
+        LET laid == LaidDisconnectionInstruction[at]
+            read == DecodeDisconnectionInstruction(laid.sent)
+        IN  /\ EncodeDisconnectionInstruction(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Heartbeat Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidHeartbeatResponse ==
+    << [ value |-> [ userSequenceIdFirstUserSequenceIdForNextcurrentHeartbeatPeriod |-> Placed(1, 8),
+                     lastExchangeMessageIdSentToParticipant                         |-> Placed(9, 6),
+                     userMessageTimestampLocalHhmmss                                |-> Placed(15, 6) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Heartbeat Response writes every byte where the model places it, and reads it from there *)
+LayoutHeartbeatResponse ==
+    \A at \in DOMAIN LaidHeartbeatResponse :
+        LET laid == LaidHeartbeatResponse[at]
+            read == DecodeHeartbeatResponse(laid.sent)
+        IN  /\ EncodeHeartbeatResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* User Disconnection laid out: what each field holds, and the bytes the model sends it as *)
+LaidUserDisconnection ==
+    << [ value |-> [ userId    |-> Placed(1, 8),
+                     sessionId |-> Placed(9, 4) ],
+         sent  |-> Placed(1, 12) ] >>
+
+(* User Disconnection writes every byte where the model places it, and reads it from there *)
+LayoutUserDisconnection ==
+    \A at \in DOMAIN LaidUserDisconnection :
+        LET laid == LaidUserDisconnection[at]
+            read == DecodeUserDisconnection(laid.sent)
+        IN  /\ EncodeUserDisconnection(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incoming Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncomingMessagesHeader ==
+    << [ value |-> [ userTimestampLocalHhmmss |-> Placed(1, 6),
+                     traderId                 |-> Placed(7, 8),
+                     userSequenceId           |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Incoming Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutIncomingMessagesHeader ==
+    \A at \in DOMAIN LaidIncomingMessagesHeader :
+        LET laid == LaidIncomingMessagesHeader[at]
+            read == DecodeIncomingMessagesHeader(laid.sent)
+        IN  /\ EncodeIncomingMessagesHeader(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Request laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderRequest ==
+    << [ value |-> [ incomingMessagesHeader |-> LaidIncomingMessagesHeader[1].value ],
+         sent  |-> LaidIncomingMessagesHeader[1].sent ] >>
+
+(* Order Request writes every byte where the model places it, and reads it from there *)
+LayoutOrderRequest ==
+    \A at \in DOMAIN LaidOrderRequest :
+        LET laid == LaidOrderRequest[at]
+            read == DecodeOrderRequest(laid.sent)
+        IN  /\ EncodeOrderRequest(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incoming Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncomingMessagesHeader2 ==
+    << [ value |-> [ userTimestampLocalHhmmss |-> Placed(1, 6),
+                     traderId                 |-> Placed(7, 8),
+                     userSequenceId           |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Incoming Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutIncomingMessagesHeader2 ==
+    \A at \in DOMAIN LaidIncomingMessagesHeader2 :
+        LET laid == LaidIncomingMessagesHeader2[at]
+            read == DecodeIncomingMessagesHeader2(laid.sent)
+        IN  /\ EncodeIncomingMessagesHeader2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Clearing Data laid out: what each field holds, and the bytes the model sends it as *)
+LaidClearingData ==
+    << [ value |-> [ clearingInstruction |-> Placed(1, 12),
+                     accountType         |-> Placed(13, 1),
+                     openClose           |-> Placed(14, 1),
+                     hedgeSpec           |-> Placed(15, 1),
+                     filler5             |-> Placed(16, 5) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Clearing Data writes every byte where the model places it, and reads it from there *)
+LayoutClearingData ==
+    \A at \in DOMAIN LaidClearingData :
+        LET laid == LaidClearingData[at]
+            read == DecodeClearingData(laid.sent)
+        IN  /\ EncodeClearingData(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Owner Data laid out: what each field holds, and the bytes the model sends it as *)
+LaidOwnerData ==
+    << [ value |-> [ memo |-> Placed(1, 50) ],
+         sent  |-> Placed(1, 50) ] >>
+
+(* Owner Data writes every byte where the model places it, and reads it from there *)
+LayoutOwnerData ==
+    \A at \in DOMAIN LaidOwnerData :
+        LET laid == LaidOwnerData[at]
+            read == DecodeOwnerData(laid.sent)
+        IN  /\ EncodeOwnerData(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Data laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuoteData ==
+    << [ value |-> [ incomingMessagesHeader  |-> LaidIncomingMessagesHeader2[1].value,
+                     group                   |-> Placed(23, 2),
+                     clearingData            |-> LaidClearingData[1].value,
+                     ownerData               |-> LaidOwnerData[1].value,
+                     maximumNumberTrades     |-> Placed(95, 2),
+                     minimumVolume           |-> Placed(97, 8),
+                     filler2                 |-> Placed(105, 2),
+                     calculationTimeInterval |-> Placed(107, 8),
+                     maximumTotalVolume      |-> Placed(115, 8),
+                     maximumTotalValue       |-> Placed(123, 8),
+                     deltaMaximumVolume      |-> Placed(131, 8),
+                     deltaMaximumValue       |-> Placed(139, 8),
+                     antiWashId              |-> Placed(147, 8),
+                     filler20                |-> Placed(155, 20) ],
+         sent  |-> LaidIncomingMessagesHeader2[1].sent \o Placed(23, 2) \o LaidClearingData[1].sent \o LaidOwnerData[1].sent \o Placed(95, 80) ] >>
+
+(* Bulk Quote Data writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuoteData ==
+    \A at \in DOMAIN LaidBulkQuoteData :
+        LET laid == LaidBulkQuoteData[at]
+            read == DecodeBulkQuoteData(laid.sent)
+        IN  /\ EncodeBulkQuoteData(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incoming Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncomingMessagesHeader3 ==
+    << [ value |-> [ userTimestampLocalHhmmss |-> Placed(1, 6),
+                     traderId                 |-> Placed(7, 8),
+                     userSequenceId           |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Incoming Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutIncomingMessagesHeader3 ==
+    \A at \in DOMAIN LaidIncomingMessagesHeader3 :
+        LET laid == LaidIncomingMessagesHeader3[at]
+            read == DecodeIncomingMessagesHeader3(laid.sent)
+        IN  /\ EncodeIncomingMessagesHeader3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Firm Risk Config Trader Team Trader laid out: what each field holds, and the bytes the model sends it as *)
+LaidFirmRiskConfigTraderTeamTrader ==
+    << [ value |-> [ trader |-> Placed(1, 4) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Firm Risk Config Trader Team Trader writes every byte where the model places it, and reads it from there *)
+LayoutFirmRiskConfigTraderTeamTrader ==
+    \A at \in DOMAIN LaidFirmRiskConfigTraderTeamTrader :
+        LET laid == LaidFirmRiskConfigTraderTeamTrader[at]
+            read == DecodeFirmRiskConfigTraderTeamTrader(laid.sent)
+        IN  /\ EncodeFirmRiskConfigTraderTeamTrader(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Firm Risk Config Trader Team laid out: what each field holds, and the bytes the model sends it as *)
+LaidFirmRiskConfigTraderTeam ==
+    << [ value |-> [ teamLevelRiskOption            |-> Placed(1, 1),
+                     firmRiskConfigTraderTeamTrader |-> <<LaidFirmRiskConfigTraderTeamTrader[1].value, LaidFirmRiskConfigTraderTeamTrader[1].value>> ],
+         sent  |-> Placed(1, 1) \o <<48, 48, 50>> \o LaidFirmRiskConfigTraderTeamTrader[1].sent \o LaidFirmRiskConfigTraderTeamTrader[1].sent ] >>
+
+(* Firm Risk Config Trader Team writes every byte where the model places it, and reads it from there *)
+LayoutFirmRiskConfigTraderTeam ==
+    \A at \in DOMAIN LaidFirmRiskConfigTraderTeam :
+        LET laid == LaidFirmRiskConfigTraderTeam[at]
+            read == DecodeFirmRiskConfigTraderTeam(laid.sent)
+        IN  /\ EncodeFirmRiskConfigTraderTeam(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Firm Risk Config laid out: what each field holds, and the bytes the model sends it as *)
+LaidFirmRiskConfig ==
+    << [ value |-> [ incomingMessagesHeader   |-> LaidIncomingMessagesHeader3[1].value,
+                     firmLevelRiskOption      |-> Placed(23, 1),
+                     firmRiskConfigTraderTeam |-> <<LaidFirmRiskConfigTraderTeam[1].value, LaidFirmRiskConfigTraderTeam[1].value>> ],
+         sent  |-> LaidIncomingMessagesHeader3[1].sent \o Placed(23, 1) \o <<48, 48, 50>> \o LaidFirmRiskConfigTraderTeam[1].sent \o LaidFirmRiskConfigTraderTeam[1].sent ] >>
+
+(* Firm Risk Config writes every byte where the model places it, and reads it from there *)
+LayoutFirmRiskConfig ==
+    \A at \in DOMAIN LaidFirmRiskConfig :
+        LET laid == LaidFirmRiskConfig[at]
+            read == DecodeFirmRiskConfig(laid.sent)
+        IN  /\ EncodeFirmRiskConfig(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incoming Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncomingMessagesHeader4 ==
+    << [ value |-> [ userTimestampLocalHhmmss |-> Placed(1, 6),
+                     traderId                 |-> Placed(7, 8),
+                     userSequenceId           |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Incoming Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutIncomingMessagesHeader4 ==
+    \A at \in DOMAIN LaidIncomingMessagesHeader4 :
+        LET laid == LaidIncomingMessagesHeader4[at]
+            read == DecodeIncomingMessagesHeader4(laid.sent)
+        IN  /\ EncodeIncomingMessagesHeader4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Global Cancellation laid out: what each field holds, and the bytes the model sends it as *)
+LaidGlobalCancellation ==
+    << [ value |-> [ incomingMessagesHeader        |-> LaidIncomingMessagesHeader4[1].value,
+                     group                         |-> Placed(23, 2),
+                     typeOfCancellationQQuotesOnly |-> Placed(25, 1) ],
+         sent  |-> LaidIncomingMessagesHeader4[1].sent \o Placed(23, 3) ] >>
+
+(* Global Cancellation writes every byte where the model places it, and reads it from there *)
+LayoutGlobalCancellation ==
+    \A at \in DOMAIN LaidGlobalCancellation :
+        LET laid == LaidGlobalCancellation[at]
+            read == DecodeGlobalCancellation(laid.sent)
+        IN  /\ EncodeGlobalCancellation(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incoming Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncomingMessagesHeader5 ==
+    << [ value |-> [ userTimestampLocalHhmmss |-> Placed(1, 6),
+                     traderId                 |-> Placed(7, 8),
+                     userSequenceId           |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Incoming Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutIncomingMessagesHeader5 ==
+    \A at \in DOMAIN LaidIncomingMessagesHeader5 :
+        LET laid == LaidIncomingMessagesHeader5[at]
+            read == DecodeIncomingMessagesHeader5(laid.sent)
+        IN  /\ EncodeIncomingMessagesHeader5(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* User Global Cancellation laid out: what each field holds, and the bytes the model sends it as *)
+LaidUserGlobalCancellation ==
+    << [ value |-> [ incomingMessagesHeader |-> LaidIncomingMessagesHeader5[1].value,
+                     groupFilter            |-> Placed(23, 2),
+                     instrumentFilter       |-> Placed(25, 4),
+                     typeOfCancellation     |-> Placed(29, 1),
+                     accountTypeFilter      |-> Placed(30, 8) ],
+         sent  |-> LaidIncomingMessagesHeader5[1].sent \o Placed(23, 15) ] >>
+
+(* User Global Cancellation writes every byte where the model places it, and reads it from there *)
+LayoutUserGlobalCancellation ==
+    \A at \in DOMAIN LaidUserGlobalCancellation :
+        LET laid == LaidUserGlobalCancellation[at]
+            read == DecodeUserGlobalCancellation(laid.sent)
+        IN  /\ EncodeUserGlobalCancellation(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incoming Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncomingMessagesHeader6 ==
+    << [ value |-> [ userTimestampLocalHhmmss |-> Placed(1, 6),
+                     traderId                 |-> Placed(7, 8),
+                     userSequenceId           |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Incoming Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutIncomingMessagesHeader6 ==
+    \A at \in DOMAIN LaidIncomingMessagesHeader6 :
+        LET laid == LaidIncomingMessagesHeader6[at]
+            read == DecodeIncomingMessagesHeader6(laid.sent)
+        IN  /\ EncodeIncomingMessagesHeader6(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Set Group Risk Limits Occurrence laid out: what each field holds, and the bytes the model sends it as *)
+LaidSetGroupRiskLimitsOccurrence ==
+    << [ value |-> [ trader               |-> Placed(1, 4),
+                     group                |-> Placed(5, 2),
+                     netExposureAction    |-> Placed(7, 1),
+                     longExposureAction   |-> Placed(8, 1),
+                     shortExposureAction  |-> Placed(9, 1),
+                     netPositionAction    |-> Placed(10, 1),
+                     longPositionAction   |-> Placed(11, 1),
+                     shortPositionAction  |-> Placed(12, 1),
+                     maximumOrderQuantity |-> Placed(13, 8),
+                     netPositionLimit     |-> Placed(21, 8),
+                     longPositionLimit    |-> Placed(29, 8),
+                     shortPositionLimit   |-> Placed(37, 8),
+                     netExposureLimit     |-> Placed(45, 10),
+                     longExposureLimit    |-> Placed(55, 10),
+                     shortExposureLimit   |-> Placed(65, 10),
+                     filler2              |-> Placed(75, 2) ],
+         sent  |-> Placed(1, 76) ] >>
+
+(* Set Group Risk Limits Occurrence writes every byte where the model places it, and reads it from there *)
+LayoutSetGroupRiskLimitsOccurrence ==
+    \A at \in DOMAIN LaidSetGroupRiskLimitsOccurrence :
+        LET laid == LaidSetGroupRiskLimitsOccurrence[at]
+            read == DecodeSetGroupRiskLimitsOccurrence(laid.sent)
+        IN  /\ EncodeSetGroupRiskLimitsOccurrence(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Set Group Risk Limits laid out: what each field holds, and the bytes the model sends it as *)
+LaidSetGroupRiskLimits ==
+    << [ value |-> [ incomingMessagesHeader       |-> LaidIncomingMessagesHeader6[1].value,
+                     resetAllGroups               |-> Placed(23, 1),
+                     setGroupRiskLimitsOccurrence |-> <<LaidSetGroupRiskLimitsOccurrence[1].value, LaidSetGroupRiskLimitsOccurrence[1].value>> ],
+         sent  |-> LaidIncomingMessagesHeader6[1].sent \o Placed(23, 1) \o <<48, 48, 50>> \o LaidSetGroupRiskLimitsOccurrence[1].sent \o LaidSetGroupRiskLimitsOccurrence[1].sent ] >>
+
+(* Set Group Risk Limits writes every byte where the model places it, and reads it from there *)
+LayoutSetGroupRiskLimits ==
+    \A at \in DOMAIN LaidSetGroupRiskLimits :
+        LET laid == LaidSetGroupRiskLimits[at]
+            read == DecodeSetGroupRiskLimits(laid.sent)
+        IN  /\ EncodeSetGroupRiskLimits(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incoming Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncomingMessagesHeader7 ==
+    << [ value |-> [ userTimestampLocalHhmmss |-> Placed(1, 6),
+                     traderId                 |-> Placed(7, 8),
+                     userSequenceId           |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Incoming Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutIncomingMessagesHeader7 ==
+    \A at \in DOMAIN LaidIncomingMessagesHeader7 :
+        LET laid == LaidIncomingMessagesHeader7[at]
+            read == DecodeIncomingMessagesHeader7(laid.sent)
+        IN  /\ EncodeIncomingMessagesHeader7(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Set Global Risk Limits laid out: what each field holds, and the bytes the model sends it as *)
+LaidSetGlobalRiskLimits ==
+    << [ value |-> [ incomingMessagesHeader      |-> LaidIncomingMessagesHeader7[1].value,
+                     globalNetExposureAction     |-> Placed(23, 1),
+                     defaultNetExposureAction    |-> Placed(24, 1),
+                     defaultLongExposureAction   |-> Placed(25, 1),
+                     defaultShortExposureAction  |-> Placed(26, 1),
+                     defaultNetPositionAction    |-> Placed(27, 1),
+                     defaultLongPositionAction   |-> Placed(28, 1),
+                     defaultShortPositionAction  |-> Placed(29, 1),
+                     globalNetExposureLimit      |-> Placed(30, 10),
+                     defaultMaximumOrderQuantity |-> Placed(40, 8),
+                     defaultNetExposureLimit     |-> Placed(48, 10),
+                     defaultLongExposureLimit    |-> Placed(58, 10),
+                     defaultShortExposureLimit   |-> Placed(68, 10),
+                     defaultNetPositionLimit     |-> Placed(78, 8),
+                     defaultLongPositionLimit    |-> Placed(86, 8),
+                     defaultShortPositionLimit   |-> Placed(94, 8) ],
+         sent  |-> LaidIncomingMessagesHeader7[1].sent \o Placed(23, 79) ] >>
+
+(* Set Global Risk Limits writes every byte where the model places it, and reads it from there *)
+LayoutSetGlobalRiskLimits ==
+    \A at \in DOMAIN LaidSetGlobalRiskLimits :
+        LET laid == LaidSetGlobalRiskLimits[at]
+            read == DecodeSetGlobalRiskLimits(laid.sent)
+        IN  /\ EncodeSetGlobalRiskLimits(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incoming Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncomingMessagesHeader8 ==
+    << [ value |-> [ userTimestampLocalHhmmss |-> Placed(1, 6),
+                     traderId                 |-> Placed(7, 8),
+                     userSequenceId           |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Incoming Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutIncomingMessagesHeader8 ==
+    \A at \in DOMAIN LaidIncomingMessagesHeader8 :
+        LET laid == LaidIncomingMessagesHeader8[at]
+            read == DecodeIncomingMessagesHeader8(laid.sent)
+        IN  /\ EncodeIncomingMessagesHeader8(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Clearing Data laid out: what each field holds, and the bytes the model sends it as *)
+LaidClearingData2 ==
+    << [ value |-> [ clearingInstruction |-> Placed(1, 12),
+                     accountType         |-> Placed(13, 1),
+                     openClose           |-> Placed(14, 1),
+                     hedgeSpec           |-> Placed(15, 1),
+                     filler5             |-> Placed(16, 5) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Clearing Data writes every byte where the model places it, and reads it from there *)
+LayoutClearingData2 ==
+    \A at \in DOMAIN LaidClearingData2 :
+        LET laid == LaidClearingData2[at]
+            read == DecodeClearingData2(laid.sent)
+        IN  /\ EncodeClearingData2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Owner Data laid out: what each field holds, and the bytes the model sends it as *)
+LaidOwnerData2 ==
+    << [ value |-> [ memo |-> Placed(1, 50) ],
+         sent  |-> Placed(1, 50) ] >>
+
+(* Owner Data writes every byte where the model places it, and reads it from there *)
+LayoutOwnerData2 ==
+    \A at \in DOMAIN LaidOwnerData2 :
+        LET laid == LaidOwnerData2[at]
+            read == DecodeOwnerData2(laid.sent)
+        IN  /\ EncodeOwnerData2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Entry laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderEntry ==
+    << [ value |-> [ incomingMessagesHeader |-> LaidIncomingMessagesHeader8[1].value,
+                     group                  |-> Placed(23, 2),
+                     instrument             |-> Placed(25, 4),
+                     priceType              |-> Placed(29, 1),
+                     verbSide               |-> Placed(30, 1),
+                     quantity               |-> Placed(31, 8),
+                     price                  |-> Placed(39, 10),
+                     specialPriceTerm       |-> Placed(49, 1),
+                     additionalPrice        |-> Placed(50, 10),
+                     quantityTerm           |-> Placed(60, 1),
+                     additionalQuantity     |-> Placed(61, 8),
+                     durationType           |-> Placed(69, 1),
+                     gtdDate                |-> Placed(70, 8),
+                     executingParticipant   |-> Placed(78, 4),
+                     filler1                |-> Placed(82, 1),
+                     clearingData           |-> LaidClearingData2[1].value,
+                     ownerData              |-> LaidOwnerData2[1].value,
+                     antiWashId             |-> Placed(153, 8),
+                     antiWashInstruction    |-> Placed(161, 1),
+                     filler20               |-> Placed(162, 20) ],
+         sent  |-> LaidIncomingMessagesHeader8[1].sent \o Placed(23, 60) \o LaidClearingData2[1].sent \o LaidOwnerData2[1].sent \o Placed(153, 29) ] >>
+
+(* Order Entry writes every byte where the model places it, and reads it from there *)
+LayoutOrderEntry ==
+    \A at \in DOMAIN LaidOrderEntry :
+        LET laid == LaidOrderEntry[at]
+            read == DecodeOrderEntry(laid.sent)
+        IN  /\ EncodeOrderEntry(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incoming Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncomingMessagesHeader9 ==
+    << [ value |-> [ userTimestampLocalHhmmss |-> Placed(1, 6),
+                     traderId                 |-> Placed(7, 8),
+                     userSequenceId           |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Incoming Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutIncomingMessagesHeader9 ==
+    \A at \in DOMAIN LaidIncomingMessagesHeader9 :
+        LET laid == LaidIncomingMessagesHeader9[at]
+            read == DecodeIncomingMessagesHeader9(laid.sent)
+        IN  /\ EncodeIncomingMessagesHeader9(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Clearing Data laid out: what each field holds, and the bytes the model sends it as *)
+LaidClearingData3 ==
+    << [ value |-> [ clearingInstruction |-> Placed(1, 12),
+                     accountType         |-> Placed(13, 1),
+                     openClose           |-> Placed(14, 1),
+                     hedgeSpec           |-> Placed(15, 1),
+                     filler5             |-> Placed(16, 5) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Clearing Data writes every byte where the model places it, and reads it from there *)
+LayoutClearingData3 ==
+    \A at \in DOMAIN LaidClearingData3 :
+        LET laid == LaidClearingData3[at]
+            read == DecodeClearingData3(laid.sent)
+        IN  /\ EncodeClearingData3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Owner Data laid out: what each field holds, and the bytes the model sends it as *)
+LaidOwnerData3 ==
+    << [ value |-> [ memo |-> Placed(1, 50) ],
+         sent  |-> Placed(1, 50) ] >>
+
+(* Owner Data writes every byte where the model places it, and reads it from there *)
+LayoutOwnerData3 ==
+    \A at \in DOMAIN LaidOwnerData3 :
+        LET laid == LaidOwnerData3[at]
+            read == DecodeOwnerData3(laid.sent)
+        IN  /\ EncodeOwnerData3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Modification laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderModification ==
+    << [ value |-> [ incomingMessagesHeader |-> LaidIncomingMessagesHeader9[1].value,
+                     group                  |-> Placed(23, 2),
+                     instrument             |-> Placed(25, 4),
+                     priceType              |-> Placed(29, 1),
+                     verbSide               |-> Placed(30, 1),
+                     quantitySign           |-> Placed(31, 1),
+                     quantity               |-> Placed(32, 8),
+                     price                  |-> Placed(40, 10),
+                     specialPriceTerm       |-> Placed(50, 1),
+                     additionalPrice        |-> Placed(51, 10),
+                     quantityTerm           |-> Placed(61, 1),
+                     additionalQuantity     |-> Placed(62, 8),
+                     durationType           |-> Placed(70, 1),
+                     gtdDate                |-> Placed(71, 8),
+                     filler4                |-> Placed(79, 4),
+                     filler1                |-> Placed(83, 1),
+                     modifiedOrderId        |-> Placed(84, 8),
+                     clearingData           |-> LaidClearingData3[1].value,
+                     ownerData              |-> LaidOwnerData3[1].value,
+                     antiWashId             |-> Placed(162, 8),
+                     antiWashInstruction    |-> Placed(170, 1),
+                     filler20               |-> Placed(171, 20) ],
+         sent  |-> LaidIncomingMessagesHeader9[1].sent \o Placed(23, 69) \o LaidClearingData3[1].sent \o LaidOwnerData3[1].sent \o Placed(162, 29) ] >>
+
+(* Order Modification writes every byte where the model places it, and reads it from there *)
+LayoutOrderModification ==
+    \A at \in DOMAIN LaidOrderModification :
+        LET laid == LaidOrderModification[at]
+            read == DecodeOrderModification(laid.sent)
+        IN  /\ EncodeOrderModification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incoming Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncomingMessagesHeader10 ==
+    << [ value |-> [ userTimestampLocalHhmmss |-> Placed(1, 6),
+                     traderId                 |-> Placed(7, 8),
+                     userSequenceId           |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Incoming Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutIncomingMessagesHeader10 ==
+    \A at \in DOMAIN LaidIncomingMessagesHeader10 :
+        LET laid == LaidIncomingMessagesHeader10[at]
+            read == DecodeIncomingMessagesHeader10(laid.sent)
+        IN  /\ EncodeIncomingMessagesHeader10(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* New Strategy Instrument Leg Definition Repeating Block laid out: what each field holds, and the bytes the model sends it as *)
+LaidNewStrategyInstrumentLegDefinitionRepeatingBlock ==
+    << [ value |-> [ legGroup         |-> Placed(1, 2),
+                     legInstrument    |-> Placed(3, 4),
+                     legVerb          |-> Placed(7, 1),
+                     filler1          |-> Placed(8, 1),
+                     legQuantityRatio |-> Placed(9, 8) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* New Strategy Instrument Leg Definition Repeating Block writes every byte where the model places it, and reads it from there *)
+LayoutNewStrategyInstrumentLegDefinitionRepeatingBlock ==
+    \A at \in DOMAIN LaidNewStrategyInstrumentLegDefinitionRepeatingBlock :
+        LET laid == LaidNewStrategyInstrumentLegDefinitionRepeatingBlock[at]
+            read == DecodeNewStrategyInstrumentLegDefinitionRepeatingBlock(laid.sent)
+        IN  /\ EncodeNewStrategyInstrumentLegDefinitionRepeatingBlock(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* New Strategy Instrument laid out: what each field holds, and the bytes the model sends it as *)
+LaidNewStrategyInstrument ==
+    << [ value |-> [ incomingMessagesHeader                           |-> LaidIncomingMessagesHeader10[1].value,
+                     newStrategyInstrumentLegDefinitionRepeatingBlock |-> <<LaidNewStrategyInstrumentLegDefinitionRepeatingBlock[1].value, LaidNewStrategyInstrumentLegDefinitionRepeatingBlock[1].value>> ],
+         sent  |-> LaidIncomingMessagesHeader10[1].sent \o <<48, 50>> \o LaidNewStrategyInstrumentLegDefinitionRepeatingBlock[1].sent \o LaidNewStrategyInstrumentLegDefinitionRepeatingBlock[1].sent ] >>
+
+(* New Strategy Instrument writes every byte where the model places it, and reads it from there *)
+LayoutNewStrategyInstrument ==
+    \A at \in DOMAIN LaidNewStrategyInstrument :
+        LET laid == LaidNewStrategyInstrument[at]
+            read == DecodeNewStrategyInstrument(laid.sent)
+        IN  /\ EncodeNewStrategyInstrument(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incoming Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncomingMessagesHeader11 ==
+    << [ value |-> [ userTimestampLocalHhmmss |-> Placed(1, 6),
+                     traderId                 |-> Placed(7, 8),
+                     userSequenceId           |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Incoming Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutIncomingMessagesHeader11 ==
+    \A at \in DOMAIN LaidIncomingMessagesHeader11 :
+        LET laid == LaidIncomingMessagesHeader11[at]
+            read == DecodeIncomingMessagesHeader11(laid.sent)
+        IN  /\ EncodeIncomingMessagesHeader11(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Buying Clearing Data laid out: what each field holds, and the bytes the model sends it as *)
+LaidBuyingClearingData ==
+    << [ value |-> [ clearingInstruction |-> Placed(1, 12),
+                     accountType         |-> Placed(13, 1),
+                     openClose           |-> Placed(14, 1),
+                     hedgeSpec           |-> Placed(15, 1),
+                     filler5             |-> Placed(16, 5) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Buying Clearing Data writes every byte where the model places it, and reads it from there *)
+LayoutBuyingClearingData ==
+    \A at \in DOMAIN LaidBuyingClearingData :
+        LET laid == LaidBuyingClearingData[at]
+            read == DecodeBuyingClearingData(laid.sent)
+        IN  /\ EncodeBuyingClearingData(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Selling Clearing Data laid out: what each field holds, and the bytes the model sends it as *)
+LaidSellingClearingData ==
+    << [ value |-> [ clearingInstruction |-> Placed(1, 12),
+                     accountType         |-> Placed(13, 1),
+                     openClose           |-> Placed(14, 1),
+                     hedgeSpec           |-> Placed(15, 1),
+                     filler5             |-> Placed(16, 5) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Selling Clearing Data writes every byte where the model places it, and reads it from there *)
+LayoutSellingClearingData ==
+    \A at \in DOMAIN LaidSellingClearingData :
+        LET laid == LaidSellingClearingData[at]
+            read == DecodeSellingClearingData(laid.sent)
+        IN  /\ EncodeSellingClearingData(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Buying Owner Data laid out: what each field holds, and the bytes the model sends it as *)
+LaidBuyingOwnerData ==
+    << [ value |-> [ memo |-> Placed(1, 50) ],
+         sent  |-> Placed(1, 50) ] >>
+
+(* Buying Owner Data writes every byte where the model places it, and reads it from there *)
+LayoutBuyingOwnerData ==
+    \A at \in DOMAIN LaidBuyingOwnerData :
+        LET laid == LaidBuyingOwnerData[at]
+            read == DecodeBuyingOwnerData(laid.sent)
+        IN  /\ EncodeBuyingOwnerData(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Selling Owner Data laid out: what each field holds, and the bytes the model sends it as *)
+LaidSellingOwnerData ==
+    << [ value |-> [ memo |-> Placed(1, 50) ],
+         sent  |-> Placed(1, 50) ] >>
+
+(* Selling Owner Data writes every byte where the model places it, and reads it from there *)
+LayoutSellingOwnerData ==
+    \A at \in DOMAIN LaidSellingOwnerData :
+        LET laid == LaidSellingOwnerData[at]
+            read == DecodeSellingOwnerData(laid.sent)
+        IN  /\ EncodeSellingOwnerData(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Cross Entry laid out: what each field holds, and the bytes the model sends it as *)
+LaidCrossEntry ==
+    << [ value |-> [ incomingMessagesHeader |-> LaidIncomingMessagesHeader11[1].value,
+                     group                  |-> Placed(23, 2),
+                     instrument             |-> Placed(25, 4),
+                     filler1                |-> Placed(29, 1),
+                     quantity               |-> Placed(30, 8),
+                     price                  |-> Placed(38, 10),
+                     buyingClearingData     |-> LaidBuyingClearingData[1].value,
+                     sellingClearingData    |-> LaidSellingClearingData[1].value,
+                     buyingOwnerData        |-> LaidBuyingOwnerData[1].value,
+                     sellingOwnerData       |-> LaidSellingOwnerData[1].value,
+                     filler20               |-> Placed(188, 20) ],
+         sent  |-> LaidIncomingMessagesHeader11[1].sent \o Placed(23, 25) \o LaidBuyingClearingData[1].sent \o LaidSellingClearingData[1].sent \o LaidBuyingOwnerData[1].sent \o LaidSellingOwnerData[1].sent \o Placed(188, 20) ] >>
+
+(* Cross Entry writes every byte where the model places it, and reads it from there *)
+LayoutCrossEntry ==
+    \A at \in DOMAIN LaidCrossEntry :
+        LET laid == LaidCrossEntry[at]
+            read == DecodeCrossEntry(laid.sent)
+        IN  /\ EncodeCrossEntry(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incoming Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncomingMessagesHeader12 ==
+    << [ value |-> [ userTimestampLocalHhmmss |-> Placed(1, 6),
+                     traderId                 |-> Placed(7, 8),
+                     userSequenceId           |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Incoming Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutIncomingMessagesHeader12 ==
+    \A at \in DOMAIN LaidIncomingMessagesHeader12 :
+        LET laid == LaidIncomingMessagesHeader12[at]
+            read == DecodeIncomingMessagesHeader12(laid.sent)
+        IN  /\ EncodeIncomingMessagesHeader12(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Price 4 Quantity 2 Occurrence laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuotePrice4Quantity2Occurrence ==
+    << [ value |-> [ group          |-> Placed(1, 2),
+                     instrument     |-> Placed(3, 4),
+                     verbSide       |-> Placed(7, 1),
+                     quantitySignOr |-> Placed(8, 1),
+                     quantity2      |-> Placed(9, 2),
+                     price4         |-> Placed(11, 4) ],
+         sent  |-> Placed(1, 14) ] >>
+
+(* Bulk Quote Price 4 Quantity 2 Occurrence writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuotePrice4Quantity2Occurrence ==
+    \A at \in DOMAIN LaidBulkQuotePrice4Quantity2Occurrence :
+        LET laid == LaidBulkQuotePrice4Quantity2Occurrence[at]
+            read == DecodeBulkQuotePrice4Quantity2Occurrence(laid.sent)
+        IN  /\ EncodeBulkQuotePrice4Quantity2Occurrence(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Price 4 Quantity 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuotePrice4Quantity2 ==
+    << [ value |-> [ incomingMessagesHeader             |-> LaidIncomingMessagesHeader12[1].value,
+                     group                              |-> Placed(23, 2),
+                     quoteIdentifierOnThisGroup         |-> Placed(25, 8),
+                     bulkQuotePrice4Quantity2Occurrence |-> <<LaidBulkQuotePrice4Quantity2Occurrence[1].value, LaidBulkQuotePrice4Quantity2Occurrence[1].value>> ],
+         sent  |-> LaidIncomingMessagesHeader12[1].sent \o Placed(23, 10) \o <<48, 48, 50>> \o LaidBulkQuotePrice4Quantity2Occurrence[1].sent \o LaidBulkQuotePrice4Quantity2Occurrence[1].sent ] >>
+
+(* Bulk Quote Price 4 Quantity 2 writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuotePrice4Quantity2 ==
+    \A at \in DOMAIN LaidBulkQuotePrice4Quantity2 :
+        LET laid == LaidBulkQuotePrice4Quantity2[at]
+            read == DecodeBulkQuotePrice4Quantity2(laid.sent)
+        IN  /\ EncodeBulkQuotePrice4Quantity2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incoming Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncomingMessagesHeader13 ==
+    << [ value |-> [ userTimestampLocalHhmmss |-> Placed(1, 6),
+                     traderId                 |-> Placed(7, 8),
+                     userSequenceId           |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Incoming Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutIncomingMessagesHeader13 ==
+    \A at \in DOMAIN LaidIncomingMessagesHeader13 :
+        LET laid == LaidIncomingMessagesHeader13[at]
+            read == DecodeIncomingMessagesHeader13(laid.sent)
+        IN  /\ EncodeIncomingMessagesHeader13(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Price 6 Quantity 2 Occurrence laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuotePrice6Quantity2Occurrence ==
+    << [ value |-> [ group          |-> Placed(1, 2),
+                     instrument     |-> Placed(3, 4),
+                     verbSide       |-> Placed(7, 1),
+                     quantitySignOr |-> Placed(8, 1),
+                     quantity2      |-> Placed(9, 2),
+                     price6         |-> Placed(11, 6) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Bulk Quote Price 6 Quantity 2 Occurrence writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuotePrice6Quantity2Occurrence ==
+    \A at \in DOMAIN LaidBulkQuotePrice6Quantity2Occurrence :
+        LET laid == LaidBulkQuotePrice6Quantity2Occurrence[at]
+            read == DecodeBulkQuotePrice6Quantity2Occurrence(laid.sent)
+        IN  /\ EncodeBulkQuotePrice6Quantity2Occurrence(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Price 6 Quantity 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuotePrice6Quantity2 ==
+    << [ value |-> [ incomingMessagesHeader             |-> LaidIncomingMessagesHeader13[1].value,
+                     group                              |-> Placed(23, 2),
+                     quoteIdentifierOnThisGroup         |-> Placed(25, 8),
+                     bulkQuotePrice6Quantity2Occurrence |-> <<LaidBulkQuotePrice6Quantity2Occurrence[1].value, LaidBulkQuotePrice6Quantity2Occurrence[1].value>> ],
+         sent  |-> LaidIncomingMessagesHeader13[1].sent \o Placed(23, 10) \o <<48, 48, 50>> \o LaidBulkQuotePrice6Quantity2Occurrence[1].sent \o LaidBulkQuotePrice6Quantity2Occurrence[1].sent ] >>
+
+(* Bulk Quote Price 6 Quantity 2 writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuotePrice6Quantity2 ==
+    \A at \in DOMAIN LaidBulkQuotePrice6Quantity2 :
+        LET laid == LaidBulkQuotePrice6Quantity2[at]
+            read == DecodeBulkQuotePrice6Quantity2(laid.sent)
+        IN  /\ EncodeBulkQuotePrice6Quantity2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incoming Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncomingMessagesHeader14 ==
+    << [ value |-> [ userTimestampLocalHhmmss |-> Placed(1, 6),
+                     traderId                 |-> Placed(7, 8),
+                     userSequenceId           |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Incoming Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutIncomingMessagesHeader14 ==
+    \A at \in DOMAIN LaidIncomingMessagesHeader14 :
+        LET laid == LaidIncomingMessagesHeader14[at]
+            read == DecodeIncomingMessagesHeader14(laid.sent)
+        IN  /\ EncodeIncomingMessagesHeader14(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Price 8 Quantity 2 Occurrence laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuotePrice8Quantity2Occurrence ==
+    << [ value |-> [ group          |-> Placed(1, 2),
+                     instrument     |-> Placed(3, 4),
+                     verbSide       |-> Placed(7, 1),
+                     quantitySignOr |-> Placed(8, 1),
+                     quantity2      |-> Placed(9, 2),
+                     price8         |-> Placed(11, 8) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Bulk Quote Price 8 Quantity 2 Occurrence writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuotePrice8Quantity2Occurrence ==
+    \A at \in DOMAIN LaidBulkQuotePrice8Quantity2Occurrence :
+        LET laid == LaidBulkQuotePrice8Quantity2Occurrence[at]
+            read == DecodeBulkQuotePrice8Quantity2Occurrence(laid.sent)
+        IN  /\ EncodeBulkQuotePrice8Quantity2Occurrence(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Price 8 Quantity 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuotePrice8Quantity2 ==
+    << [ value |-> [ incomingMessagesHeader             |-> LaidIncomingMessagesHeader14[1].value,
+                     group                              |-> Placed(23, 2),
+                     quoteIdentifierOnThisGroup         |-> Placed(25, 8),
+                     bulkQuotePrice8Quantity2Occurrence |-> <<LaidBulkQuotePrice8Quantity2Occurrence[1].value, LaidBulkQuotePrice8Quantity2Occurrence[1].value>> ],
+         sent  |-> LaidIncomingMessagesHeader14[1].sent \o Placed(23, 10) \o <<48, 48, 50>> \o LaidBulkQuotePrice8Quantity2Occurrence[1].sent \o LaidBulkQuotePrice8Quantity2Occurrence[1].sent ] >>
+
+(* Bulk Quote Price 8 Quantity 2 writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuotePrice8Quantity2 ==
+    \A at \in DOMAIN LaidBulkQuotePrice8Quantity2 :
+        LET laid == LaidBulkQuotePrice8Quantity2[at]
+            read == DecodeBulkQuotePrice8Quantity2(laid.sent)
+        IN  /\ EncodeBulkQuotePrice8Quantity2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incoming Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncomingMessagesHeader15 ==
+    << [ value |-> [ userTimestampLocalHhmmss |-> Placed(1, 6),
+                     traderId                 |-> Placed(7, 8),
+                     userSequenceId           |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Incoming Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutIncomingMessagesHeader15 ==
+    \A at \in DOMAIN LaidIncomingMessagesHeader15 :
+        LET laid == LaidIncomingMessagesHeader15[at]
+            read == DecodeIncomingMessagesHeader15(laid.sent)
+        IN  /\ EncodeIncomingMessagesHeader15(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Price 10 Quantity 2 Occurrence laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuotePrice10Quantity2Occurrence ==
+    << [ value |-> [ group          |-> Placed(1, 2),
+                     instrument     |-> Placed(3, 4),
+                     verbSide       |-> Placed(7, 1),
+                     quantitySignOr |-> Placed(8, 1),
+                     quantity2      |-> Placed(9, 2),
+                     price          |-> Placed(11, 10) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Bulk Quote Price 10 Quantity 2 Occurrence writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuotePrice10Quantity2Occurrence ==
+    \A at \in DOMAIN LaidBulkQuotePrice10Quantity2Occurrence :
+        LET laid == LaidBulkQuotePrice10Quantity2Occurrence[at]
+            read == DecodeBulkQuotePrice10Quantity2Occurrence(laid.sent)
+        IN  /\ EncodeBulkQuotePrice10Quantity2Occurrence(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Price 10 Quantity 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuotePrice10Quantity2 ==
+    << [ value |-> [ incomingMessagesHeader              |-> LaidIncomingMessagesHeader15[1].value,
+                     group                               |-> Placed(23, 2),
+                     quoteIdentifierOnThisGroup          |-> Placed(25, 8),
+                     bulkQuotePrice10Quantity2Occurrence |-> <<LaidBulkQuotePrice10Quantity2Occurrence[1].value, LaidBulkQuotePrice10Quantity2Occurrence[1].value>> ],
+         sent  |-> LaidIncomingMessagesHeader15[1].sent \o Placed(23, 10) \o <<48, 48, 50>> \o LaidBulkQuotePrice10Quantity2Occurrence[1].sent \o LaidBulkQuotePrice10Quantity2Occurrence[1].sent ] >>
+
+(* Bulk Quote Price 10 Quantity 2 writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuotePrice10Quantity2 ==
+    \A at \in DOMAIN LaidBulkQuotePrice10Quantity2 :
+        LET laid == LaidBulkQuotePrice10Quantity2[at]
+            read == DecodeBulkQuotePrice10Quantity2(laid.sent)
+        IN  /\ EncodeBulkQuotePrice10Quantity2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incoming Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncomingMessagesHeader16 ==
+    << [ value |-> [ userTimestampLocalHhmmss |-> Placed(1, 6),
+                     traderId                 |-> Placed(7, 8),
+                     userSequenceId           |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Incoming Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutIncomingMessagesHeader16 ==
+    \A at \in DOMAIN LaidIncomingMessagesHeader16 :
+        LET laid == LaidIncomingMessagesHeader16[at]
+            read == DecodeIncomingMessagesHeader16(laid.sent)
+        IN  /\ EncodeIncomingMessagesHeader16(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Price 4 Quantity 4 Occurrence laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuotePrice4Quantity4Occurrence ==
+    << [ value |-> [ group          |-> Placed(1, 2),
+                     instrument     |-> Placed(3, 4),
+                     verbSide       |-> Placed(7, 1),
+                     quantitySignOr |-> Placed(8, 1),
+                     quantity4      |-> Placed(9, 4),
+                     price4         |-> Placed(13, 4) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Bulk Quote Price 4 Quantity 4 Occurrence writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuotePrice4Quantity4Occurrence ==
+    \A at \in DOMAIN LaidBulkQuotePrice4Quantity4Occurrence :
+        LET laid == LaidBulkQuotePrice4Quantity4Occurrence[at]
+            read == DecodeBulkQuotePrice4Quantity4Occurrence(laid.sent)
+        IN  /\ EncodeBulkQuotePrice4Quantity4Occurrence(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Price 4 Quantity 4 laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuotePrice4Quantity4 ==
+    << [ value |-> [ incomingMessagesHeader             |-> LaidIncomingMessagesHeader16[1].value,
+                     group                              |-> Placed(23, 2),
+                     quoteIdentifierOnThisGroup         |-> Placed(25, 8),
+                     bulkQuotePrice4Quantity4Occurrence |-> <<LaidBulkQuotePrice4Quantity4Occurrence[1].value, LaidBulkQuotePrice4Quantity4Occurrence[1].value>> ],
+         sent  |-> LaidIncomingMessagesHeader16[1].sent \o Placed(23, 10) \o <<48, 48, 50>> \o LaidBulkQuotePrice4Quantity4Occurrence[1].sent \o LaidBulkQuotePrice4Quantity4Occurrence[1].sent ] >>
+
+(* Bulk Quote Price 4 Quantity 4 writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuotePrice4Quantity4 ==
+    \A at \in DOMAIN LaidBulkQuotePrice4Quantity4 :
+        LET laid == LaidBulkQuotePrice4Quantity4[at]
+            read == DecodeBulkQuotePrice4Quantity4(laid.sent)
+        IN  /\ EncodeBulkQuotePrice4Quantity4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incoming Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncomingMessagesHeader17 ==
+    << [ value |-> [ userTimestampLocalHhmmss |-> Placed(1, 6),
+                     traderId                 |-> Placed(7, 8),
+                     userSequenceId           |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Incoming Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutIncomingMessagesHeader17 ==
+    \A at \in DOMAIN LaidIncomingMessagesHeader17 :
+        LET laid == LaidIncomingMessagesHeader17[at]
+            read == DecodeIncomingMessagesHeader17(laid.sent)
+        IN  /\ EncodeIncomingMessagesHeader17(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Price 6 Quantity 4 Occurrence laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuotePrice6Quantity4Occurrence ==
+    << [ value |-> [ group          |-> Placed(1, 2),
+                     instrument     |-> Placed(3, 4),
+                     verbSide       |-> Placed(7, 1),
+                     quantitySignOr |-> Placed(8, 1),
+                     quantity4      |-> Placed(9, 4),
+                     price6         |-> Placed(13, 6) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Bulk Quote Price 6 Quantity 4 Occurrence writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuotePrice6Quantity4Occurrence ==
+    \A at \in DOMAIN LaidBulkQuotePrice6Quantity4Occurrence :
+        LET laid == LaidBulkQuotePrice6Quantity4Occurrence[at]
+            read == DecodeBulkQuotePrice6Quantity4Occurrence(laid.sent)
+        IN  /\ EncodeBulkQuotePrice6Quantity4Occurrence(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Price 6 Quantity 4 laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuotePrice6Quantity4 ==
+    << [ value |-> [ incomingMessagesHeader             |-> LaidIncomingMessagesHeader17[1].value,
+                     group                              |-> Placed(23, 2),
+                     quoteIdentifierOnThisGroup         |-> Placed(25, 8),
+                     bulkQuotePrice6Quantity4Occurrence |-> <<LaidBulkQuotePrice6Quantity4Occurrence[1].value, LaidBulkQuotePrice6Quantity4Occurrence[1].value>> ],
+         sent  |-> LaidIncomingMessagesHeader17[1].sent \o Placed(23, 10) \o <<48, 48, 50>> \o LaidBulkQuotePrice6Quantity4Occurrence[1].sent \o LaidBulkQuotePrice6Quantity4Occurrence[1].sent ] >>
+
+(* Bulk Quote Price 6 Quantity 4 writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuotePrice6Quantity4 ==
+    \A at \in DOMAIN LaidBulkQuotePrice6Quantity4 :
+        LET laid == LaidBulkQuotePrice6Quantity4[at]
+            read == DecodeBulkQuotePrice6Quantity4(laid.sent)
+        IN  /\ EncodeBulkQuotePrice6Quantity4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incoming Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncomingMessagesHeader18 ==
+    << [ value |-> [ userTimestampLocalHhmmss |-> Placed(1, 6),
+                     traderId                 |-> Placed(7, 8),
+                     userSequenceId           |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Incoming Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutIncomingMessagesHeader18 ==
+    \A at \in DOMAIN LaidIncomingMessagesHeader18 :
+        LET laid == LaidIncomingMessagesHeader18[at]
+            read == DecodeIncomingMessagesHeader18(laid.sent)
+        IN  /\ EncodeIncomingMessagesHeader18(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Price 8 Quantity 4 Occurrence laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuotePrice8Quantity4Occurrence ==
+    << [ value |-> [ group          |-> Placed(1, 2),
+                     instrument     |-> Placed(3, 4),
+                     verbSide       |-> Placed(7, 1),
+                     quantitySignOr |-> Placed(8, 1),
+                     quantity4      |-> Placed(9, 4),
+                     price8         |-> Placed(13, 8) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Bulk Quote Price 8 Quantity 4 Occurrence writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuotePrice8Quantity4Occurrence ==
+    \A at \in DOMAIN LaidBulkQuotePrice8Quantity4Occurrence :
+        LET laid == LaidBulkQuotePrice8Quantity4Occurrence[at]
+            read == DecodeBulkQuotePrice8Quantity4Occurrence(laid.sent)
+        IN  /\ EncodeBulkQuotePrice8Quantity4Occurrence(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Price 8 Quantity 4 laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuotePrice8Quantity4 ==
+    << [ value |-> [ incomingMessagesHeader             |-> LaidIncomingMessagesHeader18[1].value,
+                     group                              |-> Placed(23, 2),
+                     quoteIdentifierOnThisGroup         |-> Placed(25, 8),
+                     bulkQuotePrice8Quantity4Occurrence |-> <<LaidBulkQuotePrice8Quantity4Occurrence[1].value, LaidBulkQuotePrice8Quantity4Occurrence[1].value>> ],
+         sent  |-> LaidIncomingMessagesHeader18[1].sent \o Placed(23, 10) \o <<48, 48, 50>> \o LaidBulkQuotePrice8Quantity4Occurrence[1].sent \o LaidBulkQuotePrice8Quantity4Occurrence[1].sent ] >>
+
+(* Bulk Quote Price 8 Quantity 4 writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuotePrice8Quantity4 ==
+    \A at \in DOMAIN LaidBulkQuotePrice8Quantity4 :
+        LET laid == LaidBulkQuotePrice8Quantity4[at]
+            read == DecodeBulkQuotePrice8Quantity4(laid.sent)
+        IN  /\ EncodeBulkQuotePrice8Quantity4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incoming Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncomingMessagesHeader19 ==
+    << [ value |-> [ userTimestampLocalHhmmss |-> Placed(1, 6),
+                     traderId                 |-> Placed(7, 8),
+                     userSequenceId           |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Incoming Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutIncomingMessagesHeader19 ==
+    \A at \in DOMAIN LaidIncomingMessagesHeader19 :
+        LET laid == LaidIncomingMessagesHeader19[at]
+            read == DecodeIncomingMessagesHeader19(laid.sent)
+        IN  /\ EncodeIncomingMessagesHeader19(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Price 10 Quantity 4 Occurrence laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuotePrice10Quantity4Occurrence ==
+    << [ value |-> [ group          |-> Placed(1, 2),
+                     instrument     |-> Placed(3, 4),
+                     verbSide       |-> Placed(7, 1),
+                     quantitySignOr |-> Placed(8, 1),
+                     quantity4      |-> Placed(9, 4),
+                     price          |-> Placed(13, 10) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Bulk Quote Price 10 Quantity 4 Occurrence writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuotePrice10Quantity4Occurrence ==
+    \A at \in DOMAIN LaidBulkQuotePrice10Quantity4Occurrence :
+        LET laid == LaidBulkQuotePrice10Quantity4Occurrence[at]
+            read == DecodeBulkQuotePrice10Quantity4Occurrence(laid.sent)
+        IN  /\ EncodeBulkQuotePrice10Quantity4Occurrence(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Price 10 Quantity 4 laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuotePrice10Quantity4 ==
+    << [ value |-> [ incomingMessagesHeader              |-> LaidIncomingMessagesHeader19[1].value,
+                     group                               |-> Placed(23, 2),
+                     quoteIdentifierOnThisGroup          |-> Placed(25, 8),
+                     bulkQuotePrice10Quantity4Occurrence |-> <<LaidBulkQuotePrice10Quantity4Occurrence[1].value, LaidBulkQuotePrice10Quantity4Occurrence[1].value>> ],
+         sent  |-> LaidIncomingMessagesHeader19[1].sent \o Placed(23, 10) \o <<48, 48, 50>> \o LaidBulkQuotePrice10Quantity4Occurrence[1].sent \o LaidBulkQuotePrice10Quantity4Occurrence[1].sent ] >>
+
+(* Bulk Quote Price 10 Quantity 4 writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuotePrice10Quantity4 ==
+    \A at \in DOMAIN LaidBulkQuotePrice10Quantity4 :
+        LET laid == LaidBulkQuotePrice10Quantity4[at]
+            read == DecodeBulkQuotePrice10Quantity4(laid.sent)
+        IN  /\ EncodeBulkQuotePrice10Quantity4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incoming Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncomingMessagesHeader20 ==
+    << [ value |-> [ userTimestampLocalHhmmss |-> Placed(1, 6),
+                     traderId                 |-> Placed(7, 8),
+                     userSequenceId           |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Incoming Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutIncomingMessagesHeader20 ==
+    \A at \in DOMAIN LaidIncomingMessagesHeader20 :
+        LET laid == LaidIncomingMessagesHeader20[at]
+            read == DecodeIncomingMessagesHeader20(laid.sent)
+        IN  /\ EncodeIncomingMessagesHeader20(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Price 4 Quantity 6 Occurrence laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuotePrice4Quantity6Occurrence ==
+    << [ value |-> [ group          |-> Placed(1, 2),
+                     instrument     |-> Placed(3, 4),
+                     verbSide       |-> Placed(7, 1),
+                     quantitySignOr |-> Placed(8, 1),
+                     quantity6      |-> Placed(9, 6),
+                     price4         |-> Placed(15, 4) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Bulk Quote Price 4 Quantity 6 Occurrence writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuotePrice4Quantity6Occurrence ==
+    \A at \in DOMAIN LaidBulkQuotePrice4Quantity6Occurrence :
+        LET laid == LaidBulkQuotePrice4Quantity6Occurrence[at]
+            read == DecodeBulkQuotePrice4Quantity6Occurrence(laid.sent)
+        IN  /\ EncodeBulkQuotePrice4Quantity6Occurrence(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Price 4 Quantity 6 laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuotePrice4Quantity6 ==
+    << [ value |-> [ incomingMessagesHeader             |-> LaidIncomingMessagesHeader20[1].value,
+                     group                              |-> Placed(23, 2),
+                     quoteIdentifierOnThisGroup         |-> Placed(25, 8),
+                     bulkQuotePrice4Quantity6Occurrence |-> <<LaidBulkQuotePrice4Quantity6Occurrence[1].value, LaidBulkQuotePrice4Quantity6Occurrence[1].value>> ],
+         sent  |-> LaidIncomingMessagesHeader20[1].sent \o Placed(23, 10) \o <<48, 48, 50>> \o LaidBulkQuotePrice4Quantity6Occurrence[1].sent \o LaidBulkQuotePrice4Quantity6Occurrence[1].sent ] >>
+
+(* Bulk Quote Price 4 Quantity 6 writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuotePrice4Quantity6 ==
+    \A at \in DOMAIN LaidBulkQuotePrice4Quantity6 :
+        LET laid == LaidBulkQuotePrice4Quantity6[at]
+            read == DecodeBulkQuotePrice4Quantity6(laid.sent)
+        IN  /\ EncodeBulkQuotePrice4Quantity6(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incoming Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncomingMessagesHeader21 ==
+    << [ value |-> [ userTimestampLocalHhmmss |-> Placed(1, 6),
+                     traderId                 |-> Placed(7, 8),
+                     userSequenceId           |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Incoming Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutIncomingMessagesHeader21 ==
+    \A at \in DOMAIN LaidIncomingMessagesHeader21 :
+        LET laid == LaidIncomingMessagesHeader21[at]
+            read == DecodeIncomingMessagesHeader21(laid.sent)
+        IN  /\ EncodeIncomingMessagesHeader21(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Price 6 Quantity 6 Occurrence laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuotePrice6Quantity6Occurrence ==
+    << [ value |-> [ group          |-> Placed(1, 2),
+                     instrument     |-> Placed(3, 4),
+                     verbSide       |-> Placed(7, 1),
+                     quantitySignOr |-> Placed(8, 1),
+                     quantity6      |-> Placed(9, 6),
+                     price6         |-> Placed(15, 6) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Bulk Quote Price 6 Quantity 6 Occurrence writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuotePrice6Quantity6Occurrence ==
+    \A at \in DOMAIN LaidBulkQuotePrice6Quantity6Occurrence :
+        LET laid == LaidBulkQuotePrice6Quantity6Occurrence[at]
+            read == DecodeBulkQuotePrice6Quantity6Occurrence(laid.sent)
+        IN  /\ EncodeBulkQuotePrice6Quantity6Occurrence(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Price 6 Quantity 6 laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuotePrice6Quantity6 ==
+    << [ value |-> [ incomingMessagesHeader             |-> LaidIncomingMessagesHeader21[1].value,
+                     group                              |-> Placed(23, 2),
+                     quoteIdentifierOnThisGroup         |-> Placed(25, 8),
+                     bulkQuotePrice6Quantity6Occurrence |-> <<LaidBulkQuotePrice6Quantity6Occurrence[1].value, LaidBulkQuotePrice6Quantity6Occurrence[1].value>> ],
+         sent  |-> LaidIncomingMessagesHeader21[1].sent \o Placed(23, 10) \o <<48, 48, 50>> \o LaidBulkQuotePrice6Quantity6Occurrence[1].sent \o LaidBulkQuotePrice6Quantity6Occurrence[1].sent ] >>
+
+(* Bulk Quote Price 6 Quantity 6 writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuotePrice6Quantity6 ==
+    \A at \in DOMAIN LaidBulkQuotePrice6Quantity6 :
+        LET laid == LaidBulkQuotePrice6Quantity6[at]
+            read == DecodeBulkQuotePrice6Quantity6(laid.sent)
+        IN  /\ EncodeBulkQuotePrice6Quantity6(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incoming Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncomingMessagesHeader22 ==
+    << [ value |-> [ userTimestampLocalHhmmss |-> Placed(1, 6),
+                     traderId                 |-> Placed(7, 8),
+                     userSequenceId           |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Incoming Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutIncomingMessagesHeader22 ==
+    \A at \in DOMAIN LaidIncomingMessagesHeader22 :
+        LET laid == LaidIncomingMessagesHeader22[at]
+            read == DecodeIncomingMessagesHeader22(laid.sent)
+        IN  /\ EncodeIncomingMessagesHeader22(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Price 8 Quantity 6 Occurrence laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuotePrice8Quantity6Occurrence ==
+    << [ value |-> [ group          |-> Placed(1, 2),
+                     instrument     |-> Placed(3, 4),
+                     verbSide       |-> Placed(7, 1),
+                     quantitySignOr |-> Placed(8, 1),
+                     quantity6      |-> Placed(9, 6),
+                     price8         |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Bulk Quote Price 8 Quantity 6 Occurrence writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuotePrice8Quantity6Occurrence ==
+    \A at \in DOMAIN LaidBulkQuotePrice8Quantity6Occurrence :
+        LET laid == LaidBulkQuotePrice8Quantity6Occurrence[at]
+            read == DecodeBulkQuotePrice8Quantity6Occurrence(laid.sent)
+        IN  /\ EncodeBulkQuotePrice8Quantity6Occurrence(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Price 8 Quantity 6 laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuotePrice8Quantity6 ==
+    << [ value |-> [ incomingMessagesHeader             |-> LaidIncomingMessagesHeader22[1].value,
+                     group                              |-> Placed(23, 2),
+                     quoteIdentifierOnThisGroup         |-> Placed(25, 8),
+                     bulkQuotePrice8Quantity6Occurrence |-> <<LaidBulkQuotePrice8Quantity6Occurrence[1].value, LaidBulkQuotePrice8Quantity6Occurrence[1].value>> ],
+         sent  |-> LaidIncomingMessagesHeader22[1].sent \o Placed(23, 10) \o <<48, 48, 50>> \o LaidBulkQuotePrice8Quantity6Occurrence[1].sent \o LaidBulkQuotePrice8Quantity6Occurrence[1].sent ] >>
+
+(* Bulk Quote Price 8 Quantity 6 writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuotePrice8Quantity6 ==
+    \A at \in DOMAIN LaidBulkQuotePrice8Quantity6 :
+        LET laid == LaidBulkQuotePrice8Quantity6[at]
+            read == DecodeBulkQuotePrice8Quantity6(laid.sent)
+        IN  /\ EncodeBulkQuotePrice8Quantity6(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incoming Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncomingMessagesHeader23 ==
+    << [ value |-> [ userTimestampLocalHhmmss |-> Placed(1, 6),
+                     traderId                 |-> Placed(7, 8),
+                     userSequenceId           |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Incoming Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutIncomingMessagesHeader23 ==
+    \A at \in DOMAIN LaidIncomingMessagesHeader23 :
+        LET laid == LaidIncomingMessagesHeader23[at]
+            read == DecodeIncomingMessagesHeader23(laid.sent)
+        IN  /\ EncodeIncomingMessagesHeader23(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Price 10 Quantity 6 Occurrence laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuotePrice10Quantity6Occurrence ==
+    << [ value |-> [ group          |-> Placed(1, 2),
+                     instrument     |-> Placed(3, 4),
+                     verbSide       |-> Placed(7, 1),
+                     quantitySignOr |-> Placed(8, 1),
+                     quantity6      |-> Placed(9, 6),
+                     price          |-> Placed(15, 10) ],
+         sent  |-> Placed(1, 24) ] >>
+
+(* Bulk Quote Price 10 Quantity 6 Occurrence writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuotePrice10Quantity6Occurrence ==
+    \A at \in DOMAIN LaidBulkQuotePrice10Quantity6Occurrence :
+        LET laid == LaidBulkQuotePrice10Quantity6Occurrence[at]
+            read == DecodeBulkQuotePrice10Quantity6Occurrence(laid.sent)
+        IN  /\ EncodeBulkQuotePrice10Quantity6Occurrence(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Price 10 Quantity 6 laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuotePrice10Quantity6 ==
+    << [ value |-> [ incomingMessagesHeader              |-> LaidIncomingMessagesHeader23[1].value,
+                     group                               |-> Placed(23, 2),
+                     quoteIdentifierOnThisGroup          |-> Placed(25, 8),
+                     bulkQuotePrice10Quantity6Occurrence |-> <<LaidBulkQuotePrice10Quantity6Occurrence[1].value, LaidBulkQuotePrice10Quantity6Occurrence[1].value>> ],
+         sent  |-> LaidIncomingMessagesHeader23[1].sent \o Placed(23, 10) \o <<48, 48, 50>> \o LaidBulkQuotePrice10Quantity6Occurrence[1].sent \o LaidBulkQuotePrice10Quantity6Occurrence[1].sent ] >>
+
+(* Bulk Quote Price 10 Quantity 6 writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuotePrice10Quantity6 ==
+    \A at \in DOMAIN LaidBulkQuotePrice10Quantity6 :
+        LET laid == LaidBulkQuotePrice10Quantity6[at]
+            read == DecodeBulkQuotePrice10Quantity6(laid.sent)
+        IN  /\ EncodeBulkQuotePrice10Quantity6(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incoming Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncomingMessagesHeader24 ==
+    << [ value |-> [ userTimestampLocalHhmmss |-> Placed(1, 6),
+                     traderId                 |-> Placed(7, 8),
+                     userSequenceId           |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Incoming Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutIncomingMessagesHeader24 ==
+    \A at \in DOMAIN LaidIncomingMessagesHeader24 :
+        LET laid == LaidIncomingMessagesHeader24[at]
+            read == DecodeIncomingMessagesHeader24(laid.sent)
+        IN  /\ EncodeIncomingMessagesHeader24(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Price 4 Quantity 8 Occurrence laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuotePrice4Quantity8Occurrence ==
+    << [ value |-> [ group          |-> Placed(1, 2),
+                     instrument     |-> Placed(3, 4),
+                     verbSide       |-> Placed(7, 1),
+                     quantitySignOr |-> Placed(8, 1),
+                     quantity       |-> Placed(9, 8),
+                     price4         |-> Placed(17, 4) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Bulk Quote Price 4 Quantity 8 Occurrence writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuotePrice4Quantity8Occurrence ==
+    \A at \in DOMAIN LaidBulkQuotePrice4Quantity8Occurrence :
+        LET laid == LaidBulkQuotePrice4Quantity8Occurrence[at]
+            read == DecodeBulkQuotePrice4Quantity8Occurrence(laid.sent)
+        IN  /\ EncodeBulkQuotePrice4Quantity8Occurrence(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Price 4 Quantity 8 laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuotePrice4Quantity8 ==
+    << [ value |-> [ incomingMessagesHeader             |-> LaidIncomingMessagesHeader24[1].value,
+                     group                              |-> Placed(23, 2),
+                     quoteIdentifierOnThisGroup         |-> Placed(25, 8),
+                     bulkQuotePrice4Quantity8Occurrence |-> <<LaidBulkQuotePrice4Quantity8Occurrence[1].value, LaidBulkQuotePrice4Quantity8Occurrence[1].value>> ],
+         sent  |-> LaidIncomingMessagesHeader24[1].sent \o Placed(23, 10) \o <<48, 48, 50>> \o LaidBulkQuotePrice4Quantity8Occurrence[1].sent \o LaidBulkQuotePrice4Quantity8Occurrence[1].sent ] >>
+
+(* Bulk Quote Price 4 Quantity 8 writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuotePrice4Quantity8 ==
+    \A at \in DOMAIN LaidBulkQuotePrice4Quantity8 :
+        LET laid == LaidBulkQuotePrice4Quantity8[at]
+            read == DecodeBulkQuotePrice4Quantity8(laid.sent)
+        IN  /\ EncodeBulkQuotePrice4Quantity8(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incoming Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncomingMessagesHeader25 ==
+    << [ value |-> [ userTimestampLocalHhmmss |-> Placed(1, 6),
+                     traderId                 |-> Placed(7, 8),
+                     userSequenceId           |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Incoming Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutIncomingMessagesHeader25 ==
+    \A at \in DOMAIN LaidIncomingMessagesHeader25 :
+        LET laid == LaidIncomingMessagesHeader25[at]
+            read == DecodeIncomingMessagesHeader25(laid.sent)
+        IN  /\ EncodeIncomingMessagesHeader25(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Price 6 Quantity 8 Occurrence laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuotePrice6Quantity8Occurrence ==
+    << [ value |-> [ group          |-> Placed(1, 2),
+                     instrument     |-> Placed(3, 4),
+                     verbSide       |-> Placed(7, 1),
+                     quantitySignOr |-> Placed(8, 1),
+                     quantity       |-> Placed(9, 8),
+                     price6         |-> Placed(17, 6) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Bulk Quote Price 6 Quantity 8 Occurrence writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuotePrice6Quantity8Occurrence ==
+    \A at \in DOMAIN LaidBulkQuotePrice6Quantity8Occurrence :
+        LET laid == LaidBulkQuotePrice6Quantity8Occurrence[at]
+            read == DecodeBulkQuotePrice6Quantity8Occurrence(laid.sent)
+        IN  /\ EncodeBulkQuotePrice6Quantity8Occurrence(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Price 6 Quantity 8 laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuotePrice6Quantity8 ==
+    << [ value |-> [ incomingMessagesHeader             |-> LaidIncomingMessagesHeader25[1].value,
+                     group                              |-> Placed(23, 2),
+                     quoteIdentifierOnThisGroup         |-> Placed(25, 8),
+                     bulkQuotePrice6Quantity8Occurrence |-> <<LaidBulkQuotePrice6Quantity8Occurrence[1].value, LaidBulkQuotePrice6Quantity8Occurrence[1].value>> ],
+         sent  |-> LaidIncomingMessagesHeader25[1].sent \o Placed(23, 10) \o <<48, 48, 50>> \o LaidBulkQuotePrice6Quantity8Occurrence[1].sent \o LaidBulkQuotePrice6Quantity8Occurrence[1].sent ] >>
+
+(* Bulk Quote Price 6 Quantity 8 writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuotePrice6Quantity8 ==
+    \A at \in DOMAIN LaidBulkQuotePrice6Quantity8 :
+        LET laid == LaidBulkQuotePrice6Quantity8[at]
+            read == DecodeBulkQuotePrice6Quantity8(laid.sent)
+        IN  /\ EncodeBulkQuotePrice6Quantity8(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incoming Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncomingMessagesHeader26 ==
+    << [ value |-> [ userTimestampLocalHhmmss |-> Placed(1, 6),
+                     traderId                 |-> Placed(7, 8),
+                     userSequenceId           |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Incoming Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutIncomingMessagesHeader26 ==
+    \A at \in DOMAIN LaidIncomingMessagesHeader26 :
+        LET laid == LaidIncomingMessagesHeader26[at]
+            read == DecodeIncomingMessagesHeader26(laid.sent)
+        IN  /\ EncodeIncomingMessagesHeader26(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Price 8 Quantity 8 Occurrence laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuotePrice8Quantity8Occurrence ==
+    << [ value |-> [ group          |-> Placed(1, 2),
+                     instrument     |-> Placed(3, 4),
+                     verbSide       |-> Placed(7, 1),
+                     quantitySignOr |-> Placed(8, 1),
+                     quantity       |-> Placed(9, 8),
+                     price8         |-> Placed(17, 8) ],
+         sent  |-> Placed(1, 24) ] >>
+
+(* Bulk Quote Price 8 Quantity 8 Occurrence writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuotePrice8Quantity8Occurrence ==
+    \A at \in DOMAIN LaidBulkQuotePrice8Quantity8Occurrence :
+        LET laid == LaidBulkQuotePrice8Quantity8Occurrence[at]
+            read == DecodeBulkQuotePrice8Quantity8Occurrence(laid.sent)
+        IN  /\ EncodeBulkQuotePrice8Quantity8Occurrence(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Price 8 Quantity 8 laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuotePrice8Quantity8 ==
+    << [ value |-> [ incomingMessagesHeader             |-> LaidIncomingMessagesHeader26[1].value,
+                     group                              |-> Placed(23, 2),
+                     quoteIdentifierOnThisGroup         |-> Placed(25, 8),
+                     bulkQuotePrice8Quantity8Occurrence |-> <<LaidBulkQuotePrice8Quantity8Occurrence[1].value, LaidBulkQuotePrice8Quantity8Occurrence[1].value>> ],
+         sent  |-> LaidIncomingMessagesHeader26[1].sent \o Placed(23, 10) \o <<48, 48, 50>> \o LaidBulkQuotePrice8Quantity8Occurrence[1].sent \o LaidBulkQuotePrice8Quantity8Occurrence[1].sent ] >>
+
+(* Bulk Quote Price 8 Quantity 8 writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuotePrice8Quantity8 ==
+    \A at \in DOMAIN LaidBulkQuotePrice8Quantity8 :
+        LET laid == LaidBulkQuotePrice8Quantity8[at]
+            read == DecodeBulkQuotePrice8Quantity8(laid.sent)
+        IN  /\ EncodeBulkQuotePrice8Quantity8(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incoming Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncomingMessagesHeader27 ==
+    << [ value |-> [ userTimestampLocalHhmmss |-> Placed(1, 6),
+                     traderId                 |-> Placed(7, 8),
+                     userSequenceId           |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Incoming Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutIncomingMessagesHeader27 ==
+    \A at \in DOMAIN LaidIncomingMessagesHeader27 :
+        LET laid == LaidIncomingMessagesHeader27[at]
+            read == DecodeIncomingMessagesHeader27(laid.sent)
+        IN  /\ EncodeIncomingMessagesHeader27(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Occurrence laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuoteOccurrence ==
+    << [ value |-> [ group          |-> Placed(1, 2),
+                     instrument     |-> Placed(3, 4),
+                     verbSide       |-> Placed(7, 1),
+                     quantitySignOr |-> Placed(8, 1),
+                     quantity       |-> Placed(9, 8),
+                     price          |-> Placed(17, 10) ],
+         sent  |-> Placed(1, 26) ] >>
+
+(* Bulk Quote Occurrence writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuoteOccurrence ==
+    \A at \in DOMAIN LaidBulkQuoteOccurrence :
+        LET laid == LaidBulkQuoteOccurrence[at]
+            read == DecodeBulkQuoteOccurrence(laid.sent)
+        IN  /\ EncodeBulkQuoteOccurrence(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuote ==
+    << [ value |-> [ incomingMessagesHeader     |-> LaidIncomingMessagesHeader27[1].value,
+                     group                      |-> Placed(23, 2),
+                     quoteIdentifierOnThisGroup |-> Placed(25, 8),
+                     bulkQuoteOccurrence        |-> <<LaidBulkQuoteOccurrence[1].value, LaidBulkQuoteOccurrence[1].value>> ],
+         sent  |-> LaidIncomingMessagesHeader27[1].sent \o Placed(23, 10) \o <<48, 48, 50>> \o LaidBulkQuoteOccurrence[1].sent \o LaidBulkQuoteOccurrence[1].sent ] >>
+
+(* Bulk Quote writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuote ==
+    \A at \in DOMAIN LaidBulkQuote :
+        LET laid == LaidBulkQuote[at]
+            read == DecodeBulkQuote(laid.sent)
+        IN  /\ EncodeBulkQuote(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incoming Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncomingMessagesHeader28 ==
+    << [ value |-> [ userTimestampLocalHhmmss |-> Placed(1, 6),
+                     traderId                 |-> Placed(7, 8),
+                     userSequenceId           |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Incoming Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutIncomingMessagesHeader28 ==
+    \A at \in DOMAIN LaidIncomingMessagesHeader28 :
+        LET laid == LaidIncomingMessagesHeader28[at]
+            read == DecodeIncomingMessagesHeader28(laid.sent)
+        IN  /\ EncodeIncomingMessagesHeader28(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sail Request For Quote With Side laid out: what each field holds, and the bytes the model sends it as *)
+LaidSailRequestForQuoteWithSide ==
+    << [ value |-> [ incomingMessagesHeader |-> LaidIncomingMessagesHeader28[1].value,
+                     group                  |-> Placed(23, 2),
+                     instrument             |-> Placed(25, 4),
+                     quantity               |-> Placed(29, 8),
+                     marketSide             |-> Placed(37, 1) ],
+         sent  |-> LaidIncomingMessagesHeader28[1].sent \o Placed(23, 15) ] >>
+
+(* Sail Request For Quote With Side writes every byte where the model places it, and reads it from there *)
+LayoutSailRequestForQuoteWithSide ==
+    \A at \in DOMAIN LaidSailRequestForQuoteWithSide :
+        LET laid == LaidSailRequestForQuoteWithSide[at]
+            read == DecodeSailRequestForQuoteWithSide(laid.sent)
+        IN  /\ EncodeSailRequestForQuoteWithSide(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incoming Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncomingMessagesHeader29 ==
+    << [ value |-> [ userTimestampLocalHhmmss |-> Placed(1, 6),
+                     traderId                 |-> Placed(7, 8),
+                     userSequenceId           |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Incoming Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutIncomingMessagesHeader29 ==
+    \A at \in DOMAIN LaidIncomingMessagesHeader29 :
+        LET laid == LaidIncomingMessagesHeader29[at]
+            read == DecodeIncomingMessagesHeader29(laid.sent)
+        IN  /\ EncodeIncomingMessagesHeader29(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Participant Bqp Protection Subscription laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuoteParticipantBqpProtectionSubscription ==
+    << [ value |-> [ incomingMessagesHeader                                     |-> LaidIncomingMessagesHeader29[1].value,
+                     group                                                      |-> Placed(23, 2),
+                     protectionTypeAdvancedProtectionAdvancedProtectionDisabled |-> Placed(25, 1) ],
+         sent  |-> LaidIncomingMessagesHeader29[1].sent \o Placed(23, 3) ] >>
+
+(* Bulk Quote Participant Bqp Protection Subscription writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuoteParticipantBqpProtectionSubscription ==
+    \A at \in DOMAIN LaidBulkQuoteParticipantBqpProtectionSubscription :
+        LET laid == LaidBulkQuoteParticipantBqpProtectionSubscription[at]
+            read == DecodeBulkQuoteParticipantBqpProtectionSubscription(laid.sent)
+        IN  /\ EncodeBulkQuoteParticipantBqpProtectionSubscription(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incoming Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncomingMessagesHeader30 ==
+    << [ value |-> [ userTimestampLocalHhmmss |-> Placed(1, 6),
+                     traderId                 |-> Placed(7, 8),
+                     userSequenceId           |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Incoming Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutIncomingMessagesHeader30 ==
+    \A at \in DOMAIN LaidIncomingMessagesHeader30 :
+        LET laid == LaidIncomingMessagesHeader30[at]
+            read == DecodeIncomingMessagesHeader30(laid.sent)
+        IN  /\ EncodeIncomingMessagesHeader30(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Request For Quote laid out: what each field holds, and the bytes the model sends it as *)
+LaidRequestForQuote ==
+    << [ value |-> [ incomingMessagesHeader |-> LaidIncomingMessagesHeader30[1].value,
+                     group                  |-> Placed(23, 2),
+                     instrument             |-> Placed(25, 4),
+                     quantity               |-> Placed(29, 8) ],
+         sent  |-> LaidIncomingMessagesHeader30[1].sent \o Placed(23, 14) ] >>
+
+(* Request For Quote writes every byte where the model places it, and reads it from there *)
+LayoutRequestForQuote ==
+    \A at \in DOMAIN LaidRequestForQuote :
+        LET laid == LaidRequestForQuote[at]
+            read == DecodeRequestForQuote(laid.sent)
+        IN  /\ EncodeRequestForQuote(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incoming Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncomingMessagesHeader31 ==
+    << [ value |-> [ userTimestampLocalHhmmss |-> Placed(1, 6),
+                     traderId                 |-> Placed(7, 8),
+                     userSequenceId           |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Incoming Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutIncomingMessagesHeader31 ==
+    \A at \in DOMAIN LaidIncomingMessagesHeader31 :
+        LET laid == LaidIncomingMessagesHeader31[at]
+            read == DecodeIncomingMessagesHeader31(laid.sent)
+        IN  /\ EncodeIncomingMessagesHeader31(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Cancellation laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderCancellation ==
+    << [ value |-> [ incomingMessagesHeader |-> LaidIncomingMessagesHeader31[1].value,
+                     group                  |-> Placed(23, 2),
+                     instrument             |-> Placed(25, 4),
+                     cancelledOrderId       |-> Placed(29, 8) ],
+         sent  |-> LaidIncomingMessagesHeader31[1].sent \o Placed(23, 14) ] >>
+
+(* Order Cancellation writes every byte where the model places it, and reads it from there *)
+LayoutOrderCancellation ==
+    \A at \in DOMAIN LaidOrderCancellation :
+        LET laid == LaidOrderCancellation[at]
+            read == DecodeOrderCancellation(laid.sent)
+        IN  /\ EncodeOrderCancellation(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Firm Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidFirmPacket ==
+    LET first ==
+            [ messageLength    |-> 67305985,
+              firmMessage      |-> [tag |-> UserConnectionCode, body |-> LaidUserConnection[1].value],
+              endOfText        |-> Placed(49, 1),
+              alignmentPadding |-> Placed(50, 3) ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<1, 2, 3, 4, 84, 67>> \o LaidUserConnection[1].sent \o Placed(49, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> DisconnectionInstructionCode, body |-> LaidDisconnectionInstruction[1].value], !.endOfText = Placed(29, 1), !.alignmentPadding = Placed(30, 3)],
+         sent  |-> <<1, 2, 3, 4, 84, 65>> \o LaidDisconnectionInstruction[1].sent \o Placed(29, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> HeartbeatResponseCode, body |-> LaidHeartbeatResponse[1].value], !.endOfText = Placed(27, 1), !.alignmentPadding = Placed(28, 3)],
+         sent  |-> <<1, 2, 3, 4, 84, 73>> \o LaidHeartbeatResponse[1].sent \o Placed(27, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> UserDisconnectionCode, body |-> LaidUserDisconnection[1].value], !.endOfText = Placed(19, 1), !.alignmentPadding = Placed(20, 3)],
+         sent  |-> <<1, 2, 3, 4, 84, 68>> \o LaidUserDisconnection[1].sent \o Placed(19, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> OrderRequestCode, body |-> LaidOrderRequest[1].value], !.endOfText = Placed(29, 1), !.alignmentPadding = Placed(30, 3)],
+         sent  |-> <<1, 2, 3, 4, 65, 70>> \o LaidOrderRequest[1].sent \o Placed(29, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> BulkQuoteDataCode, body |-> LaidBulkQuoteData[1].value], !.endOfText = Placed(181, 1), !.alignmentPadding = Placed(182, 3)],
+         sent  |-> <<1, 2, 3, 4, 66, 68>> \o LaidBulkQuoteData[1].sent \o Placed(181, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> FirmRiskConfigCode, body |-> LaidFirmRiskConfig[1].value], !.endOfText = Placed(57, 1), !.alignmentPadding = Placed(58, 3)],
+         sent  |-> <<1, 2, 3, 4, 67, 82>> \o LaidFirmRiskConfig[1].sent \o Placed(57, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> GlobalCancellationCode, body |-> LaidGlobalCancellation[1].value], !.endOfText = Placed(32, 1), !.alignmentPadding = Placed(33, 3)],
+         sent  |-> <<1, 2, 3, 4, 71, 67>> \o LaidGlobalCancellation[1].sent \o Placed(32, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> UserGlobalCancellationCode, body |-> LaidUserGlobalCancellation[1].value], !.endOfText = Placed(44, 1), !.alignmentPadding = Placed(45, 3)],
+         sent  |-> <<1, 2, 3, 4, 71, 90>> \o LaidUserGlobalCancellation[1].sent \o Placed(44, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> SetGroupRiskLimitsCode, body |-> LaidSetGroupRiskLimits[1].value], !.endOfText = Placed(185, 1), !.alignmentPadding = Placed(186, 3)],
+         sent  |-> <<1, 2, 3, 4, 77, 75>> \o LaidSetGroupRiskLimits[1].sent \o Placed(185, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> SetGlobalRiskLimitsCode, body |-> LaidSetGlobalRiskLimits[1].value], !.endOfText = Placed(108, 1), !.alignmentPadding = Placed(109, 3)],
+         sent  |-> <<1, 2, 3, 4, 77, 76>> \o LaidSetGlobalRiskLimits[1].sent \o Placed(108, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> OrderEntryCode, body |-> LaidOrderEntry[1].value], !.endOfText = Placed(188, 1), !.alignmentPadding = Placed(189, 3)],
+         sent  |-> <<1, 2, 3, 4, 79, 69>> \o LaidOrderEntry[1].sent \o Placed(188, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> OrderModificationCode, body |-> LaidOrderModification[1].value], !.endOfText = Placed(197, 1), !.alignmentPadding = Placed(198, 3)],
+         sent  |-> <<1, 2, 3, 4, 79, 77>> \o LaidOrderModification[1].sent \o Placed(197, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> NewStrategyInstrumentCode, body |-> LaidNewStrategyInstrument[1].value], !.endOfText = Placed(63, 1), !.alignmentPadding = Placed(64, 3)],
+         sent  |-> <<1, 2, 3, 4, 79, 78>> \o LaidNewStrategyInstrument[1].sent \o Placed(63, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> CrossEntryCode, body |-> LaidCrossEntry[1].value], !.endOfText = Placed(214, 1), !.alignmentPadding = Placed(215, 3)],
+         sent  |-> <<1, 2, 3, 4, 79, 88>> \o LaidCrossEntry[1].sent \o Placed(214, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> BulkQuotePrice4Quantity2Code, body |-> LaidBulkQuotePrice4Quantity2[1].value], !.endOfText = Placed(70, 1), !.alignmentPadding = Placed(71, 3)],
+         sent  |-> <<1, 2, 3, 4, 81, 65>> \o LaidBulkQuotePrice4Quantity2[1].sent \o Placed(70, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> BulkQuotePrice6Quantity2Code, body |-> LaidBulkQuotePrice6Quantity2[1].value], !.endOfText = Placed(74, 1), !.alignmentPadding = Placed(75, 3)],
+         sent  |-> <<1, 2, 3, 4, 81, 66>> \o LaidBulkQuotePrice6Quantity2[1].sent \o Placed(74, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> BulkQuotePrice8Quantity2Code, body |-> LaidBulkQuotePrice8Quantity2[1].value], !.endOfText = Placed(78, 1), !.alignmentPadding = Placed(79, 3)],
+         sent  |-> <<1, 2, 3, 4, 81, 67>> \o LaidBulkQuotePrice8Quantity2[1].sent \o Placed(78, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> BulkQuotePrice10Quantity2Code, body |-> LaidBulkQuotePrice10Quantity2[1].value], !.endOfText = Placed(82, 1), !.alignmentPadding = Placed(83, 3)],
+         sent  |-> <<1, 2, 3, 4, 81, 68>> \o LaidBulkQuotePrice10Quantity2[1].sent \o Placed(82, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> BulkQuotePrice4Quantity4Code, body |-> LaidBulkQuotePrice4Quantity4[1].value], !.endOfText = Placed(74, 1), !.alignmentPadding = Placed(75, 3)],
+         sent  |-> <<1, 2, 3, 4, 81, 69>> \o LaidBulkQuotePrice4Quantity4[1].sent \o Placed(74, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> BulkQuotePrice6Quantity4Code, body |-> LaidBulkQuotePrice6Quantity4[1].value], !.endOfText = Placed(78, 1), !.alignmentPadding = Placed(79, 3)],
+         sent  |-> <<1, 2, 3, 4, 81, 70>> \o LaidBulkQuotePrice6Quantity4[1].sent \o Placed(78, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> BulkQuotePrice8Quantity4Code, body |-> LaidBulkQuotePrice8Quantity4[1].value], !.endOfText = Placed(82, 1), !.alignmentPadding = Placed(83, 3)],
+         sent  |-> <<1, 2, 3, 4, 81, 71>> \o LaidBulkQuotePrice8Quantity4[1].sent \o Placed(82, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> BulkQuotePrice10Quantity4Code, body |-> LaidBulkQuotePrice10Quantity4[1].value], !.endOfText = Placed(86, 1), !.alignmentPadding = Placed(87, 3)],
+         sent  |-> <<1, 2, 3, 4, 81, 72>> \o LaidBulkQuotePrice10Quantity4[1].sent \o Placed(86, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> BulkQuotePrice4Quantity6Code, body |-> LaidBulkQuotePrice4Quantity6[1].value], !.endOfText = Placed(78, 1), !.alignmentPadding = Placed(79, 3)],
+         sent  |-> <<1, 2, 3, 4, 81, 73>> \o LaidBulkQuotePrice4Quantity6[1].sent \o Placed(78, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> BulkQuotePrice6Quantity6Code, body |-> LaidBulkQuotePrice6Quantity6[1].value], !.endOfText = Placed(82, 1), !.alignmentPadding = Placed(83, 3)],
+         sent  |-> <<1, 2, 3, 4, 81, 74>> \o LaidBulkQuotePrice6Quantity6[1].sent \o Placed(82, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> BulkQuotePrice8Quantity6Code, body |-> LaidBulkQuotePrice8Quantity6[1].value], !.endOfText = Placed(86, 1), !.alignmentPadding = Placed(87, 3)],
+         sent  |-> <<1, 2, 3, 4, 81, 75>> \o LaidBulkQuotePrice8Quantity6[1].sent \o Placed(86, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> BulkQuotePrice10Quantity6Code, body |-> LaidBulkQuotePrice10Quantity6[1].value], !.endOfText = Placed(90, 1), !.alignmentPadding = Placed(91, 3)],
+         sent  |-> <<1, 2, 3, 4, 81, 76>> \o LaidBulkQuotePrice10Quantity6[1].sent \o Placed(90, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> BulkQuotePrice4Quantity8Code, body |-> LaidBulkQuotePrice4Quantity8[1].value], !.endOfText = Placed(82, 1), !.alignmentPadding = Placed(83, 3)],
+         sent  |-> <<1, 2, 3, 4, 81, 77>> \o LaidBulkQuotePrice4Quantity8[1].sent \o Placed(82, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> BulkQuotePrice6Quantity8Code, body |-> LaidBulkQuotePrice6Quantity8[1].value], !.endOfText = Placed(86, 1), !.alignmentPadding = Placed(87, 3)],
+         sent  |-> <<1, 2, 3, 4, 81, 78>> \o LaidBulkQuotePrice6Quantity8[1].sent \o Placed(86, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> BulkQuotePrice8Quantity8Code, body |-> LaidBulkQuotePrice8Quantity8[1].value], !.endOfText = Placed(90, 1), !.alignmentPadding = Placed(91, 3)],
+         sent  |-> <<1, 2, 3, 4, 81, 79>> \o LaidBulkQuotePrice8Quantity8[1].sent \o Placed(90, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> BulkQuoteCode, body |-> LaidBulkQuote[1].value], !.endOfText = Placed(94, 1), !.alignmentPadding = Placed(95, 3)],
+         sent  |-> <<1, 2, 3, 4, 81, 80>> \o LaidBulkQuote[1].sent \o Placed(94, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> SailRequestForQuoteWithSideCode, body |-> LaidSailRequestForQuoteWithSide[1].value], !.endOfText = Placed(44, 1), !.alignmentPadding = Placed(45, 3)],
+         sent  |-> <<1, 2, 3, 4, 81, 83>> \o LaidSailRequestForQuoteWithSide[1].sent \o Placed(44, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> BulkQuoteParticipantBqpProtectionSubscriptionCode, body |-> LaidBulkQuoteParticipantBqpProtectionSubscription[1].value], !.endOfText = Placed(32, 1), !.alignmentPadding = Placed(33, 3)],
+         sent  |-> <<1, 2, 3, 4, 82, 80>> \o LaidBulkQuoteParticipantBqpProtectionSubscription[1].sent \o Placed(32, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> RequestForQuoteCode, body |-> LaidRequestForQuote[1].value], !.endOfText = Placed(43, 1), !.alignmentPadding = Placed(44, 3)],
+         sent  |-> <<1, 2, 3, 4, 82, 81>> \o LaidRequestForQuote[1].sent \o Placed(43, 4) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> OrderCancellationCode, body |-> LaidOrderCancellation[1].value], !.endOfText = Placed(43, 1), !.alignmentPadding = Placed(44, 3)],
+         sent  |-> <<1, 2, 3, 4, 88, 69>> \o LaidOrderCancellation[1].sent \o Placed(43, 4) ] >>
+
+(* Firm Packet writes every byte where the model places it, and reads it from there *)
+LayoutFirmPacket ==
+    \A at \in DOMAIN LaidFirmPacket :
+        LET laid == LaidFirmPacket[at]
+            read == DecodeFirmPacket(laid.sent)
+        IN  /\ EncodeFirmPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

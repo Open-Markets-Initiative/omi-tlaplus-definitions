@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -563,6 +564,187 @@ SelectsServerPayload ==
         LET sent == EncodeServerPayload(message)
             read == DecodeServerPayload(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Server Login Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerLoginMessage ==
+    << [ value |-> [ result |-> Placed(1, 2),
+                     snum   |-> Placed(3, 4) ],
+         sent  |-> Placed(1, 6) ] >>
+
+(* Server Login Message writes every byte where the model places it, and reads it from there *)
+LayoutServerLoginMessage ==
+    \A at \in DOMAIN LaidServerLoginMessage :
+        LET laid == LaidServerLoginMessage[at]
+            read == DecodeServerLoginMessage(laid.sent)
+        IN  /\ EncodeServerLoginMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Close Connection Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerCloseConnectionMessage ==
+    << [ value |-> [ result  |-> Placed(1, 2),
+                     snum    |-> Placed(3, 4),
+                     channel |-> Placed(7, 1) ],
+         sent  |-> Placed(1, 7) ] >>
+
+(* Server Close Connection Message writes every byte where the model places it, and reads it from there *)
+LayoutServerCloseConnectionMessage ==
+    \A at \in DOMAIN LaidServerCloseConnectionMessage :
+        LET laid == LaidServerCloseConnectionMessage[at]
+            read == DecodeServerCloseConnectionMessage(laid.sent)
+        IN  /\ EncodeServerCloseConnectionMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Channel Status Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerChannelStatusMessage ==
+    << [ value |-> [ result  |-> Placed(1, 2),
+                     snum    |-> Placed(3, 4),
+                     channel |-> Placed(7, 1) ],
+         sent  |-> Placed(1, 7) ] >>
+
+(* Server Channel Status Message writes every byte where the model places it, and reads it from there *)
+LayoutServerChannelStatusMessage ==
+    \A at \in DOMAIN LaidServerChannelStatusMessage :
+        LET laid == LaidServerChannelStatusMessage[at]
+            read == DecodeServerChannelStatusMessage(laid.sent)
+        IN  /\ EncodeServerChannelStatusMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Transmission Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerTransmissionMessage ==
+    << [ value |-> [ result      |-> Placed(1, 2),
+                     snum        |-> Placed(3, 4),
+                     state       |-> Placed(7, 1),
+                     lstpacksent |-> Placed(8, 4) ],
+         sent  |-> Placed(1, 11) ] >>
+
+(* Server Transmission Message writes every byte where the model places it, and reads it from there *)
+LayoutServerTransmissionMessage ==
+    \A at \in DOMAIN LaidServerTransmissionMessage :
+        LET laid == LaidServerTransmissionMessage[at]
+            read == DecodeServerTransmissionMessage(laid.sent)
+        IN  /\ EncodeServerTransmissionMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Retransmission Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerRetransmissionMessage ==
+    << [ value |-> [ result  |-> Placed(1, 2),
+                     snum    |-> Placed(3, 4),
+                     state   |-> Placed(7, 1),
+                     rid     |-> Placed(8, 4),
+                     rrangeb |-> Placed(12, 4),
+                     rrangee |-> Placed(16, 4) ],
+         sent  |-> Placed(1, 19) ] >>
+
+(* Server Retransmission Message writes every byte where the model places it, and reads it from there *)
+LayoutServerRetransmissionMessage ==
+    \A at \in DOMAIN LaidServerRetransmissionMessage :
+        LET laid == LaidServerRetransmissionMessage[at]
+            read == DecodeServerRetransmissionMessage(laid.sent)
+        IN  /\ EncodeServerRetransmissionMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Authentication Challenge Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerAuthenticationChallengeMessage ==
+    << [ value |-> [ snum    |-> Placed(1, 4),
+                     randnum |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Server Authentication Challenge Message writes every byte where the model places it, and reads it from there *)
+LayoutServerAuthenticationChallengeMessage ==
+    \A at \in DOMAIN LaidServerAuthenticationChallengeMessage :
+        LET laid == LaidServerAuthenticationChallengeMessage[at]
+            read == DecodeServerAuthenticationChallengeMessage(laid.sent)
+        IN  /\ EncodeServerAuthenticationChallengeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server General Error Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerGeneralErrorMessage ==
+    << [ value |-> [ snum      |-> Placed(1, 4),
+                     errortype |-> Placed(5, 1),
+                     errorid   |-> Placed(6, 2) ],
+         sent  |-> Placed(1, 7) ] >>
+
+(* Server General Error Message writes every byte where the model places it, and reads it from there *)
+LayoutServerGeneralErrorMessage ==
+    \A at \in DOMAIN LaidServerGeneralErrorMessage :
+        LET laid == LaidServerGeneralErrorMessage[at]
+            read == DecodeServerGeneralErrorMessage(laid.sent)
+        IN  /\ EncodeServerGeneralErrorMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server General Notification Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerGeneralNotificationMessage ==
+    << [ value |-> [ snum      |-> Placed(1, 4),
+                     notiftype |-> Placed(5, 1),
+                     notifid   |-> Placed(6, 2),
+                     retrid    |-> Placed(8, 4) ],
+         sent  |-> Placed(1, 11) ] >>
+
+(* Server General Notification Message writes every byte where the model places it, and reads it from there *)
+LayoutServerGeneralNotificationMessage ==
+    \A at \in DOMAIN LaidServerGeneralNotificationMessage :
+        LET laid == LaidServerGeneralNotificationMessage[at]
+            read == DecodeServerGeneralNotificationMessage(laid.sent)
+        IN  /\ EncodeServerGeneralNotificationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerPacket ==
+    << [ value |-> [ serverPayload |-> [tag |-> ServerLoginMessageCode, body |-> LaidServerLoginMessage[1].value] ],
+         sent  |-> <<83, 76>> \o LaidServerLoginMessage[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> ServerCloseConnectionMessageCode, body |-> LaidServerCloseConnectionMessage[1].value] ],
+         sent  |-> <<83, 67>> \o LaidServerCloseConnectionMessage[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> ServerChannelStatusMessageCode, body |-> LaidServerChannelStatusMessage[1].value] ],
+         sent  |-> <<83, 83>> \o LaidServerChannelStatusMessage[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> ServerTransmissionMessageCode, body |-> LaidServerTransmissionMessage[1].value] ],
+         sent  |-> <<83, 84>> \o LaidServerTransmissionMessage[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> ServerRetransmissionMessageCode, body |-> LaidServerRetransmissionMessage[1].value] ],
+         sent  |-> <<83, 82>> \o LaidServerRetransmissionMessage[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> ServerAuthenticationChallengeMessageCode, body |-> LaidServerAuthenticationChallengeMessage[1].value] ],
+         sent  |-> <<65, 67>> \o LaidServerAuthenticationChallengeMessage[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> ServerGeneralErrorMessageCode, body |-> LaidServerGeneralErrorMessage[1].value] ],
+         sent  |-> <<71, 69>> \o LaidServerGeneralErrorMessage[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> ServerGeneralNotificationMessageCode, body |-> LaidServerGeneralNotificationMessage[1].value] ],
+         sent  |-> <<71, 78>> \o LaidServerGeneralNotificationMessage[1].sent ] >>
+
+(* Server Packet writes every byte where the model places it, and reads it from there *)
+LayoutServerPacket ==
+    \A at \in DOMAIN LaidServerPacket :
+        LET laid == LaidServerPacket[at]
+            read == DecodeServerPacket(laid.sent)
+        IN  /\ EncodeServerPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -1104,6 +1105,325 @@ FramesTcpFrame ==
     \A message \in CheckedTcpFrame :
         LET bytes == EncodeTcpFrame(message)
         IN  DecodeUIntLE(SubSeq(bytes, 15, 16)) = Len(bytes) - 14
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Technical Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidTechnicalHeader ==
+    << [ value |-> [ encodingType          |-> Placed(1, 2),
+                     messageSequenceNumber |-> Placed(3, 4),
+                     tcpSendingTime        |-> Placed(7, 8) ],
+         sent  |-> Placed(1, 14) ] >>
+
+(* Technical Header writes every byte where the model places it, and reads it from there *)
+LayoutTechnicalHeader ==
+    \A at \in DOMAIN LaidTechnicalHeader :
+        LET laid == LaidTechnicalHeader[at]
+            read == DecodeTechnicalHeader(laid.sent)
+        IN  /\ EncodeTechnicalHeader(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incremental Refresh Spectrum Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncrementalRefreshSpectrumGroup ==
+    << [ value |-> [ spectrumMdEntryType         |-> Placed(1, 1),
+                     financialInstrumentFullName |-> Placed(2, 35),
+                     symbol                      |-> Placed(37, 20),
+                     instrumentGuid              |-> Placed(57, 8),
+                     securityId                  |-> Placed(65, 4),
+                     mdEntryPx                   |-> Placed(69, 8),
+                     mdEntrySize                 |-> Placed(77, 8),
+                     mdEntryTime                 |-> Placed(85, 8) ],
+         sent  |-> Placed(1, 92) ] >>
+
+(* Incremental Refresh Spectrum Group writes every byte where the model places it, and reads it from there *)
+LayoutIncrementalRefreshSpectrumGroup ==
+    \A at \in DOMAIN LaidIncrementalRefreshSpectrumGroup :
+        LET laid == LaidIncrementalRefreshSpectrumGroup[at]
+            read == DecodeIncrementalRefreshSpectrumGroup(laid.sent)
+        IN  /\ EncodeIncrementalRefreshSpectrumGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incremental Refresh Spectrum Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncrementalRefreshSpectrumGroups ==
+    << [ value |-> [ blockLength                     |-> Placed(1, 2),
+                     incrementalRefreshSpectrumGroup |-> <<LaidIncrementalRefreshSpectrumGroup[1].value, LaidIncrementalRefreshSpectrumGroup[1].value>> ],
+         sent  |-> Placed(1, 2) \o <<2>> \o LaidIncrementalRefreshSpectrumGroup[1].sent \o LaidIncrementalRefreshSpectrumGroup[1].sent ] >>
+
+(* Incremental Refresh Spectrum Groups writes every byte where the model places it, and reads it from there *)
+LayoutIncrementalRefreshSpectrumGroups ==
+    \A at \in DOMAIN LaidIncrementalRefreshSpectrumGroups :
+        LET laid == LaidIncrementalRefreshSpectrumGroups[at]
+            read == DecodeIncrementalRefreshSpectrumGroups(laid.sent)
+        IN  /\ EncodeIncrementalRefreshSpectrumGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Md Incremental Refresh Spectrum laid out: what each field holds, and the bytes the model sends it as *)
+LaidMdIncrementalRefreshSpectrum ==
+    << [ value |-> [ transactTime                     |-> Placed(1, 8),
+                     matchEventIndicator              |-> Placed(9, 1),
+                     incrementalRefreshSpectrumGroups |-> LaidIncrementalRefreshSpectrumGroups[1].value ],
+         sent  |-> Placed(1, 9) \o LaidIncrementalRefreshSpectrumGroups[1].sent ] >>
+
+(* Md Incremental Refresh Spectrum writes every byte where the model places it, and reads it from there *)
+LayoutMdIncrementalRefreshSpectrum ==
+    \A at \in DOMAIN LaidMdIncrementalRefreshSpectrum :
+        LET laid == LaidMdIncrementalRefreshSpectrum[at]
+            read == DecodeMdIncrementalRefreshSpectrum(laid.sent)
+        IN  /\ EncodeMdIncrementalRefreshSpectrum(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incremental Refresh Ticker Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncrementalRefreshTickerGroup ==
+    << [ value |-> [ tickerMdEntryType           |-> Placed(1, 1),
+                     securityId                  |-> Placed(2, 4),
+                     symbol                      |-> Placed(6, 20),
+                     instrumentGuid              |-> Placed(26, 8),
+                     financialInstrumentFullName |-> Placed(34, 35),
+                     mdEntryPx                   |-> Placed(69, 8),
+                     mdEntrySize                 |-> Placed(77, 8),
+                     mdEntryTime                 |-> Placed(85, 8),
+                     openCloseSettlFlag          |-> Placed(93, 1),
+                     tradingSessionId            |-> Placed(94, 1),
+                     aggressorSide               |-> Placed(95, 1) ],
+         sent  |-> Placed(1, 95) ] >>
+
+(* Incremental Refresh Ticker Group writes every byte where the model places it, and reads it from there *)
+LayoutIncrementalRefreshTickerGroup ==
+    \A at \in DOMAIN LaidIncrementalRefreshTickerGroup :
+        LET laid == LaidIncrementalRefreshTickerGroup[at]
+            read == DecodeIncrementalRefreshTickerGroup(laid.sent)
+        IN  /\ EncodeIncrementalRefreshTickerGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incremental Refresh Ticker Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncrementalRefreshTickerGroups ==
+    << [ value |-> [ blockLength                   |-> Placed(1, 2),
+                     incrementalRefreshTickerGroup |-> <<LaidIncrementalRefreshTickerGroup[1].value, LaidIncrementalRefreshTickerGroup[1].value>> ],
+         sent  |-> Placed(1, 2) \o <<2>> \o LaidIncrementalRefreshTickerGroup[1].sent \o LaidIncrementalRefreshTickerGroup[1].sent ] >>
+
+(* Incremental Refresh Ticker Groups writes every byte where the model places it, and reads it from there *)
+LayoutIncrementalRefreshTickerGroups ==
+    \A at \in DOMAIN LaidIncrementalRefreshTickerGroups :
+        LET laid == LaidIncrementalRefreshTickerGroups[at]
+            read == DecodeIncrementalRefreshTickerGroups(laid.sent)
+        IN  /\ EncodeIncrementalRefreshTickerGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Md Incremental Refresh Ticker laid out: what each field holds, and the bytes the model sends it as *)
+LaidMdIncrementalRefreshTicker ==
+    << [ value |-> [ transactTime                   |-> Placed(1, 8),
+                     matchEventIndicator            |-> Placed(9, 1),
+                     incrementalRefreshTickerGroups |-> LaidIncrementalRefreshTickerGroups[1].value ],
+         sent  |-> Placed(1, 9) \o LaidIncrementalRefreshTickerGroups[1].sent ] >>
+
+(* Md Incremental Refresh Ticker writes every byte where the model places it, and reads it from there *)
+LayoutMdIncrementalRefreshTicker ==
+    \A at \in DOMAIN LaidMdIncrementalRefreshTicker :
+        LET laid == LaidMdIncrementalRefreshTicker[at]
+            read == DecodeMdIncrementalRefreshTicker(laid.sent)
+        IN  /\ EncodeMdIncrementalRefreshTicker(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Snapshot Refresh Spectrum Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidSnapshotRefreshSpectrumGroup ==
+    << [ value |-> [ spectrumMdEntryType |-> Placed(1, 1),
+                     mdEntryPx           |-> Placed(2, 8),
+                     mdEntrySize         |-> Placed(10, 8),
+                     mdEntryTime         |-> Placed(18, 8) ],
+         sent  |-> Placed(1, 25) ] >>
+
+(* Snapshot Refresh Spectrum Group writes every byte where the model places it, and reads it from there *)
+LayoutSnapshotRefreshSpectrumGroup ==
+    \A at \in DOMAIN LaidSnapshotRefreshSpectrumGroup :
+        LET laid == LaidSnapshotRefreshSpectrumGroup[at]
+            read == DecodeSnapshotRefreshSpectrumGroup(laid.sent)
+        IN  /\ EncodeSnapshotRefreshSpectrumGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Snapshot Refresh Spectrum Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidSnapshotRefreshSpectrumGroups ==
+    << [ value |-> [ blockLength                  |-> Placed(1, 2),
+                     snapshotRefreshSpectrumGroup |-> <<LaidSnapshotRefreshSpectrumGroup[1].value, LaidSnapshotRefreshSpectrumGroup[1].value>> ],
+         sent  |-> Placed(1, 2) \o <<2>> \o LaidSnapshotRefreshSpectrumGroup[1].sent \o LaidSnapshotRefreshSpectrumGroup[1].sent ] >>
+
+(* Snapshot Refresh Spectrum Groups writes every byte where the model places it, and reads it from there *)
+LayoutSnapshotRefreshSpectrumGroups ==
+    \A at \in DOMAIN LaidSnapshotRefreshSpectrumGroups :
+        LET laid == LaidSnapshotRefreshSpectrumGroups[at]
+            read == DecodeSnapshotRefreshSpectrumGroups(laid.sent)
+        IN  /\ EncodeSnapshotRefreshSpectrumGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Md Snapshot Refresh Spectrum laid out: what each field holds, and the bytes the model sends it as *)
+LaidMdSnapshotRefreshSpectrum ==
+    << [ value |-> [ transactTime                  |-> Placed(1, 8),
+                     matchEventIndicator           |-> Placed(9, 1),
+                     financialInstrumentFullName   |-> Placed(10, 35),
+                     symbol                        |-> Placed(45, 20),
+                     instrumentGuid                |-> Placed(65, 8),
+                     securityId                    |-> Placed(73, 4),
+                     snapshotRefreshSpectrumGroups |-> LaidSnapshotRefreshSpectrumGroups[1].value ],
+         sent  |-> Placed(1, 76) \o LaidSnapshotRefreshSpectrumGroups[1].sent ] >>
+
+(* Md Snapshot Refresh Spectrum writes every byte where the model places it, and reads it from there *)
+LayoutMdSnapshotRefreshSpectrum ==
+    \A at \in DOMAIN LaidMdSnapshotRefreshSpectrum :
+        LET laid == LaidMdSnapshotRefreshSpectrum[at]
+            read == DecodeMdSnapshotRefreshSpectrum(laid.sent)
+        IN  /\ EncodeMdSnapshotRefreshSpectrum(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Snapshot Refresh Ticker Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidSnapshotRefreshTickerGroup ==
+    << [ value |-> [ tickerMdEntryType  |-> Placed(1, 1),
+                     mdEntryPx          |-> Placed(2, 8),
+                     mdEntrySize        |-> Placed(10, 8),
+                     mdEntryTime        |-> Placed(18, 8),
+                     openCloseSettlFlag |-> Placed(26, 1),
+                     tradingSessionId   |-> Placed(27, 1),
+                     aggressorSide      |-> Placed(28, 1) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Snapshot Refresh Ticker Group writes every byte where the model places it, and reads it from there *)
+LayoutSnapshotRefreshTickerGroup ==
+    \A at \in DOMAIN LaidSnapshotRefreshTickerGroup :
+        LET laid == LaidSnapshotRefreshTickerGroup[at]
+            read == DecodeSnapshotRefreshTickerGroup(laid.sent)
+        IN  /\ EncodeSnapshotRefreshTickerGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Snapshot Refresh Ticker Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidSnapshotRefreshTickerGroups ==
+    << [ value |-> [ blockLength                |-> Placed(1, 2),
+                     snapshotRefreshTickerGroup |-> <<LaidSnapshotRefreshTickerGroup[1].value, LaidSnapshotRefreshTickerGroup[1].value>> ],
+         sent  |-> Placed(1, 2) \o <<2>> \o LaidSnapshotRefreshTickerGroup[1].sent \o LaidSnapshotRefreshTickerGroup[1].sent ] >>
+
+(* Snapshot Refresh Ticker Groups writes every byte where the model places it, and reads it from there *)
+LayoutSnapshotRefreshTickerGroups ==
+    \A at \in DOMAIN LaidSnapshotRefreshTickerGroups :
+        LET laid == LaidSnapshotRefreshTickerGroups[at]
+            read == DecodeSnapshotRefreshTickerGroups(laid.sent)
+        IN  /\ EncodeSnapshotRefreshTickerGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Md Snapshot Refresh Ticker laid out: what each field holds, and the bytes the model sends it as *)
+LaidMdSnapshotRefreshTicker ==
+    << [ value |-> [ transactTime                |-> Placed(1, 8),
+                     matchEventIndicator         |-> Placed(9, 1),
+                     financialInstrumentFullName |-> Placed(10, 35),
+                     symbol                      |-> Placed(45, 20),
+                     instrumentGuid              |-> Placed(65, 8),
+                     securityId                  |-> Placed(73, 4),
+                     snapshotRefreshTickerGroups |-> LaidSnapshotRefreshTickerGroups[1].value ],
+         sent  |-> Placed(1, 76) \o LaidSnapshotRefreshTickerGroups[1].sent ] >>
+
+(* Md Snapshot Refresh Ticker writes every byte where the model places it, and reads it from there *)
+LayoutMdSnapshotRefreshTicker ==
+    \A at \in DOMAIN LaidMdSnapshotRefreshTicker :
+        LET laid == LaidMdSnapshotRefreshTicker[at]
+            read == DecodeMdSnapshotRefreshTicker(laid.sent)
+        IN  /\ EncodeMdSnapshotRefreshTicker(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Global Day Roll laid out: what each field holds, and the bytes the model sends it as *)
+LaidGlobalDayRoll ==
+    << [ value |-> [ transactTime         |-> Placed(1, 8),
+                     securityTradingEvent |-> Placed(9, 1) ],
+         sent  |-> Placed(1, 9) ] >>
+
+(* Global Day Roll writes every byte where the model places it, and reads it from there *)
+LayoutGlobalDayRoll ==
+    \A at \in DOMAIN LaidGlobalDayRoll :
+        LET laid == LaidGlobalDayRoll[at]
+            read == DecodeGlobalDayRoll(laid.sent)
+        IN  /\ EncodeGlobalDayRoll(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Tcp Frame laid out: what each field holds, and the bytes the model sends it as *)
+LaidTcpFrame ==
+    LET first ==
+            [ technicalHeader |-> LaidTechnicalHeader[1].value,
+              blockLength     |-> Placed(17, 2),
+              schemaId        |-> Placed(21, 2),
+              version         |-> Placed(23, 2),
+              payload         |-> [tag |-> AdminHeartbeatCode, body |-> [empty |-> 0]] ]
+    IN
+    << [ value |-> first,
+         sent  |-> LaidTechnicalHeader[1].sent \o <<10, 0>> \o Placed(17, 2) \o <<46, 1>> \o Placed(21, 4) ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> MdIncrementalRefreshSpectrumCode, body |-> LaidMdIncrementalRefreshSpectrum[1].value]],
+         sent  |-> LaidTechnicalHeader[1].sent \o <<206, 0>> \o Placed(17, 2) \o <<47, 1>> \o Placed(21, 4) \o LaidMdIncrementalRefreshSpectrum[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> MdIncrementalRefreshTickerCode, body |-> LaidMdIncrementalRefreshTicker[1].value]],
+         sent  |-> LaidTechnicalHeader[1].sent \o <<212, 0>> \o Placed(17, 2) \o <<48, 1>> \o Placed(21, 4) \o LaidMdIncrementalRefreshTicker[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> MdSnapshotRefreshSpectrumCode, body |-> LaidMdSnapshotRefreshSpectrum[1].value]],
+         sent  |-> LaidTechnicalHeader[1].sent \o <<139, 0>> \o Placed(17, 2) \o <<49, 1>> \o Placed(21, 4) \o LaidMdSnapshotRefreshSpectrum[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> MdSnapshotRefreshTickerCode, body |-> LaidMdSnapshotRefreshTicker[1].value]],
+         sent  |-> LaidTechnicalHeader[1].sent \o <<145, 0>> \o Placed(17, 2) \o <<50, 1>> \o Placed(21, 4) \o LaidMdSnapshotRefreshTicker[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> GlobalDayRollCode, body |-> LaidGlobalDayRoll[1].value]],
+         sent  |-> LaidTechnicalHeader[1].sent \o <<19, 0>> \o Placed(17, 2) \o <<51, 1>> \o Placed(21, 4) \o LaidGlobalDayRoll[1].sent ] >>
+
+(* Tcp Frame writes every byte where the model places it, and reads it from there *)
+LayoutTcpFrame ==
+    \A at \in DOMAIN LaidTcpFrame :
+        LET laid == LaidTcpFrame[at]
+            read == DecodeTcpFrame(laid.sent)
+        IN  /\ EncodeTcpFrame(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Tcp Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidTcpPacket ==
+    << [ value |-> [ tcpFrame |-> <<LaidTcpFrame[1].value, LaidTcpFrame[2].value>> ],
+         sent  |-> LaidTcpFrame[1].sent \o LaidTcpFrame[2].sent ] >>
+
+(* Tcp Packet writes every byte where the model places it, and reads it from there *)
+LayoutTcpPacket ==
+    \A at \in DOMAIN LaidTcpPacket :
+        LET laid == LaidTcpPacket[at]
+            read == DecodeTcpPacket(laid.sent)
+        IN  /\ EncodeTcpPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

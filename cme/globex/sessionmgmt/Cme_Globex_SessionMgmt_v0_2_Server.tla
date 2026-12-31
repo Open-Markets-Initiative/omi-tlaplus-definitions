@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -764,6 +765,235 @@ FramesServerTcpFrame ==
     \A message \in CheckedServerTcpFrame :
         LET bytes == EncodeServerTcpFrame(message)
         IN  DecodeUIntLE(SubSeq(bytes, 15, 16)) = Len(bytes) - 14
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Server Technical Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerTechnicalHeader ==
+    << [ value |-> [ encodingType          |-> Placed(1, 2),
+                     messageSequenceNumber |-> Placed(3, 4),
+                     sendingTime           |-> Placed(7, 8) ],
+         sent  |-> Placed(1, 14) ] >>
+
+(* Server Technical Header writes every byte where the model places it, and reads it from there *)
+LayoutServerTechnicalHeader ==
+    \A at \in DOMAIN LaidServerTechnicalHeader :
+        LET laid == LaidServerTechnicalHeader[at]
+            read == DecodeServerTechnicalHeader(laid.sent)
+        IN  /\ EncodeServerTechnicalHeader(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Negotiation Reject laid out: what each field holds, and the bytes the model sends it as *)
+LaidNegotiationReject ==
+    << [ value |-> [ reason           |-> Placed(1, 48),
+                     uuid             |-> Placed(49, 8),
+                     requestTimestamp |-> Placed(57, 8),
+                     errorCodes       |-> Placed(65, 1),
+                     padding5         |-> Placed(66, 5) ],
+         sent  |-> Placed(1, 70) ] >>
+
+(* Negotiation Reject writes every byte where the model places it, and reads it from there *)
+LayoutNegotiationReject ==
+    \A at \in DOMAIN LaidNegotiationReject :
+        LET laid == LaidNegotiationReject[at]
+            read == DecodeNegotiationReject(laid.sent)
+        IN  /\ EncodeNegotiationReject(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Negotiation Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidNegotiationResponse ==
+    << [ value |-> [ uuid                        |-> Placed(1, 8),
+                     requestTimestamp            |-> Placed(9, 8),
+                     secretKeySecureIdExpiration |-> Placed(17, 2),
+                     padding4                    |-> Placed(19, 4) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Negotiation Response writes every byte where the model places it, and reads it from there *)
+LayoutNegotiationResponse ==
+    \A at \in DOMAIN LaidNegotiationResponse :
+        LET laid == LaidNegotiationResponse[at]
+            read == DecodeNegotiationResponse(laid.sent)
+        IN  /\ EncodeNegotiationResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Terminate laid out: what each field holds, and the bytes the model sends it as *)
+LaidTerminate ==
+    << [ value |-> [ reason           |-> Placed(1, 48),
+                     uuid             |-> Placed(49, 8),
+                     requestTimestamp |-> Placed(57, 8),
+                     errorCodes       |-> Placed(65, 1),
+                     padding5         |-> Placed(66, 5) ],
+         sent  |-> Placed(1, 70) ] >>
+
+(* Terminate writes every byte where the model places it, and reads it from there *)
+LayoutTerminate ==
+    \A at \in DOMAIN LaidTerminate :
+        LET laid == LaidTerminate[at]
+            read == DecodeTerminate(laid.sent)
+        IN  /\ EncodeTerminate(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Request Ack Security Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidRequestAckSecurityGroup ==
+    << [ value |-> [ securityGroup |-> Placed(1, 6) ],
+         sent  |-> Placed(1, 6) ] >>
+
+(* Request Ack Security Group writes every byte where the model places it, and reads it from there *)
+LayoutRequestAckSecurityGroup ==
+    \A at \in DOMAIN LaidRequestAckSecurityGroup :
+        LET laid == LaidRequestAckSecurityGroup[at]
+            read == DecodeRequestAckSecurityGroup(laid.sent)
+        IN  /\ EncodeRequestAckSecurityGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Request Ack Security Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidRequestAckSecurityGroups ==
+    << [ value |-> [ blockLength             |-> Placed(1, 2),
+                     requestAckSecurityGroup |-> <<LaidRequestAckSecurityGroup[1].value, LaidRequestAckSecurityGroup[1].value>> ],
+         sent  |-> Placed(1, 2) \o <<2>> \o LaidRequestAckSecurityGroup[1].sent \o LaidRequestAckSecurityGroup[1].sent ] >>
+
+(* Request Ack Security Groups writes every byte where the model places it, and reads it from there *)
+LayoutRequestAckSecurityGroups ==
+    \A at \in DOMAIN LaidRequestAckSecurityGroups :
+        LET laid == LaidRequestAckSecurityGroups[at]
+            read == DecodeRequestAckSecurityGroups(laid.sent)
+        IN  /\ EncodeRequestAckSecurityGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Request Ack Related Symbol Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidRequestAckRelatedSymbolGroup ==
+    << [ value |-> [ securityId |-> Placed(1, 4) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Request Ack Related Symbol Group writes every byte where the model places it, and reads it from there *)
+LayoutRequestAckRelatedSymbolGroup ==
+    \A at \in DOMAIN LaidRequestAckRelatedSymbolGroup :
+        LET laid == LaidRequestAckRelatedSymbolGroup[at]
+            read == DecodeRequestAckRelatedSymbolGroup(laid.sent)
+        IN  /\ EncodeRequestAckRelatedSymbolGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Request Ack Related Symbol Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidRequestAckRelatedSymbolGroups ==
+    << [ value |-> [ blockLength                  |-> Placed(1, 2),
+                     requestAckRelatedSymbolGroup |-> <<LaidRequestAckRelatedSymbolGroup[1].value, LaidRequestAckRelatedSymbolGroup[1].value>> ],
+         sent  |-> Placed(1, 2) \o <<2>> \o LaidRequestAckRelatedSymbolGroup[1].sent \o LaidRequestAckRelatedSymbolGroup[1].sent ] >>
+
+(* Request Ack Related Symbol Groups writes every byte where the model places it, and reads it from there *)
+LayoutRequestAckRelatedSymbolGroups ==
+    \A at \in DOMAIN LaidRequestAckRelatedSymbolGroups :
+        LET laid == LaidRequestAckRelatedSymbolGroups[at]
+            read == DecodeRequestAckRelatedSymbolGroups(laid.sent)
+        IN  /\ EncodeRequestAckRelatedSymbolGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Request Ack laid out: what each field holds, and the bytes the model sends it as *)
+LaidRequestAck ==
+    << [ value |-> [ mdReqId                       |-> Placed(1, 4),
+                     subscriptionReqType           |-> Placed(5, 1),
+                     mdReqIdStatus                 |-> Placed(6, 1),
+                     requestAckSecurityGroups      |-> LaidRequestAckSecurityGroups[1].value,
+                     requestAckRelatedSymbolGroups |-> LaidRequestAckRelatedSymbolGroups[1].value ],
+         sent  |-> Placed(1, 6) \o LaidRequestAckSecurityGroups[1].sent \o LaidRequestAckRelatedSymbolGroups[1].sent ] >>
+
+(* Request Ack writes every byte where the model places it, and reads it from there *)
+LayoutRequestAck ==
+    \A at \in DOMAIN LaidRequestAck :
+        LET laid == LaidRequestAck[at]
+            read == DecodeRequestAck(laid.sent)
+        IN  /\ EncodeRequestAck(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Request Reject laid out: what each field holds, and the bytes the model sends it as *)
+LaidRequestReject ==
+    << [ value |-> [ mdReqIdOptional |-> Placed(1, 4),
+                     mdReqRejReason  |-> Placed(5, 1),
+                     sessionText     |-> Placed(6, 100) ],
+         sent  |-> Placed(1, 105) ] >>
+
+(* Request Reject writes every byte where the model places it, and reads it from there *)
+LayoutRequestReject ==
+    \A at \in DOMAIN LaidRequestReject :
+        LET laid == LaidRequestReject[at]
+            read == DecodeRequestReject(laid.sent)
+        IN  /\ EncodeRequestReject(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Tcp Frame laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerTcpFrame ==
+    LET first ==
+            [ serverTechnicalHeader |-> LaidServerTechnicalHeader[1].value,
+              blockLength           |-> Placed(17, 2),
+              schemaId              |-> Placed(21, 2),
+              version               |-> Placed(23, 2),
+              serverPayload         |-> [tag |-> NegotiationRejectCode, body |-> LaidNegotiationReject[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> LaidServerTechnicalHeader[1].sent \o <<80, 0>> \o Placed(17, 2) \o <<201, 0>> \o Placed(21, 4) \o LaidNegotiationReject[1].sent ],
+       [ value |-> [first EXCEPT !.serverPayload = [tag |-> NegotiationResponseCode, body |-> LaidNegotiationResponse[1].value]],
+         sent  |-> LaidServerTechnicalHeader[1].sent \o <<32, 0>> \o Placed(17, 2) \o <<202, 0>> \o Placed(21, 4) \o LaidNegotiationResponse[1].sent ],
+       [ value |-> [first EXCEPT !.serverPayload = [tag |-> TerminateCode, body |-> LaidTerminate[1].value]],
+         sent  |-> LaidServerTechnicalHeader[1].sent \o <<80, 0>> \o Placed(17, 2) \o <<203, 0>> \o Placed(21, 4) \o LaidTerminate[1].sent ],
+       [ value |-> [first EXCEPT !.serverPayload = [tag |-> RequestAckCode, body |-> LaidRequestAck[1].value]],
+         sent  |-> LaidServerTechnicalHeader[1].sent \o <<42, 0>> \o Placed(17, 2) \o <<206, 0>> \o Placed(21, 4) \o LaidRequestAck[1].sent ],
+       [ value |-> [first EXCEPT !.serverPayload = [tag |-> RequestRejectCode, body |-> LaidRequestReject[1].value]],
+         sent  |-> LaidServerTechnicalHeader[1].sent \o <<115, 0>> \o Placed(17, 2) \o <<207, 0>> \o Placed(21, 4) \o LaidRequestReject[1].sent ] >>
+
+(* Server Tcp Frame writes every byte where the model places it, and reads it from there *)
+LayoutServerTcpFrame ==
+    \A at \in DOMAIN LaidServerTcpFrame :
+        LET laid == LaidServerTcpFrame[at]
+            read == DecodeServerTcpFrame(laid.sent)
+        IN  /\ EncodeServerTcpFrame(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerPacket ==
+    << [ value |-> [ serverTcpFrame |-> <<LaidServerTcpFrame[1].value, LaidServerTcpFrame[2].value>> ],
+         sent  |-> LaidServerTcpFrame[1].sent \o LaidServerTcpFrame[2].sent ] >>
+
+(* Server Packet writes every byte where the model places it, and reads it from there *)
+LayoutServerPacket ==
+    \A at \in DOMAIN LaidServerPacket :
+        LET laid == LaidServerPacket[at]
+            read == DecodeServerPacket(laid.sent)
+        IN  /\ EncodeServerPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

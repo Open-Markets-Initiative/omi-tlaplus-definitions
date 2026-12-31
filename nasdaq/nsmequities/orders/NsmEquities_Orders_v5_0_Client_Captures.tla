@@ -2,8 +2,9 @@
 (***************************************************************************)
 (* Recorded National Association of Securities Dealers Automated           *)
 (* Quotations (Nasdaq) Orders v5.0 packets, as the bytes they were         *)
-(* captured as. Each one decodes, consumes the whole packet, and encodes   *)
-(* back to exactly the bytes it was read from.                             *)
+(* captured as. Each one decodes, consumes the whole packet, encodes back  *)
+(* to exactly the bytes it was read from, and holds the values another     *)
+(* reader of the same model takes from those bytes.                        *)
 (***************************************************************************)
 EXTENDS NsmEquities_Orders_v5_0_Client
 
@@ -31,5 +32,37 @@ CapturesRoundTrip ==
 
 (* Every recorded packet is bytes *)
 CapturesAreBytes == \A bytes \in Captures : \A i \in 1 .. Len(bytes) : bytes[i] \in Byte
+
+CancelOrderMessageCaptureHolds ==
+    [ clientSoupBinTcpPacket |-> << [ clientPayload |-> [ tag |-> 85,
+                                                          body |-> [ unsequencedMessage |-> [ tag |-> 88,
+                                                                                              body |-> [ userRefNum |-> <<0, 117, 46, 113>>,
+                                                                                                         quantity |-> <<0, 0, 0, 0>>,
+                                                                                                         cancelOrderMessageTail |-> WithoutCancelOrderMessageTail ] ] ] ] ] >> ]
+
+ClientHeartbeatCaptureHolds ==
+    [ clientSoupBinTcpPacket |-> << [ clientPayload |-> [ tag |-> 82, body |-> [empty |-> 0] ] ] >> ]
+
+EnterOrderMessageCaptureHolds ==
+    [ clientSoupBinTcpPacket |-> << [ clientPayload |-> [ tag |-> 85,
+                                                          body |-> [ unsequencedMessage |-> [ tag |-> 79,
+                                                                                              body |-> [ userRefNum |-> <<0, 0, 0, 113>>,
+                                                                                                         side |-> <<84>>,
+                                                                                                         quantity |-> <<0, 0, 0, 225>>,
+                                                                                                         symbol |-> <<67, 86, 76, 84, 32, 32, 32, 32>>,
+                                                                                                         price |-> <<0, 0, 0, 0, 0, 9, 157, 184>>,
+                                                                                                         timeInForce |-> <<48>>,
+                                                                                                         display |-> <<89>>,
+                                                                                                         capacity |-> <<65>>,
+                                                                                                         interMarketSweepEligibility |-> <<78>>,
+                                                                                                         crossType |-> <<78>>,
+                                                                                                         clordid |-> <<72, 56, 70, 85, 66, 56, 73, 86, 32, 32, 32, 32, 32, 32>>,
+                                                                                                         enterOrderAppendage |-> << [ enterOrderOptionalValue |-> [ tag |-> 2, body |-> [ firm |-> <<76, 73, 77, 69>> ] ] ] >> ] ] ] ] ] >> ]
+
+(* Every recorded packet holds what the model's parser reads from it, apart from this module *)
+CapturesHoldValues ==
+    /\ DecodeClientPacket(CancelOrderMessageCapture).value = CancelOrderMessageCaptureHolds
+    /\ DecodeClientPacket(ClientHeartbeatCapture).value = ClientHeartbeatCaptureHolds
+    /\ DecodeClientPacket(EnterOrderMessageCapture).value = EnterOrderMessageCaptureHolds
 
 =============================================================================

@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -897,6 +898,248 @@ SelectsClientMessage ==
         LET sent == EncodeClientMessage(message)
             read == DecodeClientMessage(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Restart Request laid out: what each field holds, and the bytes the model sends it as *)
+LaidRestartRequest ==
+    << [ value |-> [ sequenceNumber |-> Placed(1, 8) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Restart Request writes every byte where the model places it, and reads it from there *)
+LayoutRestartRequest ==
+    \A at \in DOMAIN LaidRestartRequest :
+        LET laid == LaidRestartRequest[at]
+            read == DecodeRestartRequest(laid.sent)
+        IN  /\ EncodeRestartRequest(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Client Signon laid out: what each field holds, and the bytes the model sends it as *)
+LaidClientSignon ==
+    << [ value |-> [ memberNumber          |-> Placed(1, 4),
+                     initialSequenceNumber |-> Placed(5, 8),
+                     protocolVersion       |-> Placed(13, 2),
+                     time                  |-> Placed(15, 6),
+                     username              |-> Placed(21, 8),
+                     passwordMd5Encryption |-> Placed(29, 8) ],
+         sent  |-> Placed(1, 36) ] >>
+
+(* Client Signon writes every byte where the model places it, and reads it from there *)
+LayoutClientSignon ==
+    \A at \in DOMAIN LaidClientSignon :
+        LET laid == LaidClientSignon[at]
+            read == DecodeClientSignon(laid.sent)
+        IN  /\ EncodeClientSignon(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* New Allocation laid out: what each field holds, and the bytes the model sends it as *)
+LaidNewAllocation ==
+    << [ value |-> [ referenceTransactionId |-> Placed(1, 10),
+                     referenceTradeNumber   |-> Placed(11, 15),
+                     giveUpFirm             |-> Placed(26, 4),
+                     volume                 |-> Placed(30, 8),
+                     accountType            |-> Placed(38, 1),
+                     openClose              |-> Placed(39, 1),
+                     clientAccountNumber    |-> Placed(40, 12),
+                     subTraderId            |-> Placed(52, 3),
+                     cmtaBroker             |-> Placed(55, 4),
+                     clientMemo             |-> Placed(59, 16),
+                     additionalFirm         |-> Placed(75, 4),
+                     additionalClientMemo   |-> Placed(79, 16) ],
+         sent  |-> Placed(1, 94) ] >>
+
+(* New Allocation writes every byte where the model places it, and reads it from there *)
+LayoutNewAllocation ==
+    \A at \in DOMAIN LaidNewAllocation :
+        LET laid == LaidNewAllocation[at]
+            read == DecodeNewAllocation(laid.sent)
+        IN  /\ EncodeNewAllocation(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Modify Allocation laid out: what each field holds, and the bytes the model sends it as *)
+LaidModifyAllocation ==
+    << [ value |-> [ referenceTransactionId |-> Placed(1, 10),
+                     referenceTradeNumber   |-> Placed(11, 15),
+                     giveUpFirm             |-> Placed(26, 4),
+                     volume                 |-> Placed(30, 8),
+                     accountType            |-> Placed(38, 1),
+                     openClose              |-> Placed(39, 1),
+                     clientAccountNumber    |-> Placed(40, 12),
+                     subTraderId            |-> Placed(52, 3),
+                     cmtaBroker             |-> Placed(55, 4),
+                     clientMemo             |-> Placed(59, 16),
+                     additionalFirm         |-> Placed(75, 4),
+                     additionalClientMemo   |-> Placed(79, 16) ],
+         sent  |-> Placed(1, 94) ] >>
+
+(* Modify Allocation writes every byte where the model places it, and reads it from there *)
+LayoutModifyAllocation ==
+    \A at \in DOMAIN LaidModifyAllocation :
+        LET laid == LaidModifyAllocation[at]
+            read == DecodeModifyAllocation(laid.sent)
+        IN  /\ EncodeModifyAllocation(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Delete Allocation laid out: what each field holds, and the bytes the model sends it as *)
+LaidDeleteAllocation ==
+    << [ value |-> [ referenceTransactionId |-> Placed(1, 10),
+                     referenceTradeNumber   |-> Placed(11, 15) ],
+         sent  |-> Placed(1, 25) ] >>
+
+(* Delete Allocation writes every byte where the model places it, and reads it from there *)
+LayoutDeleteAllocation ==
+    \A at \in DOMAIN LaidDeleteAllocation :
+        LET laid == LaidDeleteAllocation[at]
+            read == DecodeDeleteAllocation(laid.sent)
+        IN  /\ EncodeDeleteAllocation(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* New Give Up laid out: what each field holds, and the bytes the model sends it as *)
+LaidNewGiveUp ==
+    << [ value |-> [ referenceTransactionId |-> Placed(1, 10),
+                     referenceTradeNumber   |-> Placed(11, 15),
+                     giveUpFirm             |-> Placed(26, 4),
+                     volume                 |-> Placed(30, 8),
+                     accountType            |-> Placed(38, 1),
+                     openClose              |-> Placed(39, 1),
+                     clientAccountNumber    |-> Placed(40, 12),
+                     subTraderId            |-> Placed(52, 3),
+                     cmtaBroker             |-> Placed(55, 4),
+                     clientMemo             |-> Placed(59, 16),
+                     additionalFirm         |-> Placed(75, 4),
+                     additionalClientMemo   |-> Placed(79, 16) ],
+         sent  |-> Placed(1, 94) ] >>
+
+(* New Give Up writes every byte where the model places it, and reads it from there *)
+LayoutNewGiveUp ==
+    \A at \in DOMAIN LaidNewGiveUp :
+        LET laid == LaidNewGiveUp[at]
+            read == DecodeNewGiveUp(laid.sent)
+        IN  /\ EncodeNewGiveUp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Modify Give Up laid out: what each field holds, and the bytes the model sends it as *)
+LaidModifyGiveUp ==
+    << [ value |-> [ referenceTransactionId |-> Placed(1, 10),
+                     referenceTradeNumber   |-> Placed(11, 15),
+                     giveUpFirm             |-> Placed(26, 4),
+                     volume                 |-> Placed(30, 8),
+                     accountType            |-> Placed(38, 1),
+                     openClose              |-> Placed(39, 1),
+                     clientAccountNumber    |-> Placed(40, 12),
+                     subTraderId            |-> Placed(52, 3),
+                     cmtaBroker             |-> Placed(55, 4),
+                     clientMemo             |-> Placed(59, 16),
+                     additionalFirm         |-> Placed(75, 4),
+                     additionalClientMemo   |-> Placed(79, 16) ],
+         sent  |-> Placed(1, 94) ] >>
+
+(* Modify Give Up writes every byte where the model places it, and reads it from there *)
+LayoutModifyGiveUp ==
+    \A at \in DOMAIN LaidModifyGiveUp :
+        LET laid == LaidModifyGiveUp[at]
+            read == DecodeModifyGiveUp(laid.sent)
+        IN  /\ EncodeModifyGiveUp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Delete Give Up laid out: what each field holds, and the bytes the model sends it as *)
+LaidDeleteGiveUp ==
+    << [ value |-> [ referenceTransactionId |-> Placed(1, 10),
+                     referenceTradeNumber   |-> Placed(11, 15) ],
+         sent  |-> Placed(1, 25) ] >>
+
+(* Delete Give Up writes every byte where the model places it, and reads it from there *)
+LayoutDeleteGiveUp ==
+    \A at \in DOMAIN LaidDeleteGiveUp :
+        LET laid == LaidDeleteGiveUp[at]
+            read == DecodeDeleteGiveUp(laid.sent)
+        IN  /\ EncodeDeleteGiveUp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Client Sola Frame laid out: what each field holds, and the bytes the model sends it as *)
+LaidClientSolaFrame ==
+    LET first ==
+            [ source                        |-> Placed(1, 4),
+              destination                   |-> Placed(5, 4),
+              messageFlag                   |-> Placed(11, 1),
+              controlByte                   |-> Placed(12, 1),
+              sequenceNumber                |-> Placed(13, 8),
+              acknowledgementSequenceNumber |-> Placed(21, 8),
+              clientMessage                 |-> [tag |-> StartOfDayAcknowledgementCode, body |-> [empty |-> 0]],
+              solaMessageEnd                |-> Placed(29, 1) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 8) \o <<48, 49>> \o Placed(11, 19) ],
+       [ value |-> [first EXCEPT !.clientMessage = [tag |-> CircuitResponseCode, body |-> [empty |-> 0]]],
+         sent  |-> Placed(1, 8) \o <<48, 51>> \o Placed(11, 19) ],
+       [ value |-> [first EXCEPT !.clientMessage = [tag |-> RestartRequestCode, body |-> LaidRestartRequest[1].value], !.solaMessageEnd = Placed(37, 1)],
+         sent  |-> Placed(1, 8) \o <<48, 52>> \o Placed(11, 18) \o LaidRestartRequest[1].sent \o Placed(37, 1) ],
+       [ value |-> [first EXCEPT !.clientMessage = [tag |-> ClientSignonCode, body |-> LaidClientSignon[1].value], !.solaMessageEnd = Placed(65, 1)],
+         sent  |-> Placed(1, 8) \o <<48, 57>> \o Placed(11, 18) \o LaidClientSignon[1].sent \o Placed(65, 1) ],
+       [ value |-> [first EXCEPT !.clientMessage = [tag |-> NewAllocationCode, body |-> LaidNewAllocation[1].value], !.solaMessageEnd = Placed(123, 1)],
+         sent  |-> Placed(1, 8) \o <<52, 50>> \o Placed(11, 18) \o LaidNewAllocation[1].sent \o Placed(123, 1) ],
+       [ value |-> [first EXCEPT !.clientMessage = [tag |-> ModifyAllocationCode, body |-> LaidModifyAllocation[1].value], !.solaMessageEnd = Placed(123, 1)],
+         sent  |-> Placed(1, 8) \o <<52, 51>> \o Placed(11, 18) \o LaidModifyAllocation[1].sent \o Placed(123, 1) ],
+       [ value |-> [first EXCEPT !.clientMessage = [tag |-> DeleteAllocationCode, body |-> LaidDeleteAllocation[1].value], !.solaMessageEnd = Placed(54, 1)],
+         sent  |-> Placed(1, 8) \o <<52, 52>> \o Placed(11, 18) \o LaidDeleteAllocation[1].sent \o Placed(54, 1) ],
+       [ value |-> [first EXCEPT !.clientMessage = [tag |-> NewGiveUpCode, body |-> LaidNewGiveUp[1].value], !.solaMessageEnd = Placed(123, 1)],
+         sent  |-> Placed(1, 8) \o <<53, 50>> \o Placed(11, 18) \o LaidNewGiveUp[1].sent \o Placed(123, 1) ],
+       [ value |-> [first EXCEPT !.clientMessage = [tag |-> ModifyGiveUpCode, body |-> LaidModifyGiveUp[1].value], !.solaMessageEnd = Placed(123, 1)],
+         sent  |-> Placed(1, 8) \o <<53, 51>> \o Placed(11, 18) \o LaidModifyGiveUp[1].sent \o Placed(123, 1) ],
+       [ value |-> [first EXCEPT !.clientMessage = [tag |-> DeleteGiveUpCode, body |-> LaidDeleteGiveUp[1].value], !.solaMessageEnd = Placed(54, 1)],
+         sent  |-> Placed(1, 8) \o <<53, 52>> \o Placed(11, 18) \o LaidDeleteGiveUp[1].sent \o Placed(54, 1) ] >>
+
+(* Client Sola Frame writes every byte where the model places it, and reads it from there *)
+LayoutClientSolaFrame ==
+    \A at \in DOMAIN LaidClientSolaFrame :
+        LET laid == LaidClientSolaFrame[at]
+            read == DecodeClientSolaFrame(laid.sent)
+        IN  /\ EncodeClientSolaFrame(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Client Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidClientPacket ==
+    << [ value |-> [ clientSolaFrame |-> <<LaidClientSolaFrame[1].value, LaidClientSolaFrame[2].value>> ],
+         sent  |-> LaidClientSolaFrame[1].sent \o LaidClientSolaFrame[2].sent ] >>
+
+(* Client Packet writes every byte where the model places it, and reads it from there *)
+LayoutClientPacket ==
+    \A at \in DOMAIN LaidClientPacket :
+        LET laid == LaidClientPacket[at]
+            read == DecodeClientPacket(laid.sent)
+        IN  /\ EncodeClientPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

@@ -7,9 +7,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -631,6 +632,140 @@ FramesMessage ==
     \A message \in CheckedMessage :
         LET bytes == EncodeMessage(message)
         IN  DecodeUIntBE(SubSeq(bytes, 1, 2)) = Len(bytes) - 2
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Message Buffer laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessageBufferZlib ==
+    << [ value |-> [ transformed |-> Placed(1, 3) ],
+         sent  |-> Placed(1, 3) ] >>
+
+(* Message Buffer writes every byte where the model places it, and reads it from there *)
+LayoutMessageBufferZlib ==
+    \A at \in DOMAIN LaidMessageBufferZlib :
+        LET laid == LaidMessageBufferZlib[at]
+            read == DecodeMessageBufferZlib(laid.sent)
+        IN  /\ EncodeMessageBufferZlib(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quotes And Bbo 5 Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuotesAndBbo5Message ==
+    << [ value |-> [ symbolIndex         |-> Placed(1, 4),
+                     sourceSeqNum        |-> Placed(5, 4),
+                     sourceTime          |-> Placed(9, 4),
+                     quoteLinkId         |-> Placed(13, 4),
+                     askPrice            |-> Placed(17, 4),
+                     askSize             |-> Placed(21, 4),
+                     bidPrice            |-> Placed(25, 4),
+                     bidSize             |-> Placed(29, 4),
+                     systemId            |-> Placed(33, 4),
+                     numberAskOrders     |-> Placed(37, 2),
+                     numberBidOrders     |-> Placed(39, 2),
+                     sourceTimeMicroSecs |-> Placed(41, 2),
+                     typeOfAskPrice      |-> Placed(43, 1),
+                     typeOfBidPrice      |-> Placed(44, 1),
+                     quoteCondition      |-> Placed(45, 1),
+                     quoteNumber         |-> Placed(46, 1),
+                     priceScaleCode      |-> Placed(47, 1),
+                     reserved1           |-> Placed(48, 1) ],
+         sent  |-> Placed(1, 48) ] >>
+
+(* Quotes And Bbo 5 Message writes every byte where the model places it, and reads it from there *)
+LayoutQuotesAndBbo5Message ==
+    \A at \in DOMAIN LaidQuotesAndBbo5Message :
+        LET laid == LaidQuotesAndBbo5Message[at]
+            read == DecodeQuotesAndBbo5Message(laid.sent)
+        IN  /\ EncodeQuotesAndBbo5Message(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Indication Of Interest Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidIndicationOfInterestMessage ==
+    << [ value |-> [ symbolIndex         |-> Placed(1, 4),
+                     sourceSeqNum        |-> Placed(5, 4),
+                     sourceTime          |-> Placed(9, 4),
+                     ioiutpid            |-> Placed(13, 4),
+                     ioiQty              |-> Placed(17, 4),
+                     price               |-> Placed(21, 4),
+                     validityTime        |-> Placed(25, 4),
+                     systemId            |-> Placed(29, 4),
+                     sourceTimeMicroSecs |-> Placed(33, 2),
+                     priceScaleCode      |-> Placed(35, 1),
+                     ioiTransType        |-> Placed(36, 1),
+                     firmId              |-> Placed(37, 11),
+                     side                |-> Placed(48, 1),
+                     settlementDate      |-> Placed(49, 8),
+                     text                |-> Placed(57, 100),
+                     tradeType           |-> Placed(157, 1),
+                     reserved3           |-> Placed(158, 3) ],
+         sent  |-> Placed(1, 160) ] >>
+
+(* Indication Of Interest Message writes every byte where the model places it, and reads it from there *)
+LayoutIndicationOfInterestMessage ==
+    \A at \in DOMAIN LaidIndicationOfInterestMessage :
+        LET laid == LaidIndicationOfInterestMessage[at]
+            read == DecodeIndicationOfInterestMessage(laid.sent)
+        IN  /\ EncodeIndicationOfInterestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessage ==
+    << [ value |-> [ payload |-> [tag |-> QuotesAndBbo5MessageCode, body |-> LaidQuotesAndBbo5Message[1].value] ],
+         sent  |-> <<0, 50, 0, 140>> \o LaidQuotesAndBbo5Message[1].sent ],
+       [ value |-> [ payload |-> [tag |-> IndicationOfInterestMessageCode, body |-> LaidIndicationOfInterestMessage[1].value] ],
+         sent  |-> <<0, 162, 0, 142>> \o LaidIndicationOfInterestMessage[1].sent ] >>
+
+(* Message writes every byte where the model places it, and reads it from there *)
+LayoutMessage ==
+    \A at \in DOMAIN LaidMessage :
+        LET laid == LaidMessage[at]
+            read == DecodeMessage(laid.sent)
+        IN  /\ EncodeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    LET first ==
+            [ packetLength         |-> Placed(1, 2),
+              packetType           |-> Placed(3, 2),
+              packetSequenceNumber |-> Placed(5, 4),
+              sendTime             |-> Placed(9, 4),
+              serviceId            |-> Placed(13, 2),
+              numberMsgEntries     |-> 16,
+              messageBuffer        |-> [tag |-> 16, body |-> LaidMessageBufferZlib[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 14) \o <<16, 16>> \o LaidMessageBufferZlib[1].sent ],
+       [ value |-> [first EXCEPT !.numberMsgEntries = 2, !.messageBuffer = [tag |-> 0, body |-> [entries |-> <<LaidMessage[1].value, LaidMessage[2].value>>]]],
+         sent  |-> Placed(1, 14) \o <<0, 2>> \o LaidMessage[1].sent \o LaidMessage[2].sent ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

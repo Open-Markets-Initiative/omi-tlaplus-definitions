@@ -7,9 +7,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -762,6 +763,167 @@ SelectsMessageText ==
         LET sent == EncodeMessageText(message)
             read == DecodeMessageText(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* The same bytes, each holding which 256 its position is in *)
+Paged(first, width) == [index \in 1 .. width |-> (first + index - 2) \div 256]
+
+(* Apa Post Trade Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidApaPostTradeMessage ==
+    LET first ==
+            [ reportStatus                           |-> Placed(1, 4),
+              tradingDateAndTime                     |-> Placed(5, 20),
+              tradeIdIndicator                       |-> Placed(25, 1),
+              tradeId                                |-> Placed(26, 52),
+              venue                                  |-> Placed(78, 4),
+              transactionToBeCleared                 |-> Placed(82, 1),
+              priceNotation                          |-> Placed(83, 4),
+              price                                  |-> Placed(87, 18),
+              priceCurrency                          |-> Placed(105, 3),
+              quantity                               |-> Placed(108, 18),
+              quantityCurrency                       |-> Placed(126, 3),
+              notationOfTheQuantityInMeasurementUnit |-> Placed(129, 25),
+              quantityInMeasurementUnit              |-> Placed(154, 18),
+              notionalAmount                         |-> Placed(172, 18),
+              notionalCurrency                       |-> Placed(190, 3),
+              instrumentIdType                       |-> Placed(193, 4),
+              instrumentId                           |-> Placed(197, 12),
+              instrumentFullName                     |-> Placed(209, 350),
+              instrumentClassification               |-> Placed(559, 6),
+              priceMultiplier                        |-> Placed(565, 18),
+              underlyingInstrumentCode               |-> Placed(583, 12),
+              underlyingIndexName                    |-> Placed(595, 25),
+              termOfTheUnderlyingIndex               |-> Placed(620, 7),
+              optionType                             |-> Placed(627, 4),
+              strikePrice                            |-> Placed(631, 18),
+              strikePriceCurrency                    |-> Placed(649, 3),
+              strikePriceNotation                    |-> Placed(652, 4),
+              optionExerciseStyle                    |-> Placed(656, 4),
+              maturityDate                           |-> Placed(660, 8),
+              expiryDate                             |-> Placed(668, 8),
+              deliveryType                           |-> Placed(676, 4),
+              typeEmissionAllowance                  |-> Placed(680, 4),
+              otcPostTradeIndicator                  |-> Placed(684, 4),
+              deferralIndicator                      |-> Placed(688, 1),
+              lmtf                                   |-> Placed(689, 1),
+              fulf                                   |-> Placed(690, 1),
+              datf                                   |-> Placed(691, 1),
+              fula                                   |-> Placed(692, 1),
+              volo                                   |-> Placed(693, 1),
+              fulv                                   |-> Placed(694, 1),
+              fwaf                                   |-> Placed(695, 1),
+              fulj                                   |-> Placed(696, 1),
+              idaf                                   |-> Placed(697, 1),
+              volw                                   |-> Placed(698, 1),
+              coaf                                   |-> Placed(699, 1) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 699) ],
+       [ value |-> [first EXCEPT !.reportStatus = Paged(1, 4), !.tradingDateAndTime = Paged(5, 20), !.tradeIdIndicator = Paged(25, 1), !.tradeId = Paged(26, 52), !.venue = Paged(78, 4), !.transactionToBeCleared = Paged(82, 1), !.priceNotation = Paged(83, 4), !.price = Paged(87, 18), !.priceCurrency = Paged(105, 3), !.quantity = Paged(108, 18), !.quantityCurrency = Paged(126, 3), !.notationOfTheQuantityInMeasurementUnit = Paged(129, 25), !.quantityInMeasurementUnit = Paged(154, 18), !.notionalAmount = Paged(172, 18), !.notionalCurrency = Paged(190, 3), !.instrumentIdType = Paged(193, 4), !.instrumentId = Paged(197, 12), !.instrumentFullName = Paged(209, 350), !.instrumentClassification = Paged(559, 6), !.priceMultiplier = Paged(565, 18), !.underlyingInstrumentCode = Paged(583, 12), !.underlyingIndexName = Paged(595, 25), !.termOfTheUnderlyingIndex = Paged(620, 7), !.optionType = Paged(627, 4), !.strikePrice = Paged(631, 18), !.strikePriceCurrency = Paged(649, 3), !.strikePriceNotation = Paged(652, 4), !.optionExerciseStyle = Paged(656, 4), !.maturityDate = Paged(660, 8), !.expiryDate = Paged(668, 8), !.deliveryType = Paged(676, 4), !.typeEmissionAllowance = Paged(680, 4), !.otcPostTradeIndicator = Paged(684, 4), !.deferralIndicator = Paged(688, 1), !.lmtf = Paged(689, 1), !.fulf = Paged(690, 1), !.datf = Paged(691, 1), !.fula = Paged(692, 1), !.volo = Paged(693, 1), !.fulv = Paged(694, 1), !.fwaf = Paged(695, 1), !.fulj = Paged(696, 1), !.idaf = Paged(697, 1), !.volw = Paged(698, 1), !.coaf = Paged(699, 1)],
+         sent  |-> Paged(1, 699) ] >>
+
+(* Apa Post Trade Message writes every byte where the model places it, and reads it from there *)
+LayoutApaPostTradeMessage ==
+    \A at \in DOMAIN LaidApaPostTradeMessage :
+        LET laid == LaidApaPostTradeMessage[at]
+            read == DecodeApaPostTradeMessage(laid.sent)
+        IN  /\ EncodeApaPostTradeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Apa Pre Trade Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidApaPreTradeMessage ==
+    LET first ==
+            [ reportStatus                           |-> Placed(1, 4),
+              quoteType                              |-> Placed(5, 1),
+              quoteId                                |-> Placed(6, 52),
+              eventTime                              |-> Placed(58, 20),
+              quoteLiquidity                         |-> Placed(78, 1),
+              venueMic                               |-> Placed(79, 4),
+              submittingEntityIdentificationCode     |-> Placed(83, 20),
+              priceNotation                          |-> Placed(103, 4),
+              price                                  |-> Placed(107, 18),
+              priceCurrency                          |-> Placed(125, 3),
+              quantity                               |-> Placed(128, 18),
+              quantityCurrency                       |-> Placed(146, 3),
+              notationOfTheQuantityInMeasurementUnit |-> Placed(149, 25),
+              quantityInMeasurementUnit              |-> Placed(174, 18),
+              notionalAmount                         |-> Placed(192, 18),
+              notionalCurrency                       |-> Placed(210, 3),
+              instrumentIdType                       |-> Placed(213, 4),
+              instrumentId                           |-> Placed(217, 12),
+              instrumentFullName                     |-> Placed(229, 350),
+              instrumentClassification               |-> Placed(579, 6),
+              priceMultiplier                        |-> Placed(585, 18),
+              underlyingInstrumentCode               |-> Placed(603, 12),
+              underlyingIndexName                    |-> Placed(615, 25),
+              termOfTheUnderlyingIndex               |-> Placed(640, 7),
+              optionType                             |-> Placed(647, 4),
+              strikePrice                            |-> Placed(651, 18),
+              strikePriceCurrency                    |-> Placed(669, 3),
+              strikePriceNotation                    |-> Placed(672, 4),
+              optionExerciseStyle                    |-> Placed(676, 4),
+              maturityDate                           |-> Placed(680, 8),
+              expiryDate                             |-> Placed(688, 8),
+              deliveryType                           |-> Placed(696, 4) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 699) ],
+       [ value |-> [first EXCEPT !.reportStatus = Paged(1, 4), !.quoteType = Paged(5, 1), !.quoteId = Paged(6, 52), !.eventTime = Paged(58, 20), !.quoteLiquidity = Paged(78, 1), !.venueMic = Paged(79, 4), !.submittingEntityIdentificationCode = Paged(83, 20), !.priceNotation = Paged(103, 4), !.price = Paged(107, 18), !.priceCurrency = Paged(125, 3), !.quantity = Paged(128, 18), !.quantityCurrency = Paged(146, 3), !.notationOfTheQuantityInMeasurementUnit = Paged(149, 25), !.quantityInMeasurementUnit = Paged(174, 18), !.notionalAmount = Paged(192, 18), !.notionalCurrency = Paged(210, 3), !.instrumentIdType = Paged(213, 4), !.instrumentId = Paged(217, 12), !.instrumentFullName = Paged(229, 350), !.instrumentClassification = Paged(579, 6), !.priceMultiplier = Paged(585, 18), !.underlyingInstrumentCode = Paged(603, 12), !.underlyingIndexName = Paged(615, 25), !.termOfTheUnderlyingIndex = Paged(640, 7), !.optionType = Paged(647, 4), !.strikePrice = Paged(651, 18), !.strikePriceCurrency = Paged(669, 3), !.strikePriceNotation = Paged(672, 4), !.optionExerciseStyle = Paged(676, 4), !.maturityDate = Paged(680, 8), !.expiryDate = Paged(688, 8), !.deliveryType = Paged(696, 4)],
+         sent  |-> Paged(1, 699) ] >>
+
+(* Apa Pre Trade Message writes every byte where the model places it, and reads it from there *)
+LayoutApaPreTradeMessage ==
+    \A at \in DOMAIN LaidApaPreTradeMessage :
+        LET laid == LaidApaPreTradeMessage[at]
+            read == DecodeApaPreTradeMessage(laid.sent)
+        IN  /\ EncodeApaPreTradeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    LET first ==
+            [ soh                   |-> Placed(1, 1),
+              vendorIdentifier      |-> Placed(2, 2),
+              messageSubcategory    |-> Placed(5, 1),
+              venueId               |-> Placed(6, 4),
+              messageSequenceNumber |-> Placed(10, 7),
+              publicationTimestamp  |-> Placed(17, 20),
+              messageText           |-> [tag |-> ApaPostTradeMessageCode, body |-> LaidApaPostTradeMessage[1].value],
+              etx                   |-> Placed(736, 1),
+              lrc                   |-> Placed(737, 1) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 3) \o <<85>> \o Placed(5, 32) \o LaidApaPostTradeMessage[1].sent \o Placed(736, 2) ],
+       [ value |-> [first EXCEPT !.messageText = [tag |-> ApaPreTradeMessageCode, body |-> LaidApaPreTradeMessage[1].value]],
+         sent  |-> Placed(1, 3) \o <<86>> \o Placed(5, 32) \o LaidApaPreTradeMessage[1].sent \o Placed(736, 2) ],
+       [ value |-> [first EXCEPT !.soh = Paged(1, 1), !.vendorIdentifier = Paged(2, 2), !.messageSubcategory = Paged(5, 1), !.venueId = Paged(6, 4), !.messageSequenceNumber = Paged(10, 7), !.publicationTimestamp = Paged(17, 20), !.etx = Paged(736, 1), !.lrc = Paged(737, 1)],
+         sent  |-> Paged(1, 3) \o <<85>> \o Paged(5, 32) \o LaidApaPostTradeMessage[1].sent \o Paged(736, 2) ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

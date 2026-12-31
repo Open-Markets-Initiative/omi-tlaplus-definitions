@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -692,6 +693,177 @@ FramesMessageBlock ==
     \A message \in CheckedMessageBlock :
         LET bytes == EncodeMessageBlock(message)
         IN  DecodeUIntBE(SubSeq(bytes, 1, 2)) = Len(bytes) - 2
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Events System Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidEventsSystemMessage ==
+    << [ value |-> [ instrumentNumber |-> Placed(1, 4),
+                     eventCode        |-> Placed(5, 1),
+                     market           |-> Placed(6, 1),
+                     sendingTime      |-> Placed(7, 8),
+                     endingTime       |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Events System Message writes every byte where the model places it, and reads it from there *)
+LayoutEventsSystemMessage ==
+    \A at \in DOMAIN LaidEventsSystemMessage :
+        LET laid == LaidEventsSystemMessage[at]
+            read == DecodeEventsSystemMessage(laid.sent)
+        IN  /\ EncodeEventsSystemMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Cancellation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeCancellationMessage ==
+    << [ value |-> [ instrumentNumber |-> Placed(1, 4),
+                     tradeNumber      |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Trade Cancellation Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeCancellationMessage ==
+    \A at \in DOMAIN LaidTradeCancellationMessage :
+        LET laid == LaidTradeCancellationMessage[at]
+            read == DecodeTradeCancellationMessage(laid.sent)
+        IN  /\ EncodeTradeCancellationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Capital Trades Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidCapitalTradesMessage ==
+    << [ value |-> [ instrumentNumber |-> Placed(1, 4),
+                     tradeTime        |-> Placed(5, 8),
+                     volume           |-> Placed(13, 4),
+                     price            |-> Placed(17, 8),
+                     concertationType |-> Placed(25, 1),
+                     tradeNumber      |-> Placed(26, 4),
+                     priceSetter      |-> Placed(30, 1),
+                     operationType    |-> Placed(31, 1),
+                     amount           |-> Placed(32, 8),
+                     buy              |-> Placed(40, 5),
+                     sell             |-> Placed(45, 5),
+                     settlement       |-> Placed(50, 1),
+                     auctionIndicator |-> Placed(51, 1) ],
+         sent  |-> Placed(1, 51) ] >>
+
+(* Capital Trades Message writes every byte where the model places it, and reads it from there *)
+LayoutCapitalTradesMessage ==
+    \A at \in DOMAIN LaidCapitalTradesMessage :
+        LET laid == LaidCapitalTradesMessage[at]
+            read == DecodeCapitalTradesMessage(laid.sent)
+        IN  /\ EncodeCapitalTradesMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Registry Operations Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRegistryOperationsMessage ==
+    << [ value |-> [ instrumentNumber |-> Placed(1, 4),
+                     offerType        |-> Placed(5, 1),
+                     income           |-> Placed(6, 1),
+                     valueType        |-> Placed(7, 4),
+                     issuer           |-> Placed(11, 7),
+                     series           |-> Placed(18, 6),
+                     maximumVolume    |-> Placed(24, 8),
+                     registeredVolume |-> Placed(32, 8),
+                     priceRate        |-> Placed(40, 8),
+                     settlementDate   |-> Placed(48, 8),
+                     firm             |-> Placed(56, 5),
+                     movement         |-> Placed(61, 1) ],
+         sent  |-> Placed(1, 61) ] >>
+
+(* Registry Operations Message writes every byte where the model places it, and reads it from there *)
+LayoutRegistryOperationsMessage ==
+    \A at \in DOMAIN LaidRegistryOperationsMessage :
+        LET laid == LaidRegistryOperationsMessage[at]
+            read == DecodeRegistryOperationsMessage(laid.sent)
+        IN  /\ EncodeRegistryOperationsMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Public Offerings Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidPublicOfferingsMessage ==
+    << [ value |-> [ instrumentNumber    |-> Placed(1, 4),
+                     number              |-> Placed(5, 4),
+                     volumeLong          |-> Placed(9, 8),
+                     discountRateOrPrice |-> Placed(17, 8),
+                     rateOfReturn        |-> Placed(25, 4),
+                     termDays            |-> Placed(29, 2),
+                     currencyType        |-> Placed(31, 1),
+                     settlement          |-> Placed(32, 1),
+                     buy                 |-> Placed(33, 5),
+                     sell                |-> Placed(38, 5),
+                     placementDate       |-> Placed(43, 8),
+                     issueDate           |-> Placed(51, 8),
+                     maturityDate        |-> Placed(59, 8) ],
+         sent  |-> Placed(1, 66) ] >>
+
+(* Public Offerings Message writes every byte where the model places it, and reads it from there *)
+LayoutPublicOfferingsMessage ==
+    \A at \in DOMAIN LaidPublicOfferingsMessage :
+        LET laid == LaidPublicOfferingsMessage[at]
+            read == DecodePublicOfferingsMessage(laid.sent)
+        IN  /\ EncodePublicOfferingsMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message Block laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessageBlock ==
+    << [ value |-> [ payload |-> [tag |-> EventsSystemMessageCode, body |-> LaidEventsSystemMessage[1].value] ],
+         sent  |-> <<0, 23, 83>> \o LaidEventsSystemMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> TradeCancellationMessageCode, body |-> LaidTradeCancellationMessage[1].value] ],
+         sent  |-> <<0, 9, 72>> \o LaidTradeCancellationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> CapitalTradesMessageCode, body |-> LaidCapitalTradesMessage[1].value] ],
+         sent  |-> <<0, 52, 80>> \o LaidCapitalTradesMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> RegistryOperationsMessageCode, body |-> LaidRegistryOperationsMessage[1].value] ],
+         sent  |-> <<0, 62, 90>> \o LaidRegistryOperationsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> PublicOfferingsMessageCode, body |-> LaidPublicOfferingsMessage[1].value] ],
+         sent  |-> <<0, 67, 66>> \o LaidPublicOfferingsMessage[1].sent ] >>
+
+(* Message Block writes every byte where the model places it, and reads it from there *)
+LayoutMessageBlock ==
+    \A at \in DOMAIN LaidMessageBlock :
+        LET laid == LaidMessageBlock[at]
+            read == DecodeMessageBlock(laid.sent)
+        IN  /\ EncodeMessageBlock(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    << [ value |-> [ length          |-> Placed(1, 2),
+                     marketDataGroup |-> Placed(4, 1),
+                     session         |-> Placed(5, 1),
+                     sequenceNumber  |-> Placed(6, 4),
+                     datetime        |-> Placed(10, 8),
+                     messageBlock    |-> <<LaidMessageBlock[1].value, LaidMessageBlock[2].value>> ],
+         sent  |-> Placed(1, 2) \o <<2>> \o Placed(4, 14) \o LaidMessageBlock[1].sent \o LaidMessageBlock[2].sent ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

@@ -5,9 +5,9 @@
 
 | Division | [Protocol][Omi.Binance.Protocol.Definitions] | [Encoding][Omi.Encoding.Definitions] | Version | Date | Size | [Deployment][Omi.Glossary.Deployment] | [Testing][Omi.Glossary.Testing] | [Documentation][Omi.Binance.Specifications] |
 | --- | --- | --- | --- | ---: | ---: | --- | --- | --- |
-| [BinanceSpot][BinanceSpot.Exchange] | [FixApi][Binance.BinanceSpot.FixApi] | [Sbe][Omi.Encoding.Sbe] | [1.1][Binance.BinanceSpot.FixApi.Sbe.v1.1.Definition] | 3/25/2026 | 6,766 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Binance.BinanceSpot.FixApi.Sbe.v1.1.Md] |
-| [BinanceSpot][BinanceSpot.Exchange] | [FixApi][Binance.BinanceSpot.FixApi] | [Sbe][Omi.Encoding.Sbe] | [1.2][Binance.BinanceSpot.FixApi.Sbe.v1.2.Definition] | 11/11/2026 | 6,796 | [Pending][Omi.Glossary.Deployment.Pending] | [Untested][Omi.Glossary.Testing.Untested] | [url][Binance.BinanceSpot.FixApi.Sbe.v1.2.Md] |
-| [BinanceSpot][BinanceSpot.Exchange] | [MarketData][Binance.BinanceSpot.MarketData] | [Sbe][Omi.Encoding.Sbe] | [1.0][Binance.BinanceSpot.MarketData.Sbe.v1.0.Definition] | 9/18/2026 | 1,142 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Binance.BinanceSpot.MarketData.Sbe.v1.0.Url] |
+| [BinanceSpot][BinanceSpot.Exchange] | [FixApi][Binance.BinanceSpot.FixApi] | [Sbe][Omi.Encoding.Sbe] | [1.1][Binance.BinanceSpot.FixApi.Sbe.v1.1.Definition] | 3/25/2026 | 9,168 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Binance.BinanceSpot.FixApi.Sbe.v1.1.Md] |
+| [BinanceSpot][BinanceSpot.Exchange] | [FixApi][Binance.BinanceSpot.FixApi] | [Sbe][Omi.Encoding.Sbe] | [1.2][Binance.BinanceSpot.FixApi.Sbe.v1.2.Definition] | 11/11/2026 | 9,203 | [Pending][Omi.Glossary.Deployment.Pending] | [Untested][Omi.Glossary.Testing.Untested] | [url][Binance.BinanceSpot.FixApi.Sbe.v1.2.Md] |
+| [BinanceSpot][BinanceSpot.Exchange] | [MarketData][Binance.BinanceSpot.MarketData] | [Sbe][Omi.Encoding.Sbe] | [1.0][Binance.BinanceSpot.MarketData.Sbe.v1.0.Definition] | 9/18/2026 | 1,506 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Binance.BinanceSpot.MarketData.Sbe.v1.0.Url] |
 
 
 <p align="center"><a href="https://www.binance.com/en" title="Binance Website"><img src="https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/raw/main/About/Icons/Website.png" alt="Website" width="32" height="32"></a></p>
@@ -26,7 +26,7 @@
 [Omi.Glossary.Testing.Beta]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol has not been tested and structure is speculative"
 [Omi.Glossary.Testing.Untested]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol has not been tested on live data"
 [Omi.Glossary.Testing.Unavailable]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol does not state a testing status"
-[Omi.Encoding.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Protocols/ReadMe.md "Encoding Directory"
+[Omi.Encoding.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Protocols/README.md "Encoding Directory"
 [Omi.Binance.Protocol.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Binance/Protocols "Binance Protocol Directory"
 [Omi.Binance.Specifications]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Binance/Specifications "Binance Specifications Directory"
 [Omi.Encoding.Sbe]: https://github.com/Open-Markets-Initiative/Directory/blob/main/Protocols/Sbe.md "Sbe Encoding"

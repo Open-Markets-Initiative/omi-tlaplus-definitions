@@ -5,9 +5,9 @@
 
 | [Protocol][Omi.CixAts.Protocol.Definitions] | [Encoding][Omi.Encoding.Definitions] | Version | Date | Size | [Deployment][Omi.Glossary.Deployment] | [Testing][Omi.Glossary.Testing] | [Documentation][Omi.CixAts.Specifications] |
 | --- | --- | --- | ---: | ---: | --- | --- | --- |
-| [MarketDataFeed][CixAts.CixAspen.MarketDataFeed] | [Aspen][Omi.Encoding.Aspen] | [1.4][CixAts.CixAspen.MarketDataFeed.Aspen.v1.4.Definition] | 4/9/2026 | 1,012 | [Active][Omi.Glossary.Deployment.Active] | [Verified][Omi.Glossary.Testing.Verified] | [url][CixAts.CixAspen.MarketDataFeed.Aspen.v1.4.Url] - [pdf][CixAts.CixAspen.MarketDataFeed.Aspen.v1.4.Pdf] |
-| [Rerequest][CixAts.CixAspen.Rerequest] | [Aspen][Omi.Encoding.Aspen] | [1.1][CixAts.CixAspen.Rerequest.Aspen.v1.1.Definition] | 9/15/2025 | 227 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [pdf][CixAts.CixAspen.Rerequest.Aspen.v1.1.Pdf] |
-| [Snapshot][CixAts.CixAspen.Snapshot] | [TcpOut][Omi.Encoding.TcpOut] | [1.1][CixAts.CixAspen.Snapshot.TcpOut.v1.1.Definition] | 9/15/2025 | 957 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [pdf][CixAts.CixAspen.Snapshot.TcpOut.v1.1.Pdf] |
+| [MarketDataFeed][CixAts.CixAspen.MarketDataFeed] | [Aspen][Omi.Encoding.Aspen] | [1.4][CixAts.CixAspen.MarketDataFeed.Aspen.v1.4.Definition] | 4/9/2026 | 1,286 | [Active][Omi.Glossary.Deployment.Active] | [Verified][Omi.Glossary.Testing.Verified] | [url][CixAts.CixAspen.MarketDataFeed.Aspen.v1.4.Url] - [pdf][CixAts.CixAspen.MarketDataFeed.Aspen.v1.4.Pdf] |
+| [Rerequest][CixAts.CixAspen.Rerequest] | [Aspen][Omi.Encoding.Aspen] | [1.1][CixAts.CixAspen.Rerequest.Aspen.v1.1.Definition] | 9/15/2025 | 274 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [pdf][CixAts.CixAspen.Rerequest.Aspen.v1.1.Pdf] |
+| [Snapshot][CixAts.CixAspen.Snapshot] | [TcpOut][Omi.Encoding.TcpOut] | [1.1][CixAts.CixAspen.Snapshot.TcpOut.v1.1.Definition] | 9/15/2025 | 1,240 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [pdf][CixAts.CixAspen.Snapshot.TcpOut.v1.1.Pdf] |
 
 
 <p align="center"><a href="https://www.thecix.ca" title="CIX Trading Inc. Website"><img src="https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/raw/main/About/Icons/Website.png" alt="Website" width="32" height="32"></a>&nbsp;&nbsp;<a href="https://www.linkedin.com/company/cix-trading" title="CIX Trading Inc. on LinkedIn"><img src="https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/raw/main/About/Icons/LinkedIn.png" alt="LinkedIn" width="32" height="32"></a></p>
@@ -26,7 +26,7 @@
 [Omi.Glossary.Testing.Beta]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol has not been tested and structure is speculative"
 [Omi.Glossary.Testing.Untested]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol has not been tested on live data"
 [Omi.Glossary.Testing.Unavailable]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol does not state a testing status"
-[Omi.Encoding.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Protocols/ReadMe.md "Encoding Directory"
+[Omi.Encoding.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Protocols/README.md "Encoding Directory"
 [Omi.CixAts.Protocol.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/CixAts/Protocols "CixAts Protocol Directory"
 [Omi.CixAts.Specifications]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/CixAts/Specifications "CixAts Specifications Directory"
 [Omi.Encoding.Aspen]: https://github.com/Open-Markets-Initiative/Directory/blob/main/Protocols/Aspen.md "Aspen Encoding"

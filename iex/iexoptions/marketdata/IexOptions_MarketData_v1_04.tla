@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -1101,233 +1102,6 @@ CheckedTopsTradeBreakMessage ==
         \cup { [ZeroTopsTradeBreakMessage EXCEPT !.tradeCondition = one] : one \in Sample(1) }
 
 (***************************************************************************)
-(* Heartbeat Message: 12 bytes                                             *)
-(***************************************************************************)
-
-HeartbeatMessage ==
-    [ channelId      : Sample(4),
-      sequenceNumber : Sample(8) ]
-
-EncodeHeartbeatMessage(message) ==
-    message.channelId
-        \o message.sequenceNumber
-
-DecodeHeartbeatMessage(bytes) ==
-    LET channelId == ReadBytes(bytes, 4) IN IF ~channelId.ok THEN Fail ELSE
-    LET sequenceNumber == ReadBytes(channelId.rest, 8) IN IF ~sequenceNumber.ok THEN Fail ELSE
-    Ok([ channelId      |-> channelId.value,
-         sequenceNumber |-> sequenceNumber.value ], sequenceNumber.rest)
-
-ZeroHeartbeatMessage ==
-    [ channelId      |-> [i \in 1 .. 4 |-> 0],
-      sequenceNumber |-> [i \in 1 .. 8 |-> 0] ]
-
-(* Heartbeat Message at zero, then each field in turn at the values it is checked at *)
-CheckedHeartbeatMessage ==
-    { ZeroHeartbeatMessage }
-        \cup { [ZeroHeartbeatMessage EXCEPT !.channelId = one] : one \in Sample(4) }
-        \cup { [ZeroHeartbeatMessage EXCEPT !.sequenceNumber = one] : one \in Sample(8) }
-
-(***************************************************************************)
-(* Message                                                                 *)
-(***************************************************************************)
-
-Message ==
-    [ messageData : SampleBytes ]
-
-EncodeMessage(message) ==
-    EncodeUIntLE(Len(message.messageData), 2)
-        \o message.messageData
-
-DecodeMessage(bytes) ==
-    LET messageLength == ReadUIntLE(bytes, 2) IN IF ~messageLength.ok THEN Fail ELSE
-    LET messageData == ReadBytes(messageLength.rest, messageLength.value) IN IF ~messageData.ok THEN Fail ELSE
-    Ok([ messageData |-> messageData.value ], messageData.rest)
-
-ZeroMessage ==
-    [ messageData |-> << >> ]
-
-(* Message at zero, then each field in turn at the values it is checked at *)
-CheckedMessage ==
-    { ZeroMessage }
-        \cup { [ZeroMessage EXCEPT !.messageData = one] : one \in SampleBytes }
-
-(***************************************************************************)
-(* Messages Group                                                          *)
-(***************************************************************************)
-
-MessagesGroup ==
-    [ message : Message ]
-
-EncodeMessagesGroup(message) ==
-    EncodeMessage(message.message)
-
-DecodeMessagesGroup(bytes) ==
-    LET message == DecodeMessage(bytes) IN IF ~message.ok THEN Fail ELSE
-    Ok([ message |-> message.value ], message.rest)
-
-ZeroMessagesGroup ==
-    [ message |-> ZeroMessage ]
-
-(* Messages Group at zero, then each field in turn at the values it is checked at *)
-CheckedMessagesGroup ==
-    { ZeroMessagesGroup }
-        \cup { [ZeroMessagesGroup EXCEPT !.message = one] : one \in CheckedMessage }
-
-(* A run of Messages Group, written one after another *)
-RECURSIVE EncodeMessagesGroupList(_)
-EncodeMessagesGroupList(messages) ==
-    IF messages = << >>
-    THEN << >>
-    ELSE EncodeMessagesGroup(Head(messages)) \o EncodeMessagesGroupList(Tail(messages))
-
-(* As many Messages Group as the field that counts them says *)
-RECURSIVE ReadMessagesGroupList(_, _)
-ReadMessagesGroupList(bytes, count) ==
-    IF count = 0
-    THEN Ok(<< >>, bytes)
-    ELSE LET one == DecodeMessagesGroup(bytes)
-         IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadMessagesGroupList(one.rest, count - 1)
-                  IN  IF ~more.ok THEN Fail
-                      ELSE Ok(<<one.value>> \o more.value, more.rest)
-
-(* One Messages Group of each kind, for the lists that carry them *)
-OneMessagesGroup == { ZeroMessagesGroup }
-
-(***************************************************************************)
-(* Messages Groups                                                         *)
-(***************************************************************************)
-
-MessagesGroups ==
-    [ blockLengthShort : Sample(1),
-      messagesGroup    : SampleLists(OneMessagesGroup) ]
-
-EncodeMessagesGroups(message) ==
-    message.blockLengthShort
-        \o EncodeUIntBE(Len(message.messagesGroup), 1)
-        \o EncodeMessagesGroupList(message.messagesGroup)
-
-DecodeMessagesGroups(bytes) ==
-    LET blockLengthShort == ReadBytes(bytes, 1) IN IF ~blockLengthShort.ok THEN Fail ELSE
-    LET numInGroup == ReadUIntBE(blockLengthShort.rest, 1) IN IF ~numInGroup.ok THEN Fail ELSE
-    LET messagesGroup == ReadMessagesGroupList(numInGroup.rest, numInGroup.value) IN IF ~messagesGroup.ok THEN Fail ELSE
-    Ok([ blockLengthShort |-> blockLengthShort.value,
-         messagesGroup    |-> messagesGroup.value ], messagesGroup.rest)
-
-ZeroMessagesGroups ==
-    [ blockLengthShort |-> [i \in 1 .. 1 |-> 0],
-      messagesGroup    |-> << >> ]
-
-(* Messages Groups at zero, then each field in turn at the values it is checked at *)
-CheckedMessagesGroups ==
-    { ZeroMessagesGroups }
-        \cup { [ZeroMessagesGroups EXCEPT !.blockLengthShort = one] : one \in Sample(1) }
-        \cup { [ZeroMessagesGroups EXCEPT !.messagesGroup = one] : one \in SampleLists(OneMessagesGroup) }
-
-(***************************************************************************)
-(* Sequenced Packet Message                                                *)
-(***************************************************************************)
-
-SequencedPacketMessage ==
-    [ channelId      : Sample(4),
-      sequenceNumber : Sample(8),
-      sequenceTime   : Sample(8),
-      messagesGroups : MessagesGroups ]
-
-EncodeSequencedPacketMessage(message) ==
-    message.channelId
-        \o message.sequenceNumber
-        \o message.sequenceTime
-        \o EncodeMessagesGroups(message.messagesGroups)
-
-DecodeSequencedPacketMessage(bytes) ==
-    LET channelId == ReadBytes(bytes, 4) IN IF ~channelId.ok THEN Fail ELSE
-    LET sequenceNumber == ReadBytes(channelId.rest, 8) IN IF ~sequenceNumber.ok THEN Fail ELSE
-    LET sequenceTime == ReadBytes(sequenceNumber.rest, 8) IN IF ~sequenceTime.ok THEN Fail ELSE
-    LET messagesGroups == DecodeMessagesGroups(sequenceTime.rest) IN IF ~messagesGroups.ok THEN Fail ELSE
-    Ok([ channelId      |-> channelId.value,
-         sequenceNumber |-> sequenceNumber.value,
-         sequenceTime   |-> sequenceTime.value,
-         messagesGroups |-> messagesGroups.value ], messagesGroups.rest)
-
-ZeroSequencedPacketMessage ==
-    [ channelId      |-> [i \in 1 .. 4 |-> 0],
-      sequenceNumber |-> [i \in 1 .. 8 |-> 0],
-      sequenceTime   |-> [i \in 1 .. 8 |-> 0],
-      messagesGroups |-> ZeroMessagesGroups ]
-
-(* Sequenced Packet Message at zero, then each field in turn at the values it is checked at *)
-CheckedSequencedPacketMessage ==
-    { ZeroSequencedPacketMessage }
-        \cup { [ZeroSequencedPacketMessage EXCEPT !.channelId = one] : one \in Sample(4) }
-        \cup { [ZeroSequencedPacketMessage EXCEPT !.sequenceNumber = one] : one \in Sample(8) }
-        \cup { [ZeroSequencedPacketMessage EXCEPT !.sequenceTime = one] : one \in Sample(8) }
-        \cup { [ZeroSequencedPacketMessage EXCEPT !.messagesGroups = one] : one \in CheckedMessagesGroups }
-
-(***************************************************************************)
-(* Session Shutdown Message: 12 bytes                                      *)
-(***************************************************************************)
-
-SessionShutdownMessage ==
-    [ channelId      : Sample(4),
-      sequenceNumber : Sample(8) ]
-
-EncodeSessionShutdownMessage(message) ==
-    message.channelId
-        \o message.sequenceNumber
-
-DecodeSessionShutdownMessage(bytes) ==
-    LET channelId == ReadBytes(bytes, 4) IN IF ~channelId.ok THEN Fail ELSE
-    LET sequenceNumber == ReadBytes(channelId.rest, 8) IN IF ~sequenceNumber.ok THEN Fail ELSE
-    Ok([ channelId      |-> channelId.value,
-         sequenceNumber |-> sequenceNumber.value ], sequenceNumber.rest)
-
-ZeroSessionShutdownMessage ==
-    [ channelId      |-> [i \in 1 .. 4 |-> 0],
-      sequenceNumber |-> [i \in 1 .. 8 |-> 0] ]
-
-(* Session Shutdown Message at zero, then each field in turn at the values it is checked at *)
-CheckedSessionShutdownMessage ==
-    { ZeroSessionShutdownMessage }
-        \cup { [ZeroSessionShutdownMessage EXCEPT !.channelId = one] : one \in Sample(4) }
-        \cup { [ZeroSessionShutdownMessage EXCEPT !.sequenceNumber = one] : one \in Sample(8) }
-
-(***************************************************************************)
-(* Sequence Number Reset Message: 20 bytes                                 *)
-(***************************************************************************)
-
-SequenceNumberResetMessage ==
-    [ channelId      : Sample(4),
-      sequenceNumber : Sample(8),
-      sequenceTime   : Sample(8) ]
-
-EncodeSequenceNumberResetMessage(message) ==
-    message.channelId
-        \o message.sequenceNumber
-        \o message.sequenceTime
-
-DecodeSequenceNumberResetMessage(bytes) ==
-    LET channelId == ReadBytes(bytes, 4) IN IF ~channelId.ok THEN Fail ELSE
-    LET sequenceNumber == ReadBytes(channelId.rest, 8) IN IF ~sequenceNumber.ok THEN Fail ELSE
-    LET sequenceTime == ReadBytes(sequenceNumber.rest, 8) IN IF ~sequenceTime.ok THEN Fail ELSE
-    Ok([ channelId      |-> channelId.value,
-         sequenceNumber |-> sequenceNumber.value,
-         sequenceTime   |-> sequenceTime.value ], sequenceTime.rest)
-
-ZeroSequenceNumberResetMessage ==
-    [ channelId      |-> [i \in 1 .. 4 |-> 0],
-      sequenceNumber |-> [i \in 1 .. 8 |-> 0],
-      sequenceTime   |-> [i \in 1 .. 8 |-> 0] ]
-
-(* Sequence Number Reset Message at zero, then each field in turn at the values it is checked at *)
-CheckedSequenceNumberResetMessage ==
-    { ZeroSequenceNumberResetMessage }
-        \cup { [ZeroSequenceNumberResetMessage EXCEPT !.channelId = one] : one \in Sample(4) }
-        \cup { [ZeroSequenceNumberResetMessage EXCEPT !.sequenceNumber = one] : one \in Sample(8) }
-        \cup { [ZeroSequenceNumberResetMessage EXCEPT !.sequenceTime = one] : one \in Sample(8) }
-
-(***************************************************************************)
 (* Retransmission Request Message: 41 bytes                                *)
 (***************************************************************************)
 
@@ -1489,10 +1263,6 @@ QuoteUpdateCustomerInterestMessageCode == 201  \* 0xc9
 TradeMessageCode == 202  \* 0xca
 TradeCorrectionMessageCode == 203  \* 0xcb
 TopsTradeBreakMessageCode == 204  \* 0xcc
-HeartbeatMessageCode == 300  \* 0x12c
-SequencedPacketMessageCode == 301  \* 0x12d
-SessionShutdownMessageCode == 302  \* 0x12e
-SequenceNumberResetMessageCode == 303  \* 0x12f
 ServerHeartbeatMessageCode == 400  \* 0x190
 ClientHeartbeatMessageCode == 401  \* 0x191
 RetransmissionRequestMessageCode == 402  \* 0x192
@@ -1520,10 +1290,6 @@ Payload ==
         \cup [ tag : {TradeMessageCode}, body : TradeMessage ]
         \cup [ tag : {TradeCorrectionMessageCode}, body : TradeCorrectionMessage ]
         \cup [ tag : {TopsTradeBreakMessageCode}, body : TopsTradeBreakMessage ]
-        \cup [ tag : {HeartbeatMessageCode}, body : HeartbeatMessage ]
-        \cup [ tag : {SequencedPacketMessageCode}, body : SequencedPacketMessage ]
-        \cup [ tag : {SessionShutdownMessageCode}, body : SessionShutdownMessage ]
-        \cup [ tag : {SequenceNumberResetMessageCode}, body : SequenceNumberResetMessage ]
         \cup [ tag : {ServerHeartbeatMessageCode}, body : {[empty |-> 0]} ]
         \cup [ tag : {ClientHeartbeatMessageCode}, body : {[empty |-> 0]} ]
         \cup [ tag : {RetransmissionRequestMessageCode}, body : RetransmissionRequestMessage ]
@@ -1551,10 +1317,6 @@ EncodePayload(message) ==
       [] message.tag = TradeMessageCode -> EncodeTradeMessage(message.body)
       [] message.tag = TradeCorrectionMessageCode -> EncodeTradeCorrectionMessage(message.body)
       [] message.tag = TopsTradeBreakMessageCode -> EncodeTopsTradeBreakMessage(message.body)
-      [] message.tag = HeartbeatMessageCode -> EncodeHeartbeatMessage(message.body)
-      [] message.tag = SequencedPacketMessageCode -> EncodeSequencedPacketMessage(message.body)
-      [] message.tag = SessionShutdownMessageCode -> EncodeSessionShutdownMessage(message.body)
-      [] message.tag = SequenceNumberResetMessageCode -> EncodeSequenceNumberResetMessage(message.body)
       [] message.tag = ServerHeartbeatMessageCode -> << >>
       [] message.tag = ClientHeartbeatMessageCode -> << >>
       [] message.tag = RetransmissionRequestMessageCode -> EncodeRetransmissionRequestMessage(message.body)
@@ -1583,10 +1345,6 @@ DecodePayload(tag, bytes) ==
               [] tag = TradeMessageCode -> DecodeTradeMessage(bytes)
               [] tag = TradeCorrectionMessageCode -> DecodeTradeCorrectionMessage(bytes)
               [] tag = TopsTradeBreakMessageCode -> DecodeTopsTradeBreakMessage(bytes)
-              [] tag = HeartbeatMessageCode -> DecodeHeartbeatMessage(bytes)
-              [] tag = SequencedPacketMessageCode -> DecodeSequencedPacketMessage(bytes)
-              [] tag = SessionShutdownMessageCode -> DecodeSessionShutdownMessage(bytes)
-              [] tag = SequenceNumberResetMessageCode -> DecodeSequenceNumberResetMessage(bytes)
               [] tag = ServerHeartbeatMessageCode -> Ok([empty |-> 0], bytes)
               [] tag = ClientHeartbeatMessageCode -> Ok([empty |-> 0], bytes)
               [] tag = RetransmissionRequestMessageCode -> DecodeRetransmissionRequestMessage(bytes)
@@ -1619,10 +1377,6 @@ CheckedPayload ==
         \cup { [tag |-> TradeMessageCode, body |-> one] : one \in CheckedTradeMessage }
         \cup { [tag |-> TradeCorrectionMessageCode, body |-> one] : one \in CheckedTradeCorrectionMessage }
         \cup { [tag |-> TopsTradeBreakMessageCode, body |-> one] : one \in CheckedTopsTradeBreakMessage }
-        \cup { [tag |-> HeartbeatMessageCode, body |-> one] : one \in CheckedHeartbeatMessage }
-        \cup { [tag |-> SequencedPacketMessageCode, body |-> one] : one \in CheckedSequencedPacketMessage }
-        \cup { [tag |-> SessionShutdownMessageCode, body |-> one] : one \in CheckedSessionShutdownMessage }
-        \cup { [tag |-> SequenceNumberResetMessageCode, body |-> one] : one \in CheckedSequenceNumberResetMessage }
         \cup { [tag |-> ServerHeartbeatMessageCode, body |-> [empty |-> 0]] }
         \cup { [tag |-> ClientHeartbeatMessageCode, body |-> [empty |-> 0]] }
         \cup { [tag |-> RetransmissionRequestMessageCode, body |-> one] : one \in CheckedRetransmissionRequestMessage }
@@ -1630,28 +1384,28 @@ CheckedPayload ==
         \cup { [tag |-> SnapshotHeaderMessageCode, body |-> one] : one \in CheckedSnapshotHeaderMessage }
 
 (***************************************************************************)
-(* Sbe Message, framed by Packet Length                                    *)
+(* Sequenced Message, framed by Message Length                             *)
 (***************************************************************************)
 
-SbeMessage ==
+SequencedMessage ==
     [ blockLength : Sample(2),
       schemaId    : Sample(2),
       version     : Sample(2),
       payload     : Payload ]
 
-EncodeSbeMessageBody(message) ==
+EncodeSequencedMessageBody(message) ==
     message.blockLength
         \o EncodeUIntLE(message.payload.tag, 2)
         \o message.schemaId
         \o message.version
         \o EncodePayload(message.payload)
 
-(* Packet Length counts the bytes it frames, so it is written from them *)
-EncodeSbeMessage(message) ==
-    LET body == EncodeSbeMessageBody(message)
-    IN  EncodeUIntLE(Len(body) + 4, 2) \o body
+(* Message Length counts the bytes it frames, so it is written from them *)
+EncodeSequencedMessage(message) ==
+    LET body == EncodeSequencedMessageBody(message)
+    IN  EncodeUIntLE(Len(body), 2) \o body
 
-DecodeSbeMessageBody(bytes) ==
+DecodeSequencedMessageBody(bytes) ==
     LET blockLength == ReadBytes(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
     LET templateId == ReadUIntLE(blockLength.rest, 2) IN IF ~templateId.ok THEN Fail ELSE
     LET schemaId == ReadBytes(templateId.rest, 2) IN IF ~schemaId.ok THEN Fail ELSE
@@ -1662,102 +1416,146 @@ DecodeSbeMessageBody(bytes) ==
          version     |-> version.value,
          payload     |-> payload.value ], payload.rest)
 
-DecodeSbeMessage(bytes) ==
+DecodeSequencedMessage(bytes) ==
     LET length == ReadUIntLE(bytes, 2) IN IF ~length.ok THEN Fail ELSE
-    LET size == length.value - 4 IN
-    IF size < 0 \/ Len(length.rest) < size THEN Fail ELSE
-    LET framed == SubSeq(length.rest, 1, size)
-        beyond == SubSeq(length.rest, size + 1, Len(length.rest))
-        body   == DecodeSbeMessageBody(framed)
+    IF Len(length.rest) < length.value THEN Fail ELSE
+    LET framed == SubSeq(length.rest, 1, length.value)
+        beyond == SubSeq(length.rest, length.value + 1, Len(length.rest))
+        body   == DecodeSequencedMessageBody(framed)
     IN  IF ~body.ok \/ body.rest # << >> THEN Fail ELSE
     Ok(body.value, beyond)
 
-ZeroSbeMessage ==
+ZeroSequencedMessage ==
     [ blockLength |-> [i \in 1 .. 2 |-> 0],
       schemaId    |-> [i \in 1 .. 2 |-> 0],
       version     |-> [i \in 1 .. 2 |-> 0],
       payload     |-> ZeroPayload ]
 
-(* Sbe Message at zero, then each field in turn at the values it is checked at *)
-CheckedSbeMessage ==
-    { ZeroSbeMessage }
-        \cup { [ZeroSbeMessage EXCEPT !.blockLength = one] : one \in Sample(2) }
-        \cup { [ZeroSbeMessage EXCEPT !.schemaId = one] : one \in Sample(2) }
-        \cup { [ZeroSbeMessage EXCEPT !.version = one] : one \in Sample(2) }
-        \cup { [ZeroSbeMessage EXCEPT !.payload = one] : one \in CheckedPayload }
+(* Sequenced Message at zero, then each field in turn at the values it is checked at *)
+CheckedSequencedMessage ==
+    { ZeroSequencedMessage }
+        \cup { [ZeroSequencedMessage EXCEPT !.blockLength = one] : one \in Sample(2) }
+        \cup { [ZeroSequencedMessage EXCEPT !.schemaId = one] : one \in Sample(2) }
+        \cup { [ZeroSequencedMessage EXCEPT !.version = one] : one \in Sample(2) }
+        \cup { [ZeroSequencedMessage EXCEPT !.payload = one] : one \in CheckedPayload }
 
-(* A run of Sbe Message, written one after another *)
-RECURSIVE EncodeSbeMessageList(_)
-EncodeSbeMessageList(messages) ==
+(* A run of Sequenced Message, written one after another *)
+RECURSIVE EncodeSequencedMessageList(_)
+EncodeSequencedMessageList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeSbeMessage(Head(messages)) \o EncodeSbeMessageList(Tail(messages))
+    ELSE EncodeSequencedMessage(Head(messages)) \o EncodeSequencedMessageList(Tail(messages))
 
-(* As many Sbe Message as the bytes hold, which is what its payload rule states. *)
-(* Each one takes bytes off the reader, so the run ends where the data does. *)
-RECURSIVE ReadSbeMessageAll(_)
-ReadSbeMessageAll(bytes) ==
-    IF bytes = << >>
-    THEN Ok(<< >>, << >>)
-    ELSE LET one == DecodeSbeMessage(bytes)
+(* As many Sequenced Message as the field that counts them says *)
+RECURSIVE ReadSequencedMessageList(_, _)
+ReadSequencedMessageList(bytes, count) ==
+    IF count = 0
+    THEN Ok(<< >>, bytes)
+    ELSE LET one == DecodeSequencedMessage(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE LET more == ReadSbeMessageAll(one.rest)
+             ELSE LET more == ReadSequencedMessageList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Sbe Message of each kind, for the lists that carry them *)
-OneSbeMessage ==
-    { [ZeroSbeMessage EXCEPT !.payload = [tag |-> UnderlyingRefDataMessageCode, body |-> ZeroUnderlyingRefDataMessage]],
-      [ZeroSbeMessage EXCEPT !.payload = [tag |-> SymbolMappingMessageCode, body |-> ZeroSymbolMappingMessage]],
-      [ZeroSbeMessage EXCEPT !.payload = [tag |-> InstrumentClearMessageCode, body |-> ZeroInstrumentClearMessage]],
-      [ZeroSbeMessage EXCEPT !.payload = [tag |-> TradingStatusMessageCode, body |-> ZeroTradingStatusMessage]],
-      [ZeroSbeMessage EXCEPT !.payload = [tag |-> OptionsAuctionSummaryMessageCode, body |-> ZeroOptionsAuctionSummaryMessage]],
-      [ZeroSbeMessage EXCEPT !.payload = [tag |-> OptionsAuctionWidthUpdateMessageCode, body |-> ZeroOptionsAuctionWidthUpdateMessage]],
-      [ZeroSbeMessage EXCEPT !.payload = [tag |-> LiquidityEventNotificationMessageCode, body |-> ZeroLiquidityEventNotificationMessage]],
-      [ZeroSbeMessage EXCEPT !.payload = [tag |-> LiquidityEventExecutionMessageCode, body |-> ZeroLiquidityEventExecutionMessage]],
-      [ZeroSbeMessage EXCEPT !.payload = [tag |-> LiquidityEventCancelMessageCode, body |-> ZeroLiquidityEventCancelMessage]],
-      [ZeroSbeMessage EXCEPT !.payload = [tag |-> AddOrderNonCustomerMessageCode, body |-> ZeroAddOrderNonCustomerMessage]],
-      [ZeroSbeMessage EXCEPT !.payload = [tag |-> AddOrderCustomerMessageCode, body |-> ZeroAddOrderCustomerMessage]],
-      [ZeroSbeMessage EXCEPT !.payload = [tag |-> ModifyOrderMessageCode, body |-> ZeroModifyOrderMessage]],
-      [ZeroSbeMessage EXCEPT !.payload = [tag |-> DeleteOrderMessageCode, body |-> ZeroDeleteOrderMessage]],
-      [ZeroSbeMessage EXCEPT !.payload = [tag |-> OrderExecutionMessageCode, body |-> ZeroOrderExecutionMessage]],
-      [ZeroSbeMessage EXCEPT !.payload = [tag |-> DeepTradeBreakMessageCode, body |-> ZeroDeepTradeBreakMessage]],
-      [ZeroSbeMessage EXCEPT !.payload = [tag |-> QuoteUpdateNoCustomerInterestMessageCode, body |-> ZeroQuoteUpdateNoCustomerInterestMessage]],
-      [ZeroSbeMessage EXCEPT !.payload = [tag |-> QuoteUpdateCustomerInterestMessageCode, body |-> ZeroQuoteUpdateCustomerInterestMessage]],
-      [ZeroSbeMessage EXCEPT !.payload = [tag |-> TradeMessageCode, body |-> ZeroTradeMessage]],
-      [ZeroSbeMessage EXCEPT !.payload = [tag |-> TradeCorrectionMessageCode, body |-> ZeroTradeCorrectionMessage]],
-      [ZeroSbeMessage EXCEPT !.payload = [tag |-> TopsTradeBreakMessageCode, body |-> ZeroTopsTradeBreakMessage]],
-      [ZeroSbeMessage EXCEPT !.payload = [tag |-> HeartbeatMessageCode, body |-> ZeroHeartbeatMessage]],
-      [ZeroSbeMessage EXCEPT !.payload = [tag |-> SequencedPacketMessageCode, body |-> ZeroSequencedPacketMessage]],
-      [ZeroSbeMessage EXCEPT !.payload = [tag |-> SessionShutdownMessageCode, body |-> ZeroSessionShutdownMessage]],
-      [ZeroSbeMessage EXCEPT !.payload = [tag |-> SequenceNumberResetMessageCode, body |-> ZeroSequenceNumberResetMessage]],
-      [ZeroSbeMessage EXCEPT !.payload = [tag |-> ServerHeartbeatMessageCode, body |-> [empty |-> 0]]],
-      [ZeroSbeMessage EXCEPT !.payload = [tag |-> ClientHeartbeatMessageCode, body |-> [empty |-> 0]]],
-      [ZeroSbeMessage EXCEPT !.payload = [tag |-> RetransmissionRequestMessageCode, body |-> ZeroRetransmissionRequestMessage]],
-      [ZeroSbeMessage EXCEPT !.payload = [tag |-> RetransmissionResponseMessageCode, body |-> ZeroRetransmissionResponseMessage]],
-      [ZeroSbeMessage EXCEPT !.payload = [tag |-> SnapshotHeaderMessageCode, body |-> ZeroSnapshotHeaderMessage]] }
+(* One Sequenced Message of each kind, for the lists that carry them *)
+OneSequencedMessage ==
+    { [ZeroSequencedMessage EXCEPT !.payload = [tag |-> UnderlyingRefDataMessageCode, body |-> ZeroUnderlyingRefDataMessage]],
+      [ZeroSequencedMessage EXCEPT !.payload = [tag |-> SymbolMappingMessageCode, body |-> ZeroSymbolMappingMessage]],
+      [ZeroSequencedMessage EXCEPT !.payload = [tag |-> InstrumentClearMessageCode, body |-> ZeroInstrumentClearMessage]],
+      [ZeroSequencedMessage EXCEPT !.payload = [tag |-> TradingStatusMessageCode, body |-> ZeroTradingStatusMessage]],
+      [ZeroSequencedMessage EXCEPT !.payload = [tag |-> OptionsAuctionSummaryMessageCode, body |-> ZeroOptionsAuctionSummaryMessage]],
+      [ZeroSequencedMessage EXCEPT !.payload = [tag |-> OptionsAuctionWidthUpdateMessageCode, body |-> ZeroOptionsAuctionWidthUpdateMessage]],
+      [ZeroSequencedMessage EXCEPT !.payload = [tag |-> LiquidityEventNotificationMessageCode, body |-> ZeroLiquidityEventNotificationMessage]],
+      [ZeroSequencedMessage EXCEPT !.payload = [tag |-> LiquidityEventExecutionMessageCode, body |-> ZeroLiquidityEventExecutionMessage]],
+      [ZeroSequencedMessage EXCEPT !.payload = [tag |-> LiquidityEventCancelMessageCode, body |-> ZeroLiquidityEventCancelMessage]],
+      [ZeroSequencedMessage EXCEPT !.payload = [tag |-> AddOrderNonCustomerMessageCode, body |-> ZeroAddOrderNonCustomerMessage]],
+      [ZeroSequencedMessage EXCEPT !.payload = [tag |-> AddOrderCustomerMessageCode, body |-> ZeroAddOrderCustomerMessage]],
+      [ZeroSequencedMessage EXCEPT !.payload = [tag |-> ModifyOrderMessageCode, body |-> ZeroModifyOrderMessage]],
+      [ZeroSequencedMessage EXCEPT !.payload = [tag |-> DeleteOrderMessageCode, body |-> ZeroDeleteOrderMessage]],
+      [ZeroSequencedMessage EXCEPT !.payload = [tag |-> OrderExecutionMessageCode, body |-> ZeroOrderExecutionMessage]],
+      [ZeroSequencedMessage EXCEPT !.payload = [tag |-> DeepTradeBreakMessageCode, body |-> ZeroDeepTradeBreakMessage]],
+      [ZeroSequencedMessage EXCEPT !.payload = [tag |-> QuoteUpdateNoCustomerInterestMessageCode, body |-> ZeroQuoteUpdateNoCustomerInterestMessage]],
+      [ZeroSequencedMessage EXCEPT !.payload = [tag |-> QuoteUpdateCustomerInterestMessageCode, body |-> ZeroQuoteUpdateCustomerInterestMessage]],
+      [ZeroSequencedMessage EXCEPT !.payload = [tag |-> TradeMessageCode, body |-> ZeroTradeMessage]],
+      [ZeroSequencedMessage EXCEPT !.payload = [tag |-> TradeCorrectionMessageCode, body |-> ZeroTradeCorrectionMessage]],
+      [ZeroSequencedMessage EXCEPT !.payload = [tag |-> TopsTradeBreakMessageCode, body |-> ZeroTopsTradeBreakMessage]],
+      [ZeroSequencedMessage EXCEPT !.payload = [tag |-> ServerHeartbeatMessageCode, body |-> [empty |-> 0]]],
+      [ZeroSequencedMessage EXCEPT !.payload = [tag |-> ClientHeartbeatMessageCode, body |-> [empty |-> 0]]],
+      [ZeroSequencedMessage EXCEPT !.payload = [tag |-> RetransmissionRequestMessageCode, body |-> ZeroRetransmissionRequestMessage]],
+      [ZeroSequencedMessage EXCEPT !.payload = [tag |-> RetransmissionResponseMessageCode, body |-> ZeroRetransmissionResponseMessage]],
+      [ZeroSequencedMessage EXCEPT !.payload = [tag |-> SnapshotHeaderMessageCode, body |-> ZeroSnapshotHeaderMessage]] }
 
 (***************************************************************************)
 (* Packet                                                                  *)
 (***************************************************************************)
 
 Packet ==
-    [ sbeMessage : SampleLists(OneSbeMessage) ]
+    [ packetBlockLength   : Sample(2),
+      packetTemplateId    : Sample(2),
+      packetSchemaId      : Sample(2),
+      packetVersion       : Sample(2),
+      channelId           : Sample(4),
+      sequenceNumber      : Sample(8),
+      sequenceTime        : Sample(8),
+      messagesBlockLength : Sample(1),
+      sequencedMessage    : SampleLists(OneSequencedMessage) ]
 
 EncodePacket(message) ==
-    EncodeSbeMessageList(message.sbeMessage)
+    message.packetBlockLength
+        \o message.packetTemplateId
+        \o message.packetSchemaId
+        \o message.packetVersion
+        \o message.channelId
+        \o message.sequenceNumber
+        \o message.sequenceTime
+        \o message.messagesBlockLength
+        \o EncodeUIntBE(Len(message.sequencedMessage), 1)
+        \o EncodeSequencedMessageList(message.sequencedMessage)
 
 DecodePacket(bytes) ==
-    LET sbeMessage == ReadSbeMessageAll(bytes) IN IF ~sbeMessage.ok THEN Fail ELSE
-    Ok([ sbeMessage |-> sbeMessage.value ], sbeMessage.rest)
+    LET packetBlockLength == ReadBytes(bytes, 2) IN IF ~packetBlockLength.ok THEN Fail ELSE
+    LET packetTemplateId == ReadBytes(packetBlockLength.rest, 2) IN IF ~packetTemplateId.ok THEN Fail ELSE
+    LET packetSchemaId == ReadBytes(packetTemplateId.rest, 2) IN IF ~packetSchemaId.ok THEN Fail ELSE
+    LET packetVersion == ReadBytes(packetSchemaId.rest, 2) IN IF ~packetVersion.ok THEN Fail ELSE
+    LET channelId == ReadBytes(packetVersion.rest, 4) IN IF ~channelId.ok THEN Fail ELSE
+    LET sequenceNumber == ReadBytes(channelId.rest, 8) IN IF ~sequenceNumber.ok THEN Fail ELSE
+    LET sequenceTime == ReadBytes(sequenceNumber.rest, 8) IN IF ~sequenceTime.ok THEN Fail ELSE
+    LET messagesBlockLength == ReadBytes(sequenceTime.rest, 1) IN IF ~messagesBlockLength.ok THEN Fail ELSE
+    LET messageCount == ReadUIntBE(messagesBlockLength.rest, 1) IN IF ~messageCount.ok THEN Fail ELSE
+    LET sequencedMessage == ReadSequencedMessageList(messageCount.rest, messageCount.value) IN IF ~sequencedMessage.ok THEN Fail ELSE
+    Ok([ packetBlockLength   |-> packetBlockLength.value,
+         packetTemplateId    |-> packetTemplateId.value,
+         packetSchemaId      |-> packetSchemaId.value,
+         packetVersion       |-> packetVersion.value,
+         channelId           |-> channelId.value,
+         sequenceNumber      |-> sequenceNumber.value,
+         sequenceTime        |-> sequenceTime.value,
+         messagesBlockLength |-> messagesBlockLength.value,
+         sequencedMessage    |-> sequencedMessage.value ], sequencedMessage.rest)
 
 ZeroPacket ==
-    [ sbeMessage |-> << >> ]
+    [ packetBlockLength   |-> [i \in 1 .. 2 |-> 0],
+      packetTemplateId    |-> [i \in 1 .. 2 |-> 0],
+      packetSchemaId      |-> [i \in 1 .. 2 |-> 0],
+      packetVersion       |-> [i \in 1 .. 2 |-> 0],
+      channelId           |-> [i \in 1 .. 4 |-> 0],
+      sequenceNumber      |-> [i \in 1 .. 8 |-> 0],
+      sequenceTime        |-> [i \in 1 .. 8 |-> 0],
+      messagesBlockLength |-> [i \in 1 .. 1 |-> 0],
+      sequencedMessage    |-> << >> ]
 
 (* Packet at zero, then each field in turn at the values it is checked at *)
 CheckedPacket ==
     { ZeroPacket }
-        \cup { [ZeroPacket EXCEPT !.sbeMessage = one] : one \in SampleLists(OneSbeMessage) }
+        \cup { [ZeroPacket EXCEPT !.packetBlockLength = one] : one \in Sample(2) }
+        \cup { [ZeroPacket EXCEPT !.packetTemplateId = one] : one \in Sample(2) }
+        \cup { [ZeroPacket EXCEPT !.packetSchemaId = one] : one \in Sample(2) }
+        \cup { [ZeroPacket EXCEPT !.packetVersion = one] : one \in Sample(2) }
+        \cup { [ZeroPacket EXCEPT !.channelId = one] : one \in Sample(4) }
+        \cup { [ZeroPacket EXCEPT !.sequenceNumber = one] : one \in Sample(8) }
+        \cup { [ZeroPacket EXCEPT !.sequenceTime = one] : one \in Sample(8) }
+        \cup { [ZeroPacket EXCEPT !.messagesBlockLength = one] : one \in Sample(1) }
+        \cup { [ZeroPacket EXCEPT !.sequencedMessage = one] : one \in SampleLists(OneSequencedMessage) }
 
 (***************************************************************************)
 (* What TLC checks                                                         *)
@@ -1935,62 +1733,6 @@ RoundTripTopsTradeBreakMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Heartbeat Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripHeartbeatMessage ==
-    \A message \in CheckedHeartbeatMessage :
-        LET read == DecodeHeartbeatMessage(EncodeHeartbeatMessage(message))
-        IN  /\ read.ok
-            /\ read.value = message
-            /\ read.rest = << >>
-
-(* Every Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripMessage ==
-    \A message \in CheckedMessage :
-        LET read == DecodeMessage(EncodeMessage(message))
-        IN  /\ read.ok
-            /\ read.value = message
-            /\ read.rest = << >>
-
-(* Every Messages Group decodes back to what was encoded, and leaves nothing over *)
-RoundTripMessagesGroup ==
-    \A message \in CheckedMessagesGroup :
-        LET read == DecodeMessagesGroup(EncodeMessagesGroup(message))
-        IN  /\ read.ok
-            /\ read.value = message
-            /\ read.rest = << >>
-
-(* Every Messages Groups decodes back to what was encoded, and leaves nothing over *)
-RoundTripMessagesGroups ==
-    \A message \in CheckedMessagesGroups :
-        LET read == DecodeMessagesGroups(EncodeMessagesGroups(message))
-        IN  /\ read.ok
-            /\ read.value = message
-            /\ read.rest = << >>
-
-(* Every Sequenced Packet Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripSequencedPacketMessage ==
-    \A message \in CheckedSequencedPacketMessage :
-        LET read == DecodeSequencedPacketMessage(EncodeSequencedPacketMessage(message))
-        IN  /\ read.ok
-            /\ read.value = message
-            /\ read.rest = << >>
-
-(* Every Session Shutdown Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripSessionShutdownMessage ==
-    \A message \in CheckedSessionShutdownMessage :
-        LET read == DecodeSessionShutdownMessage(EncodeSessionShutdownMessage(message))
-        IN  /\ read.ok
-            /\ read.value = message
-            /\ read.rest = << >>
-
-(* Every Sequence Number Reset Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripSequenceNumberResetMessage ==
-    \A message \in CheckedSequenceNumberResetMessage :
-        LET read == DecodeSequenceNumberResetMessage(EncodeSequenceNumberResetMessage(message))
-        IN  /\ read.ok
-            /\ read.value = message
-            /\ read.rest = << >>
-
 (* Every Retransmission Request Message decodes back to what was encoded, and leaves nothing over *)
 RoundTripRetransmissionRequestMessage ==
     \A message \in CheckedRetransmissionRequestMessage :
@@ -2015,10 +1757,10 @@ RoundTripSnapshotHeaderMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Sbe Message decodes back to what was encoded, and leaves nothing over *)
-RoundTripSbeMessage ==
-    \A message \in CheckedSbeMessage :
-        LET read == DecodeSbeMessage(EncodeSbeMessage(message))
+(* Every Sequenced Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripSequencedMessage ==
+    \A message \in CheckedSequencedMessage :
+        LET read == DecodeSequencedMessage(EncodeSequencedMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -2038,11 +1780,567 @@ SelectsPayload ==
             read == DecodePayload(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
 
-(* Packet Length is written from the bytes it frames *)
-FramesSbeMessage ==
-    \A message \in CheckedSbeMessage :
-        LET bytes == EncodeSbeMessage(message)
-        IN  DecodeUIntLE(SubSeq(bytes, 1, 2)) = Len(bytes) - -2
+(* Message Length is written from the bytes it frames *)
+FramesSequencedMessage ==
+    \A message \in CheckedSequencedMessage :
+        LET bytes == EncodeSequencedMessage(message)
+        IN  DecodeUIntLE(SubSeq(bytes, 1, 2)) = Len(bytes) - 2
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Underlying Ref Data Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidUnderlyingRefDataMessage ==
+    << [ value |-> [ time             |-> Placed(1, 8),
+                     underlyingId     |-> Placed(9, 4),
+                     underlyingSymbol |-> Placed(13, 16),
+                     exchangeCode     |-> Placed(29, 1),
+                     mpvGroup         |-> Placed(30, 1),
+                     closeIndicator   |-> Placed(31, 1) ],
+         sent  |-> Placed(1, 31) ] >>
+
+(* Underlying Ref Data Message writes every byte where the model places it, and reads it from there *)
+LayoutUnderlyingRefDataMessage ==
+    \A at \in DOMAIN LaidUnderlyingRefDataMessage :
+        LET laid == LaidUnderlyingRefDataMessage[at]
+            read == DecodeUnderlyingRefDataMessage(laid.sent)
+        IN  /\ EncodeUnderlyingRefDataMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Symbol Mapping Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSymbolMappingMessage ==
+    << [ value |-> [ time              |-> Placed(1, 8),
+                     instrumentId      |-> Placed(9, 4),
+                     osiSymbol         |-> Placed(13, 32),
+                     tradingRing       |-> Placed(45, 1),
+                     closingOnlySeries |-> Placed(46, 1),
+                     underlyingId      |-> Placed(47, 4),
+                     maturityDate      |-> Placed(51, 8),
+                     optionType        |-> Placed(59, 1),
+                     strikePrice       |-> Placed(60, 8),
+                     orpEnablement     |-> Placed(68, 1) ],
+         sent  |-> Placed(1, 68) ] >>
+
+(* Symbol Mapping Message writes every byte where the model places it, and reads it from there *)
+LayoutSymbolMappingMessage ==
+    \A at \in DOMAIN LaidSymbolMappingMessage :
+        LET laid == LaidSymbolMappingMessage[at]
+            read == DecodeSymbolMappingMessage(laid.sent)
+        IN  /\ EncodeSymbolMappingMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Instrument Clear Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidInstrumentClearMessage ==
+    << [ value |-> [ time         |-> Placed(1, 8),
+                     instrumentId |-> Placed(9, 4) ],
+         sent  |-> Placed(1, 12) ] >>
+
+(* Instrument Clear Message writes every byte where the model places it, and reads it from there *)
+LayoutInstrumentClearMessage ==
+    \A at \in DOMAIN LaidInstrumentClearMessage :
+        LET laid == LaidInstrumentClearMessage[at]
+            read == DecodeInstrumentClearMessage(laid.sent)
+        IN  /\ EncodeInstrumentClearMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trading Status Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradingStatusMessage ==
+    << [ value |-> [ time          |-> Placed(1, 8),
+                     instrumentId  |-> Placed(9, 4),
+                     tradingStatus |-> Placed(13, 1) ],
+         sent  |-> Placed(1, 13) ] >>
+
+(* Trading Status Message writes every byte where the model places it, and reads it from there *)
+LayoutTradingStatusMessage ==
+    \A at \in DOMAIN LaidTradingStatusMessage :
+        LET laid == LaidTradingStatusMessage[at]
+            read == DecodeTradingStatusMessage(laid.sent)
+        IN  /\ EncodeTradingStatusMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Options Auction Summary Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOptionsAuctionSummaryMessage ==
+    << [ value |-> [ time               |-> Placed(1, 8),
+                     instrumentId       |-> Placed(9, 4),
+                     auctionSummaryType |-> Placed(13, 1),
+                     price              |-> Placed(14, 8),
+                     contracts          |-> Placed(22, 4) ],
+         sent  |-> Placed(1, 25) ] >>
+
+(* Options Auction Summary Message writes every byte where the model places it, and reads it from there *)
+LayoutOptionsAuctionSummaryMessage ==
+    \A at \in DOMAIN LaidOptionsAuctionSummaryMessage :
+        LET laid == LaidOptionsAuctionSummaryMessage[at]
+            read == DecodeOptionsAuctionSummaryMessage(laid.sent)
+        IN  /\ EncodeOptionsAuctionSummaryMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Options Auction Width Update Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOptionsAuctionWidthUpdateMessage ==
+    << [ value |-> [ time                  |-> Placed(1, 8),
+                     underlyingId          |-> Placed(9, 4),
+                     quoteReliefMultiplier |-> Placed(13, 1) ],
+         sent  |-> Placed(1, 13) ] >>
+
+(* Options Auction Width Update Message writes every byte where the model places it, and reads it from there *)
+LayoutOptionsAuctionWidthUpdateMessage ==
+    \A at \in DOMAIN LaidOptionsAuctionWidthUpdateMessage :
+        LET laid == LaidOptionsAuctionWidthUpdateMessage[at]
+            read == DecodeOptionsAuctionWidthUpdateMessage(laid.sent)
+        IN  /\ EncodeOptionsAuctionWidthUpdateMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Liquidity Event Notification Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLiquidityEventNotificationMessage ==
+    << [ value |-> [ time               |-> Placed(1, 8),
+                     instrumentId       |-> Placed(9, 4),
+                     eventId            |-> Placed(13, 4),
+                     liquidityEventType |-> Placed(17, 1),
+                     side               |-> Placed(18, 1),
+                     price              |-> Placed(19, 8),
+                     contracts          |-> Placed(27, 4),
+                     capacity           |-> Placed(31, 1),
+                     participantId      |-> Placed(32, 4),
+                     eventEndOffset     |-> Placed(36, 4) ],
+         sent  |-> Placed(1, 39) ] >>
+
+(* Liquidity Event Notification Message writes every byte where the model places it, and reads it from there *)
+LayoutLiquidityEventNotificationMessage ==
+    \A at \in DOMAIN LaidLiquidityEventNotificationMessage :
+        LET laid == LaidLiquidityEventNotificationMessage[at]
+            read == DecodeLiquidityEventNotificationMessage(laid.sent)
+        IN  /\ EncodeLiquidityEventNotificationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Liquidity Event Execution Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLiquidityEventExecutionMessage ==
+    << [ value |-> [ time         |-> Placed(1, 8),
+                     instrumentId |-> Placed(9, 4),
+                     eventId      |-> Placed(13, 4),
+                     tradeId      |-> Placed(17, 8),
+                     price        |-> Placed(25, 8),
+                     contracts    |-> Placed(33, 4) ],
+         sent  |-> Placed(1, 36) ] >>
+
+(* Liquidity Event Execution Message writes every byte where the model places it, and reads it from there *)
+LayoutLiquidityEventExecutionMessage ==
+    \A at \in DOMAIN LaidLiquidityEventExecutionMessage :
+        LET laid == LaidLiquidityEventExecutionMessage[at]
+            read == DecodeLiquidityEventExecutionMessage(laid.sent)
+        IN  /\ EncodeLiquidityEventExecutionMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Liquidity Event Cancel Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLiquidityEventCancelMessage ==
+    << [ value |-> [ time         |-> Placed(1, 8),
+                     instrumentId |-> Placed(9, 4),
+                     eventId      |-> Placed(13, 4) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Liquidity Event Cancel Message writes every byte where the model places it, and reads it from there *)
+LayoutLiquidityEventCancelMessage ==
+    \A at \in DOMAIN LaidLiquidityEventCancelMessage :
+        LET laid == LaidLiquidityEventCancelMessage[at]
+            read == DecodeLiquidityEventCancelMessage(laid.sent)
+        IN  /\ EncodeLiquidityEventCancelMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Add Order Non Customer Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidAddOrderNonCustomerMessage ==
+    << [ value |-> [ time         |-> Placed(1, 8),
+                     instrumentId |-> Placed(9, 4),
+                     orderId      |-> Placed(13, 8),
+                     side         |-> Placed(21, 1),
+                     price        |-> Placed(22, 8),
+                     contracts    |-> Placed(30, 4) ],
+         sent  |-> Placed(1, 33) ] >>
+
+(* Add Order Non Customer Message writes every byte where the model places it, and reads it from there *)
+LayoutAddOrderNonCustomerMessage ==
+    \A at \in DOMAIN LaidAddOrderNonCustomerMessage :
+        LET laid == LaidAddOrderNonCustomerMessage[at]
+            read == DecodeAddOrderNonCustomerMessage(laid.sent)
+        IN  /\ EncodeAddOrderNonCustomerMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Add Order Customer Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidAddOrderCustomerMessage ==
+    << [ value |-> [ time              |-> Placed(1, 8),
+                     instrumentId      |-> Placed(9, 4),
+                     orderId           |-> Placed(13, 8),
+                     side              |-> Placed(21, 1),
+                     price             |-> Placed(22, 8),
+                     contracts         |-> Placed(30, 4),
+                     customerIndicator |-> Placed(34, 1) ],
+         sent  |-> Placed(1, 34) ] >>
+
+(* Add Order Customer Message writes every byte where the model places it, and reads it from there *)
+LayoutAddOrderCustomerMessage ==
+    \A at \in DOMAIN LaidAddOrderCustomerMessage :
+        LET laid == LaidAddOrderCustomerMessage[at]
+            read == DecodeAddOrderCustomerMessage(laid.sent)
+        IN  /\ EncodeAddOrderCustomerMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Modify Order Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidModifyOrderMessage ==
+    << [ value |-> [ time         |-> Placed(1, 8),
+                     instrumentId |-> Placed(9, 4),
+                     orderId      |-> Placed(13, 8),
+                     price        |-> Placed(21, 8),
+                     contracts    |-> Placed(29, 4),
+                     modFlag      |-> Placed(33, 1) ],
+         sent  |-> Placed(1, 33) ] >>
+
+(* Modify Order Message writes every byte where the model places it, and reads it from there *)
+LayoutModifyOrderMessage ==
+    \A at \in DOMAIN LaidModifyOrderMessage :
+        LET laid == LaidModifyOrderMessage[at]
+            read == DecodeModifyOrderMessage(laid.sent)
+        IN  /\ EncodeModifyOrderMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Delete Order Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDeleteOrderMessage ==
+    << [ value |-> [ time         |-> Placed(1, 8),
+                     instrumentId |-> Placed(9, 4),
+                     orderId      |-> Placed(13, 8) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Delete Order Message writes every byte where the model places it, and reads it from there *)
+LayoutDeleteOrderMessage ==
+    \A at \in DOMAIN LaidDeleteOrderMessage :
+        LET laid == LaidDeleteOrderMessage[at]
+            read == DecodeDeleteOrderMessage(laid.sent)
+        IN  /\ EncodeDeleteOrderMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Execution Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderExecutionMessage ==
+    << [ value |-> [ time               |-> Placed(1, 8),
+                     instrumentId       |-> Placed(9, 4),
+                     orderId            |-> Placed(13, 8),
+                     tradeId            |-> Placed(21, 8),
+                     price              |-> Placed(29, 8),
+                     executedContracts  |-> Placed(37, 4),
+                     remainingContracts |-> Placed(41, 4),
+                     tradeCondition     |-> Placed(45, 1) ],
+         sent  |-> Placed(1, 45) ] >>
+
+(* Order Execution Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderExecutionMessage ==
+    \A at \in DOMAIN LaidOrderExecutionMessage :
+        LET laid == LaidOrderExecutionMessage[at]
+            read == DecodeOrderExecutionMessage(laid.sent)
+        IN  /\ EncodeOrderExecutionMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Deep Trade Break Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDeepTradeBreakMessage ==
+    << [ value |-> [ time         |-> Placed(1, 8),
+                     instrumentId |-> Placed(9, 4),
+                     tradeId      |-> Placed(13, 8) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Deep Trade Break Message writes every byte where the model places it, and reads it from there *)
+LayoutDeepTradeBreakMessage ==
+    \A at \in DOMAIN LaidDeepTradeBreakMessage :
+        LET laid == LaidDeepTradeBreakMessage[at]
+            read == DecodeDeepTradeBreakMessage(laid.sent)
+        IN  /\ EncodeDeepTradeBreakMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Update No Customer Interest Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteUpdateNoCustomerInterestMessage ==
+    << [ value |-> [ time             |-> Placed(1, 8),
+                     instrumentId     |-> Placed(9, 4),
+                     bidSize          |-> Placed(13, 4),
+                     bidPrice         |-> Placed(17, 8),
+                     askSize          |-> Placed(25, 4),
+                     askPrice         |-> Placed(29, 8),
+                     statusStatusType |-> Placed(37, 1) ],
+         sent  |-> Placed(1, 37) ] >>
+
+(* Quote Update No Customer Interest Message writes every byte where the model places it, and reads it from there *)
+LayoutQuoteUpdateNoCustomerInterestMessage ==
+    \A at \in DOMAIN LaidQuoteUpdateNoCustomerInterestMessage :
+        LET laid == LaidQuoteUpdateNoCustomerInterestMessage[at]
+            read == DecodeQuoteUpdateNoCustomerInterestMessage(laid.sent)
+        IN  /\ EncodeQuoteUpdateNoCustomerInterestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Update Customer Interest Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteUpdateCustomerInterestMessage ==
+    << [ value |-> [ time             |-> Placed(1, 8),
+                     instrumentId     |-> Placed(9, 4),
+                     bidSize          |-> Placed(13, 4),
+                     bidCustomerSize  |-> Placed(17, 4),
+                     bidPrice         |-> Placed(21, 8),
+                     askSize          |-> Placed(29, 4),
+                     askCustomerSize  |-> Placed(33, 4),
+                     askPrice         |-> Placed(37, 8),
+                     statusStatusType |-> Placed(45, 1) ],
+         sent  |-> Placed(1, 45) ] >>
+
+(* Quote Update Customer Interest Message writes every byte where the model places it, and reads it from there *)
+LayoutQuoteUpdateCustomerInterestMessage ==
+    \A at \in DOMAIN LaidQuoteUpdateCustomerInterestMessage :
+        LET laid == LaidQuoteUpdateCustomerInterestMessage[at]
+            read == DecodeQuoteUpdateCustomerInterestMessage(laid.sent)
+        IN  /\ EncodeQuoteUpdateCustomerInterestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeMessage ==
+    << [ value |-> [ time           |-> Placed(1, 8),
+                     instrumentId   |-> Placed(9, 4),
+                     tradeId        |-> Placed(13, 8),
+                     price          |-> Placed(21, 8),
+                     contracts      |-> Placed(29, 4),
+                     tradeCondition |-> Placed(33, 1) ],
+         sent  |-> Placed(1, 33) ] >>
+
+(* Trade Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeMessage ==
+    \A at \in DOMAIN LaidTradeMessage :
+        LET laid == LaidTradeMessage[at]
+            read == DecodeTradeMessage(laid.sent)
+        IN  /\ EncodeTradeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Correction Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeCorrectionMessage ==
+    << [ value |-> [ time            |-> Placed(1, 8),
+                     instrumentId    |-> Placed(9, 4),
+                     originalTradeId |-> Placed(13, 8),
+                     tradeId         |-> Placed(21, 8),
+                     price           |-> Placed(29, 8),
+                     contracts       |-> Placed(37, 4),
+                     tradeCondition  |-> Placed(41, 1) ],
+         sent  |-> Placed(1, 41) ] >>
+
+(* Trade Correction Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeCorrectionMessage ==
+    \A at \in DOMAIN LaidTradeCorrectionMessage :
+        LET laid == LaidTradeCorrectionMessage[at]
+            read == DecodeTradeCorrectionMessage(laid.sent)
+        IN  /\ EncodeTradeCorrectionMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Tops Trade Break Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTopsTradeBreakMessage ==
+    << [ value |-> [ time           |-> Placed(1, 8),
+                     instrumentId   |-> Placed(9, 4),
+                     tradeId        |-> Placed(13, 8),
+                     tradeCondition |-> Placed(21, 1) ],
+         sent  |-> Placed(1, 21) ] >>
+
+(* Tops Trade Break Message writes every byte where the model places it, and reads it from there *)
+LayoutTopsTradeBreakMessage ==
+    \A at \in DOMAIN LaidTopsTradeBreakMessage :
+        LET laid == LaidTopsTradeBreakMessage[at]
+            read == DecodeTopsTradeBreakMessage(laid.sent)
+        IN  /\ EncodeTopsTradeBreakMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Retransmission Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRetransmissionRequestMessage ==
+    << [ value |-> [ beginSequence |-> Placed(1, 8),
+                     endSequence   |-> Placed(9, 8),
+                     logonId       |-> Placed(17, 16),
+                     requestId     |-> Placed(33, 4),
+                     channelId     |-> Placed(37, 4),
+                     feed          |-> Placed(41, 1) ],
+         sent  |-> Placed(1, 41) ] >>
+
+(* Retransmission Request Message writes every byte where the model places it, and reads it from there *)
+LayoutRetransmissionRequestMessage ==
+    \A at \in DOMAIN LaidRetransmissionRequestMessage :
+        LET laid == LaidRetransmissionRequestMessage[at]
+            read == DecodeRetransmissionRequestMessage(laid.sent)
+        IN  /\ EncodeRetransmissionRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Retransmission Response Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRetransmissionResponseMessage ==
+    << [ value |-> [ logonId                        |-> Placed(1, 16),
+                     requestId                      |-> Placed(17, 4),
+                     channelId                      |-> Placed(21, 4),
+                     feed                           |-> Placed(25, 1),
+                     statusRetransmissionStatusType |-> Placed(26, 1) ],
+         sent  |-> Placed(1, 26) ] >>
+
+(* Retransmission Response Message writes every byte where the model places it, and reads it from there *)
+LayoutRetransmissionResponseMessage ==
+    \A at \in DOMAIN LaidRetransmissionResponseMessage :
+        LET laid == LaidRetransmissionResponseMessage[at]
+            read == DecodeRetransmissionResponseMessage(laid.sent)
+        IN  /\ EncodeRetransmissionResponseMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Snapshot Header Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSnapshotHeaderMessage ==
+    << [ value |-> [ snapshotId          |-> Placed(1, 4),
+                     currentPacketNumber |-> Placed(5, 4),
+                     totalPacketCount    |-> Placed(9, 4),
+                     asOfSequenceNumber  |-> Placed(13, 8) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Snapshot Header Message writes every byte where the model places it, and reads it from there *)
+LayoutSnapshotHeaderMessage ==
+    \A at \in DOMAIN LaidSnapshotHeaderMessage :
+        LET laid == LaidSnapshotHeaderMessage[at]
+            read == DecodeSnapshotHeaderMessage(laid.sent)
+        IN  /\ EncodeSnapshotHeaderMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sequenced Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSequencedMessage ==
+    LET first ==
+            [ blockLength |-> Placed(3, 2),
+              schemaId    |-> Placed(7, 2),
+              version     |-> Placed(9, 2),
+              payload     |-> [tag |-> UnderlyingRefDataMessageCode, body |-> LaidUnderlyingRefDataMessage[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<39, 0>> \o Placed(3, 2) \o <<1, 0>> \o Placed(7, 4) \o LaidUnderlyingRefDataMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> SymbolMappingMessageCode, body |-> LaidSymbolMappingMessage[1].value]],
+         sent  |-> <<76, 0>> \o Placed(3, 2) \o <<2, 0>> \o Placed(7, 4) \o LaidSymbolMappingMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> InstrumentClearMessageCode, body |-> LaidInstrumentClearMessage[1].value]],
+         sent  |-> <<20, 0>> \o Placed(3, 2) \o <<3, 0>> \o Placed(7, 4) \o LaidInstrumentClearMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> TradingStatusMessageCode, body |-> LaidTradingStatusMessage[1].value]],
+         sent  |-> <<21, 0>> \o Placed(3, 2) \o <<4, 0>> \o Placed(7, 4) \o LaidTradingStatusMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> OptionsAuctionSummaryMessageCode, body |-> LaidOptionsAuctionSummaryMessage[1].value]],
+         sent  |-> <<33, 0>> \o Placed(3, 2) \o <<5, 0>> \o Placed(7, 4) \o LaidOptionsAuctionSummaryMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> OptionsAuctionWidthUpdateMessageCode, body |-> LaidOptionsAuctionWidthUpdateMessage[1].value]],
+         sent  |-> <<21, 0>> \o Placed(3, 2) \o <<6, 0>> \o Placed(7, 4) \o LaidOptionsAuctionWidthUpdateMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> LiquidityEventNotificationMessageCode, body |-> LaidLiquidityEventNotificationMessage[1].value]],
+         sent  |-> <<47, 0>> \o Placed(3, 2) \o <<7, 0>> \o Placed(7, 4) \o LaidLiquidityEventNotificationMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> LiquidityEventExecutionMessageCode, body |-> LaidLiquidityEventExecutionMessage[1].value]],
+         sent  |-> <<44, 0>> \o Placed(3, 2) \o <<8, 0>> \o Placed(7, 4) \o LaidLiquidityEventExecutionMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> LiquidityEventCancelMessageCode, body |-> LaidLiquidityEventCancelMessage[1].value]],
+         sent  |-> <<24, 0>> \o Placed(3, 2) \o <<9, 0>> \o Placed(7, 4) \o LaidLiquidityEventCancelMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> AddOrderNonCustomerMessageCode, body |-> LaidAddOrderNonCustomerMessage[1].value]],
+         sent  |-> <<41, 0>> \o Placed(3, 2) \o <<100, 0>> \o Placed(7, 4) \o LaidAddOrderNonCustomerMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> AddOrderCustomerMessageCode, body |-> LaidAddOrderCustomerMessage[1].value]],
+         sent  |-> <<42, 0>> \o Placed(3, 2) \o <<101, 0>> \o Placed(7, 4) \o LaidAddOrderCustomerMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> ModifyOrderMessageCode, body |-> LaidModifyOrderMessage[1].value]],
+         sent  |-> <<41, 0>> \o Placed(3, 2) \o <<102, 0>> \o Placed(7, 4) \o LaidModifyOrderMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> DeleteOrderMessageCode, body |-> LaidDeleteOrderMessage[1].value]],
+         sent  |-> <<28, 0>> \o Placed(3, 2) \o <<103, 0>> \o Placed(7, 4) \o LaidDeleteOrderMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> OrderExecutionMessageCode, body |-> LaidOrderExecutionMessage[1].value]],
+         sent  |-> <<53, 0>> \o Placed(3, 2) \o <<104, 0>> \o Placed(7, 4) \o LaidOrderExecutionMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> DeepTradeBreakMessageCode, body |-> LaidDeepTradeBreakMessage[1].value]],
+         sent  |-> <<28, 0>> \o Placed(3, 2) \o <<105, 0>> \o Placed(7, 4) \o LaidDeepTradeBreakMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> QuoteUpdateNoCustomerInterestMessageCode, body |-> LaidQuoteUpdateNoCustomerInterestMessage[1].value]],
+         sent  |-> <<45, 0>> \o Placed(3, 2) \o <<200, 0>> \o Placed(7, 4) \o LaidQuoteUpdateNoCustomerInterestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> QuoteUpdateCustomerInterestMessageCode, body |-> LaidQuoteUpdateCustomerInterestMessage[1].value]],
+         sent  |-> <<53, 0>> \o Placed(3, 2) \o <<201, 0>> \o Placed(7, 4) \o LaidQuoteUpdateCustomerInterestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> TradeMessageCode, body |-> LaidTradeMessage[1].value]],
+         sent  |-> <<41, 0>> \o Placed(3, 2) \o <<202, 0>> \o Placed(7, 4) \o LaidTradeMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> TradeCorrectionMessageCode, body |-> LaidTradeCorrectionMessage[1].value]],
+         sent  |-> <<49, 0>> \o Placed(3, 2) \o <<203, 0>> \o Placed(7, 4) \o LaidTradeCorrectionMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> TopsTradeBreakMessageCode, body |-> LaidTopsTradeBreakMessage[1].value]],
+         sent  |-> <<29, 0>> \o Placed(3, 2) \o <<204, 0>> \o Placed(7, 4) \o LaidTopsTradeBreakMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> ServerHeartbeatMessageCode, body |-> [empty |-> 0]]],
+         sent  |-> <<8, 0>> \o Placed(3, 2) \o <<144, 1>> \o Placed(7, 4) ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> ClientHeartbeatMessageCode, body |-> [empty |-> 0]]],
+         sent  |-> <<8, 0>> \o Placed(3, 2) \o <<145, 1>> \o Placed(7, 4) ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> RetransmissionRequestMessageCode, body |-> LaidRetransmissionRequestMessage[1].value]],
+         sent  |-> <<49, 0>> \o Placed(3, 2) \o <<146, 1>> \o Placed(7, 4) \o LaidRetransmissionRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> RetransmissionResponseMessageCode, body |-> LaidRetransmissionResponseMessage[1].value]],
+         sent  |-> <<34, 0>> \o Placed(3, 2) \o <<147, 1>> \o Placed(7, 4) \o LaidRetransmissionResponseMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> SnapshotHeaderMessageCode, body |-> LaidSnapshotHeaderMessage[1].value]],
+         sent  |-> <<28, 0>> \o Placed(3, 2) \o <<89, 2>> \o Placed(7, 4) \o LaidSnapshotHeaderMessage[1].sent ] >>
+
+(* Sequenced Message writes every byte where the model places it, and reads it from there *)
+LayoutSequencedMessage ==
+    \A at \in DOMAIN LaidSequencedMessage :
+        LET laid == LaidSequencedMessage[at]
+            read == DecodeSequencedMessage(laid.sent)
+        IN  /\ EncodeSequencedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    << [ value |-> [ packetBlockLength   |-> Placed(1, 2),
+                     packetTemplateId    |-> Placed(3, 2),
+                     packetSchemaId      |-> Placed(5, 2),
+                     packetVersion       |-> Placed(7, 2),
+                     channelId           |-> Placed(9, 4),
+                     sequenceNumber      |-> Placed(13, 8),
+                     sequenceTime        |-> Placed(21, 8),
+                     messagesBlockLength |-> Placed(29, 1),
+                     sequencedMessage    |-> <<LaidSequencedMessage[1].value, LaidSequencedMessage[2].value>> ],
+         sent  |-> Placed(1, 29) \o <<2>> \o LaidSequencedMessage[1].sent \o LaidSequencedMessage[2].sent ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

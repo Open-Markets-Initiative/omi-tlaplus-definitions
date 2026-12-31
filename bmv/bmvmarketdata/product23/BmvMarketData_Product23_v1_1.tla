@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -416,6 +417,98 @@ FramesMessageBlock ==
     \A message \in CheckedMessageBlock :
         LET bytes == EncodeMessageBlock(message)
         IN  DecodeUIntBE(SubSeq(bytes, 1, 2)) = Len(bytes) - 2
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Events System Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidEventsSystemMessage ==
+    << [ value |-> [ instrumentNumber |-> Placed(1, 4),
+                     eventCode        |-> Placed(5, 1),
+                     market           |-> Placed(6, 1),
+                     sendingTime      |-> Placed(7, 8),
+                     endingTime       |-> Placed(15, 8) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Events System Message writes every byte where the model places it, and reads it from there *)
+LayoutEventsSystemMessage ==
+    \A at \in DOMAIN LaidEventsSystemMessage :
+        LET laid == LaidEventsSystemMessage[at]
+            read == DecodeEventsSystemMessage(laid.sent)
+        IN  /\ EncodeEventsSystemMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* General Indices Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidGeneralIndicesMessage ==
+    << [ value |-> [ component     |-> Placed(1, 2),
+                     sector        |-> Placed(3, 1),
+                     indicesHour   |-> Placed(4, 8),
+                     volume        |-> Placed(12, 8),
+                     indices       |-> Placed(20, 4),
+                     variation     |-> Placed(24, 4),
+                     percentage    |-> Placed(28, 4),
+                     trend         |-> Placed(32, 1),
+                     indicesStatus |-> Placed(33, 1) ],
+         sent  |-> Placed(1, 33) ] >>
+
+(* General Indices Message writes every byte where the model places it, and reads it from there *)
+LayoutGeneralIndicesMessage ==
+    \A at \in DOMAIN LaidGeneralIndicesMessage :
+        LET laid == LaidGeneralIndicesMessage[at]
+            read == DecodeGeneralIndicesMessage(laid.sent)
+        IN  /\ EncodeGeneralIndicesMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message Block laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessageBlock ==
+    << [ value |-> [ payload |-> [tag |-> EventsSystemMessageCode, body |-> LaidEventsSystemMessage[1].value] ],
+         sent  |-> <<0, 23, 83>> \o LaidEventsSystemMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> GeneralIndicesMessageCode, body |-> LaidGeneralIndicesMessage[1].value] ],
+         sent  |-> <<0, 34, 85>> \o LaidGeneralIndicesMessage[1].sent ] >>
+
+(* Message Block writes every byte where the model places it, and reads it from there *)
+LayoutMessageBlock ==
+    \A at \in DOMAIN LaidMessageBlock :
+        LET laid == LaidMessageBlock[at]
+            read == DecodeMessageBlock(laid.sent)
+        IN  /\ EncodeMessageBlock(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    << [ value |-> [ length          |-> Placed(1, 2),
+                     marketDataGroup |-> Placed(4, 1),
+                     session         |-> Placed(5, 1),
+                     sequenceNumber  |-> Placed(6, 4),
+                     datetime        |-> Placed(10, 8),
+                     messageBlock    |-> <<LaidMessageBlock[1].value, LaidMessageBlock[2].value>> ],
+         sent  |-> Placed(1, 2) \o <<2>> \o Placed(4, 14) \o LaidMessageBlock[1].sent \o LaidMessageBlock[2].sent ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

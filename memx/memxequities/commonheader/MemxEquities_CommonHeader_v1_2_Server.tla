@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -558,6 +559,208 @@ SelectsServerData ==
         LET sent == EncodeServerData(message)
             read == DecodeServerData(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Login Accepted Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLoginAcceptedMessage ==
+    << [ value |-> [ supportedRequestMode |-> Placed(1, 1) ],
+         sent  |-> Placed(1, 1) ] >>
+
+(* Login Accepted Message writes every byte where the model places it, and reads it from there *)
+LayoutLoginAcceptedMessage ==
+    \A at \in DOMAIN LaidLoginAcceptedMessage :
+        LET laid == LaidLoginAcceptedMessage[at]
+            read == DecodeLoginAcceptedMessage(laid.sent)
+        IN  /\ EncodeLoginAcceptedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Login Rejected Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLoginRejectedMessage ==
+    << [ value |-> [ loginRejectCode |-> Placed(1, 1) ],
+         sent  |-> Placed(1, 1) ] >>
+
+(* Login Rejected Message writes every byte where the model places it, and reads it from there *)
+LayoutLoginRejectedMessage ==
+    \A at \in DOMAIN LaidLoginRejectedMessage :
+        LET laid == LaidLoginRejectedMessage[at]
+            read == DecodeLoginRejectedMessage(laid.sent)
+        IN  /\ EncodeLoginRejectedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Start Of Session Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidStartOfSessionMessage ==
+    << [ value |-> [ sessionId |-> Placed(1, 8) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Start Of Session Message writes every byte where the model places it, and reads it from there *)
+LayoutStartOfSessionMessage ==
+    \A at \in DOMAIN LaidStartOfSessionMessage :
+        LET laid == LaidStartOfSessionMessage[at]
+            read == DecodeStartOfSessionMessage(laid.sent)
+        IN  /\ EncodeStartOfSessionMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Replay Begin Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidReplayBeginMessage ==
+    << [ value |-> [ nextSequenceNumber  |-> Placed(1, 8),
+                     pendingMessageCount |-> Placed(9, 4) ],
+         sent  |-> Placed(1, 12) ] >>
+
+(* Replay Begin Message writes every byte where the model places it, and reads it from there *)
+LayoutReplayBeginMessage ==
+    \A at \in DOMAIN LaidReplayBeginMessage :
+        LET laid == LaidReplayBeginMessage[at]
+            read == DecodeReplayBeginMessage(laid.sent)
+        IN  /\ EncodeReplayBeginMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Replay Rejected Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidReplayRejectedMessage ==
+    << [ value |-> [ replayRejectCode |-> Placed(1, 1) ],
+         sent  |-> Placed(1, 1) ] >>
+
+(* Replay Rejected Message writes every byte where the model places it, and reads it from there *)
+LayoutReplayRejectedMessage ==
+    \A at \in DOMAIN LaidReplayRejectedMessage :
+        LET laid == LaidReplayRejectedMessage[at]
+            read == DecodeReplayRejectedMessage(laid.sent)
+        IN  /\ EncodeReplayRejectedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Replay Complete Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidReplayCompleteMessage ==
+    << [ value |-> [ messageCount |-> Placed(1, 4) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Replay Complete Message writes every byte where the model places it, and reads it from there *)
+LayoutReplayCompleteMessage ==
+    \A at \in DOMAIN LaidReplayCompleteMessage :
+        LET laid == LaidReplayCompleteMessage[at]
+            read == DecodeReplayCompleteMessage(laid.sent)
+        IN  /\ EncodeReplayCompleteMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Stream Begin Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidStreamBeginMessage ==
+    << [ value |-> [ nextSequenceNumber |-> Placed(1, 8),
+                     maxSequenceNumber  |-> Placed(9, 8) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Stream Begin Message writes every byte where the model places it, and reads it from there *)
+LayoutStreamBeginMessage ==
+    \A at \in DOMAIN LaidStreamBeginMessage :
+        LET laid == LaidStreamBeginMessage[at]
+            read == DecodeStreamBeginMessage(laid.sent)
+        IN  /\ EncodeStreamBeginMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Stream Rejected Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidStreamRejectedMessage ==
+    << [ value |-> [ streamRejectCode |-> Placed(1, 1) ],
+         sent  |-> Placed(1, 1) ] >>
+
+(* Stream Rejected Message writes every byte where the model places it, and reads it from there *)
+LayoutStreamRejectedMessage ==
+    \A at \in DOMAIN LaidStreamRejectedMessage :
+        LET laid == LaidStreamRejectedMessage[at]
+            read == DecodeStreamRejectedMessage(laid.sent)
+        IN  /\ EncodeStreamRejectedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Stream Complete Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidStreamCompleteMessage ==
+    << [ value |-> [ totalSequenceCount |-> Placed(1, 8) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Stream Complete Message writes every byte where the model places it, and reads it from there *)
+LayoutStreamCompleteMessage ==
+    \A at \in DOMAIN LaidStreamCompleteMessage :
+        LET laid == LaidStreamCompleteMessage[at]
+            read == DecodeStreamCompleteMessage(laid.sent)
+        IN  /\ EncodeStreamCompleteMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sequenced Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSequencedMessage ==
+    << [ value |-> [ serverSbeMessage |-> Placed(1, 3) ],
+         sent  |-> Placed(1, 3) ] >>
+
+(* Sequenced Message writes every byte where the model places it, and reads it from there *)
+LayoutSequencedMessage ==
+    \A at \in DOMAIN LaidSequencedMessage :
+        LET laid == LaidSequencedMessage[at]
+            read == DecodeSequencedMessage(laid.sent)
+        IN  /\ EncodeSequencedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerPacket ==
+    << [ value |-> [ serverData |-> [tag |-> HeartbeatMessageCode, body |-> [empty |-> 0]] ],
+         sent  |-> <<0, 0, 0>> ],
+       [ value |-> [ serverData |-> [tag |-> LoginAcceptedMessageCode, body |-> LaidLoginAcceptedMessage[1].value] ],
+         sent  |-> <<1, 0, 1>> \o LaidLoginAcceptedMessage[1].sent ],
+       [ value |-> [ serverData |-> [tag |-> LoginRejectedMessageCode, body |-> LaidLoginRejectedMessage[1].value] ],
+         sent  |-> <<2, 0, 1>> \o LaidLoginRejectedMessage[1].sent ],
+       [ value |-> [ serverData |-> [tag |-> StartOfSessionMessageCode, body |-> LaidStartOfSessionMessage[1].value] ],
+         sent  |-> <<3, 0, 8>> \o LaidStartOfSessionMessage[1].sent ],
+       [ value |-> [ serverData |-> [tag |-> EndOfSessionMessageCode, body |-> [empty |-> 0]] ],
+         sent  |-> <<4, 0, 0>> ],
+       [ value |-> [ serverData |-> [tag |-> ReplayBeginMessageCode, body |-> LaidReplayBeginMessage[1].value] ],
+         sent  |-> <<5, 0, 12>> \o LaidReplayBeginMessage[1].sent ],
+       [ value |-> [ serverData |-> [tag |-> ReplayRejectedMessageCode, body |-> LaidReplayRejectedMessage[1].value] ],
+         sent  |-> <<6, 0, 1>> \o LaidReplayRejectedMessage[1].sent ],
+       [ value |-> [ serverData |-> [tag |-> ReplayCompleteMessageCode, body |-> LaidReplayCompleteMessage[1].value] ],
+         sent  |-> <<7, 0, 4>> \o LaidReplayCompleteMessage[1].sent ],
+       [ value |-> [ serverData |-> [tag |-> StreamBeginMessageCode, body |-> LaidStreamBeginMessage[1].value] ],
+         sent  |-> <<8, 0, 16>> \o LaidStreamBeginMessage[1].sent ],
+       [ value |-> [ serverData |-> [tag |-> StreamRejectedMessageCode, body |-> LaidStreamRejectedMessage[1].value] ],
+         sent  |-> <<9, 0, 1>> \o LaidStreamRejectedMessage[1].sent ],
+       [ value |-> [ serverData |-> [tag |-> StreamCompleteMessageCode, body |-> LaidStreamCompleteMessage[1].value] ],
+         sent  |-> <<10, 0, 8>> \o LaidStreamCompleteMessage[1].sent ],
+       [ value |-> [ serverData |-> [tag |-> SequencedMessageCode, body |-> LaidSequencedMessage[1].value] ],
+         sent  |-> <<11, 0, 3>> \o LaidSequencedMessage[1].sent ] >>
+
+(* Server Packet writes every byte where the model places it, and reads it from there *)
+LayoutServerPacket ==
+    \A at \in DOMAIN LaidServerPacket :
+        LET laid == LaidServerPacket[at]
+            read == DecodeServerPacket(laid.sent)
+        IN  /\ EncodeServerPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

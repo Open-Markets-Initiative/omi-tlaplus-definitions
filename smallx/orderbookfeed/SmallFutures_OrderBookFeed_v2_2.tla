@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -2732,6 +2733,744 @@ FramesSbeFrame ==
     \A message \in CheckedSbeFrame :
         LET bytes == EncodeSbeFrame(message)
         IN  DecodeUIntLE(SubSeq(bytes, 1, 2)) = Len(bytes) - 0
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* The same bytes, each holding which 256 its position is in *)
+Paged(first, width) == [index \in 1 .. width |-> (first + index - 2) \div 256]
+
+(* Instrument Trading Status Incremental Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidInstrumentTradingStatusIncrementalMessage ==
+    << [ value |-> [ instrumentId                   |-> Placed(1, 4),
+                     instrumentMessageNo            |-> Placed(5, 8),
+                     transactTime                   |-> Placed(13, 8),
+                     tradingSessionDate             |-> Placed(21, 2),
+                     instrumentTradingStatus        |-> Placed(23, 1),
+                     incrementalMessageInstructions |-> Placed(24, 2) ],
+         sent  |-> Placed(1, 25) ] >>
+
+(* Instrument Trading Status Incremental Message writes every byte where the model places it, and reads it from there *)
+LayoutInstrumentTradingStatusIncrementalMessage ==
+    \A at \in DOMAIN LaidInstrumentTradingStatusIncrementalMessage :
+        LET laid == LaidInstrumentTradingStatusIncrementalMessage[at]
+            read == DecodeInstrumentTradingStatusIncrementalMessage(laid.sent)
+        IN  /\ EncodeInstrumentTradingStatusIncrementalMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incremental Trade Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncrementalTradeGroup ==
+    << [ value |-> [ tradeId         |-> Placed(1, 8),
+                     price           |-> Placed(9, 8),
+                     size            |-> Placed(17, 8),
+                     aggressorSide   |-> Placed(25, 1),
+                     buyOrderId      |-> Placed(26, 8),
+                     sellOrderId     |-> Placed(34, 8),
+                     tradeConditions |-> Placed(42, 2) ],
+         sent  |-> Placed(1, 43) ] >>
+
+(* Incremental Trade Group writes every byte where the model places it, and reads it from there *)
+LayoutIncrementalTradeGroup ==
+    \A at \in DOMAIN LaidIncrementalTradeGroup :
+        LET laid == LaidIncrementalTradeGroup[at]
+            read == DecodeIncrementalTradeGroup(laid.sent)
+        IN  /\ EncodeIncrementalTradeGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incremental Trade Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncrementalTradeGroups ==
+    << [ value |-> [ blockLength           |-> Placed(1, 2),
+                     incrementalTradeGroup |-> <<LaidIncrementalTradeGroup[1].value, LaidIncrementalTradeGroup[1].value>> ],
+         sent  |-> Placed(1, 2) \o <<2>> \o LaidIncrementalTradeGroup[1].sent \o LaidIncrementalTradeGroup[1].sent ] >>
+
+(* Incremental Trade Groups writes every byte where the model places it, and reads it from there *)
+LayoutIncrementalTradeGroups ==
+    \A at \in DOMAIN LaidIncrementalTradeGroups :
+        LET laid == LaidIncrementalTradeGroups[at]
+            read == DecodeIncrementalTradeGroups(laid.sent)
+        IN  /\ EncodeIncrementalTradeGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trades Incremental Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradesIncrementalMessage ==
+    << [ value |-> [ instrumentId                   |-> Placed(1, 4),
+                     instrumentMessageNo            |-> Placed(5, 8),
+                     transactTime                   |-> Placed(13, 8),
+                     tradingSessionDate             |-> Placed(21, 2),
+                     instrumentTradingStatus        |-> Placed(23, 1),
+                     incrementalMessageInstructions |-> Placed(24, 2),
+                     lastTradePrice                 |-> Placed(26, 8),
+                     lastTradeSize                  |-> Placed(34, 8),
+                     lastTradeTimeOptional          |-> Placed(42, 8),
+                     totalVolume                    |-> Placed(50, 8),
+                     incrementalTradeGroups         |-> LaidIncrementalTradeGroups[1].value ],
+         sent  |-> Placed(1, 57) \o LaidIncrementalTradeGroups[1].sent ] >>
+
+(* Trades Incremental Message writes every byte where the model places it, and reads it from there *)
+LayoutTradesIncrementalMessage ==
+    \A at \in DOMAIN LaidTradesIncrementalMessage :
+        LET laid == LaidTradesIncrementalMessage[at]
+            read == DecodeTradesIncrementalMessage(laid.sent)
+        IN  /\ EncodeTradesIncrementalMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Correct Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeCorrectGroup ==
+    << [ value |-> [ tradeUpdateAction |-> Placed(1, 1),
+                     tradeId           |-> Placed(2, 8),
+                     time              |-> Placed(10, 8),
+                     price             |-> Placed(18, 8),
+                     size              |-> Placed(26, 8),
+                     aggressorSide     |-> Placed(34, 1),
+                     buyOrderId        |-> Placed(35, 8),
+                     sellOrderId       |-> Placed(43, 8),
+                     tradeConditions   |-> Placed(51, 2) ],
+         sent  |-> Placed(1, 52) ] >>
+
+(* Trade Correct Group writes every byte where the model places it, and reads it from there *)
+LayoutTradeCorrectGroup ==
+    \A at \in DOMAIN LaidTradeCorrectGroup :
+        LET laid == LaidTradeCorrectGroup[at]
+            read == DecodeTradeCorrectGroup(laid.sent)
+        IN  /\ EncodeTradeCorrectGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Correct Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeCorrectGroups ==
+    << [ value |-> [ blockLength       |-> Placed(1, 2),
+                     tradeCorrectGroup |-> <<LaidTradeCorrectGroup[1].value, LaidTradeCorrectGroup[1].value>> ],
+         sent  |-> Placed(1, 2) \o <<2>> \o LaidTradeCorrectGroup[1].sent \o LaidTradeCorrectGroup[1].sent ] >>
+
+(* Trade Correct Groups writes every byte where the model places it, and reads it from there *)
+LayoutTradeCorrectGroups ==
+    \A at \in DOMAIN LaidTradeCorrectGroups :
+        LET laid == LaidTradeCorrectGroups[at]
+            read == DecodeTradeCorrectGroups(laid.sent)
+        IN  /\ EncodeTradeCorrectGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Correct Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeCorrectMessage ==
+    << [ value |-> [ instrumentId                   |-> Placed(1, 4),
+                     instrumentMessageNo            |-> Placed(5, 8),
+                     transactTime                   |-> Placed(13, 8),
+                     tradingSessionDate             |-> Placed(21, 2),
+                     instrumentTradingStatus        |-> Placed(23, 1),
+                     incrementalMessageInstructions |-> Placed(24, 2),
+                     lastTradePrice                 |-> Placed(26, 8),
+                     lastTradeSize                  |-> Placed(34, 8),
+                     lastTradeTimeOptional          |-> Placed(42, 8),
+                     totalVolume                    |-> Placed(50, 8),
+                     tradeCorrectGroups             |-> LaidTradeCorrectGroups[1].value ],
+         sent  |-> Placed(1, 57) \o LaidTradeCorrectGroups[1].sent ] >>
+
+(* Trade Correct Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeCorrectMessage ==
+    \A at \in DOMAIN LaidTradeCorrectMessage :
+        LET laid == LaidTradeCorrectMessage[at]
+            read == DecodeTradeCorrectMessage(laid.sent)
+        IN  /\ EncodeTradeCorrectMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Bust Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeBustGroup ==
+    << [ value |-> [ tradeId         |-> Placed(1, 8),
+                     time            |-> Placed(9, 8),
+                     price           |-> Placed(17, 8),
+                     size            |-> Placed(25, 8),
+                     aggressorSide   |-> Placed(33, 1),
+                     buyOrderId      |-> Placed(34, 8),
+                     sellOrderId     |-> Placed(42, 8),
+                     tradeConditions |-> Placed(50, 2) ],
+         sent  |-> Placed(1, 51) ] >>
+
+(* Trade Bust Group writes every byte where the model places it, and reads it from there *)
+LayoutTradeBustGroup ==
+    \A at \in DOMAIN LaidTradeBustGroup :
+        LET laid == LaidTradeBustGroup[at]
+            read == DecodeTradeBustGroup(laid.sent)
+        IN  /\ EncodeTradeBustGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Bust Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeBustGroups ==
+    << [ value |-> [ blockLength    |-> Placed(1, 2),
+                     tradeBustGroup |-> <<LaidTradeBustGroup[1].value, LaidTradeBustGroup[1].value>> ],
+         sent  |-> Placed(1, 2) \o <<2>> \o LaidTradeBustGroup[1].sent \o LaidTradeBustGroup[1].sent ] >>
+
+(* Trade Bust Groups writes every byte where the model places it, and reads it from there *)
+LayoutTradeBustGroups ==
+    \A at \in DOMAIN LaidTradeBustGroups :
+        LET laid == LaidTradeBustGroups[at]
+            read == DecodeTradeBustGroups(laid.sent)
+        IN  /\ EncodeTradeBustGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Bust Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeBustMessage ==
+    << [ value |-> [ instrumentId                   |-> Placed(1, 4),
+                     instrumentMessageNo            |-> Placed(5, 8),
+                     transactTime                   |-> Placed(13, 8),
+                     tradingSessionDate             |-> Placed(21, 2),
+                     instrumentTradingStatus        |-> Placed(23, 1),
+                     incrementalMessageInstructions |-> Placed(24, 2),
+                     lastTradePrice                 |-> Placed(26, 8),
+                     lastTradeSize                  |-> Placed(34, 8),
+                     lastTradeTimeOptional          |-> Placed(42, 8),
+                     totalVolume                    |-> Placed(50, 8),
+                     tradeBustGroups                |-> LaidTradeBustGroups[1].value ],
+         sent  |-> Placed(1, 57) \o LaidTradeBustGroups[1].sent ] >>
+
+(* Trade Bust Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeBustMessage ==
+    \A at \in DOMAIN LaidTradeBustMessage :
+        LET laid == LaidTradeBustMessage[at]
+            read == DecodeTradeBustMessage(laid.sent)
+        IN  /\ EncodeTradeBustMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incremental Orders Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncrementalOrdersGroup ==
+    << [ value |-> [ orderUpdateAction     |-> Placed(1, 1),
+                     orderId               |-> Placed(2, 8),
+                     tradeIdOptional       |-> Placed(10, 8),
+                     side                  |-> Placed(18, 1),
+                     priceOptional         |-> Placed(19, 8),
+                     size                  |-> Placed(27, 8),
+                     orderPriorityOptional |-> Placed(35, 8),
+                     orderAttributes       |-> Placed(43, 2) ],
+         sent  |-> Placed(1, 44) ] >>
+
+(* Incremental Orders Group writes every byte where the model places it, and reads it from there *)
+LayoutIncrementalOrdersGroup ==
+    \A at \in DOMAIN LaidIncrementalOrdersGroup :
+        LET laid == LaidIncrementalOrdersGroup[at]
+            read == DecodeIncrementalOrdersGroup(laid.sent)
+        IN  /\ EncodeIncrementalOrdersGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Incremental Orders Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidIncrementalOrdersGroups ==
+    << [ value |-> [ blockLength            |-> Placed(1, 2),
+                     incrementalOrdersGroup |-> <<LaidIncrementalOrdersGroup[1].value, LaidIncrementalOrdersGroup[1].value>> ],
+         sent  |-> Placed(1, 2) \o <<2>> \o LaidIncrementalOrdersGroup[1].sent \o LaidIncrementalOrdersGroup[1].sent ] >>
+
+(* Incremental Orders Groups writes every byte where the model places it, and reads it from there *)
+LayoutIncrementalOrdersGroups ==
+    \A at \in DOMAIN LaidIncrementalOrdersGroups :
+        LET laid == LaidIncrementalOrdersGroups[at]
+            read == DecodeIncrementalOrdersGroups(laid.sent)
+        IN  /\ EncodeIncrementalOrdersGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Book Incremental Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderBookIncrementalMessage ==
+    << [ value |-> [ instrumentId                   |-> Placed(1, 4),
+                     instrumentMessageNo            |-> Placed(5, 8),
+                     transactTime                   |-> Placed(13, 8),
+                     tradingSessionDate             |-> Placed(21, 2),
+                     instrumentTradingStatus        |-> Placed(23, 1),
+                     incrementalMessageInstructions |-> Placed(24, 2),
+                     incrementalOrdersGroups        |-> LaidIncrementalOrdersGroups[1].value ],
+         sent  |-> Placed(1, 25) \o LaidIncrementalOrdersGroups[1].sent ] >>
+
+(* Order Book Incremental Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderBookIncrementalMessage ==
+    \A at \in DOMAIN LaidOrderBookIncrementalMessage :
+        LET laid == LaidOrderBookIncrementalMessage[at]
+            read == DecodeOrderBookIncrementalMessage(laid.sent)
+        IN  /\ EncodeOrderBookIncrementalMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market Summary Incremental Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketSummaryIncrementalMessage ==
+    << [ value |-> [ instrumentId                   |-> Placed(1, 4),
+                     instrumentMessageNo            |-> Placed(5, 8),
+                     transactTime                   |-> Placed(13, 8),
+                     tradingSessionDate             |-> Placed(21, 2),
+                     instrumentTradingStatus        |-> Placed(23, 1),
+                     incrementalMessageInstructions |-> Placed(24, 2),
+                     openPrice                      |-> Placed(26, 8),
+                     openPriceType                  |-> Placed(34, 1),
+                     highPrice                      |-> Placed(35, 8),
+                     lowPrice                       |-> Placed(43, 8),
+                     closePrice                     |-> Placed(51, 8),
+                     openInterest                   |-> Placed(59, 8),
+                     settlementPrice                |-> Placed(67, 8),
+                     settlementPriceType            |-> Placed(75, 1) ],
+         sent  |-> Placed(1, 75) ] >>
+
+(* Market Summary Incremental Message writes every byte where the model places it, and reads it from there *)
+LayoutMarketSummaryIncrementalMessage ==
+    \A at \in DOMAIN LaidMarketSummaryIncrementalMessage :
+        LET laid == LaidMarketSummaryIncrementalMessage[at]
+            read == DecodeMarketSummaryIncrementalMessage(laid.sent)
+        IN  /\ EncodeMarketSummaryIncrementalMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Snapshot Orders Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidSnapshotOrdersGroup ==
+    << [ value |-> [ orderId         |-> Placed(1, 8),
+                     side            |-> Placed(9, 1),
+                     price           |-> Placed(10, 8),
+                     size            |-> Placed(18, 8),
+                     orderPriority   |-> Placed(26, 8),
+                     orderAttributes |-> Placed(34, 2),
+                     time            |-> Placed(36, 8) ],
+         sent  |-> Placed(1, 43) ] >>
+
+(* Snapshot Orders Group writes every byte where the model places it, and reads it from there *)
+LayoutSnapshotOrdersGroup ==
+    \A at \in DOMAIN LaidSnapshotOrdersGroup :
+        LET laid == LaidSnapshotOrdersGroup[at]
+            read == DecodeSnapshotOrdersGroup(laid.sent)
+        IN  /\ EncodeSnapshotOrdersGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Snapshot Orders Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidSnapshotOrdersGroups ==
+    << [ value |-> [ blockLength         |-> Placed(1, 2),
+                     snapshotOrdersGroup |-> <<LaidSnapshotOrdersGroup[1].value, LaidSnapshotOrdersGroup[1].value>> ],
+         sent  |-> Placed(1, 2) \o <<2>> \o LaidSnapshotOrdersGroup[1].sent \o LaidSnapshotOrdersGroup[1].sent ] >>
+
+(* Snapshot Orders Groups writes every byte where the model places it, and reads it from there *)
+LayoutSnapshotOrdersGroups ==
+    \A at \in DOMAIN LaidSnapshotOrdersGroups :
+        LET laid == LaidSnapshotOrdersGroups[at]
+            read == DecodeSnapshotOrdersGroups(laid.sent)
+        IN  /\ EncodeSnapshotOrdersGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Book Snapshot Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderBookSnapshotMessage ==
+    << [ value |-> [ instrumentId                |-> Placed(1, 4),
+                     instrumentMessageNo         |-> Placed(5, 8),
+                     transactTime                |-> Placed(13, 8),
+                     tradingSessionDate          |-> Placed(21, 2),
+                     instrumentTradingStatus     |-> Placed(23, 1),
+                     snapshotMessageInstructions |-> Placed(24, 2),
+                     snapshotInstrumentsCount    |-> Placed(26, 4),
+                     lastIncrementalMessageSeq   |-> Placed(30, 8),
+                     snapshotOrdersGroups        |-> LaidSnapshotOrdersGroups[1].value ],
+         sent  |-> Placed(1, 37) \o LaidSnapshotOrdersGroups[1].sent ] >>
+
+(* Order Book Snapshot Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderBookSnapshotMessage ==
+    \A at \in DOMAIN LaidOrderBookSnapshotMessage :
+        LET laid == LaidOrderBookSnapshotMessage[at]
+            read == DecodeOrderBookSnapshotMessage(laid.sent)
+        IN  /\ EncodeOrderBookSnapshotMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market Summary Snapshot Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketSummarySnapshotMessage ==
+    << [ value |-> [ instrumentId                |-> Placed(1, 4),
+                     instrumentMessageNo         |-> Placed(5, 8),
+                     transactTime                |-> Placed(13, 8),
+                     tradingSessionDate          |-> Placed(21, 2),
+                     instrumentTradingStatus     |-> Placed(23, 1),
+                     snapshotMessageInstructions |-> Placed(24, 2),
+                     snapshotInstrumentsCount    |-> Placed(26, 4),
+                     lastIncrementalMessageSeq   |-> Placed(30, 8),
+                     lastTradePrice              |-> Placed(38, 8),
+                     lastTradeSize               |-> Placed(46, 8),
+                     lastTradeTime               |-> Placed(54, 8),
+                     totalVolumeOptional         |-> Placed(62, 8),
+                     openPrice                   |-> Placed(70, 8),
+                     openPriceType               |-> Placed(78, 1),
+                     highPrice                   |-> Placed(79, 8),
+                     lowPrice                    |-> Placed(87, 8),
+                     closePrice                  |-> Placed(95, 8),
+                     openInterest                |-> Placed(103, 8),
+                     settlementPrice             |-> Placed(111, 8),
+                     settlementPriceType         |-> Placed(119, 1) ],
+         sent  |-> Placed(1, 119) ] >>
+
+(* Market Summary Snapshot Message writes every byte where the model places it, and reads it from there *)
+LayoutMarketSummarySnapshotMessage ==
+    \A at \in DOMAIN LaidMarketSummarySnapshotMessage :
+        LET laid == LaidMarketSummarySnapshotMessage[at]
+            read == DecodeMarketSummarySnapshotMessage(laid.sent)
+        IN  /\ EncodeMarketSummarySnapshotMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Index Value Snapshot Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidIndexValueSnapshotMessage ==
+    << [ value |-> [ instrumentId                |-> Placed(1, 4),
+                     transactTime                |-> Placed(5, 8),
+                     snapshotMessageInstructions |-> Placed(13, 2),
+                     indexCount                  |-> Placed(15, 4),
+                     indexSymbol                 |-> Placed(19, 20),
+                     value                       |-> Placed(39, 8),
+                     sessionDate                 |-> Placed(47, 2),
+                     openPrice                   |-> Placed(49, 8),
+                     highPrice                   |-> Placed(57, 8),
+                     lowPrice                    |-> Placed(65, 8),
+                     closePrice                  |-> Placed(73, 8) ],
+         sent  |-> Placed(1, 80) ] >>
+
+(* Index Value Snapshot Message writes every byte where the model places it, and reads it from there *)
+LayoutIndexValueSnapshotMessage ==
+    \A at \in DOMAIN LaidIndexValueSnapshotMessage :
+        LET laid == LaidIndexValueSnapshotMessage[at]
+            read == DecodeIndexValueSnapshotMessage(laid.sent)
+        IN  /\ EncodeIndexValueSnapshotMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Single Instrument Definition Incremental V 2 Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSingleInstrumentDefinitionIncrementalV2Message ==
+    LET first ==
+            [ instrumentId                   |-> Placed(1, 4),
+              instrumentMessageNo            |-> Placed(5, 8),
+              transactTime                   |-> Placed(13, 8),
+              tradingSessionDate             |-> Placed(21, 2),
+              instrumentTradingStatus        |-> Placed(23, 1),
+              incrementalMessageInstructions |-> Placed(24, 2),
+              instrumentUpdateAction         |-> Placed(26, 1),
+              symbol                         |-> Placed(27, 25),
+              product                        |-> Placed(52, 8),
+              description                    |-> Placed(60, 120),
+              instrumentType                 |-> Placed(180, 1),
+              maturityDate                   |-> Placed(181, 2),
+              firstTradingSessionDate        |-> Placed(183, 2),
+              lastTradingSessionDate         |-> Placed(185, 2),
+              expirationDate                 |-> Placed(187, 2),
+              cfiCode                        |-> Placed(189, 6),
+              currency                       |-> Placed(195, 3),
+              priceIncrement                 |-> Placed(198, 8),
+              priceMultiplier                |-> Placed(206, 8),
+              underlyingSymbol               |-> Placed(214, 25),
+              underlyingInstrumentId         |-> Placed(239, 4),
+              putOrCall                      |-> Placed(243, 1),
+              strikePrice                    |-> Placed(244, 8),
+              sharesPerContract              |-> Placed(252, 8),
+              expirationStyle                |-> Placed(260, 1),
+              exerciseStyle                  |-> Placed(261, 1),
+              delivery                       |-> Placed(262, 1) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 262) ],
+       [ value |-> [first EXCEPT !.instrumentId = Paged(1, 4), !.instrumentMessageNo = Paged(5, 8), !.transactTime = Paged(13, 8), !.tradingSessionDate = Paged(21, 2), !.instrumentTradingStatus = Paged(23, 1), !.incrementalMessageInstructions = Paged(24, 2), !.instrumentUpdateAction = Paged(26, 1), !.symbol = Paged(27, 25), !.product = Paged(52, 8), !.description = Paged(60, 120), !.instrumentType = Paged(180, 1), !.maturityDate = Paged(181, 2), !.firstTradingSessionDate = Paged(183, 2), !.lastTradingSessionDate = Paged(185, 2), !.expirationDate = Paged(187, 2), !.cfiCode = Paged(189, 6), !.currency = Paged(195, 3), !.priceIncrement = Paged(198, 8), !.priceMultiplier = Paged(206, 8), !.underlyingSymbol = Paged(214, 25), !.underlyingInstrumentId = Paged(239, 4), !.putOrCall = Paged(243, 1), !.strikePrice = Paged(244, 8), !.sharesPerContract = Paged(252, 8), !.expirationStyle = Paged(260, 1), !.exerciseStyle = Paged(261, 1), !.delivery = Paged(262, 1)],
+         sent  |-> Paged(1, 262) ] >>
+
+(* Single Instrument Definition Incremental V 2 Message writes every byte where the model places it, and reads it from there *)
+LayoutSingleInstrumentDefinitionIncrementalV2Message ==
+    \A at \in DOMAIN LaidSingleInstrumentDefinitionIncrementalV2Message :
+        LET laid == LaidSingleInstrumentDefinitionIncrementalV2Message[at]
+            read == DecodeSingleInstrumentDefinitionIncrementalV2Message(laid.sent)
+        IN  /\ EncodeSingleInstrumentDefinitionIncrementalV2Message(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Legs Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidLegsGroup ==
+    << [ value |-> [ legInstrumentId  |-> Placed(1, 4),
+                     legSymbol        |-> Placed(5, 25),
+                     legProduct       |-> Placed(30, 8),
+                     legRatioQuantity |-> Placed(38, 8),
+                     legSide          |-> Placed(46, 1) ],
+         sent  |-> Placed(1, 46) ] >>
+
+(* Legs Group writes every byte where the model places it, and reads it from there *)
+LayoutLegsGroup ==
+    \A at \in DOMAIN LaidLegsGroup :
+        LET laid == LaidLegsGroup[at]
+            read == DecodeLegsGroup(laid.sent)
+        IN  /\ EncodeLegsGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Legs Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidLegsGroups ==
+    << [ value |-> [ blockLength |-> Placed(1, 2),
+                     legsGroup   |-> <<LaidLegsGroup[1].value, LaidLegsGroup[1].value>> ],
+         sent  |-> Placed(1, 2) \o <<2>> \o LaidLegsGroup[1].sent \o LaidLegsGroup[1].sent ] >>
+
+(* Legs Groups writes every byte where the model places it, and reads it from there *)
+LayoutLegsGroups ==
+    \A at \in DOMAIN LaidLegsGroups :
+        LET laid == LaidLegsGroups[at]
+            read == DecodeLegsGroups(laid.sent)
+        IN  /\ EncodeLegsGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Multileg Definition Incremental V 2 Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMultilegDefinitionIncrementalV2Message ==
+    LET first ==
+            [ instrumentId                   |-> Placed(1, 4),
+              instrumentMessageNo            |-> Placed(5, 8),
+              transactTime                   |-> Placed(13, 8),
+              tradingSessionDate             |-> Placed(21, 2),
+              instrumentTradingStatus        |-> Placed(23, 1),
+              incrementalMessageInstructions |-> Placed(24, 2),
+              instrumentUpdateAction         |-> Placed(26, 1),
+              spreadSymbol                   |-> Placed(27, 120),
+              description                    |-> Placed(147, 120),
+              instrumentType                 |-> Placed(267, 1),
+              maturityDate                   |-> Placed(268, 2),
+              firstTradingSessionDate        |-> Placed(270, 2),
+              lastTradingSessionDate         |-> Placed(272, 2),
+              expirationDate                 |-> Placed(274, 2),
+              cfiCode                        |-> Placed(276, 6),
+              currency                       |-> Placed(282, 3),
+              priceIncrement                 |-> Placed(285, 8),
+              priceMultiplier                |-> Placed(293, 8),
+              strategyType                   |-> Placed(301, 1),
+              legsGroups                     |-> LaidLegsGroups[1].value ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 301) \o LaidLegsGroups[1].sent ],
+       [ value |-> [first EXCEPT !.instrumentId = Paged(1, 4), !.instrumentMessageNo = Paged(5, 8), !.transactTime = Paged(13, 8), !.tradingSessionDate = Paged(21, 2), !.instrumentTradingStatus = Paged(23, 1), !.incrementalMessageInstructions = Paged(24, 2), !.instrumentUpdateAction = Paged(26, 1), !.spreadSymbol = Paged(27, 120), !.description = Paged(147, 120), !.instrumentType = Paged(267, 1), !.maturityDate = Paged(268, 2), !.firstTradingSessionDate = Paged(270, 2), !.lastTradingSessionDate = Paged(272, 2), !.expirationDate = Paged(274, 2), !.cfiCode = Paged(276, 6), !.currency = Paged(282, 3), !.priceIncrement = Paged(285, 8), !.priceMultiplier = Paged(293, 8), !.strategyType = Paged(301, 1)],
+         sent  |-> Paged(1, 301) \o LaidLegsGroups[1].sent ] >>
+
+(* Multileg Definition Incremental V 2 Message writes every byte where the model places it, and reads it from there *)
+LayoutMultilegDefinitionIncrementalV2Message ==
+    \A at \in DOMAIN LaidMultilegDefinitionIncrementalV2Message :
+        LET laid == LaidMultilegDefinitionIncrementalV2Message[at]
+            read == DecodeMultilegDefinitionIncrementalV2Message(laid.sent)
+        IN  /\ EncodeMultilegDefinitionIncrementalV2Message(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Single Instrument Definition Snapshot V 2 Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSingleInstrumentDefinitionSnapshotV2Message ==
+    LET first ==
+            [ instrumentId                |-> Placed(1, 4),
+              instrumentMessageNo         |-> Placed(5, 8),
+              transactTime                |-> Placed(13, 8),
+              tradingSessionDate          |-> Placed(21, 2),
+              instrumentTradingStatus     |-> Placed(23, 1),
+              snapshotMessageInstructions |-> Placed(24, 2),
+              snapshotInstrumentsCount    |-> Placed(26, 4),
+              lastIncrementalMessageSeq   |-> Placed(30, 8),
+              symbol                      |-> Placed(38, 25),
+              product                     |-> Placed(63, 8),
+              description                 |-> Placed(71, 120),
+              instrumentType              |-> Placed(191, 1),
+              maturityDate                |-> Placed(192, 2),
+              firstTradingSessionDate     |-> Placed(194, 2),
+              lastTradingSessionDate      |-> Placed(196, 2),
+              expirationDate              |-> Placed(198, 2),
+              cfiCode                     |-> Placed(200, 6),
+              currency                    |-> Placed(206, 3),
+              priceIncrement              |-> Placed(209, 8),
+              priceMultiplier             |-> Placed(217, 8),
+              underlyingSymbol            |-> Placed(225, 25),
+              underlyingInstrumentId      |-> Placed(250, 4),
+              putOrCall                   |-> Placed(254, 1),
+              strikePrice                 |-> Placed(255, 8),
+              sharesPerContract           |-> Placed(263, 8),
+              expirationStyle             |-> Placed(271, 1),
+              exerciseStyle               |-> Placed(272, 1),
+              delivery                    |-> Placed(273, 1) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 273) ],
+       [ value |-> [first EXCEPT !.instrumentId = Paged(1, 4), !.instrumentMessageNo = Paged(5, 8), !.transactTime = Paged(13, 8), !.tradingSessionDate = Paged(21, 2), !.instrumentTradingStatus = Paged(23, 1), !.snapshotMessageInstructions = Paged(24, 2), !.snapshotInstrumentsCount = Paged(26, 4), !.lastIncrementalMessageSeq = Paged(30, 8), !.symbol = Paged(38, 25), !.product = Paged(63, 8), !.description = Paged(71, 120), !.instrumentType = Paged(191, 1), !.maturityDate = Paged(192, 2), !.firstTradingSessionDate = Paged(194, 2), !.lastTradingSessionDate = Paged(196, 2), !.expirationDate = Paged(198, 2), !.cfiCode = Paged(200, 6), !.currency = Paged(206, 3), !.priceIncrement = Paged(209, 8), !.priceMultiplier = Paged(217, 8), !.underlyingSymbol = Paged(225, 25), !.underlyingInstrumentId = Paged(250, 4), !.putOrCall = Paged(254, 1), !.strikePrice = Paged(255, 8), !.sharesPerContract = Paged(263, 8), !.expirationStyle = Paged(271, 1), !.exerciseStyle = Paged(272, 1), !.delivery = Paged(273, 1)],
+         sent  |-> Paged(1, 273) ] >>
+
+(* Single Instrument Definition Snapshot V 2 Message writes every byte where the model places it, and reads it from there *)
+LayoutSingleInstrumentDefinitionSnapshotV2Message ==
+    \A at \in DOMAIN LaidSingleInstrumentDefinitionSnapshotV2Message :
+        LET laid == LaidSingleInstrumentDefinitionSnapshotV2Message[at]
+            read == DecodeSingleInstrumentDefinitionSnapshotV2Message(laid.sent)
+        IN  /\ EncodeSingleInstrumentDefinitionSnapshotV2Message(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Legs Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidLegsGroup2 ==
+    << [ value |-> [ legInstrumentId  |-> Placed(1, 4),
+                     legSymbol        |-> Placed(5, 25),
+                     legProduct       |-> Placed(30, 8),
+                     legRatioQuantity |-> Placed(38, 8),
+                     legSide          |-> Placed(46, 1) ],
+         sent  |-> Placed(1, 46) ] >>
+
+(* Legs Group writes every byte where the model places it, and reads it from there *)
+LayoutLegsGroup2 ==
+    \A at \in DOMAIN LaidLegsGroup2 :
+        LET laid == LaidLegsGroup2[at]
+            read == DecodeLegsGroup2(laid.sent)
+        IN  /\ EncodeLegsGroup2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Legs Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidLegsGroups2 ==
+    << [ value |-> [ blockLength |-> Placed(1, 2),
+                     legsGroup   |-> <<LaidLegsGroup2[1].value, LaidLegsGroup2[1].value>> ],
+         sent  |-> Placed(1, 2) \o <<2>> \o LaidLegsGroup2[1].sent \o LaidLegsGroup2[1].sent ] >>
+
+(* Legs Groups writes every byte where the model places it, and reads it from there *)
+LayoutLegsGroups2 ==
+    \A at \in DOMAIN LaidLegsGroups2 :
+        LET laid == LaidLegsGroups2[at]
+            read == DecodeLegsGroups2(laid.sent)
+        IN  /\ EncodeLegsGroups2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Multileg Definition Snapshot V 2 Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMultilegDefinitionSnapshotV2Message ==
+    LET first ==
+            [ instrumentId                |-> Placed(1, 4),
+              instrumentMessageNo         |-> Placed(5, 8),
+              transactTime                |-> Placed(13, 8),
+              tradingSessionDate          |-> Placed(21, 2),
+              instrumentTradingStatus     |-> Placed(23, 1),
+              snapshotMessageInstructions |-> Placed(24, 2),
+              snapshotInstrumentsCount    |-> Placed(26, 4),
+              lastIncrementalMessageSeq   |-> Placed(30, 8),
+              spreadSymbol                |-> Placed(38, 120),
+              description                 |-> Placed(158, 120),
+              instrumentType              |-> Placed(278, 1),
+              maturityDate                |-> Placed(279, 2),
+              firstTradingSessionDate     |-> Placed(281, 2),
+              lastTradingSessionDate      |-> Placed(283, 2),
+              expirationDate              |-> Placed(285, 2),
+              cfiCode                     |-> Placed(287, 6),
+              currency                    |-> Placed(293, 3),
+              priceIncrement              |-> Placed(296, 8),
+              priceMultiplier             |-> Placed(304, 8),
+              strategyType                |-> Placed(312, 1),
+              legsGroups                  |-> LaidLegsGroups2[1].value ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 312) \o LaidLegsGroups2[1].sent ],
+       [ value |-> [first EXCEPT !.instrumentId = Paged(1, 4), !.instrumentMessageNo = Paged(5, 8), !.transactTime = Paged(13, 8), !.tradingSessionDate = Paged(21, 2), !.instrumentTradingStatus = Paged(23, 1), !.snapshotMessageInstructions = Paged(24, 2), !.snapshotInstrumentsCount = Paged(26, 4), !.lastIncrementalMessageSeq = Paged(30, 8), !.spreadSymbol = Paged(38, 120), !.description = Paged(158, 120), !.instrumentType = Paged(278, 1), !.maturityDate = Paged(279, 2), !.firstTradingSessionDate = Paged(281, 2), !.lastTradingSessionDate = Paged(283, 2), !.expirationDate = Paged(285, 2), !.cfiCode = Paged(287, 6), !.currency = Paged(293, 3), !.priceIncrement = Paged(296, 8), !.priceMultiplier = Paged(304, 8), !.strategyType = Paged(312, 1)],
+         sent  |-> Paged(1, 312) \o LaidLegsGroups2[1].sent ] >>
+
+(* Multileg Definition Snapshot V 2 Message writes every byte where the model places it, and reads it from there *)
+LayoutMultilegDefinitionSnapshotV2Message ==
+    \A at \in DOMAIN LaidMultilegDefinitionSnapshotV2Message :
+        LET laid == LaidMultilegDefinitionSnapshotV2Message[at]
+            read == DecodeMultilegDefinitionSnapshotV2Message(laid.sent)
+        IN  /\ EncodeMultilegDefinitionSnapshotV2Message(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sbe Frame laid out: what each field holds, and the bytes the model sends it as *)
+LaidSbeFrame ==
+    LET first ==
+            [ blockLength |-> Placed(3, 2),
+              schemaId    |-> Placed(7, 2),
+              version     |-> Placed(9, 2),
+              payload     |-> [tag |-> InstrumentTradingStatusIncrementalMessageCode, body |-> LaidInstrumentTradingStatusIncrementalMessage[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<35, 0>> \o Placed(3, 2) \o <<3, 0>> \o Placed(7, 4) \o LaidInstrumentTradingStatusIncrementalMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> TradesIncrementalMessageCode, body |-> LaidTradesIncrementalMessage[1].value]],
+         sent  |-> <<156, 0>> \o Placed(3, 2) \o <<4, 0>> \o Placed(7, 4) \o LaidTradesIncrementalMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> TradeCorrectMessageCode, body |-> LaidTradeCorrectMessage[1].value]],
+         sent  |-> <<174, 0>> \o Placed(3, 2) \o <<5, 0>> \o Placed(7, 4) \o LaidTradeCorrectMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> TradeBustMessageCode, body |-> LaidTradeBustMessage[1].value]],
+         sent  |-> <<172, 0>> \o Placed(3, 2) \o <<6, 0>> \o Placed(7, 4) \o LaidTradeBustMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> OrderBookIncrementalMessageCode, body |-> LaidOrderBookIncrementalMessage[1].value]],
+         sent  |-> <<126, 0>> \o Placed(3, 2) \o <<7, 0>> \o Placed(7, 4) \o LaidOrderBookIncrementalMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> MarketSummaryIncrementalMessageCode, body |-> LaidMarketSummaryIncrementalMessage[1].value]],
+         sent  |-> <<85, 0>> \o Placed(3, 2) \o <<8, 0>> \o Placed(7, 4) \o LaidMarketSummaryIncrementalMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> OrderBookSnapshotMessageCode, body |-> LaidOrderBookSnapshotMessage[1].value]],
+         sent  |-> <<136, 0>> \o Placed(3, 2) \o <<11, 0>> \o Placed(7, 4) \o LaidOrderBookSnapshotMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> MarketSummarySnapshotMessageCode, body |-> LaidMarketSummarySnapshotMessage[1].value]],
+         sent  |-> <<129, 0>> \o Placed(3, 2) \o <<12, 0>> \o Placed(7, 4) \o LaidMarketSummarySnapshotMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> IndexValueSnapshotMessageCode, body |-> LaidIndexValueSnapshotMessage[1].value]],
+         sent  |-> <<90, 0>> \o Placed(3, 2) \o <<13, 0>> \o Placed(7, 4) \o LaidIndexValueSnapshotMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> SingleInstrumentDefinitionIncrementalV2MessageCode, body |-> LaidSingleInstrumentDefinitionIncrementalV2Message[1].value]],
+         sent  |-> <<16, 1>> \o Placed(3, 2) \o <<14, 0>> \o Placed(7, 4) \o LaidSingleInstrumentDefinitionIncrementalV2Message[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> MultilegDefinitionIncrementalV2MessageCode, body |-> LaidMultilegDefinitionIncrementalV2Message[1].value]],
+         sent  |-> <<150, 1>> \o Placed(3, 2) \o <<15, 0>> \o Placed(7, 4) \o LaidMultilegDefinitionIncrementalV2Message[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> SingleInstrumentDefinitionSnapshotV2MessageCode, body |-> LaidSingleInstrumentDefinitionSnapshotV2Message[1].value]],
+         sent  |-> <<27, 1>> \o Placed(3, 2) \o <<16, 0>> \o Placed(7, 4) \o LaidSingleInstrumentDefinitionSnapshotV2Message[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> MultilegDefinitionSnapshotV2MessageCode, body |-> LaidMultilegDefinitionSnapshotV2Message[1].value]],
+         sent  |-> <<161, 1>> \o Placed(3, 2) \o <<17, 0>> \o Placed(7, 4) \o LaidMultilegDefinitionSnapshotV2Message[1].sent ] >>
+
+(* Sbe Frame writes every byte where the model places it, and reads it from there *)
+LayoutSbeFrame ==
+    \A at \in DOMAIN LaidSbeFrame :
+        LET laid == LaidSbeFrame[at]
+            read == DecodeSbeFrame(laid.sent)
+        IN  /\ EncodeSbeFrame(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    << [ value |-> [ channelId       |-> Placed(1, 1),
+                     incarnation     |-> Placed(2, 2),
+                     source          |-> Placed(4, 1),
+                     packetFlags     |-> Placed(5, 1),
+                     messageSequence |-> Placed(6, 4),
+                     sbeFrame        |-> <<LaidSbeFrame[1].value, LaidSbeFrame[2].value>> ],
+         sent  |-> Placed(1, 9) \o <<2>> \o LaidSbeFrame[1].sent \o LaidSbeFrame[2].sent ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

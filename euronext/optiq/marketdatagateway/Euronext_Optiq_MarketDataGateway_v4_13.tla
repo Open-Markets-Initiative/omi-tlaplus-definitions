@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -5305,6 +5306,1460 @@ FramesOptiqMessage ==
     \A message \in CheckedOptiqMessage :
         LET bytes == EncodeOptiqMessage(message)
         IN  DecodeUIntLE(SubSeq(bytes, 1, 2)) = Len(bytes) - 0
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* The same bytes, each holding which 256 its position is in *)
+Paged(first, width) == [index \in 1 .. width |-> (first + index - 2) \div 256]
+
+(* Optiq Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOptiqMessageLz4 ==
+    << [ value |-> [ transformed |-> Placed(1, 3) ],
+         sent  |-> Placed(1, 3) ] >>
+
+(* Optiq Message writes every byte where the model places it, and reads it from there *)
+LayoutOptiqMessageLz4 ==
+    \A at \in DOMAIN LaidOptiqMessageLz4 :
+        LET laid == LaidOptiqMessageLz4[at]
+            read == DecodeOptiqMessageLz4(laid.sent)
+        IN  /\ EncodeOptiqMessageLz4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Start Of Day Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidStartOfDayMessage ==
+    << [ value |-> [ mdSeqNum          |-> Placed(1, 8),
+                     sessionTradingDay |-> Placed(9, 2) ],
+         sent  |-> Placed(1, 10) ] >>
+
+(* Start Of Day Message writes every byte where the model places it, and reads it from there *)
+LayoutStartOfDayMessage ==
+    \A at \in DOMAIN LaidStartOfDayMessage :
+        LET laid == LaidStartOfDayMessage[at]
+            read == DecodeStartOfDayMessage(laid.sent)
+        IN  /\ EncodeStartOfDayMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* End Of Day Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidEndOfDayMessage ==
+    << [ value |-> [ mdSeqNum          |-> Placed(1, 8),
+                     sessionTradingDay |-> Placed(9, 2) ],
+         sent  |-> Placed(1, 10) ] >>
+
+(* End Of Day Message writes every byte where the model places it, and reads it from there *)
+LayoutEndOfDayMessage ==
+    \A at \in DOMAIN LaidEndOfDayMessage :
+        LET laid == LaidEndOfDayMessage[at]
+            read == DecodeEndOfDayMessage(laid.sent)
+        IN  /\ EncodeEndOfDayMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Health Status Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidHealthStatusMessage ==
+    << [ value |-> [ mdSeqNum  |-> Placed(1, 8),
+                     eventTime |-> Placed(9, 8) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Health Status Message writes every byte where the model places it, and reads it from there *)
+LayoutHealthStatusMessage ==
+    \A at \in DOMAIN LaidHealthStatusMessage :
+        LET laid == LaidHealthStatusMessage[at]
+            read == DecodeHealthStatusMessage(laid.sent)
+        IN  /\ EncodeHealthStatusMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Technical Notification Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTechnicalNotificationMessage ==
+    << [ value |-> [ mdSeqNumOptional          |-> Placed(1, 8),
+                     technicalNotificationType |-> Placed(9, 1),
+                     rebroadcastIndicator      |-> Placed(10, 1),
+                     retransmissionStartTime   |-> Placed(11, 8),
+                     retransmissionEndTime     |-> Placed(19, 8),
+                     symbolIndexOptional       |-> Placed(27, 4) ],
+         sent  |-> Placed(1, 30) ] >>
+
+(* Technical Notification Message writes every byte where the model places it, and reads it from there *)
+LayoutTechnicalNotificationMessage ==
+    \A at \in DOMAIN LaidTechnicalNotificationMessage :
+        LET laid == LaidTechnicalNotificationMessage[at]
+            read == DecodeTechnicalNotificationMessage(laid.sent)
+        IN  /\ EncodeTechnicalNotificationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market Updates Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketUpdatesGroup ==
+    << [ value |-> [ updateType       |-> Placed(1, 1),
+                     symbolIndex      |-> Placed(2, 4),
+                     numberOfOrders   |-> Placed(6, 2),
+                     price            |-> Placed(8, 8),
+                     quantityOptional |-> Placed(16, 8) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Market Updates Group writes every byte where the model places it, and reads it from there *)
+LayoutMarketUpdatesGroup ==
+    \A at \in DOMAIN LaidMarketUpdatesGroup :
+        LET laid == LaidMarketUpdatesGroup[at]
+            read == DecodeMarketUpdatesGroup(laid.sent)
+        IN  /\ EncodeMarketUpdatesGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market Updates Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketUpdatesGroups ==
+    << [ value |-> [ blockLengthShort   |-> Placed(1, 1),
+                     marketUpdatesGroup |-> <<LaidMarketUpdatesGroup[1].value, LaidMarketUpdatesGroup[1].value>> ],
+         sent  |-> Placed(1, 1) \o <<2>> \o LaidMarketUpdatesGroup[1].sent \o LaidMarketUpdatesGroup[1].sent ] >>
+
+(* Market Updates Groups writes every byte where the model places it, and reads it from there *)
+LayoutMarketUpdatesGroups ==
+    \A at \in DOMAIN LaidMarketUpdatesGroups :
+        LET laid == LaidMarketUpdatesGroups[at]
+            read == DecodeMarketUpdatesGroups(laid.sent)
+        IN  /\ EncodeMarketUpdatesGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market Update Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketUpdateMessage ==
+    << [ value |-> [ mdSeqNum             |-> Placed(1, 8),
+                     rebroadcastIndicator |-> Placed(9, 1),
+                     emm                  |-> Placed(10, 1),
+                     eventTime            |-> Placed(11, 8),
+                     marketUpdatesGroups  |-> LaidMarketUpdatesGroups[1].value ],
+         sent  |-> Placed(1, 18) \o LaidMarketUpdatesGroups[1].sent ] >>
+
+(* Market Update Message writes every byte where the model places it, and reads it from there *)
+LayoutMarketUpdateMessage ==
+    \A at \in DOMAIN LaidMarketUpdateMessage :
+        LET laid == LaidMarketUpdateMessage[at]
+            read == DecodeMarketUpdateMessage(laid.sent)
+        IN  /\ EncodeMarketUpdateMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Updates Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderUpdatesGroup ==
+    << [ value |-> [ symbolIndex      |-> Placed(1, 4),
+                     actionType       |-> Placed(5, 1),
+                     orderPriority    |-> Placed(6, 8),
+                     previousPriority |-> Placed(14, 8),
+                     orderType        |-> Placed(22, 1),
+                     orderPx          |-> Placed(23, 8),
+                     orderSide        |-> Placed(31, 1),
+                     orderQuantity    |-> Placed(32, 8),
+                     pegOffset        |-> Placed(40, 1) ],
+         sent  |-> Placed(1, 40) ] >>
+
+(* Order Updates Group writes every byte where the model places it, and reads it from there *)
+LayoutOrderUpdatesGroup ==
+    \A at \in DOMAIN LaidOrderUpdatesGroup :
+        LET laid == LaidOrderUpdatesGroup[at]
+            read == DecodeOrderUpdatesGroup(laid.sent)
+        IN  /\ EncodeOrderUpdatesGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Updates Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderUpdatesGroups ==
+    << [ value |-> [ blockLengthShort  |-> Placed(1, 1),
+                     orderUpdatesGroup |-> <<LaidOrderUpdatesGroup[1].value, LaidOrderUpdatesGroup[1].value>> ],
+         sent  |-> Placed(1, 1) \o <<2>> \o LaidOrderUpdatesGroup[1].sent \o LaidOrderUpdatesGroup[1].sent ] >>
+
+(* Order Updates Groups writes every byte where the model places it, and reads it from there *)
+LayoutOrderUpdatesGroups ==
+    \A at \in DOMAIN LaidOrderUpdatesGroups :
+        LET laid == LaidOrderUpdatesGroups[at]
+            read == DecodeOrderUpdatesGroups(laid.sent)
+        IN  /\ EncodeOrderUpdatesGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Update Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderUpdateMessage ==
+    << [ value |-> [ mdSeqNum             |-> Placed(1, 8),
+                     rebroadcastIndicator |-> Placed(9, 1),
+                     emm                  |-> Placed(10, 1),
+                     eventTime            |-> Placed(11, 8),
+                     orderUpdatesGroups   |-> LaidOrderUpdatesGroups[1].value ],
+         sent  |-> Placed(1, 18) \o LaidOrderUpdatesGroups[1].sent ] >>
+
+(* Order Update Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderUpdateMessage ==
+    \A at \in DOMAIN LaidOrderUpdateMessage :
+        LET laid == LaidOrderUpdateMessage[at]
+            read == DecodeOrderUpdateMessage(laid.sent)
+        IN  /\ EncodeOrderUpdateMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Price Updates Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidPriceUpdatesGroup ==
+    << [ value |-> [ priceType        |-> Placed(1, 1),
+                     symbolIndex      |-> Placed(2, 4),
+                     price            |-> Placed(6, 8),
+                     quantityOptional |-> Placed(14, 8),
+                     imbalanceQty     |-> Placed(22, 8),
+                     imbalanceQtySide |-> Placed(30, 1),
+                     priceQualifier   |-> Placed(31, 1) ],
+         sent  |-> Placed(1, 31) ] >>
+
+(* Price Updates Group writes every byte where the model places it, and reads it from there *)
+LayoutPriceUpdatesGroup ==
+    \A at \in DOMAIN LaidPriceUpdatesGroup :
+        LET laid == LaidPriceUpdatesGroup[at]
+            read == DecodePriceUpdatesGroup(laid.sent)
+        IN  /\ EncodePriceUpdatesGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Price Updates Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidPriceUpdatesGroups ==
+    << [ value |-> [ blockLengthShort  |-> Placed(1, 1),
+                     priceUpdatesGroup |-> <<LaidPriceUpdatesGroup[1].value, LaidPriceUpdatesGroup[1].value>> ],
+         sent  |-> Placed(1, 1) \o <<2>> \o LaidPriceUpdatesGroup[1].sent \o LaidPriceUpdatesGroup[1].sent ] >>
+
+(* Price Updates Groups writes every byte where the model places it, and reads it from there *)
+LayoutPriceUpdatesGroups ==
+    \A at \in DOMAIN LaidPriceUpdatesGroups :
+        LET laid == LaidPriceUpdatesGroups[at]
+            read == DecodePriceUpdatesGroups(laid.sent)
+        IN  /\ EncodePriceUpdatesGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Price Update Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidPriceUpdateMessage ==
+    << [ value |-> [ mdSeqNum             |-> Placed(1, 8),
+                     rebroadcastIndicator |-> Placed(9, 1),
+                     emm                  |-> Placed(10, 1),
+                     eventTime            |-> Placed(11, 8),
+                     priceUpdatesGroups   |-> LaidPriceUpdatesGroups[1].value ],
+         sent  |-> Placed(1, 18) \o LaidPriceUpdatesGroups[1].sent ] >>
+
+(* Price Update Message writes every byte where the model places it, and reads it from there *)
+LayoutPriceUpdateMessage ==
+    \A at \in DOMAIN LaidPriceUpdateMessage :
+        LET laid == LaidPriceUpdateMessage[at]
+            read == DecodePriceUpdateMessage(laid.sent)
+        IN  /\ EncodePriceUpdateMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Not Used Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidNotUsedGroups ==
+    << [ value |-> [ blockLengthShort |-> 1,
+                     numInGroup       |-> 2 ],
+         sent  |-> <<1, 2>> ] >>
+
+(* Not Used Groups writes every byte where the model places it, and reads it from there *)
+LayoutNotUsedGroups ==
+    \A at \in DOMAIN LaidNotUsedGroups :
+        LET laid == LaidNotUsedGroups[at]
+            read == DecodeNotUsedGroups(laid.sent)
+        IN  /\ EncodeNotUsedGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Full Trade Information Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidFullTradeInformationMessage ==
+    LET first ==
+            [ mdSeqNum                         |-> Placed(1, 8),
+              rebroadcastIndicator             |-> Placed(9, 1),
+              emm                              |-> Placed(10, 1),
+              eventTime                        |-> Placed(11, 8),
+              symbolIndexOptional              |-> Placed(19, 4),
+              tradingDateTime                  |-> Placed(23, 27),
+              publicationDateTime              |-> Placed(50, 27),
+              tradeType                        |-> Placed(77, 1),
+              mifidInstrumentIdTypeOptional    |-> Placed(78, 4),
+              mifidInstrumentIdOptional        |-> Placed(82, 12),
+              mifidExecutionId                 |-> Placed(94, 52),
+              mifidPriceOptional               |-> Placed(146, 20),
+              mifidQuantity                    |-> Placed(166, 20),
+              mifidPriceNotation               |-> Placed(186, 4),
+              mifidCurrency                    |-> Placed(190, 3),
+              mifidQtyInMsrmtUnitNotation      |-> Placed(193, 25),
+              mifidQuantityMeasurementUnit     |-> Placed(218, 20),
+              mifidNotionalAmount              |-> Placed(238, 20),
+              notionalCurrency                 |-> Placed(258, 3),
+              mifidClearingFlag                |-> Placed(261, 5),
+              mmtMarketMechanism               |-> Placed(266, 1),
+              mmtTradingMode                   |-> Placed(267, 1),
+              mmtTransactionCategory           |-> Placed(268, 4),
+              mmtNegotiationIndicator          |-> Placed(272, 4),
+              mmtAgencyCrossTradeIndicator     |-> Placed(276, 4),
+              mmtModificationIndicatorOptional |-> Placed(280, 4),
+              mmtBenchmarkIndicator            |-> Placed(284, 4),
+              mmtSpecialDividendIndicator      |-> Placed(288, 4),
+              mmtOffBookAutomatedIndicator     |-> Placed(292, 1),
+              mmtContributiontoPrice           |-> Placed(293, 4),
+              mmtAlgorithmicIndicator          |-> Placed(297, 4),
+              mmtPublicationMode               |-> Placed(301, 4),
+              mmtPostTradeDeferral             |-> Placed(305, 4),
+              mmtDuplicativeIndicator          |-> Placed(309, 4),
+              tradeQualifier                   |-> Placed(313, 1),
+              transactionType                  |-> Placed(314, 1),
+              effectiveDateIndicator           |-> Placed(315, 1),
+              blockTradeCode                   |-> Placed(316, 1),
+              tradeReference                   |-> Placed(317, 30),
+              originalReportTimestamp          |-> Placed(347, 8),
+              transparencyIndicator            |-> Placed(355, 1),
+              currencyCoefficient              |-> Placed(356, 4),
+              priceMultiplier                  |-> Placed(360, 4),
+              priceMultiplierDecimals          |-> Placed(364, 1),
+              venue                            |-> Placed(365, 11),
+              startTimeVwap                    |-> Placed(376, 4),
+              endTimeVwap                      |-> Placed(380, 4),
+              mifidEmissionAllowanceType       |-> Placed(384, 4),
+              marketOfReferenceMic             |-> Placed(388, 4),
+              evaluatedPrice                   |-> Placed(392, 8),
+              messagePriceNotation             |-> Placed(400, 1),
+              settlementDate                   |-> Placed(401, 2),
+              repoSettlementDate               |-> Placed(403, 2),
+              notUsedGroups                    |-> LaidNotUsedGroups[1].value ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 404) \o LaidNotUsedGroups[1].sent ],
+       [ value |-> [first EXCEPT !.mdSeqNum = Paged(1, 8), !.rebroadcastIndicator = Paged(9, 1), !.emm = Paged(10, 1), !.eventTime = Paged(11, 8), !.symbolIndexOptional = Paged(19, 4), !.tradingDateTime = Paged(23, 27), !.publicationDateTime = Paged(50, 27), !.tradeType = Paged(77, 1), !.mifidInstrumentIdTypeOptional = Paged(78, 4), !.mifidInstrumentIdOptional = Paged(82, 12), !.mifidExecutionId = Paged(94, 52), !.mifidPriceOptional = Paged(146, 20), !.mifidQuantity = Paged(166, 20), !.mifidPriceNotation = Paged(186, 4), !.mifidCurrency = Paged(190, 3), !.mifidQtyInMsrmtUnitNotation = Paged(193, 25), !.mifidQuantityMeasurementUnit = Paged(218, 20), !.mifidNotionalAmount = Paged(238, 20), !.notionalCurrency = Paged(258, 3), !.mifidClearingFlag = Paged(261, 5), !.mmtMarketMechanism = Paged(266, 1), !.mmtTradingMode = Paged(267, 1), !.mmtTransactionCategory = Paged(268, 4), !.mmtNegotiationIndicator = Paged(272, 4), !.mmtAgencyCrossTradeIndicator = Paged(276, 4), !.mmtModificationIndicatorOptional = Paged(280, 4), !.mmtBenchmarkIndicator = Paged(284, 4), !.mmtSpecialDividendIndicator = Paged(288, 4), !.mmtOffBookAutomatedIndicator = Paged(292, 1), !.mmtContributiontoPrice = Paged(293, 4), !.mmtAlgorithmicIndicator = Paged(297, 4), !.mmtPublicationMode = Paged(301, 4), !.mmtPostTradeDeferral = Paged(305, 4), !.mmtDuplicativeIndicator = Paged(309, 4), !.tradeQualifier = Paged(313, 1), !.transactionType = Paged(314, 1), !.effectiveDateIndicator = Paged(315, 1), !.blockTradeCode = Paged(316, 1), !.tradeReference = Paged(317, 30), !.originalReportTimestamp = Paged(347, 8), !.transparencyIndicator = Paged(355, 1), !.currencyCoefficient = Paged(356, 4), !.priceMultiplier = Paged(360, 4), !.priceMultiplierDecimals = Paged(364, 1), !.venue = Paged(365, 11), !.startTimeVwap = Paged(376, 4), !.endTimeVwap = Paged(380, 4), !.mifidEmissionAllowanceType = Paged(384, 4), !.marketOfReferenceMic = Paged(388, 4), !.evaluatedPrice = Paged(392, 8), !.messagePriceNotation = Paged(400, 1), !.settlementDate = Paged(401, 2), !.repoSettlementDate = Paged(403, 2)],
+         sent  |-> Paged(1, 404) \o LaidNotUsedGroups[1].sent ] >>
+
+(* Full Trade Information Message writes every byte where the model places it, and reads it from there *)
+LayoutFullTradeInformationMessage ==
+    \A at \in DOMAIN LaidFullTradeInformationMessage :
+        LET laid == LaidFullTradeInformationMessage[at]
+            read == DecodeFullTradeInformationMessage(laid.sent)
+        IN  /\ EncodeFullTradeInformationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market States Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketStatesGroup ==
+    << [ value |-> [ changeType            |-> Placed(1, 1),
+                     symbolIndex           |-> Placed(2, 4),
+                     eventTime             |-> Placed(6, 8),
+                     bookState             |-> Placed(14, 1),
+                     statusReason          |-> Placed(15, 1),
+                     phaseQualifier        |-> Placed(16, 2),
+                     tradingPeriodOptional |-> Placed(18, 1),
+                     tradingSide           |-> Placed(19, 1),
+                     priceLimits           |-> Placed(20, 1),
+                     quoteSpreadMultiplier |-> Placed(21, 1),
+                     orderEntryQualifier   |-> Placed(22, 1),
+                     session               |-> Placed(23, 1),
+                     scheduledEvent        |-> Placed(24, 1),
+                     scheduledEventTime    |-> Placed(25, 8),
+                     instrumentState       |-> Placed(33, 1) ],
+         sent  |-> Placed(1, 33) ] >>
+
+(* Market States Group writes every byte where the model places it, and reads it from there *)
+LayoutMarketStatesGroup ==
+    \A at \in DOMAIN LaidMarketStatesGroup :
+        LET laid == LaidMarketStatesGroup[at]
+            read == DecodeMarketStatesGroup(laid.sent)
+        IN  /\ EncodeMarketStatesGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market States Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketStatesGroups ==
+    << [ value |-> [ blockLengthShort  |-> Placed(1, 1),
+                     marketStatesGroup |-> <<LaidMarketStatesGroup[1].value, LaidMarketStatesGroup[1].value>> ],
+         sent  |-> Placed(1, 1) \o <<2>> \o LaidMarketStatesGroup[1].sent \o LaidMarketStatesGroup[1].sent ] >>
+
+(* Market States Groups writes every byte where the model places it, and reads it from there *)
+LayoutMarketStatesGroups ==
+    \A at \in DOMAIN LaidMarketStatesGroups :
+        LET laid == LaidMarketStatesGroups[at]
+            read == DecodeMarketStatesGroups(laid.sent)
+        IN  /\ EncodeMarketStatesGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market Status Change Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketStatusChangeMessage ==
+    << [ value |-> [ mdSeqNum             |-> Placed(1, 8),
+                     rebroadcastIndicator |-> Placed(9, 1),
+                     emm                  |-> Placed(10, 1),
+                     marketStatesGroups   |-> LaidMarketStatesGroups[1].value ],
+         sent  |-> Placed(1, 10) \o LaidMarketStatesGroups[1].sent ] >>
+
+(* Market Status Change Message writes every byte where the model places it, and reads it from there *)
+LayoutMarketStatusChangeMessage ==
+    \A at \in DOMAIN LaidMarketStatusChangeMessage :
+        LET laid == LaidMarketStatusChangeMessage[at]
+            read == DecodeMarketStatusChangeMessage(laid.sent)
+        IN  /\ EncodeMarketStatusChangeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Timetables Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidTimetablesGroup ==
+    << [ value |-> [ phaseTime           |-> Placed(1, 8),
+                     phaseId             |-> Placed(9, 1),
+                     phaseQualifier      |-> Placed(10, 2),
+                     tradingPeriod       |-> Placed(12, 1),
+                     orderEntryQualifier |-> Placed(13, 1),
+                     session             |-> Placed(14, 1),
+                     scheduledEvent      |-> Placed(15, 1) ],
+         sent  |-> Placed(1, 15) ] >>
+
+(* Timetables Group writes every byte where the model places it, and reads it from there *)
+LayoutTimetablesGroup ==
+    \A at \in DOMAIN LaidTimetablesGroup :
+        LET laid == LaidTimetablesGroup[at]
+            read == DecodeTimetablesGroup(laid.sent)
+        IN  /\ EncodeTimetablesGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Timetables Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidTimetablesGroups ==
+    << [ value |-> [ blockLengthShort |-> Placed(1, 1),
+                     timetablesGroup  |-> <<LaidTimetablesGroup[1].value, LaidTimetablesGroup[1].value>> ],
+         sent  |-> Placed(1, 1) \o <<2>> \o LaidTimetablesGroup[1].sent \o LaidTimetablesGroup[1].sent ] >>
+
+(* Timetables Groups writes every byte where the model places it, and reads it from there *)
+LayoutTimetablesGroups ==
+    \A at \in DOMAIN LaidTimetablesGroups :
+        LET laid == LaidTimetablesGroups[at]
+            read == DecodeTimetablesGroups(laid.sent)
+        IN  /\ EncodeTimetablesGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Timetable Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTimetableMessage ==
+    << [ value |-> [ mdSeqNum             |-> Placed(1, 8),
+                     rebroadcastIndicator |-> Placed(9, 1),
+                     emmOptional          |-> Placed(10, 1),
+                     patternId            |-> Placed(11, 2),
+                     symbolIndexOptional  |-> Placed(13, 4),
+                     timetablesGroups     |-> LaidTimetablesGroups[1].value ],
+         sent  |-> Placed(1, 16) \o LaidTimetablesGroups[1].sent ] >>
+
+(* Timetable Message writes every byte where the model places it, and reads it from there *)
+LayoutTimetableMessage ==
+    \A at \in DOMAIN LaidTimetableMessage :
+        LET laid == LaidTimetableMessage[at]
+            read == DecodeTimetableMessage(laid.sent)
+        IN  /\ EncodeTimetableMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Emm Pattern Rep Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidEmmPatternRepGroup ==
+    << [ value |-> [ emm             |-> Placed(1, 1),
+                     patternId       |-> Placed(2, 2),
+                     tickSizeIndexId |-> Placed(4, 2),
+                     marketModel     |-> Placed(6, 1),
+                     lotSizeOptional |-> Placed(7, 8),
+                     instUnitExp     |-> Placed(15, 1),
+                     anonymous       |-> Placed(16, 1) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Emm Pattern Rep Group writes every byte where the model places it, and reads it from there *)
+LayoutEmmPatternRepGroup ==
+    \A at \in DOMAIN LaidEmmPatternRepGroup :
+        LET laid == LaidEmmPatternRepGroup[at]
+            read == DecodeEmmPatternRepGroup(laid.sent)
+        IN  /\ EncodeEmmPatternRepGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Emm Pattern Rep Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidEmmPatternRepGroups ==
+    << [ value |-> [ blockLengthShort   |-> Placed(1, 1),
+                     emmPatternRepGroup |-> <<LaidEmmPatternRepGroup[1].value, LaidEmmPatternRepGroup[1].value>> ],
+         sent  |-> Placed(1, 1) \o <<2>> \o LaidEmmPatternRepGroup[1].sent \o LaidEmmPatternRepGroup[1].sent ] >>
+
+(* Emm Pattern Rep Groups writes every byte where the model places it, and reads it from there *)
+LayoutEmmPatternRepGroups ==
+    \A at \in DOMAIN LaidEmmPatternRepGroups :
+        LET laid == LaidEmmPatternRepGroups[at]
+            read == DecodeEmmPatternRepGroups(laid.sent)
+        IN  /\ EncodeEmmPatternRepGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Standing Data Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidStandingDataMessage ==
+    LET first ==
+            [ mdSeqNum                    |-> Placed(1, 8),
+              rebroadcastIndicator        |-> Placed(9, 1),
+              symbolIndex                 |-> Placed(10, 4),
+              optiqSegment                |-> Placed(14, 1),
+              partitionId                 |-> Placed(15, 2),
+              fullInstrumentName          |-> Placed(17, 102),
+              instrumentName              |-> Placed(119, 18),
+              instrumentTradingCode       |-> Placed(137, 15),
+              instrumentGroupCode         |-> Placed(152, 2),
+              isinCode                    |-> Placed(154, 12),
+              priceDecimals               |-> Placed(166, 1),
+              quantityDecimals            |-> Placed(167, 1),
+              amountDecimals              |-> Placed(168, 1),
+              ratioDecimals               |-> Placed(169, 1),
+              cfi                         |-> Placed(170, 6),
+              instrumentEventDate         |-> Placed(176, 2),
+              strikePrice                 |-> Placed(178, 8),
+              darkEligibility             |-> Placed(186, 1),
+              darkLisThreshold            |-> Placed(187, 8),
+              darkMinQuantity             |-> Placed(195, 4),
+              dateOfLastTrade             |-> Placed(199, 2),
+              depositaryList              |-> Placed(201, 20),
+              mainDepositary              |-> Placed(221, 5),
+              firstSettlementDate         |-> Placed(226, 2),
+              guaranteeIndicator          |-> Placed(228, 1),
+              icb                         |-> Placed(229, 16),
+              issuingCountry              |-> Placed(245, 3),
+              lastAdjustedClosingPrice    |-> Placed(248, 8),
+              lotSizeOptional             |-> Placed(256, 8),
+              maturityDateOptional        |-> Placed(264, 8),
+              maximumDecimalsInQuantity   |-> Placed(272, 1),
+              mic                         |-> Placed(273, 4),
+              micList                     |-> Placed(277, 20),
+              countryOfExchangeOptional   |-> Placed(297, 3),
+              mnemonic                    |-> Placed(300, 5),
+              underlyingMic               |-> Placed(305, 4),
+              underlyingIsinCode          |-> Placed(309, 12),
+              tradingCurrencyOptional     |-> Placed(321, 3),
+              currencyCoefficient         |-> Placed(324, 4),
+              tradingCurrencyIndicator    |-> Placed(328, 1),
+              strikeCurrencyIndicator     |-> Placed(329, 1),
+              numberInstrumentCirculating |-> Placed(330, 8),
+              parValue                    |-> Placed(338, 8),
+              quantityNotation            |-> Placed(346, 3),
+              instUnitExp                 |-> Placed(349, 1),
+              settlementDelay             |-> Placed(350, 2),
+              strikeCurrency              |-> Placed(352, 3),
+              taxCode                     |-> Placed(355, 1),
+              typeOfCorporateEvent        |-> Placed(356, 2),
+              typeOfMarketAdmission       |-> Placed(358, 1),
+              repoIndicator               |-> Placed(359, 1),
+              issuePrice                  |-> Placed(360, 8),
+              nominalCurrency             |-> Placed(368, 3),
+              issuePriceDecimals          |-> Placed(371, 1),
+              strikePriceDecimals         |-> Placed(372, 1),
+              liquidInstrumentIndicator   |-> Placed(373, 1),
+              marketOfReferenceMic        |-> Placed(374, 4),
+              icbCode                     |-> Placed(378, 8),
+              thresholdLisPostTrade60mn   |-> Placed(386, 8),
+              thresholdLisPostTrade120mn  |-> Placed(394, 8),
+              thresholdLisPostTradeEod    |-> Placed(402, 8),
+              emmPatternRepGroups         |-> LaidEmmPatternRepGroups[1].value ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 409) \o LaidEmmPatternRepGroups[1].sent ],
+       [ value |-> [first EXCEPT !.mdSeqNum = Paged(1, 8), !.rebroadcastIndicator = Paged(9, 1), !.symbolIndex = Paged(10, 4), !.optiqSegment = Paged(14, 1), !.partitionId = Paged(15, 2), !.fullInstrumentName = Paged(17, 102), !.instrumentName = Paged(119, 18), !.instrumentTradingCode = Paged(137, 15), !.instrumentGroupCode = Paged(152, 2), !.isinCode = Paged(154, 12), !.priceDecimals = Paged(166, 1), !.quantityDecimals = Paged(167, 1), !.amountDecimals = Paged(168, 1), !.ratioDecimals = Paged(169, 1), !.cfi = Paged(170, 6), !.instrumentEventDate = Paged(176, 2), !.strikePrice = Paged(178, 8), !.darkEligibility = Paged(186, 1), !.darkLisThreshold = Paged(187, 8), !.darkMinQuantity = Paged(195, 4), !.dateOfLastTrade = Paged(199, 2), !.depositaryList = Paged(201, 20), !.mainDepositary = Paged(221, 5), !.firstSettlementDate = Paged(226, 2), !.guaranteeIndicator = Paged(228, 1), !.icb = Paged(229, 16), !.issuingCountry = Paged(245, 3), !.lastAdjustedClosingPrice = Paged(248, 8), !.lotSizeOptional = Paged(256, 8), !.maturityDateOptional = Paged(264, 8), !.maximumDecimalsInQuantity = Paged(272, 1), !.mic = Paged(273, 4), !.micList = Paged(277, 20), !.countryOfExchangeOptional = Paged(297, 3), !.mnemonic = Paged(300, 5), !.underlyingMic = Paged(305, 4), !.underlyingIsinCode = Paged(309, 12), !.tradingCurrencyOptional = Paged(321, 3), !.currencyCoefficient = Paged(324, 4), !.tradingCurrencyIndicator = Paged(328, 1), !.strikeCurrencyIndicator = Paged(329, 1), !.numberInstrumentCirculating = Paged(330, 8), !.parValue = Paged(338, 8), !.quantityNotation = Paged(346, 3), !.instUnitExp = Paged(349, 1), !.settlementDelay = Paged(350, 2), !.strikeCurrency = Paged(352, 3), !.taxCode = Paged(355, 1), !.typeOfCorporateEvent = Paged(356, 2), !.typeOfMarketAdmission = Paged(358, 1), !.repoIndicator = Paged(359, 1), !.issuePrice = Paged(360, 8), !.nominalCurrency = Paged(368, 3), !.issuePriceDecimals = Paged(371, 1), !.strikePriceDecimals = Paged(372, 1), !.liquidInstrumentIndicator = Paged(373, 1), !.marketOfReferenceMic = Paged(374, 4), !.icbCode = Paged(378, 8), !.thresholdLisPostTrade60mn = Paged(386, 8), !.thresholdLisPostTrade120mn = Paged(394, 8), !.thresholdLisPostTradeEod = Paged(402, 8)],
+         sent  |-> Paged(1, 409) \o LaidEmmPatternRepGroups[1].sent ] >>
+
+(* Standing Data Message writes every byte where the model places it, and reads it from there *)
+LayoutStandingDataMessage ==
+    \A at \in DOMAIN LaidStandingDataMessage :
+        LET laid == LaidStandingDataMessage[at]
+            read == DecodeStandingDataMessage(laid.sent)
+        IN  /\ EncodeStandingDataMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Real Time Index Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRealTimeIndexMessage ==
+    << [ value |-> [ mdSeqNum             |-> Placed(1, 8),
+                     rebroadcastIndicator |-> Placed(9, 1),
+                     emm                  |-> Placed(10, 1),
+                     eventTime            |-> Placed(11, 8),
+                     symbolIndex          |-> Placed(19, 4),
+                     indexLevel           |-> Placed(23, 8),
+                     pctgOfCapitalization |-> Placed(31, 8),
+                     prctVarfromPrevClose |-> Placed(39, 8),
+                     numTradedInstruments |-> Placed(47, 2),
+                     indexLevelType       |-> Placed(49, 1),
+                     indexPriceCode       |-> Placed(50, 1) ],
+         sent  |-> Placed(1, 50) ] >>
+
+(* Real Time Index Message writes every byte where the model places it, and reads it from there *)
+LayoutRealTimeIndexMessage ==
+    \A at \in DOMAIN LaidRealTimeIndexMessage :
+        LET laid == LaidRealTimeIndexMessage[at]
+            read == DecodeRealTimeIndexMessage(laid.sent)
+        IN  /\ EncodeRealTimeIndexMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* New Stats Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidNewStatsGroup ==
+    << [ value |-> [ statsUpdateType  |-> Placed(1, 1),
+                     statsUpdateValue |-> Placed(2, 8) ],
+         sent  |-> Placed(1, 9) ] >>
+
+(* New Stats Group writes every byte where the model places it, and reads it from there *)
+LayoutNewStatsGroup ==
+    \A at \in DOMAIN LaidNewStatsGroup :
+        LET laid == LaidNewStatsGroup[at]
+            read == DecodeNewStatsGroup(laid.sent)
+        IN  /\ EncodeNewStatsGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* New Stats Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidNewStatsGroups ==
+    << [ value |-> [ blockLengthShort |-> Placed(1, 1),
+                     newStatsGroup    |-> <<LaidNewStatsGroup[1].value, LaidNewStatsGroup[1].value>> ],
+         sent  |-> Placed(1, 1) \o <<2>> \o LaidNewStatsGroup[1].sent \o LaidNewStatsGroup[1].sent ] >>
+
+(* New Stats Groups writes every byte where the model places it, and reads it from there *)
+LayoutNewStatsGroups ==
+    \A at \in DOMAIN LaidNewStatsGroups :
+        LET laid == LaidNewStatsGroups[at]
+            read == DecodeNewStatsGroups(laid.sent)
+        IN  /\ EncodeNewStatsGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Statistics Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidStatisticsMessage ==
+    << [ value |-> [ mdSeqNum             |-> Placed(1, 8),
+                     rebroadcastIndicator |-> Placed(9, 1),
+                     symbolIndex          |-> Placed(10, 4),
+                     newStatsGroups       |-> LaidNewStatsGroups[1].value ],
+         sent  |-> Placed(1, 13) \o LaidNewStatsGroups[1].sent ] >>
+
+(* Statistics Message writes every byte where the model places it, and reads it from there *)
+LayoutStatisticsMessage ==
+    \A at \in DOMAIN LaidStatisticsMessage :
+        LET laid == LaidStatisticsMessage[at]
+            read == DecodeStatisticsMessage(laid.sent)
+        IN  /\ EncodeStatisticsMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Index Summary Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidIndexSummaryMessage ==
+    << [ value |-> [ mdSeqNum                |-> Placed(1, 8),
+                     rebroadcastIndicator    |-> Placed(9, 1),
+                     emm                     |-> Placed(10, 1),
+                     eventTime               |-> Placed(11, 8),
+                     symbolIndex             |-> Placed(19, 4),
+                     openingLevel            |-> Placed(23, 8),
+                     openingTime             |-> Placed(31, 8),
+                     confirmedReferenceLevel |-> Placed(39, 8),
+                     confirmedReferenceTime  |-> Placed(47, 8),
+                     closingReferenceLevel   |-> Placed(55, 8),
+                     closingReferenceTime    |-> Placed(63, 8),
+                     prctVarfromPrevClose    |-> Placed(71, 8),
+                     highLevel               |-> Placed(79, 8),
+                     highTime                |-> Placed(87, 8),
+                     lowLevel                |-> Placed(95, 8),
+                     lowTime                 |-> Placed(103, 8),
+                     liquidationLevel        |-> Placed(111, 8),
+                     liquidationTime         |-> Placed(119, 8) ],
+         sent  |-> Placed(1, 126) ] >>
+
+(* Index Summary Message writes every byte where the model places it, and reads it from there *)
+LayoutIndexSummaryMessage ==
+    \A at \in DOMAIN LaidIndexSummaryMessage :
+        LET laid == LaidIndexSummaryMessage[at]
+            read == DecodeIndexSummaryMessage(laid.sent)
+        IN  /\ EncodeIndexSummaryMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Strategy Standing Data Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidStrategyStandingDataGroup ==
+    << [ value |-> [ legSymbolIndex |-> Placed(1, 4),
+                     legPrice       |-> Placed(5, 8),
+                     legRatio       |-> Placed(13, 4),
+                     legBuySell     |-> Placed(17, 1) ],
+         sent  |-> Placed(1, 17) ] >>
+
+(* Strategy Standing Data Group writes every byte where the model places it, and reads it from there *)
+LayoutStrategyStandingDataGroup ==
+    \A at \in DOMAIN LaidStrategyStandingDataGroup :
+        LET laid == LaidStrategyStandingDataGroup[at]
+            read == DecodeStrategyStandingDataGroup(laid.sent)
+        IN  /\ EncodeStrategyStandingDataGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Strategy Standing Data Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidStrategyStandingDataGroups ==
+    << [ value |-> [ blockLengthShort          |-> Placed(1, 1),
+                     strategyStandingDataGroup |-> <<LaidStrategyStandingDataGroup[1].value, LaidStrategyStandingDataGroup[1].value>> ],
+         sent  |-> Placed(1, 1) \o <<2>> \o LaidStrategyStandingDataGroup[1].sent \o LaidStrategyStandingDataGroup[1].sent ] >>
+
+(* Strategy Standing Data Groups writes every byte where the model places it, and reads it from there *)
+LayoutStrategyStandingDataGroups ==
+    \A at \in DOMAIN LaidStrategyStandingDataGroups :
+        LET laid == LaidStrategyStandingDataGroups[at]
+            read == DecodeStrategyStandingDataGroups(laid.sent)
+        IN  /\ EncodeStrategyStandingDataGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Strategy Standing Data Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidStrategyStandingDataMessage ==
+    << [ value |-> [ mdSeqNum                         |-> Placed(1, 8),
+                     rebroadcastIndicator             |-> Placed(9, 1),
+                     emm                              |-> Placed(10, 1),
+                     symbolIndex                      |-> Placed(11, 4),
+                     derivativesInstrumentTradingCode |-> Placed(15, 18),
+                     exchangeCode                     |-> Placed(33, 1),
+                     maturityDate                     |-> Placed(34, 8),
+                     strategyCode                     |-> Placed(42, 1),
+                     contractSymbolIndex              |-> Placed(43, 4),
+                     cfiOptional                      |-> Placed(47, 6),
+                     strategyStandingDataGroups       |-> LaidStrategyStandingDataGroups[1].value ],
+         sent  |-> Placed(1, 52) \o LaidStrategyStandingDataGroups[1].sent ] >>
+
+(* Strategy Standing Data Message writes every byte where the model places it, and reads it from there *)
+LayoutStrategyStandingDataMessage ==
+    \A at \in DOMAIN LaidStrategyStandingDataMessage :
+        LET laid == LaidStrategyStandingDataMessage[at]
+            read == DecodeStrategyStandingDataMessage(laid.sent)
+        IN  /\ EncodeStrategyStandingDataMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Emm Properties Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractEmmPropertiesGroup ==
+    << [ value |-> [ emmOptional        |-> Placed(1, 1),
+                     tickSizeIndexId    |-> Placed(2, 2),
+                     patternId          |-> Placed(4, 2),
+                     lotSizeOptional    |-> Placed(6, 8),
+                     strategyAuthorized |-> Placed(14, 8),
+                     dynamicCollarLogic |-> Placed(22, 1),
+                     collarMaxUnhaltNb  |-> Placed(23, 1),
+                     collarUnhaltDelay  |-> Placed(24, 4) ],
+         sent  |-> Placed(1, 27) ] >>
+
+(* Contract Emm Properties Group writes every byte where the model places it, and reads it from there *)
+LayoutContractEmmPropertiesGroup ==
+    \A at \in DOMAIN LaidContractEmmPropertiesGroup :
+        LET laid == LaidContractEmmPropertiesGroup[at]
+            read == DecodeContractEmmPropertiesGroup(laid.sent)
+        IN  /\ EncodeContractEmmPropertiesGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Emm Properties Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractEmmPropertiesGroups ==
+    << [ value |-> [ blockLengthShort           |-> Placed(1, 1),
+                     contractEmmPropertiesGroup |-> <<LaidContractEmmPropertiesGroup[1].value, LaidContractEmmPropertiesGroup[1].value>> ],
+         sent  |-> Placed(1, 1) \o <<2>> \o LaidContractEmmPropertiesGroup[1].sent \o LaidContractEmmPropertiesGroup[1].sent ] >>
+
+(* Contract Emm Properties Groups writes every byte where the model places it, and reads it from there *)
+LayoutContractEmmPropertiesGroups ==
+    \A at \in DOMAIN LaidContractEmmPropertiesGroups :
+        LET laid == LaidContractEmmPropertiesGroups[at]
+            read == DecodeContractEmmPropertiesGroups(laid.sent)
+        IN  /\ EncodeContractEmmPropertiesGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Standing Data Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractStandingDataMessage ==
+    << [ value |-> [ mdSeqNum                                  |-> Placed(1, 8),
+                     rebroadcastIndicator                      |-> Placed(9, 1),
+                     symbolIndex                               |-> Placed(10, 4),
+                     optiqSegment                              |-> Placed(14, 1),
+                     partitionId                               |-> Placed(15, 2),
+                     contractEventDate                         |-> Placed(17, 2),
+                     exchangeCode                              |-> Placed(19, 1),
+                     exerStyle                                 |-> Placed(20, 1),
+                     contractName                              |-> Placed(21, 60),
+                     contractType                              |-> Placed(81, 1),
+                     underlyingType                            |-> Placed(82, 1),
+                     priceDecimalsOptional                     |-> Placed(83, 1),
+                     quantityDecimals                          |-> Placed(84, 1),
+                     amountDecimals                            |-> Placed(85, 1),
+                     ratioDecimalsOptional                     |-> Placed(86, 1),
+                     mainDepositary                            |-> Placed(87, 5),
+                     mic                                       |-> Placed(92, 4),
+                     countryOfExchange                         |-> Placed(96, 3),
+                     productCode                               |-> Placed(99, 4),
+                     underlyingMic                             |-> Placed(103, 4),
+                     underlyingIsinCode                        |-> Placed(107, 12),
+                     underlyingExpiry                          |-> Placed(119, 4),
+                     orderTypeRules                            |-> Placed(123, 2),
+                     settlementMethod                          |-> Placed(125, 1),
+                     tradingCurrency                           |-> Placed(126, 3),
+                     strikePriceDecimalsRatio                  |-> Placed(129, 1),
+                     mmProtections                             |-> Placed(130, 1),
+                     contractTradingType                       |-> Placed(131, 1),
+                     instUnitExp                               |-> Placed(132, 1),
+                     underlyingSubtype                         |-> Placed(133, 1),
+                     motherStockIsin                           |-> Placed(134, 12),
+                     settlementTickSize                        |-> Placed(146, 8),
+                     edspTickSize                              |-> Placed(154, 8),
+                     underlyingSymbolIndex                     |-> Placed(162, 4),
+                     tradingPolicy                             |-> Placed(166, 1),
+                     referenceSpreadTableId                    |-> Placed(167, 2),
+                     derivativesMarketModel                    |-> Placed(169, 1),
+                     tradingUnit                               |-> Placed(170, 8),
+                     referencePriceOriginInOpeningCall         |-> Placed(178, 1),
+                     referencePriceOriginInContinuous          |-> Placed(179, 1),
+                     referencePriceOriginInTradingInterruption |-> Placed(180, 1),
+                     collarExpansionFactor                     |-> Placed(181, 1),
+                     mifidiiLiquidFlag                         |-> Placed(182, 1),
+                     pricingAlgorithm                          |-> Placed(183, 1),
+                     contractEmmPropertiesGroups               |-> LaidContractEmmPropertiesGroups[1].value ],
+         sent  |-> Placed(1, 183) \o LaidContractEmmPropertiesGroups[1].sent ] >>
+
+(* Contract Standing Data Message writes every byte where the model places it, and reads it from there *)
+LayoutContractStandingDataMessage ==
+    \A at \in DOMAIN LaidContractStandingDataMessage :
+        LET laid == LaidContractStandingDataMessage[at]
+            read == DecodeContractStandingDataMessage(laid.sent)
+        IN  /\ EncodeContractStandingDataMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Outright Rep Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidOutrightRepGroup ==
+    << [ value |-> [ emm |-> Placed(1, 1) ],
+         sent  |-> Placed(1, 1) ] >>
+
+(* Outright Rep Group writes every byte where the model places it, and reads it from there *)
+LayoutOutrightRepGroup ==
+    \A at \in DOMAIN LaidOutrightRepGroup :
+        LET laid == LaidOutrightRepGroup[at]
+            read == DecodeOutrightRepGroup(laid.sent)
+        IN  /\ EncodeOutrightRepGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Outright Rep Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidOutrightRepGroups ==
+    << [ value |-> [ blockLengthShort |-> Placed(1, 1),
+                     outrightRepGroup |-> <<LaidOutrightRepGroup[1].value, LaidOutrightRepGroup[1].value>> ],
+         sent  |-> Placed(1, 1) \o <<2>> \o LaidOutrightRepGroup[1].sent \o LaidOutrightRepGroup[1].sent ] >>
+
+(* Outright Rep Groups writes every byte where the model places it, and reads it from there *)
+LayoutOutrightRepGroups ==
+    \A at \in DOMAIN LaidOutrightRepGroups :
+        LET laid == LaidOutrightRepGroups[at]
+            read == DecodeOutrightRepGroups(laid.sent)
+        IN  /\ EncodeOutrightRepGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Outright Standing Data Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOutrightStandingDataMessage ==
+    << [ value |-> [ mdSeqNum                                   |-> Placed(1, 8),
+                     rebroadcastIndicator                       |-> Placed(9, 1),
+                     symbolIndex                                |-> Placed(10, 4),
+                     contractSymbolIndex                        |-> Placed(14, 4),
+                     instrumentEventDate                        |-> Placed(18, 2),
+                     isinCode                                   |-> Placed(20, 12),
+                     cfiOptional                                |-> Placed(32, 6),
+                     maturityDate                               |-> Placed(38, 8),
+                     lotSize                                    |-> Placed(46, 8),
+                     strikePrice                                |-> Placed(54, 8),
+                     lastTradingDate                            |-> Placed(62, 2),
+                     daysToExpiry                               |-> Placed(64, 2),
+                     derivativesInstrumentTradingCodeOptional   |-> Placed(66, 18),
+                     derivativesInstrumentType                  |-> Placed(84, 1),
+                     expiryCycleType                            |-> Placed(85, 1),
+                     underlyingDerivativesInstrumentTradingCode |-> Placed(86, 18),
+                     underlyingSymbolIndex                      |-> Placed(104, 4),
+                     tradingUnit                                |-> Placed(108, 8),
+                     outrightRepGroups                          |-> LaidOutrightRepGroups[1].value ],
+         sent  |-> Placed(1, 115) \o LaidOutrightRepGroups[1].sent ] >>
+
+(* Outright Standing Data Message writes every byte where the model places it, and reads it from there *)
+LayoutOutrightStandingDataMessage ==
+    \A at \in DOMAIN LaidOutrightStandingDataMessage :
+        LET laid == LaidOutrightStandingDataMessage[at]
+            read == DecodeOutrightStandingDataMessage(laid.sent)
+        IN  /\ EncodeOutrightStandingDataMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Long Order Updates Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidLongOrderUpdatesGroup ==
+    << [ value |-> [ symbolIndex      |-> Placed(1, 4),
+                     actionType       |-> Placed(5, 1),
+                     orderPriority    |-> Placed(6, 8),
+                     previousPriority |-> Placed(14, 8),
+                     orderType        |-> Placed(22, 1),
+                     orderPx          |-> Placed(23, 8),
+                     orderSide        |-> Placed(31, 1),
+                     orderQuantity    |-> Placed(32, 8),
+                     pegOffset        |-> Placed(40, 1),
+                     firmId           |-> Placed(41, 8),
+                     accountType      |-> Placed(49, 1) ],
+         sent  |-> Placed(1, 49) ] >>
+
+(* Long Order Updates Group writes every byte where the model places it, and reads it from there *)
+LayoutLongOrderUpdatesGroup ==
+    \A at \in DOMAIN LaidLongOrderUpdatesGroup :
+        LET laid == LaidLongOrderUpdatesGroup[at]
+            read == DecodeLongOrderUpdatesGroup(laid.sent)
+        IN  /\ EncodeLongOrderUpdatesGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Long Order Updates Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidLongOrderUpdatesGroups ==
+    << [ value |-> [ blockLengthShort      |-> Placed(1, 1),
+                     longOrderUpdatesGroup |-> <<LaidLongOrderUpdatesGroup[1].value, LaidLongOrderUpdatesGroup[1].value>> ],
+         sent  |-> Placed(1, 1) \o <<2>> \o LaidLongOrderUpdatesGroup[1].sent \o LaidLongOrderUpdatesGroup[1].sent ] >>
+
+(* Long Order Updates Groups writes every byte where the model places it, and reads it from there *)
+LayoutLongOrderUpdatesGroups ==
+    \A at \in DOMAIN LaidLongOrderUpdatesGroups :
+        LET laid == LaidLongOrderUpdatesGroups[at]
+            read == DecodeLongOrderUpdatesGroups(laid.sent)
+        IN  /\ EncodeLongOrderUpdatesGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Long Order Update Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLongOrderUpdateMessage ==
+    << [ value |-> [ mdSeqNum               |-> Placed(1, 8),
+                     rebroadcastIndicator   |-> Placed(9, 1),
+                     emm                    |-> Placed(10, 1),
+                     eventTime              |-> Placed(11, 8),
+                     longOrderUpdatesGroups |-> LaidLongOrderUpdatesGroups[1].value ],
+         sent  |-> Placed(1, 18) \o LaidLongOrderUpdatesGroups[1].sent ] >>
+
+(* Long Order Update Message writes every byte where the model places it, and reads it from there *)
+LayoutLongOrderUpdateMessage ==
+    \A at \in DOMAIN LaidLongOrderUpdateMessage :
+        LET laid == LaidLongOrderUpdateMessage[at]
+            read == DecodeLongOrderUpdateMessage(laid.sent)
+        IN  /\ EncodeLongOrderUpdateMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Package Components Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidPackageComponentsGroup ==
+    << [ value |-> [ legSymbolIndex |-> Placed(1, 4),
+                     legRatio       |-> Placed(5, 4),
+                     legLastPx      |-> Placed(9, 8),
+                     legLastQty     |-> Placed(17, 8) ],
+         sent  |-> Placed(1, 24) ] >>
+
+(* Package Components Group writes every byte where the model places it, and reads it from there *)
+LayoutPackageComponentsGroup ==
+    \A at \in DOMAIN LaidPackageComponentsGroup :
+        LET laid == LaidPackageComponentsGroup[at]
+            read == DecodePackageComponentsGroup(laid.sent)
+        IN  /\ EncodePackageComponentsGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Package Components Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidPackageComponentsGroups ==
+    << [ value |-> [ blockLengthShort       |-> Placed(1, 1),
+                     packageComponentsGroup |-> <<LaidPackageComponentsGroup[1].value, LaidPackageComponentsGroup[1].value>> ],
+         sent  |-> Placed(1, 1) \o <<2>> \o LaidPackageComponentsGroup[1].sent \o LaidPackageComponentsGroup[1].sent ] >>
+
+(* Package Components Groups writes every byte where the model places it, and reads it from there *)
+LayoutPackageComponentsGroups ==
+    \A at \in DOMAIN LaidPackageComponentsGroups :
+        LET laid == LaidPackageComponentsGroups[at]
+            read == DecodePackageComponentsGroups(laid.sent)
+        IN  /\ EncodePackageComponentsGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Lis Package Structure Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLisPackageStructureMessage ==
+    << [ value |-> [ mdSeqNum                |-> Placed(1, 8),
+                     rebroadcastIndicator    |-> Placed(9, 1),
+                     emm                     |-> Placed(10, 1),
+                     eventTime               |-> Placed(11, 8),
+                     contractSymbolIndex     |-> Placed(19, 4),
+                     mifidExecutionId        |-> Placed(23, 52),
+                     strategyCode            |-> Placed(75, 1),
+                     packageComponentsGroups |-> LaidPackageComponentsGroups[1].value ],
+         sent  |-> Placed(1, 75) \o LaidPackageComponentsGroups[1].sent ] >>
+
+(* Lis Package Structure Message writes every byte where the model places it, and reads it from there *)
+LayoutLisPackageStructureMessage ==
+    \A at \in DOMAIN LaidLisPackageStructureMessage :
+        LET laid == LaidLisPackageStructureMessage[at]
+            read == DecodeLisPackageStructureMessage(laid.sent)
+        IN  /\ EncodeLisPackageStructureMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Apa Quotes Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidApaQuotesMessage ==
+    << [ value |-> [ mdSeqNumOptional      |-> Placed(1, 8),
+                     rebroadcastIndicator  |-> Placed(9, 1),
+                     mifidInstrumentIdType |-> Placed(10, 4),
+                     mifidInstrumentId     |-> Placed(14, 12),
+                     mic                   |-> Placed(26, 4),
+                     currency              |-> Placed(30, 3),
+                     leiCode               |-> Placed(33, 20),
+                     eventTime             |-> Placed(53, 8),
+                     quoteUpdateType       |-> Placed(61, 1),
+                     mifidPrice            |-> Placed(62, 20),
+                     mifidQuantity         |-> Placed(82, 20),
+                     apaOrigin             |-> Placed(102, 4) ],
+         sent  |-> Placed(1, 105) ] >>
+
+(* Apa Quotes Message writes every byte where the model places it, and reads it from there *)
+LayoutApaQuotesMessage ==
+    \A at \in DOMAIN LaidApaQuotesMessage :
+        LET laid == LaidApaQuotesMessage[at]
+            read == DecodeApaQuotesMessage(laid.sent)
+        IN  /\ EncodeApaQuotesMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Apa Standing Data Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidApaStandingDataMessage ==
+    << [ value |-> [ mdSeqNumOptional        |-> Placed(1, 8),
+                     rebroadcastIndicator    |-> Placed(9, 1),
+                     mifidInstrumentIdType   |-> Placed(10, 4),
+                     mifidInstrumentId       |-> Placed(14, 12),
+                     fullInstrumentName      |-> Placed(26, 102),
+                     cfiOptional             |-> Placed(128, 6),
+                     notionalCurrency        |-> Placed(134, 3),
+                     secondNotionalCurrency  |-> Placed(137, 3),
+                     priceMultiplier         |-> Placed(140, 4),
+                     priceMultiplierDecimals |-> Placed(144, 1),
+                     underlyingIsinCode      |-> Placed(145, 12),
+                     underlyingIndexName     |-> Placed(157, 25),
+                     underlyingIndexTerm     |-> Placed(182, 8),
+                     optionType              |-> Placed(190, 1),
+                     strikePrice             |-> Placed(191, 8),
+                     strikePriceDecimals     |-> Placed(199, 1),
+                     exerStyle               |-> Placed(200, 1),
+                     maturityDateOptional    |-> Placed(201, 8),
+                     expiryDate              |-> Placed(209, 8),
+                     settlementMethod        |-> Placed(217, 1) ],
+         sent  |-> Placed(1, 217) ] >>
+
+(* Apa Standing Data Message writes every byte where the model places it, and reads it from there *)
+LayoutApaStandingDataMessage ==
+    \A at \in DOMAIN LaidApaStandingDataMessage :
+        LET laid == LaidApaStandingDataMessage[at]
+            read == DecodeApaStandingDataMessage(laid.sent)
+        IN  /\ EncodeApaStandingDataMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Apa Full Trade Information Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidApaFullTradeInformationMessage ==
+    LET first ==
+            [ mdSeqNum                              |-> Placed(1, 8),
+              rebroadcastIndicator                  |-> Placed(9, 1),
+              emm                                   |-> Placed(10, 1),
+              eventTime                             |-> Placed(11, 8),
+              tradingDateTime                       |-> Placed(19, 27),
+              publicationDateTime                   |-> Placed(46, 27),
+              tradeType                             |-> Placed(73, 1),
+              mifidInstrumentIdTypeOptional         |-> Placed(74, 4),
+              mifidInstrumentIdOptional             |-> Placed(78, 12),
+              mifidTransactionId                    |-> Placed(90, 52),
+              mifidPriceOptional                    |-> Placed(142, 20),
+              mifidQuantity                         |-> Placed(162, 20),
+              mifidPriceNotation                    |-> Placed(182, 4),
+              mifidCurrency                         |-> Placed(186, 3),
+              mifidQtyInMsrmtUnitNotation           |-> Placed(189, 25),
+              mifidQuantityMeasurementUnit          |-> Placed(214, 20),
+              mifidNotionalAmount                   |-> Placed(234, 20),
+              notionalCurrency                      |-> Placed(254, 3),
+              mifidClearingFlag                     |-> Placed(257, 5),
+              efficientMmtMarketMechanism           |-> Placed(262, 1),
+              efficientMmtTradingMode               |-> Placed(263, 1),
+              efficientMmtTransactionCategory       |-> Placed(264, 1),
+              efficientMmtNegotiationIndicator      |-> Placed(265, 1),
+              efficientMmtAgencyCrossTradeIndicator |-> Placed(266, 1),
+              efficientMmtModificationIndicator     |-> Placed(267, 1),
+              efficientMmtBenchmarkIndicator        |-> Placed(268, 1),
+              efficientMmtSpecialDividendIndicator  |-> Placed(269, 1),
+              efficientMmtOffBookAutomatedIndicator |-> Placed(270, 1),
+              efficientMmtContributiontoPrice       |-> Placed(271, 1),
+              efficientMmtAlgorithmicIndicator      |-> Placed(272, 1),
+              efficientMmtPublicationMode           |-> Placed(273, 1),
+              efficientMmtPostTradeDeferral         |-> Placed(274, 1),
+              efficientMmtDuplicativeIndicator      |-> Placed(275, 1),
+              tradeReference                        |-> Placed(276, 30),
+              originalReportTimestamp               |-> Placed(306, 8),
+              priceMultiplier                       |-> Placed(314, 4),
+              priceMultiplierDecimals               |-> Placed(318, 1),
+              venue                                 |-> Placed(319, 11),
+              mifidEmissionAllowanceType            |-> Placed(330, 4),
+              longTradeReference                    |-> Placed(334, 52),
+              apaOrigin                             |-> Placed(386, 4) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 389) ],
+       [ value |-> [first EXCEPT !.mdSeqNum = Paged(1, 8), !.rebroadcastIndicator = Paged(9, 1), !.emm = Paged(10, 1), !.eventTime = Paged(11, 8), !.tradingDateTime = Paged(19, 27), !.publicationDateTime = Paged(46, 27), !.tradeType = Paged(73, 1), !.mifidInstrumentIdTypeOptional = Paged(74, 4), !.mifidInstrumentIdOptional = Paged(78, 12), !.mifidTransactionId = Paged(90, 52), !.mifidPriceOptional = Paged(142, 20), !.mifidQuantity = Paged(162, 20), !.mifidPriceNotation = Paged(182, 4), !.mifidCurrency = Paged(186, 3), !.mifidQtyInMsrmtUnitNotation = Paged(189, 25), !.mifidQuantityMeasurementUnit = Paged(214, 20), !.mifidNotionalAmount = Paged(234, 20), !.notionalCurrency = Paged(254, 3), !.mifidClearingFlag = Paged(257, 5), !.efficientMmtMarketMechanism = Paged(262, 1), !.efficientMmtTradingMode = Paged(263, 1), !.efficientMmtTransactionCategory = Paged(264, 1), !.efficientMmtNegotiationIndicator = Paged(265, 1), !.efficientMmtAgencyCrossTradeIndicator = Paged(266, 1), !.efficientMmtModificationIndicator = Paged(267, 1), !.efficientMmtBenchmarkIndicator = Paged(268, 1), !.efficientMmtSpecialDividendIndicator = Paged(269, 1), !.efficientMmtOffBookAutomatedIndicator = Paged(270, 1), !.efficientMmtContributiontoPrice = Paged(271, 1), !.efficientMmtAlgorithmicIndicator = Paged(272, 1), !.efficientMmtPublicationMode = Paged(273, 1), !.efficientMmtPostTradeDeferral = Paged(274, 1), !.efficientMmtDuplicativeIndicator = Paged(275, 1), !.tradeReference = Paged(276, 30), !.originalReportTimestamp = Paged(306, 8), !.priceMultiplier = Paged(314, 4), !.priceMultiplierDecimals = Paged(318, 1), !.venue = Paged(319, 11), !.mifidEmissionAllowanceType = Paged(330, 4), !.longTradeReference = Paged(334, 52), !.apaOrigin = Paged(386, 4)],
+         sent  |-> Paged(1, 389) ] >>
+
+(* Apa Full Trade Information Message writes every byte where the model places it, and reads it from there *)
+LayoutApaFullTradeInformationMessage ==
+    \A at \in DOMAIN LaidApaFullTradeInformationMessage :
+        LET laid == LaidApaFullTradeInformationMessage[at]
+            read == DecodeApaFullTradeInformationMessage(laid.sent)
+        IN  /\ EncodeApaFullTradeInformationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Interest Payment Date Rep Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidInterestPaymentDateRepGroup ==
+    << [ value |-> [ interestPaymentDate |-> Placed(1, 2) ],
+         sent  |-> Placed(1, 2) ] >>
+
+(* Interest Payment Date Rep Group writes every byte where the model places it, and reads it from there *)
+LayoutInterestPaymentDateRepGroup ==
+    \A at \in DOMAIN LaidInterestPaymentDateRepGroup :
+        LET laid == LaidInterestPaymentDateRepGroup[at]
+            read == DecodeInterestPaymentDateRepGroup(laid.sent)
+        IN  /\ EncodeInterestPaymentDateRepGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Interest Payment Date Rep Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidInterestPaymentDateRepGroups ==
+    << [ value |-> [ blockLengthShort            |-> Placed(1, 1),
+                     interestPaymentDateRepGroup |-> <<LaidInterestPaymentDateRepGroup[1].value, LaidInterestPaymentDateRepGroup[1].value>> ],
+         sent  |-> Placed(1, 1) \o <<2>> \o LaidInterestPaymentDateRepGroup[1].sent \o LaidInterestPaymentDateRepGroup[1].sent ] >>
+
+(* Interest Payment Date Rep Groups writes every byte where the model places it, and reads it from there *)
+LayoutInterestPaymentDateRepGroups ==
+    \A at \in DOMAIN LaidInterestPaymentDateRepGroups :
+        LET laid == LaidInterestPaymentDateRepGroups[at]
+            read == DecodeInterestPaymentDateRepGroups(laid.sent)
+        IN  /\ EncodeInterestPaymentDateRepGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bf Instrument Reference Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidBfInstrumentReferenceMessage ==
+    LET first ==
+            [ mdSeqNumOptional                   |-> Placed(1, 8),
+              rebroadcastIndicator               |-> Placed(9, 1),
+              symbolIndex                        |-> Placed(10, 4),
+              optiqSegment                       |-> Placed(14, 1),
+              isinCodeOptional                   |-> Placed(15, 12),
+              sedolCode                          |-> Placed(27, 7),
+              longIssuerName                     |-> Placed(34, 250),
+              longInstrumentName                 |-> Placed(284, 250),
+              currencyOptional                   |-> Placed(534, 3),
+              dateOfInitialListing               |-> Placed(537, 2),
+              shareAmountInIssue                 |-> Placed(539, 8),
+              openedClosedFund                   |-> Placed(547, 1),
+              lastNavPrice                       |-> Placed(548, 8),
+              grossOfCdscIndicator               |-> Placed(556, 1),
+              coupon                             |-> Placed(557, 8),
+              maturityDateOptional               |-> Placed(565, 8),
+              closingPrice                       |-> Placed(573, 8),
+              micOptional                        |-> Placed(581, 4),
+              grossDividendPayablePerUnit        |-> Placed(585, 8),
+              dividendCurrency                   |-> Placed(593, 3),
+              dividendRecordDate                 |-> Placed(596, 2),
+              dividendRate                       |-> Placed(598, 8),
+              exDividendDate                     |-> Placed(606, 2),
+              dividendPaymentDate                |-> Placed(608, 2),
+              taxDescriptionAttachingToADividend |-> Placed(610, 1),
+              nextMeeting                        |-> Placed(611, 8),
+              grossDividendInEuros               |-> Placed(619, 8),
+              issueDate                          |-> Placed(627, 2),
+              issuingCountry                     |-> Placed(629, 3),
+              cfiOptional                        |-> Placed(632, 6),
+              paymentFrequency                   |-> Placed(638, 1),
+              minimumAmount                      |-> Placed(639, 8),
+              instrumentCategory                 |-> Placed(647, 1),
+              securityCondition                  |-> Placed(648, 1),
+              mifidPriceNotation                 |-> Placed(649, 4),
+              priceIndexLevelDecimals            |-> Placed(653, 1),
+              quantityDecimals                   |-> Placed(654, 1),
+              amountDecimals                     |-> Placed(655, 1),
+              ratioMultiplierDecimals            |-> Placed(656, 1),
+              interestPaymentDateRepGroups       |-> LaidInterestPaymentDateRepGroups[1].value ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 656) \o LaidInterestPaymentDateRepGroups[1].sent ],
+       [ value |-> [first EXCEPT !.mdSeqNumOptional = Paged(1, 8), !.rebroadcastIndicator = Paged(9, 1), !.symbolIndex = Paged(10, 4), !.optiqSegment = Paged(14, 1), !.isinCodeOptional = Paged(15, 12), !.sedolCode = Paged(27, 7), !.longIssuerName = Paged(34, 250), !.longInstrumentName = Paged(284, 250), !.currencyOptional = Paged(534, 3), !.dateOfInitialListing = Paged(537, 2), !.shareAmountInIssue = Paged(539, 8), !.openedClosedFund = Paged(547, 1), !.lastNavPrice = Paged(548, 8), !.grossOfCdscIndicator = Paged(556, 1), !.coupon = Paged(557, 8), !.maturityDateOptional = Paged(565, 8), !.closingPrice = Paged(573, 8), !.micOptional = Paged(581, 4), !.grossDividendPayablePerUnit = Paged(585, 8), !.dividendCurrency = Paged(593, 3), !.dividendRecordDate = Paged(596, 2), !.dividendRate = Paged(598, 8), !.exDividendDate = Paged(606, 2), !.dividendPaymentDate = Paged(608, 2), !.taxDescriptionAttachingToADividend = Paged(610, 1), !.nextMeeting = Paged(611, 8), !.grossDividendInEuros = Paged(619, 8), !.issueDate = Paged(627, 2), !.issuingCountry = Paged(629, 3), !.cfiOptional = Paged(632, 6), !.paymentFrequency = Paged(638, 1), !.minimumAmount = Paged(639, 8), !.instrumentCategory = Paged(647, 1), !.securityCondition = Paged(648, 1), !.mifidPriceNotation = Paged(649, 4), !.priceIndexLevelDecimals = Paged(653, 1), !.quantityDecimals = Paged(654, 1), !.amountDecimals = Paged(655, 1), !.ratioMultiplierDecimals = Paged(656, 1)],
+         sent  |-> Paged(1, 656) \o LaidInterestPaymentDateRepGroups[1].sent ] >>
+
+(* Bf Instrument Reference Message writes every byte where the model places it, and reads it from there *)
+LayoutBfInstrumentReferenceMessage ==
+    \A at \in DOMAIN LaidBfInstrumentReferenceMessage :
+        LET laid == LaidBfInstrumentReferenceMessage[at]
+            read == DecodeBfInstrumentReferenceMessage(laid.sent)
+        IN  /\ EncodeBfInstrumentReferenceMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bf Trade Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidBfTradeMessage ==
+    << [ value |-> [ mdSeqNumOptional             |-> Placed(1, 8),
+                     rebroadcastIndicator         |-> Placed(9, 1),
+                     symbolIndex                  |-> Placed(10, 4),
+                     mifidTransactionId           |-> Placed(14, 52),
+                     eventTime                    |-> Placed(66, 8),
+                     bidOfferDateTime             |-> Placed(74, 8),
+                     mmtModificationIndicator     |-> Placed(82, 4),
+                     price                        |-> Placed(86, 8),
+                     bidPrice                     |-> Placed(94, 8),
+                     offerPrice                   |-> Placed(102, 8),
+                     quantity                     |-> Placed(110, 8),
+                     mmtAgencyCrossTradeIndicator |-> Placed(118, 4),
+                     mmtBenchmarkIndicator        |-> Placed(122, 4),
+                     mmtSpecialDividendIndicator  |-> Placed(126, 4),
+                     mmtTradingMode               |-> Placed(130, 1),
+                     mifidPriceNotation           |-> Placed(131, 4),
+                     quantityNotation             |-> Placed(135, 3),
+                     notionalAmountTraded         |-> Placed(138, 8),
+                     tradingCurrencyOptional      |-> Placed(146, 3) ],
+         sent  |-> Placed(1, 148) ] >>
+
+(* Bf Trade Message writes every byte where the model places it, and reads it from there *)
+LayoutBfTradeMessage ==
+    \A at \in DOMAIN LaidBfTradeMessage :
+        LET laid == LaidBfTradeMessage[at]
+            read == DecodeBfTradeMessage(laid.sent)
+        IN  /\ EncodeBfTradeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bfnav Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidBfnavMessage ==
+    << [ value |-> [ mdSeqNumOptional         |-> Placed(1, 8),
+                     rebroadcastIndicator     |-> Placed(9, 1),
+                     symbolIndex              |-> Placed(10, 4),
+                     bidOfferDateTime         |-> Placed(14, 8),
+                     mifidTransactionId       |-> Placed(22, 52),
+                     mmtModificationIndicator |-> Placed(74, 4),
+                     navPrice                 |-> Placed(78, 8),
+                     eventTimeOptional        |-> Placed(86, 8),
+                     navBidPrice              |-> Placed(94, 8),
+                     navOfferPrice            |-> Placed(102, 8) ],
+         sent  |-> Placed(1, 109) ] >>
+
+(* Bfnav Message writes every byte where the model places it, and reads it from there *)
+LayoutBfnavMessage ==
+    \A at \in DOMAIN LaidBfnavMessage :
+        LET laid == LaidBfnavMessage[at]
+            read == DecodeBfnavMessage(laid.sent)
+        IN  /\ EncodeBfnavMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bf Instrument Suspension Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidBfInstrumentSuspensionMessage ==
+    << [ value |-> [ mdSeqNumOptional     |-> Placed(1, 8),
+                     rebroadcastIndicator |-> Placed(9, 1),
+                     symbolIndex          |-> Placed(10, 4),
+                     eventTime            |-> Placed(14, 8),
+                     securityCondition    |-> Placed(22, 1) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Bf Instrument Suspension Message writes every byte where the model places it, and reads it from there *)
+LayoutBfInstrumentSuspensionMessage ==
+    \A at \in DOMAIN LaidBfInstrumentSuspensionMessage :
+        LET laid == LaidBfInstrumentSuspensionMessage[at]
+            read == DecodeBfInstrumentSuspensionMessage(laid.sent)
+        IN  /\ EncodeBfInstrumentSuspensionMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Start Of Snapshot Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidStartOfSnapshotMessage ==
+    << [ value |-> [ lastMdSeqNum |-> Placed(1, 8),
+                     snapshotTime |-> Placed(9, 8) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Start Of Snapshot Message writes every byte where the model places it, and reads it from there *)
+LayoutStartOfSnapshotMessage ==
+    \A at \in DOMAIN LaidStartOfSnapshotMessage :
+        LET laid == LaidStartOfSnapshotMessage[at]
+            read == DecodeStartOfSnapshotMessage(laid.sent)
+        IN  /\ EncodeStartOfSnapshotMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* End Of Snapshot Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidEndOfSnapshotMessage ==
+    << [ value |-> [ lastMdSeqNum |-> Placed(1, 8),
+                     snapshotTime |-> Placed(9, 8) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* End Of Snapshot Message writes every byte where the model places it, and reads it from there *)
+LayoutEndOfSnapshotMessage ==
+    \A at \in DOMAIN LaidEndOfSnapshotMessage :
+        LET laid == LaidEndOfSnapshotMessage[at]
+            read == DecodeEndOfSnapshotMessage(laid.sent)
+        IN  /\ EncodeEndOfSnapshotMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Optiq Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOptiqMessage ==
+    LET first ==
+            [ blockLength |-> Placed(3, 2),
+              schemaId    |-> Placed(7, 2),
+              version     |-> Placed(9, 2),
+              payload     |-> [tag |-> StartOfDayMessageCode, body |-> LaidStartOfDayMessage[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<20, 0>> \o Placed(3, 2) \o <<77, 4>> \o Placed(7, 4) \o LaidStartOfDayMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> EndOfDayMessageCode, body |-> LaidEndOfDayMessage[1].value]],
+         sent  |-> <<20, 0>> \o Placed(3, 2) \o <<78, 4>> \o Placed(7, 4) \o LaidEndOfDayMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> HealthStatusMessageCode, body |-> LaidHealthStatusMessage[1].value]],
+         sent  |-> <<26, 0>> \o Placed(3, 2) \o <<79, 4>> \o Placed(7, 4) \o LaidHealthStatusMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> TechnicalNotificationMessageCode, body |-> LaidTechnicalNotificationMessage[1].value]],
+         sent  |-> <<40, 0>> \o Placed(3, 2) \o <<82, 4>> \o Placed(7, 4) \o LaidTechnicalNotificationMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> MarketUpdateMessageCode, body |-> LaidMarketUpdateMessage[1].value]],
+         sent  |-> <<76, 0>> \o Placed(3, 2) \o <<233, 3>> \o Placed(7, 4) \o LaidMarketUpdateMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> OrderUpdateMessageCode, body |-> LaidOrderUpdateMessage[1].value]],
+         sent  |-> <<110, 0>> \o Placed(3, 2) \o <<234, 3>> \o Placed(7, 4) \o LaidOrderUpdateMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> PriceUpdateMessageCode, body |-> LaidPriceUpdateMessage[1].value]],
+         sent  |-> <<92, 0>> \o Placed(3, 2) \o <<235, 3>> \o Placed(7, 4) \o LaidPriceUpdateMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> FullTradeInformationMessageCode, body |-> LaidFullTradeInformationMessage[1].value]],
+         sent  |-> <<160, 1>> \o Placed(3, 2) \o <<236, 3>> \o Placed(7, 4) \o LaidFullTradeInformationMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> MarketStatusChangeMessageCode, body |-> LaidMarketStatusChangeMessage[1].value]],
+         sent  |-> <<88, 0>> \o Placed(3, 2) \o <<237, 3>> \o Placed(7, 4) \o LaidMarketStatusChangeMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> TimetableMessageCode, body |-> LaidTimetableMessage[1].value]],
+         sent  |-> <<58, 0>> \o Placed(3, 2) \o <<238, 3>> \o Placed(7, 4) \o LaidTimetableMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> StandingDataMessageCode, body |-> LaidStandingDataMessage[1].value]],
+         sent  |-> <<197, 1>> \o Placed(3, 2) \o <<239, 3>> \o Placed(7, 4) \o LaidStandingDataMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> RealTimeIndexMessageCode, body |-> LaidRealTimeIndexMessage[1].value]],
+         sent  |-> <<60, 0>> \o Placed(3, 2) \o <<240, 3>> \o Placed(7, 4) \o LaidRealTimeIndexMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> StatisticsMessageCode, body |-> LaidStatisticsMessage[1].value]],
+         sent  |-> <<43, 0>> \o Placed(3, 2) \o <<241, 3>> \o Placed(7, 4) \o LaidStatisticsMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> IndexSummaryMessageCode, body |-> LaidIndexSummaryMessage[1].value]],
+         sent  |-> <<136, 0>> \o Placed(3, 2) \o <<243, 3>> \o Placed(7, 4) \o LaidIndexSummaryMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> StrategyStandingDataMessageCode, body |-> LaidStrategyStandingDataMessage[1].value]],
+         sent  |-> <<98, 0>> \o Placed(3, 2) \o <<244, 3>> \o Placed(7, 4) \o LaidStrategyStandingDataMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> ContractStandingDataMessageCode, body |-> LaidContractStandingDataMessage[1].value]],
+         sent  |-> <<249, 0>> \o Placed(3, 2) \o <<245, 3>> \o Placed(7, 4) \o LaidContractStandingDataMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> OutrightStandingDataMessageCode, body |-> LaidOutrightStandingDataMessage[1].value]],
+         sent  |-> <<129, 0>> \o Placed(3, 2) \o <<246, 3>> \o Placed(7, 4) \o LaidOutrightStandingDataMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> LongOrderUpdateMessageCode, body |-> LaidLongOrderUpdateMessage[1].value]],
+         sent  |-> <<128, 0>> \o Placed(3, 2) \o <<247, 3>> \o Placed(7, 4) \o LaidLongOrderUpdateMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> LisPackageStructureMessageCode, body |-> LaidLisPackageStructureMessage[1].value]],
+         sent  |-> <<135, 0>> \o Placed(3, 2) \o <<248, 3>> \o Placed(7, 4) \o LaidLisPackageStructureMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> ApaQuotesMessageCode, body |-> LaidApaQuotesMessage[1].value]],
+         sent  |-> <<115, 0>> \o Placed(3, 2) \o <<2, 4>> \o Placed(7, 4) \o LaidApaQuotesMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> ApaStandingDataMessageCode, body |-> LaidApaStandingDataMessage[1].value]],
+         sent  |-> <<227, 0>> \o Placed(3, 2) \o <<3, 4>> \o Placed(7, 4) \o LaidApaStandingDataMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> ApaFullTradeInformationMessageCode, body |-> LaidApaFullTradeInformationMessage[1].value]],
+         sent  |-> <<143, 1>> \o Placed(3, 2) \o <<4, 4>> \o Placed(7, 4) \o LaidApaFullTradeInformationMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> BfInstrumentReferenceMessageCode, body |-> LaidBfInstrumentReferenceMessage[1].value]],
+         sent  |-> <<160, 2>> \o Placed(3, 2) \o <<177, 4>> \o Placed(7, 4) \o LaidBfInstrumentReferenceMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> BfTradeMessageCode, body |-> LaidBfTradeMessage[1].value]],
+         sent  |-> <<158, 0>> \o Placed(3, 2) \o <<178, 4>> \o Placed(7, 4) \o LaidBfTradeMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> BfnavMessageCode, body |-> LaidBfnavMessage[1].value]],
+         sent  |-> <<119, 0>> \o Placed(3, 2) \o <<179, 4>> \o Placed(7, 4) \o LaidBfnavMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> BfInstrumentSuspensionMessageCode, body |-> LaidBfInstrumentSuspensionMessage[1].value]],
+         sent  |-> <<32, 0>> \o Placed(3, 2) \o <<180, 4>> \o Placed(7, 4) \o LaidBfInstrumentSuspensionMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> StartOfSnapshotMessageCode, body |-> LaidStartOfSnapshotMessage[1].value]],
+         sent  |-> <<26, 0>> \o Placed(3, 2) \o <<53, 8>> \o Placed(7, 4) \o LaidStartOfSnapshotMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> EndOfSnapshotMessageCode, body |-> LaidEndOfSnapshotMessage[1].value]],
+         sent  |-> <<26, 0>> \o Placed(3, 2) \o <<54, 8>> \o Placed(7, 4) \o LaidEndOfSnapshotMessage[1].sent ] >>
+
+(* Optiq Message writes every byte where the model places it, and reads it from there *)
+LayoutOptiqMessage ==
+    \A at \in DOMAIN LaidOptiqMessage :
+        LET laid == LaidOptiqMessage[at]
+            read == DecodeOptiqMessage(laid.sent)
+        IN  /\ EncodeOptiqMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    LET first ==
+            [ packetTime           |-> Placed(1, 8),
+              packetSequenceNumber |-> Placed(9, 4),
+              packetFlagsBeyond    |-> 3596,
+              channelId            |-> Placed(15, 2),
+              optiqMessage         |-> [tag |-> OptiqMessageLz4Code, body |-> LaidOptiqMessageLz4[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 12) \o <<13, 14>> \o Placed(15, 2) \o LaidOptiqMessageLz4[1].sent ],
+       [ value |-> [first EXCEPT !.optiqMessage = [tag |-> 0, body |-> LaidOptiqMessage[1].value]],
+         sent  |-> Placed(1, 12) \o <<12, 14>> \o Placed(15, 2) \o LaidOptiqMessage[1].sent ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

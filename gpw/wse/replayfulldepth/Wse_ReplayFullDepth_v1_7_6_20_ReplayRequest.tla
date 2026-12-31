@@ -7,9 +7,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -280,6 +281,67 @@ SelectsReplayRequestPayload ==
         LET sent == EncodeReplayRequestPayload(message)
             read == DecodeReplayRequestPayload(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Replay Request laid out: what each field holds, and the bytes the model sends it as *)
+LaidReplayRequest ==
+    << [ value |-> [ seqNum    |-> Placed(1, 4),
+                     endSeqNum |-> Placed(5, 4),
+                     streamId  |-> Placed(9, 1) ],
+         sent  |-> Placed(1, 9) ] >>
+
+(* Replay Request writes every byte where the model places it, and reads it from there *)
+LayoutReplayRequest ==
+    \A at \in DOMAIN LaidReplayRequest :
+        LET laid == LaidReplayRequest[at]
+            read == DecodeReplayRequest(laid.sent)
+        IN  /\ EncodeReplayRequest(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Replay Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidReplayRequestMessage ==
+    << [ value |-> [ replayMessageLength  |-> 513,
+                     replayRequestPayload |-> [tag |-> ReplayRequestCode, body |-> LaidReplayRequest[1].value] ],
+         sent  |-> <<1, 2, 1, 0>> \o LaidReplayRequest[1].sent ] >>
+
+(* Replay Request Message writes every byte where the model places it, and reads it from there *)
+LayoutReplayRequestMessage ==
+    \A at \in DOMAIN LaidReplayRequestMessage :
+        LET laid == LaidReplayRequestMessage[at]
+            read == DecodeReplayRequestMessage(laid.sent)
+        IN  /\ EncodeReplayRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Replay Request Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidReplayRequestPacket ==
+    << [ value |-> [ replayRequestMessage |-> <<LaidReplayRequestMessage[1].value, LaidReplayRequestMessage[1].value>> ],
+         sent  |-> LaidReplayRequestMessage[1].sent \o LaidReplayRequestMessage[1].sent ] >>
+
+(* Replay Request Packet writes every byte where the model places it, and reads it from there *)
+LayoutReplayRequestPacket ==
+    \A at \in DOMAIN LaidReplayRequestPacket :
+        LET laid == LaidReplayRequestPacket[at]
+            read == DecodeReplayRequestPacket(laid.sent)
+        IN  /\ EncodeReplayRequestPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

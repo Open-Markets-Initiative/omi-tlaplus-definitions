@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -18988,6 +18989,5220 @@ FramesServerMessage ==
     \A message \in CheckedServerMessage :
         LET bytes == EncodeServerMessage(message)
         IN  DecodeUIntLE(SubSeq(bytes, 1, 4)) = Len(bytes) - 0
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* The same bytes, each holding which 256 its position is in *)
+Paged(first, width) == [index \in 1 .. width |-> (first + index - 2) \div 256]
+
+(* Notif Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidNotifHeaderComp ==
+    << [ value |-> [ sendingTime |-> Placed(1, 8) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Notif Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutNotifHeaderComp ==
+    \A at \in DOMAIN LaidNotifHeaderComp :
+        LET laid == LaidNotifHeaderComp[at]
+            read == DecodeNotifHeaderComp(laid.sent)
+        IN  /\ EncodeNotifHeaderComp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Broadcast Error Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidBroadcastErrorNotification ==
+    << [ value |-> [ pad2             |-> Placed(1, 2),
+                     notifHeaderComp  |-> LaidNotifHeaderComp[1].value,
+                     applIdStatus     |-> Placed(11, 4),
+                     refApplSubId     |-> Placed(15, 4),
+                     refApplId        |-> Placed(21, 1),
+                     sessionStatus    |-> Placed(22, 1),
+                     pad4             |-> Placed(23, 4),
+                     varText          |-> Placed(27, 3),
+                     alignmentPadding |-> Placed(30, 3) ],
+         sent  |-> Placed(1, 2) \o LaidNotifHeaderComp[1].sent \o Placed(11, 8) \o <<3, 0>> \o Placed(21, 12) ] >>
+
+(* Broadcast Error Notification writes every byte where the model places it, and reads it from there *)
+LayoutBroadcastErrorNotification ==
+    \A at \in DOMAIN LaidBroadcastErrorNotification :
+        LET laid == LaidBroadcastErrorNotification[at]
+            read == DecodeBroadcastErrorNotification(laid.sent)
+        IN  /\ EncodeBroadcastErrorNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Nr Response Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidNrResponseHeaderMeComp ==
+    << [ value |-> [ requestTime     |-> Placed(1, 8),
+                     trdRegTsTimeIn  |-> Placed(9, 8),
+                     trdRegTsTimeOut |-> Placed(17, 8),
+                     responseIn      |-> Placed(25, 8),
+                     sendingTime     |-> Placed(33, 8),
+                     msgSeqNum       |-> Placed(41, 4),
+                     lastFragment    |-> Placed(45, 1),
+                     pad3            |-> Placed(46, 3) ],
+         sent  |-> Placed(1, 48) ] >>
+
+(* Nr Response Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutNrResponseHeaderMeComp ==
+    \A at \in DOMAIN LaidNrResponseHeaderMeComp :
+        LET laid == LaidNrResponseHeaderMeComp[at]
+            read == DecodeNrResponseHeaderMeComp(laid.sent)
+        IN  /\ EncodeNrResponseHeaderMeComp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Cross Request Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidCrossRequestResponse ==
+    << [ value |-> [ pad2                   |-> Placed(1, 2),
+                     nrResponseHeaderMeComp |-> LaidNrResponseHeaderMeComp[1].value,
+                     execId                 |-> Placed(51, 8) ],
+         sent  |-> Placed(1, 2) \o LaidNrResponseHeaderMeComp[1].sent \o Placed(51, 8) ] >>
+
+(* Cross Request Response writes every byte where the model places it, and reads it from there *)
+LayoutCrossRequestResponse ==
+    \A at \in DOMAIN LaidCrossRequestResponse :
+        LET laid == LaidCrossRequestResponse[at]
+            read == DecodeCrossRequestResponse(laid.sent)
+        IN  /\ EncodeCrossRequestResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderMeComp ==
+    << [ value |-> [ trdRegTsTimeOut |-> Placed(1, 8),
+                     notificationIn  |-> Placed(9, 8),
+                     sendingTime     |-> Placed(17, 8),
+                     applSubId       |-> Placed(25, 4),
+                     partitionId     |-> Placed(29, 2),
+                     applMsgId       |-> Placed(31, 16),
+                     applId          |-> Placed(47, 1),
+                     applResendFlag  |-> Placed(48, 1),
+                     lastFragment    |-> Placed(49, 1),
+                     pad7            |-> Placed(50, 7) ],
+         sent  |-> Placed(1, 56) ] >>
+
+(* Rbc Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderMeComp ==
+    \A at \in DOMAIN LaidRbcHeaderMeComp :
+        LET laid == LaidRbcHeaderMeComp[at]
+            read == DecodeRbcHeaderMeComp(laid.sent)
+        IN  /\ EncodeRbcHeaderMeComp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Not Affected Orders Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidNotAffectedOrdersGrpComp ==
+    << [ value |-> [ notAffectedOrderId |-> Placed(1, 8),
+                     notAffOrigClOrdId  |-> Placed(9, 8) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Not Affected Orders Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutNotAffectedOrdersGrpComp ==
+    \A at \in DOMAIN LaidNotAffectedOrdersGrpComp :
+        LET laid == LaidNotAffectedOrdersGrpComp[at]
+            read == DecodeNotAffectedOrdersGrpComp(laid.sent)
+        IN  /\ EncodeNotAffectedOrdersGrpComp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Affected Ord Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidAffectedOrdGrpComp ==
+    << [ value |-> [ affectedOrderId     |-> Placed(1, 8),
+                     affectedOrigClOrdId |-> Placed(9, 8) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Affected Ord Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutAffectedOrdGrpComp ==
+    \A at \in DOMAIN LaidAffectedOrdGrpComp :
+        LET laid == LaidAffectedOrdGrpComp[at]
+            read == DecodeAffectedOrdGrpComp(laid.sent)
+        IN  /\ EncodeAffectedOrdGrpComp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Affected Order Requests Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidAffectedOrderRequestsGrpComp ==
+    << [ value |-> [ affectedOrderRequestId |-> Placed(1, 4),
+                     pad4                   |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Affected Order Requests Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutAffectedOrderRequestsGrpComp ==
+    \A at \in DOMAIN LaidAffectedOrderRequestsGrpComp :
+        LET laid == LaidAffectedOrderRequestsGrpComp[at]
+            read == DecodeAffectedOrderRequestsGrpComp(laid.sent)
+        IN  /\ EncodeAffectedOrderRequestsGrpComp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Delete All Order Broadcast laid out: what each field holds, and the bytes the model sends it as *)
+LaidDeleteAllOrderBroadcast ==
+    << [ value |-> [ pad2                         |-> Placed(1, 2),
+                     rbcHeaderMeComp              |-> LaidRbcHeaderMeComp[1].value,
+                     massActionReportId           |-> Placed(59, 8),
+                     securityId                   |-> Placed(67, 8),
+                     price                        |-> Placed(75, 8),
+                     marketSegmentId              |-> Placed(83, 4),
+                     targetPartyIdSessionId       |-> Placed(87, 4),
+                     targetPartyIdExecutingTrader |-> Placed(91, 4),
+                     partyIdEnteringTrader        |-> Placed(95, 4),
+                     partyIdEnteringFirm          |-> Placed(105, 1),
+                     massActionReason             |-> Placed(106, 1),
+                     execInst                     |-> Placed(107, 1),
+                     side                         |-> Placed(108, 1),
+                     pad6                         |-> Placed(109, 6),
+                     notAffectedOrdersGrpComp     |-> <<LaidNotAffectedOrdersGrpComp[1].value, LaidNotAffectedOrdersGrpComp[1].value>>,
+                     affectedOrdGrpComp           |-> <<LaidAffectedOrdGrpComp[1].value, LaidAffectedOrdGrpComp[1].value>>,
+                     affectedOrderRequestsGrpComp |-> <<LaidAffectedOrderRequestsGrpComp[1].value, LaidAffectedOrderRequestsGrpComp[1].value>> ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderMeComp[1].sent \o Placed(59, 40) \o <<2, 0, 2, 0, 2, 0>> \o Placed(105, 10) \o LaidNotAffectedOrdersGrpComp[1].sent \o LaidNotAffectedOrdersGrpComp[1].sent \o LaidAffectedOrdGrpComp[1].sent \o LaidAffectedOrdGrpComp[1].sent \o LaidAffectedOrderRequestsGrpComp[1].sent \o LaidAffectedOrderRequestsGrpComp[1].sent ] >>
+
+(* Delete All Order Broadcast writes every byte where the model places it, and reads it from there *)
+LayoutDeleteAllOrderBroadcast ==
+    \A at \in DOMAIN LaidDeleteAllOrderBroadcast :
+        LET laid == LaidDeleteAllOrderBroadcast[at]
+            read == DecodeDeleteAllOrderBroadcast(laid.sent)
+        IN  /\ EncodeDeleteAllOrderBroadcast(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Nr Response Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidNrResponseHeaderMeComp2 ==
+    << [ value |-> [ requestTime     |-> Placed(1, 8),
+                     trdRegTsTimeIn  |-> Placed(9, 8),
+                     trdRegTsTimeOut |-> Placed(17, 8),
+                     responseIn      |-> Placed(25, 8),
+                     sendingTime     |-> Placed(33, 8),
+                     msgSeqNum       |-> Placed(41, 4),
+                     lastFragment    |-> Placed(45, 1),
+                     pad3            |-> Placed(46, 3) ],
+         sent  |-> Placed(1, 48) ] >>
+
+(* Nr Response Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutNrResponseHeaderMeComp2 ==
+    \A at \in DOMAIN LaidNrResponseHeaderMeComp2 :
+        LET laid == LaidNrResponseHeaderMeComp2[at]
+            read == DecodeNrResponseHeaderMeComp2(laid.sent)
+        IN  /\ EncodeNrResponseHeaderMeComp2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Delete All Order Nr Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidDeleteAllOrderNrResponse ==
+    << [ value |-> [ pad2                   |-> Placed(1, 2),
+                     nrResponseHeaderMeComp |-> LaidNrResponseHeaderMeComp2[1].value,
+                     massActionReportId     |-> Placed(51, 8) ],
+         sent  |-> Placed(1, 2) \o LaidNrResponseHeaderMeComp2[1].sent \o Placed(51, 8) ] >>
+
+(* Delete All Order Nr Response writes every byte where the model places it, and reads it from there *)
+LayoutDeleteAllOrderNrResponse ==
+    \A at \in DOMAIN LaidDeleteAllOrderNrResponse :
+        LET laid == LaidDeleteAllOrderNrResponse[at]
+            read == DecodeDeleteAllOrderNrResponse(laid.sent)
+        IN  /\ EncodeDeleteAllOrderNrResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderMeComp2 ==
+    << [ value |-> [ trdRegTsTimeOut |-> Placed(1, 8),
+                     notificationIn  |-> Placed(9, 8),
+                     sendingTime     |-> Placed(17, 8),
+                     applSubId       |-> Placed(25, 4),
+                     partitionId     |-> Placed(29, 2),
+                     applMsgId       |-> Placed(31, 16),
+                     applId          |-> Placed(47, 1),
+                     applResendFlag  |-> Placed(48, 1),
+                     lastFragment    |-> Placed(49, 1),
+                     pad7            |-> Placed(50, 7) ],
+         sent  |-> Placed(1, 56) ] >>
+
+(* Rbc Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderMeComp2 ==
+    \A at \in DOMAIN LaidRbcHeaderMeComp2 :
+        LET laid == LaidRbcHeaderMeComp2[at]
+            read == DecodeRbcHeaderMeComp2(laid.sent)
+        IN  /\ EncodeRbcHeaderMeComp2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Delete All Order Quote Event Broadcast laid out: what each field holds, and the bytes the model sends it as *)
+LaidDeleteAllOrderQuoteEventBroadcast ==
+    << [ value |-> [ pad2               |-> Placed(1, 2),
+                     rbcHeaderMeComp    |-> LaidRbcHeaderMeComp2[1].value,
+                     massActionReportId |-> Placed(59, 8),
+                     securityId         |-> Placed(67, 8),
+                     marketSegmentId    |-> Placed(75, 4),
+                     massActionReason   |-> Placed(79, 1),
+                     execInst           |-> Placed(80, 1),
+                     pad2v3             |-> Placed(81, 2) ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderMeComp2[1].sent \o Placed(59, 24) ] >>
+
+(* Delete All Order Quote Event Broadcast writes every byte where the model places it, and reads it from there *)
+LayoutDeleteAllOrderQuoteEventBroadcast ==
+    \A at \in DOMAIN LaidDeleteAllOrderQuoteEventBroadcast :
+        LET laid == LaidDeleteAllOrderQuoteEventBroadcast[at]
+            read == DecodeDeleteAllOrderQuoteEventBroadcast(laid.sent)
+        IN  /\ EncodeDeleteAllOrderQuoteEventBroadcast(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Response Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidResponseHeaderMeComp ==
+    << [ value |-> [ requestTime     |-> Placed(1, 8),
+                     trdRegTsTimeIn  |-> Placed(9, 8),
+                     trdRegTsTimeOut |-> Placed(17, 8),
+                     responseIn      |-> Placed(25, 8),
+                     sendingTime     |-> Placed(33, 8),
+                     msgSeqNum       |-> Placed(41, 4),
+                     partitionId     |-> Placed(45, 2),
+                     applId          |-> Placed(47, 1),
+                     applMsgId       |-> Placed(48, 16),
+                     lastFragment    |-> Placed(64, 1) ],
+         sent  |-> Placed(1, 64) ] >>
+
+(* Response Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutResponseHeaderMeComp ==
+    \A at \in DOMAIN LaidResponseHeaderMeComp :
+        LET laid == LaidResponseHeaderMeComp[at]
+            read == DecodeResponseHeaderMeComp(laid.sent)
+        IN  /\ EncodeResponseHeaderMeComp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Not Affected Orders Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidNotAffectedOrdersGrpComp2 ==
+    << [ value |-> [ notAffectedOrderId |-> Placed(1, 8),
+                     notAffOrigClOrdId  |-> Placed(9, 8) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Not Affected Orders Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutNotAffectedOrdersGrpComp2 ==
+    \A at \in DOMAIN LaidNotAffectedOrdersGrpComp2 :
+        LET laid == LaidNotAffectedOrdersGrpComp2[at]
+            read == DecodeNotAffectedOrdersGrpComp2(laid.sent)
+        IN  /\ EncodeNotAffectedOrdersGrpComp2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Affected Ord Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidAffectedOrdGrpComp2 ==
+    << [ value |-> [ affectedOrderId     |-> Placed(1, 8),
+                     affectedOrigClOrdId |-> Placed(9, 8) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Affected Ord Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutAffectedOrdGrpComp2 ==
+    \A at \in DOMAIN LaidAffectedOrdGrpComp2 :
+        LET laid == LaidAffectedOrdGrpComp2[at]
+            read == DecodeAffectedOrdGrpComp2(laid.sent)
+        IN  /\ EncodeAffectedOrdGrpComp2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Affected Order Requests Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidAffectedOrderRequestsGrpComp2 ==
+    << [ value |-> [ affectedOrderRequestId |-> Placed(1, 4),
+                     pad4                   |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Affected Order Requests Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutAffectedOrderRequestsGrpComp2 ==
+    \A at \in DOMAIN LaidAffectedOrderRequestsGrpComp2 :
+        LET laid == LaidAffectedOrderRequestsGrpComp2[at]
+            read == DecodeAffectedOrderRequestsGrpComp2(laid.sent)
+        IN  /\ EncodeAffectedOrderRequestsGrpComp2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Delete All Order Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidDeleteAllOrderResponse ==
+    << [ value |-> [ pad2                         |-> Placed(1, 2),
+                     responseHeaderMeComp         |-> LaidResponseHeaderMeComp[1].value,
+                     massActionReportId           |-> Placed(67, 8),
+                     pad2v3                       |-> Placed(81, 2),
+                     notAffectedOrdersGrpComp     |-> <<LaidNotAffectedOrdersGrpComp2[1].value, LaidNotAffectedOrdersGrpComp2[1].value>>,
+                     affectedOrdGrpComp           |-> <<LaidAffectedOrdGrpComp2[1].value, LaidAffectedOrdGrpComp2[1].value>>,
+                     affectedOrderRequestsGrpComp |-> <<LaidAffectedOrderRequestsGrpComp2[1].value, LaidAffectedOrderRequestsGrpComp2[1].value>> ],
+         sent  |-> Placed(1, 2) \o LaidResponseHeaderMeComp[1].sent \o Placed(67, 8) \o <<2, 0, 2, 0, 2, 0>> \o Placed(81, 2) \o LaidNotAffectedOrdersGrpComp2[1].sent \o LaidNotAffectedOrdersGrpComp2[1].sent \o LaidAffectedOrdGrpComp2[1].sent \o LaidAffectedOrdGrpComp2[1].sent \o LaidAffectedOrderRequestsGrpComp2[1].sent \o LaidAffectedOrderRequestsGrpComp2[1].sent ] >>
+
+(* Delete All Order Response writes every byte where the model places it, and reads it from there *)
+LayoutDeleteAllOrderResponse ==
+    \A at \in DOMAIN LaidDeleteAllOrderResponse :
+        LET laid == LaidDeleteAllOrderResponse[at]
+            read == DecodeDeleteAllOrderResponse(laid.sent)
+        IN  /\ EncodeDeleteAllOrderResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderMeComp3 ==
+    << [ value |-> [ trdRegTsTimeOut |-> Placed(1, 8),
+                     notificationIn  |-> Placed(9, 8),
+                     sendingTime     |-> Placed(17, 8),
+                     applSubId       |-> Placed(25, 4),
+                     partitionId     |-> Placed(29, 2),
+                     applMsgId       |-> Placed(31, 16),
+                     applId          |-> Placed(47, 1),
+                     applResendFlag  |-> Placed(48, 1),
+                     lastFragment    |-> Placed(49, 1),
+                     pad7            |-> Placed(50, 7) ],
+         sent  |-> Placed(1, 56) ] >>
+
+(* Rbc Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderMeComp3 ==
+    \A at \in DOMAIN LaidRbcHeaderMeComp3 :
+        LET laid == LaidRbcHeaderMeComp3[at]
+            read == DecodeRbcHeaderMeComp3(laid.sent)
+        IN  /\ EncodeRbcHeaderMeComp3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Not Affected Securities Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidNotAffectedSecuritiesGrpComp ==
+    << [ value |-> [ notAffectedSecurityId |-> Placed(1, 8) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Not Affected Securities Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutNotAffectedSecuritiesGrpComp ==
+    \A at \in DOMAIN LaidNotAffectedSecuritiesGrpComp :
+        LET laid == LaidNotAffectedSecuritiesGrpComp[at]
+            read == DecodeNotAffectedSecuritiesGrpComp(laid.sent)
+        IN  /\ EncodeNotAffectedSecuritiesGrpComp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Delete All Quote Broadcast laid out: what each field holds, and the bytes the model sends it as *)
+LaidDeleteAllQuoteBroadcast ==
+    << [ value |-> [ pad2                         |-> Placed(1, 2),
+                     rbcHeaderMeComp              |-> LaidRbcHeaderMeComp3[1].value,
+                     massActionReportId           |-> Placed(59, 8),
+                     securityId                   |-> Placed(67, 8),
+                     marketSegmentId              |-> Placed(75, 4),
+                     targetPartyIdSessionId       |-> Placed(79, 4),
+                     partyIdEnteringTrader        |-> Placed(83, 4),
+                     targetPartyIdExecutingTrader |-> Placed(87, 4),
+                     massActionReason             |-> Placed(93, 1),
+                     partyIdEnteringFirm          |-> Placed(94, 1),
+                     targetPartyIdDeskId          |-> Placed(95, 3),
+                     pad1                         |-> Placed(98, 1),
+                     notAffectedSecuritiesGrpComp |-> <<LaidNotAffectedSecuritiesGrpComp[1].value, LaidNotAffectedSecuritiesGrpComp[1].value>> ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderMeComp3[1].sent \o Placed(59, 32) \o <<2, 0>> \o Placed(93, 6) \o LaidNotAffectedSecuritiesGrpComp[1].sent \o LaidNotAffectedSecuritiesGrpComp[1].sent ] >>
+
+(* Delete All Quote Broadcast writes every byte where the model places it, and reads it from there *)
+LayoutDeleteAllQuoteBroadcast ==
+    \A at \in DOMAIN LaidDeleteAllQuoteBroadcast :
+        LET laid == LaidDeleteAllQuoteBroadcast[at]
+            read == DecodeDeleteAllQuoteBroadcast(laid.sent)
+        IN  /\ EncodeDeleteAllQuoteBroadcast(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Nr Response Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidNrResponseHeaderMeComp3 ==
+    << [ value |-> [ requestTime     |-> Placed(1, 8),
+                     trdRegTsTimeIn  |-> Placed(9, 8),
+                     trdRegTsTimeOut |-> Placed(17, 8),
+                     responseIn      |-> Placed(25, 8),
+                     sendingTime     |-> Placed(33, 8),
+                     msgSeqNum       |-> Placed(41, 4),
+                     lastFragment    |-> Placed(45, 1),
+                     pad3            |-> Placed(46, 3) ],
+         sent  |-> Placed(1, 48) ] >>
+
+(* Nr Response Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutNrResponseHeaderMeComp3 ==
+    \A at \in DOMAIN LaidNrResponseHeaderMeComp3 :
+        LET laid == LaidNrResponseHeaderMeComp3[at]
+            read == DecodeNrResponseHeaderMeComp3(laid.sent)
+        IN  /\ EncodeNrResponseHeaderMeComp3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Not Affected Securities Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidNotAffectedSecuritiesGrpComp2 ==
+    << [ value |-> [ notAffectedSecurityId |-> Placed(1, 8) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Not Affected Securities Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutNotAffectedSecuritiesGrpComp2 ==
+    \A at \in DOMAIN LaidNotAffectedSecuritiesGrpComp2 :
+        LET laid == LaidNotAffectedSecuritiesGrpComp2[at]
+            read == DecodeNotAffectedSecuritiesGrpComp2(laid.sent)
+        IN  /\ EncodeNotAffectedSecuritiesGrpComp2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Delete All Quote Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidDeleteAllQuoteResponse ==
+    << [ value |-> [ pad2                         |-> Placed(1, 2),
+                     nrResponseHeaderMeComp       |-> LaidNrResponseHeaderMeComp3[1].value,
+                     massActionReportId           |-> Placed(51, 8),
+                     pad6                         |-> Placed(61, 6),
+                     notAffectedSecuritiesGrpComp |-> <<LaidNotAffectedSecuritiesGrpComp2[1].value, LaidNotAffectedSecuritiesGrpComp2[1].value>> ],
+         sent  |-> Placed(1, 2) \o LaidNrResponseHeaderMeComp3[1].sent \o Placed(51, 8) \o <<2, 0>> \o Placed(61, 6) \o LaidNotAffectedSecuritiesGrpComp2[1].sent \o LaidNotAffectedSecuritiesGrpComp2[1].sent ] >>
+
+(* Delete All Quote Response writes every byte where the model places it, and reads it from there *)
+LayoutDeleteAllQuoteResponse ==
+    \A at \in DOMAIN LaidDeleteAllQuoteResponse :
+        LET laid == LaidDeleteAllQuoteResponse[at]
+            read == DecodeDeleteAllQuoteResponse(laid.sent)
+        IN  /\ EncodeDeleteAllQuoteResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderMeComp4 ==
+    << [ value |-> [ trdRegTsTimeOut |-> Placed(1, 8),
+                     notificationIn  |-> Placed(9, 8),
+                     sendingTime     |-> Placed(17, 8),
+                     applSubId       |-> Placed(25, 4),
+                     partitionId     |-> Placed(29, 2),
+                     applMsgId       |-> Placed(31, 16),
+                     applId          |-> Placed(47, 1),
+                     applResendFlag  |-> Placed(48, 1),
+                     lastFragment    |-> Placed(49, 1),
+                     pad7            |-> Placed(50, 7) ],
+         sent  |-> Placed(1, 56) ] >>
+
+(* Rbc Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderMeComp4 ==
+    \A at \in DOMAIN LaidRbcHeaderMeComp4 :
+        LET laid == LaidRbcHeaderMeComp4[at]
+            read == DecodeRbcHeaderMeComp4(laid.sent)
+        IN  /\ EncodeRbcHeaderMeComp4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Delete Order Broadcast laid out: what each field holds, and the bytes the model sends it as *)
+LaidDeleteOrderBroadcast ==
+    << [ value |-> [ pad2                  |-> Placed(1, 2),
+                     rbcHeaderMeComp       |-> LaidRbcHeaderMeComp4[1].value,
+                     orderId               |-> Placed(59, 8),
+                     clOrdId               |-> Placed(67, 8),
+                     origClOrdId           |-> Placed(75, 8),
+                     securityId            |-> Placed(83, 8),
+                     execId                |-> Placed(91, 8),
+                     cumQty                |-> Placed(99, 8),
+                     cxlQty                |-> Placed(107, 8),
+                     quoteId               |-> Placed(115, 8),
+                     orderIdSfx            |-> Placed(123, 4),
+                     marketSegmentId       |-> Placed(127, 4),
+                     partyIdEnteringTrader |-> Placed(131, 4),
+                     partyIdSessionId      |-> Placed(135, 4),
+                     execRestatementReason |-> Placed(139, 2),
+                     partyIdEnteringFirm   |-> Placed(141, 1),
+                     ordStatus             |-> Placed(142, 1),
+                     execType              |-> Placed(143, 1),
+                     side                  |-> Placed(144, 1),
+                     orderEventType        |-> Placed(145, 1),
+                     fixClOrdId            |-> Placed(146, 20),
+                     partyEnteringFirm     |-> Placed(166, 5),
+                     partyEnteringTrader   |-> Placed(171, 6),
+                     pad2v3                |-> Placed(177, 2) ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderMeComp4[1].sent \o Placed(59, 120) ] >>
+
+(* Delete Order Broadcast writes every byte where the model places it, and reads it from there *)
+LayoutDeleteOrderBroadcast ==
+    \A at \in DOMAIN LaidDeleteOrderBroadcast :
+        LET laid == LaidDeleteOrderBroadcast[at]
+            read == DecodeDeleteOrderBroadcast(laid.sent)
+        IN  /\ EncodeDeleteOrderBroadcast(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Nr Response Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidNrResponseHeaderMeComp4 ==
+    << [ value |-> [ requestTime     |-> Placed(1, 8),
+                     trdRegTsTimeIn  |-> Placed(9, 8),
+                     trdRegTsTimeOut |-> Placed(17, 8),
+                     responseIn      |-> Placed(25, 8),
+                     sendingTime     |-> Placed(33, 8),
+                     msgSeqNum       |-> Placed(41, 4),
+                     lastFragment    |-> Placed(45, 1),
+                     pad3            |-> Placed(46, 3) ],
+         sent  |-> Placed(1, 48) ] >>
+
+(* Nr Response Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutNrResponseHeaderMeComp4 ==
+    \A at \in DOMAIN LaidNrResponseHeaderMeComp4 :
+        LET laid == LaidNrResponseHeaderMeComp4[at]
+            read == DecodeNrResponseHeaderMeComp4(laid.sent)
+        IN  /\ EncodeNrResponseHeaderMeComp4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Delete Order Nr Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidDeleteOrderNrResponse ==
+    << [ value |-> [ pad2                      |-> Placed(1, 2),
+                     nrResponseHeaderMeComp    |-> LaidNrResponseHeaderMeComp4[1].value,
+                     orderId                   |-> Placed(51, 8),
+                     clOrdId                   |-> Placed(59, 8),
+                     origClOrdId               |-> Placed(67, 8),
+                     securityId                |-> Placed(75, 8),
+                     execId                    |-> Placed(83, 8),
+                     cumQty                    |-> Placed(91, 8),
+                     cxlQty                    |-> Placed(99, 8),
+                     orderIdSfx                |-> Placed(107, 4),
+                     ordStatus                 |-> Placed(111, 1),
+                     execType                  |-> Placed(112, 1),
+                     execRestatementReason     |-> Placed(113, 2),
+                     transactionDelayIndicator |-> Placed(115, 1),
+                     pad7                      |-> Placed(116, 7) ],
+         sent  |-> Placed(1, 2) \o LaidNrResponseHeaderMeComp4[1].sent \o Placed(51, 72) ] >>
+
+(* Delete Order Nr Response writes every byte where the model places it, and reads it from there *)
+LayoutDeleteOrderNrResponse ==
+    \A at \in DOMAIN LaidDeleteOrderNrResponse :
+        LET laid == LaidDeleteOrderNrResponse[at]
+            read == DecodeDeleteOrderNrResponse(laid.sent)
+        IN  /\ EncodeDeleteOrderNrResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Response Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidResponseHeaderMeComp2 ==
+    << [ value |-> [ requestTime     |-> Placed(1, 8),
+                     trdRegTsTimeIn  |-> Placed(9, 8),
+                     trdRegTsTimeOut |-> Placed(17, 8),
+                     responseIn      |-> Placed(25, 8),
+                     sendingTime     |-> Placed(33, 8),
+                     msgSeqNum       |-> Placed(41, 4),
+                     partitionId     |-> Placed(45, 2),
+                     applId          |-> Placed(47, 1),
+                     applMsgId       |-> Placed(48, 16),
+                     lastFragment    |-> Placed(64, 1) ],
+         sent  |-> Placed(1, 64) ] >>
+
+(* Response Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutResponseHeaderMeComp2 ==
+    \A at \in DOMAIN LaidResponseHeaderMeComp2 :
+        LET laid == LaidResponseHeaderMeComp2[at]
+            read == DecodeResponseHeaderMeComp2(laid.sent)
+        IN  /\ EncodeResponseHeaderMeComp2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Delete Order Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidDeleteOrderResponse ==
+    << [ value |-> [ pad2                      |-> Placed(1, 2),
+                     responseHeaderMeComp      |-> LaidResponseHeaderMeComp2[1].value,
+                     orderId                   |-> Placed(67, 8),
+                     clOrdId                   |-> Placed(75, 8),
+                     origClOrdId               |-> Placed(83, 8),
+                     securityId                |-> Placed(91, 8),
+                     execId                    |-> Placed(99, 8),
+                     cumQty                    |-> Placed(107, 8),
+                     cxlQty                    |-> Placed(115, 8),
+                     orderIdSfx                |-> Placed(123, 4),
+                     ordStatus                 |-> Placed(127, 1),
+                     execType                  |-> Placed(128, 1),
+                     execRestatementReason     |-> Placed(129, 2),
+                     transactionDelayIndicator |-> Placed(131, 1),
+                     pad7                      |-> Placed(132, 7) ],
+         sent  |-> Placed(1, 2) \o LaidResponseHeaderMeComp2[1].sent \o Placed(67, 72) ] >>
+
+(* Delete Order Response writes every byte where the model places it, and reads it from there *)
+LayoutDeleteOrderResponse ==
+    \A at \in DOMAIN LaidDeleteOrderResponse :
+        LET laid == LaidDeleteOrderResponse[at]
+            read == DecodeDeleteOrderResponse(laid.sent)
+        IN  /\ EncodeDeleteOrderResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderMeComp5 ==
+    << [ value |-> [ trdRegTsTimeOut |-> Placed(1, 8),
+                     notificationIn  |-> Placed(9, 8),
+                     sendingTime     |-> Placed(17, 8),
+                     applSubId       |-> Placed(25, 4),
+                     partitionId     |-> Placed(29, 2),
+                     applMsgId       |-> Placed(31, 16),
+                     applId          |-> Placed(47, 1),
+                     applResendFlag  |-> Placed(48, 1),
+                     lastFragment    |-> Placed(49, 1),
+                     pad7            |-> Placed(50, 7) ],
+         sent  |-> Placed(1, 56) ] >>
+
+(* Rbc Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderMeComp5 ==
+    \A at \in DOMAIN LaidRbcHeaderMeComp5 :
+        LET laid == LaidRbcHeaderMeComp5[at]
+            read == DecodeRbcHeaderMeComp5(laid.sent)
+        IN  /\ EncodeRbcHeaderMeComp5(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Extended Deletion Report laid out: what each field holds, and the bytes the model sends it as *)
+LaidExtendedDeletionReport ==
+    LET first ==
+            [ pad2                   |-> Placed(1, 2),
+              rbcHeaderMeComp        |-> LaidRbcHeaderMeComp5[1].value,
+              orderId                |-> Placed(59, 8),
+              clOrdId                |-> Placed(67, 8),
+              origClOrdId            |-> Placed(75, 8),
+              securityId             |-> Placed(83, 8),
+              execId                 |-> Placed(91, 8),
+              trdRegTsEntryTime      |-> Placed(99, 8),
+              price                  |-> Placed(107, 8),
+              leavesQty              |-> Placed(115, 8),
+              cumQty                 |-> Placed(123, 8),
+              cxlQty                 |-> Placed(131, 8),
+              orderQty               |-> Placed(139, 8),
+              displayQty             |-> Placed(147, 8),
+              displayLowQty          |-> Placed(155, 8),
+              displayHighQty         |-> Placed(163, 8),
+              stopPx                 |-> Placed(171, 8),
+              volumeDiscoveryPrice   |-> Placed(179, 8),
+              pegOffsetValueAbs      |-> Placed(187, 8),
+              pegOffsetValuePct      |-> Placed(195, 8),
+              quoteId                |-> Placed(203, 8),
+              marketSegmentId        |-> Placed(211, 4),
+              orderIdSfx             |-> Placed(215, 4),
+              expireDate             |-> Placed(219, 4),
+              matchInstCrossId       |-> Placed(223, 4),
+              partyIdExecutingUnit   |-> Placed(227, 4),
+              partyIdSessionId       |-> Placed(231, 4),
+              partyIdExecutingTrader |-> Placed(235, 4),
+              partyIdEnteringTrader  |-> Placed(239, 4),
+              execRestatementReason  |-> Placed(243, 2),
+              ordStatus              |-> Placed(245, 1),
+              execType               |-> Placed(246, 1),
+              side                   |-> Placed(247, 1),
+              ordType                |-> Placed(248, 1),
+              tradingCapacity        |-> Placed(249, 1),
+              timeInForce            |-> Placed(250, 1),
+              execInst               |-> Placed(251, 1),
+              tradingSessionSubId    |-> Placed(252, 1),
+              applSeqIndicator       |-> Placed(253, 1),
+              freeText1              |-> Placed(254, 12),
+              freeText2              |-> Placed(266, 12),
+              freeText4              |-> Placed(278, 16),
+              partyEnteringFirm      |-> Placed(294, 5),
+              partyEnteringTrader    |-> Placed(299, 6),
+              partyExecutingFirm     |-> Placed(305, 5),
+              partyExecutingTrader   |-> Placed(310, 6),
+              fixClOrdId             |-> Placed(316, 20),
+              triggered              |-> Placed(336, 1),
+              pad2v3                 |-> Placed(337, 2) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderMeComp5[1].sent \o Placed(59, 280) ],
+       [ value |-> [first EXCEPT !.pad2 = Paged(1, 2), !.orderId = Paged(59, 8), !.clOrdId = Paged(67, 8), !.origClOrdId = Paged(75, 8), !.securityId = Paged(83, 8), !.execId = Paged(91, 8), !.trdRegTsEntryTime = Paged(99, 8), !.price = Paged(107, 8), !.leavesQty = Paged(115, 8), !.cumQty = Paged(123, 8), !.cxlQty = Paged(131, 8), !.orderQty = Paged(139, 8), !.displayQty = Paged(147, 8), !.displayLowQty = Paged(155, 8), !.displayHighQty = Paged(163, 8), !.stopPx = Paged(171, 8), !.volumeDiscoveryPrice = Paged(179, 8), !.pegOffsetValueAbs = Paged(187, 8), !.pegOffsetValuePct = Paged(195, 8), !.quoteId = Paged(203, 8), !.marketSegmentId = Paged(211, 4), !.orderIdSfx = Paged(215, 4), !.expireDate = Paged(219, 4), !.matchInstCrossId = Paged(223, 4), !.partyIdExecutingUnit = Paged(227, 4), !.partyIdSessionId = Paged(231, 4), !.partyIdExecutingTrader = Paged(235, 4), !.partyIdEnteringTrader = Paged(239, 4), !.execRestatementReason = Paged(243, 2), !.ordStatus = Paged(245, 1), !.execType = Paged(246, 1), !.side = Paged(247, 1), !.ordType = Paged(248, 1), !.tradingCapacity = Paged(249, 1), !.timeInForce = Paged(250, 1), !.execInst = Paged(251, 1), !.tradingSessionSubId = Paged(252, 1), !.applSeqIndicator = Paged(253, 1), !.freeText1 = Paged(254, 12), !.freeText2 = Paged(266, 12), !.freeText4 = Paged(278, 16), !.partyEnteringFirm = Paged(294, 5), !.partyEnteringTrader = Paged(299, 6), !.partyExecutingFirm = Paged(305, 5), !.partyExecutingTrader = Paged(310, 6), !.fixClOrdId = Paged(316, 20), !.triggered = Paged(336, 1), !.pad2v3 = Paged(337, 2)],
+         sent  |-> Paged(1, 2) \o LaidRbcHeaderMeComp5[1].sent \o Paged(59, 280) ] >>
+
+(* Extended Deletion Report writes every byte where the model places it, and reads it from there *)
+LayoutExtendedDeletionReport ==
+    \A at \in DOMAIN LaidExtendedDeletionReport :
+        LET laid == LaidExtendedDeletionReport[at]
+            read == DecodeExtendedDeletionReport(laid.sent)
+        IN  /\ EncodeExtendedDeletionReport(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Notif Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidNotifHeaderComp2 ==
+    << [ value |-> [ sendingTime |-> Placed(1, 8) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Notif Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutNotifHeaderComp2 ==
+    \A at \in DOMAIN LaidNotifHeaderComp2 :
+        LET laid == LaidNotifHeaderComp2[at]
+            read == DecodeNotifHeaderComp2(laid.sent)
+        IN  /\ EncodeNotifHeaderComp2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Forced Logout Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidForcedLogoutNotification ==
+    << [ value |-> [ pad2             |-> Placed(1, 2),
+                     notifHeaderComp  |-> LaidNotifHeaderComp2[1].value,
+                     pad6             |-> Placed(13, 6),
+                     varText          |-> Placed(19, 3),
+                     alignmentPadding |-> Placed(22, 3) ],
+         sent  |-> Placed(1, 2) \o LaidNotifHeaderComp2[1].sent \o <<3, 0>> \o Placed(13, 12) ] >>
+
+(* Forced Logout Notification writes every byte where the model places it, and reads it from there *)
+LayoutForcedLogoutNotification ==
+    \A at \in DOMAIN LaidForcedLogoutNotification :
+        LET laid == LaidForcedLogoutNotification[at]
+            read == DecodeForcedLogoutNotification(laid.sent)
+        IN  /\ EncodeForcedLogoutNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Notif Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidNotifHeaderComp3 ==
+    << [ value |-> [ sendingTime |-> Placed(1, 8) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Notif Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutNotifHeaderComp3 ==
+    \A at \in DOMAIN LaidNotifHeaderComp3 :
+        LET laid == LaidNotifHeaderComp3[at]
+            read == DecodeNotifHeaderComp3(laid.sent)
+        IN  /\ EncodeNotifHeaderComp3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Forced User Logout Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidForcedUserLogoutNotification ==
+    << [ value |-> [ pad2             |-> Placed(1, 2),
+                     notifHeaderComp  |-> LaidNotifHeaderComp3[1].value,
+                     username         |-> Placed(11, 4),
+                     userStatus       |-> Placed(17, 1),
+                     pad1             |-> Placed(18, 1),
+                     varText          |-> Placed(19, 3),
+                     alignmentPadding |-> Placed(22, 3) ],
+         sent  |-> Placed(1, 2) \o LaidNotifHeaderComp3[1].sent \o Placed(11, 4) \o <<3, 0>> \o Placed(17, 8) ] >>
+
+(* Forced User Logout Notification writes every byte where the model places it, and reads it from there *)
+LayoutForcedUserLogoutNotification ==
+    \A at \in DOMAIN LaidForcedUserLogoutNotification :
+        LET laid == LaidForcedUserLogoutNotification[at]
+            read == DecodeForcedUserLogoutNotification(laid.sent)
+        IN  /\ EncodeForcedUserLogoutNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Notif Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidNotifHeaderComp4 ==
+    << [ value |-> [ sendingTime |-> Placed(1, 8) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Notif Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutNotifHeaderComp4 ==
+    \A at \in DOMAIN LaidNotifHeaderComp4 :
+        LET laid == LaidNotifHeaderComp4[at]
+            read == DecodeNotifHeaderComp4(laid.sent)
+        IN  /\ EncodeNotifHeaderComp4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Heartbeat Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidHeartbeatNotification ==
+    << [ value |-> [ pad2            |-> Placed(1, 2),
+                     notifHeaderComp |-> LaidNotifHeaderComp4[1].value ],
+         sent  |-> Placed(1, 2) \o LaidNotifHeaderComp4[1].sent ] >>
+
+(* Heartbeat Notification writes every byte where the model places it, and reads it from there *)
+LayoutHeartbeatNotification ==
+    \A at \in DOMAIN LaidHeartbeatNotification :
+        LET laid == LaidHeartbeatNotification[at]
+            read == DecodeHeartbeatNotification(laid.sent)
+        IN  /\ EncodeHeartbeatNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Response Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidResponseHeaderComp ==
+    << [ value |-> [ requestTime |-> Placed(1, 8),
+                     sendingTime |-> Placed(9, 8),
+                     msgSeqNum   |-> Placed(17, 4),
+                     pad4        |-> Placed(21, 4) ],
+         sent  |-> Placed(1, 24) ] >>
+
+(* Response Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutResponseHeaderComp ==
+    \A at \in DOMAIN LaidResponseHeaderComp :
+        LET laid == LaidResponseHeaderComp[at]
+            read == DecodeResponseHeaderComp(laid.sent)
+        IN  /\ EncodeResponseHeaderComp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Enrichment Rules Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidEnrichmentRulesGrpComp ==
+    << [ value |-> [ enrichmentRuleId |-> Placed(1, 2),
+                     freeText1        |-> Placed(3, 12),
+                     freeText2        |-> Placed(15, 12),
+                     freeText4        |-> Placed(27, 16),
+                     pad6             |-> Placed(43, 6) ],
+         sent  |-> Placed(1, 48) ] >>
+
+(* Enrichment Rules Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutEnrichmentRulesGrpComp ==
+    \A at \in DOMAIN LaidEnrichmentRulesGrpComp :
+        LET laid == LaidEnrichmentRulesGrpComp[at]
+            read == DecodeEnrichmentRulesGrpComp(laid.sent)
+        IN  /\ EncodeEnrichmentRulesGrpComp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Inquire Enrichment Rule Id List Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidInquireEnrichmentRuleIdListResponse ==
+    << [ value |-> [ pad2                   |-> Placed(1, 2),
+                     responseHeaderComp     |-> LaidResponseHeaderComp[1].value,
+                     lastEntityProcessed    |-> Placed(27, 16),
+                     pad6                   |-> Placed(45, 6),
+                     enrichmentRulesGrpComp |-> <<LaidEnrichmentRulesGrpComp[1].value, LaidEnrichmentRulesGrpComp[1].value>> ],
+         sent  |-> Placed(1, 2) \o LaidResponseHeaderComp[1].sent \o Placed(27, 16) \o <<2, 0>> \o Placed(45, 6) \o LaidEnrichmentRulesGrpComp[1].sent \o LaidEnrichmentRulesGrpComp[1].sent ] >>
+
+(* Inquire Enrichment Rule Id List Response writes every byte where the model places it, and reads it from there *)
+LayoutInquireEnrichmentRuleIdListResponse ==
+    \A at \in DOMAIN LaidInquireEnrichmentRuleIdListResponse :
+        LET laid == LaidInquireEnrichmentRuleIdListResponse[at]
+            read == DecodeInquireEnrichmentRuleIdListResponse(laid.sent)
+        IN  /\ EncodeInquireEnrichmentRuleIdListResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Response Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidResponseHeaderComp2 ==
+    << [ value |-> [ requestTime |-> Placed(1, 8),
+                     sendingTime |-> Placed(9, 8),
+                     msgSeqNum   |-> Placed(17, 4),
+                     pad4        |-> Placed(21, 4) ],
+         sent  |-> Placed(1, 24) ] >>
+
+(* Response Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutResponseHeaderComp2 ==
+    \A at \in DOMAIN LaidResponseHeaderComp2 :
+        LET laid == LaidResponseHeaderComp2[at]
+            read == DecodeResponseHeaderComp2(laid.sent)
+        IN  /\ EncodeResponseHeaderComp2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sessions Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidSessionsGrpComp ==
+    << [ value |-> [ partyIdSessionId |-> Placed(1, 4),
+                     sessionMode      |-> Placed(5, 1),
+                     sessionSubMode   |-> Placed(6, 1),
+                     pad2             |-> Placed(7, 2) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Sessions Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutSessionsGrpComp ==
+    \A at \in DOMAIN LaidSessionsGrpComp :
+        LET laid == LaidSessionsGrpComp[at]
+            read == DecodeSessionsGrpComp(laid.sent)
+        IN  /\ EncodeSessionsGrpComp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Inquire Session List Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidInquireSessionListResponse ==
+    << [ value |-> [ pad2               |-> Placed(1, 2),
+                     responseHeaderComp |-> LaidResponseHeaderComp2[1].value,
+                     pad6               |-> Placed(29, 6),
+                     sessionsGrpComp    |-> <<LaidSessionsGrpComp[1].value, LaidSessionsGrpComp[1].value>> ],
+         sent  |-> Placed(1, 2) \o LaidResponseHeaderComp2[1].sent \o <<2, 0>> \o Placed(29, 6) \o LaidSessionsGrpComp[1].sent \o LaidSessionsGrpComp[1].sent ] >>
+
+(* Inquire Session List Response writes every byte where the model places it, and reads it from there *)
+LayoutInquireSessionListResponse ==
+    \A at \in DOMAIN LaidInquireSessionListResponse :
+        LET laid == LaidInquireSessionListResponse[at]
+            read == DecodeInquireSessionListResponse(laid.sent)
+        IN  /\ EncodeInquireSessionListResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Response Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidResponseHeaderComp3 ==
+    << [ value |-> [ requestTime |-> Placed(1, 8),
+                     sendingTime |-> Placed(9, 8),
+                     msgSeqNum   |-> Placed(17, 4),
+                     pad4        |-> Placed(21, 4) ],
+         sent  |-> Placed(1, 24) ] >>
+
+(* Response Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutResponseHeaderComp3 ==
+    \A at \in DOMAIN LaidResponseHeaderComp3 :
+        LET laid == LaidResponseHeaderComp3[at]
+            read == DecodeResponseHeaderComp3(laid.sent)
+        IN  /\ EncodeResponseHeaderComp3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Party Details Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidPartyDetailsGrpComp ==
+    << [ value |-> [ partyDetailIdExecutingTrader |-> Placed(1, 4),
+                     partyDetailExecutingTrader   |-> Placed(5, 6),
+                     partyDetailRoleQualifier     |-> Placed(11, 1),
+                     partyDetailStatus            |-> Placed(12, 1),
+                     partyDetailDeskId            |-> Placed(13, 3),
+                     pad1                         |-> Placed(16, 1) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Party Details Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutPartyDetailsGrpComp ==
+    \A at \in DOMAIN LaidPartyDetailsGrpComp :
+        LET laid == LaidPartyDetailsGrpComp[at]
+            read == DecodePartyDetailsGrpComp(laid.sent)
+        IN  /\ EncodePartyDetailsGrpComp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Inquire User Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidInquireUserResponse ==
+    << [ value |-> [ pad2                |-> Placed(1, 2),
+                     responseHeaderComp  |-> LaidResponseHeaderComp3[1].value,
+                     lastEntityProcessed |-> Placed(27, 16),
+                     pad6                |-> Placed(45, 6),
+                     partyDetailsGrpComp |-> <<LaidPartyDetailsGrpComp[1].value, LaidPartyDetailsGrpComp[1].value>> ],
+         sent  |-> Placed(1, 2) \o LaidResponseHeaderComp3[1].sent \o Placed(27, 16) \o <<2, 0>> \o Placed(45, 6) \o LaidPartyDetailsGrpComp[1].sent \o LaidPartyDetailsGrpComp[1].sent ] >>
+
+(* Inquire User Response writes every byte where the model places it, and reads it from there *)
+LayoutInquireUserResponse ==
+    \A at \in DOMAIN LaidInquireUserResponse :
+        LET laid == LaidInquireUserResponse[at]
+            read == DecodeInquireUserResponse(laid.sent)
+        IN  /\ EncodeInquireUserResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderMeComp6 ==
+    << [ value |-> [ trdRegTsTimeOut |-> Placed(1, 8),
+                     notificationIn  |-> Placed(9, 8),
+                     sendingTime     |-> Placed(17, 8),
+                     applSubId       |-> Placed(25, 4),
+                     partitionId     |-> Placed(29, 2),
+                     applMsgId       |-> Placed(31, 16),
+                     applId          |-> Placed(47, 1),
+                     applResendFlag  |-> Placed(48, 1),
+                     lastFragment    |-> Placed(49, 1),
+                     pad7            |-> Placed(50, 7) ],
+         sent  |-> Placed(1, 56) ] >>
+
+(* Rbc Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderMeComp6 ==
+    \A at \in DOMAIN LaidRbcHeaderMeComp6 :
+        LET laid == LaidRbcHeaderMeComp6[at]
+            read == DecodeRbcHeaderMeComp6(laid.sent)
+        IN  /\ EncodeRbcHeaderMeComp6(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Issuer Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidIssuerNotification ==
+    << [ value |-> [ pad2                  |-> Placed(1, 2),
+                     rbcHeaderMeComp       |-> LaidRbcHeaderMeComp6[1].value,
+                     securityId            |-> Placed(59, 8),
+                     transactTime          |-> Placed(67, 8),
+                     lastPx                |-> Placed(75, 8),
+                     potentialExecVolume   |-> Placed(83, 8),
+                     lastQty               |-> Placed(91, 8),
+                     imbalanceQty          |-> Placed(99, 8),
+                     marketSegmentId       |-> Placed(107, 4),
+                     partyIdSessionId      |-> Placed(111, 4),
+                     securityTradingStatus |-> Placed(115, 1),
+                     pad7                  |-> Placed(116, 7) ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderMeComp6[1].sent \o Placed(59, 64) ] >>
+
+(* Issuer Notification writes every byte where the model places it, and reads it from there *)
+LayoutIssuerNotification ==
+    \A at \in DOMAIN LaidIssuerNotification :
+        LET laid == LaidIssuerNotification[at]
+            read == DecodeIssuerNotification(laid.sent)
+        IN  /\ EncodeIssuerNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Nr Response Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidNrResponseHeaderMeComp5 ==
+    << [ value |-> [ requestTime     |-> Placed(1, 8),
+                     trdRegTsTimeIn  |-> Placed(9, 8),
+                     trdRegTsTimeOut |-> Placed(17, 8),
+                     responseIn      |-> Placed(25, 8),
+                     sendingTime     |-> Placed(33, 8),
+                     msgSeqNum       |-> Placed(41, 4),
+                     lastFragment    |-> Placed(45, 1),
+                     pad3            |-> Placed(46, 3) ],
+         sent  |-> Placed(1, 48) ] >>
+
+(* Nr Response Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutNrResponseHeaderMeComp5 ==
+    \A at \in DOMAIN LaidNrResponseHeaderMeComp5 :
+        LET laid == LaidNrResponseHeaderMeComp5[at]
+            read == DecodeNrResponseHeaderMeComp5(laid.sent)
+        IN  /\ EncodeNrResponseHeaderMeComp5(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Issuer Security State Change Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidIssuerSecurityStateChangeResponse ==
+    << [ value |-> [ pad2                   |-> Placed(1, 2),
+                     nrResponseHeaderMeComp |-> LaidNrResponseHeaderMeComp5[1].value,
+                     securityStatusReportId |-> Placed(51, 8) ],
+         sent  |-> Placed(1, 2) \o LaidNrResponseHeaderMeComp5[1].sent \o Placed(51, 8) ] >>
+
+(* Issuer Security State Change Response writes every byte where the model places it, and reads it from there *)
+LayoutIssuerSecurityStateChangeResponse ==
+    \A at \in DOMAIN LaidIssuerSecurityStateChangeResponse :
+        LET laid == LaidIssuerSecurityStateChangeResponse[at]
+            read == DecodeIssuerSecurityStateChangeResponse(laid.sent)
+        IN  /\ EncodeIssuerSecurityStateChangeResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderComp ==
+    << [ value |-> [ sendingTime    |-> Placed(1, 8),
+                     applSeqNum     |-> Placed(9, 8),
+                     applSubId      |-> Placed(17, 4),
+                     partitionId    |-> Placed(21, 2),
+                     applResendFlag |-> Placed(23, 1),
+                     applId         |-> Placed(24, 1),
+                     lastFragment   |-> Placed(25, 1),
+                     pad7           |-> Placed(26, 7) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Rbc Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderComp ==
+    \A at \in DOMAIN LaidRbcHeaderComp :
+        LET laid == LaidRbcHeaderComp[at]
+            read == DecodeRbcHeaderComp(laid.sent)
+        IN  /\ EncodeRbcHeaderComp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Legal Notification Broadcast laid out: what each field holds, and the bytes the model sends it as *)
+LaidLegalNotificationBroadcast ==
+    << [ value |-> [ pad2             |-> Placed(1, 2),
+                     rbcHeaderComp    |-> LaidRbcHeaderComp[1].value,
+                     transactTime     |-> Placed(35, 8),
+                     userStatus       |-> Placed(45, 1),
+                     pad5             |-> Placed(46, 5),
+                     varText          |-> Placed(51, 3),
+                     alignmentPadding |-> Placed(54, 3) ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderComp[1].sent \o Placed(35, 8) \o <<3, 0>> \o Placed(45, 12) ] >>
+
+(* Legal Notification Broadcast writes every byte where the model places it, and reads it from there *)
+LayoutLegalNotificationBroadcast ==
+    \A at \in DOMAIN LaidLegalNotificationBroadcast :
+        LET laid == LaidLegalNotificationBroadcast[at]
+            read == DecodeLegalNotificationBroadcast(laid.sent)
+        IN  /\ EncodeLegalNotificationBroadcast(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Response Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidResponseHeaderComp4 ==
+    << [ value |-> [ requestTime |-> Placed(1, 8),
+                     sendingTime |-> Placed(9, 8),
+                     msgSeqNum   |-> Placed(17, 4),
+                     pad4        |-> Placed(21, 4) ],
+         sent  |-> Placed(1, 24) ] >>
+
+(* Response Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutResponseHeaderComp4 ==
+    \A at \in DOMAIN LaidResponseHeaderComp4 :
+        LET laid == LaidResponseHeaderComp4[at]
+            read == DecodeResponseHeaderComp4(laid.sent)
+        IN  /\ EncodeResponseHeaderComp4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Logon Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidLogonResponse ==
+    << [ value |-> [ pad2                    |-> Placed(1, 2),
+                     responseHeaderComp      |-> LaidResponseHeaderComp4[1].value,
+                     throttleTimeInterval    |-> Placed(27, 8),
+                     throttleNoMsgs          |-> Placed(35, 4),
+                     throttleDisconnectLimit |-> Placed(39, 4),
+                     heartBtInt              |-> Placed(43, 4),
+                     sessionInstanceId       |-> Placed(47, 4),
+                     latestPublicKeySeqNo    |-> Placed(51, 4),
+                     marketId                |-> Placed(57, 2),
+                     tradSesMode             |-> Placed(59, 1),
+                     defaultCstmApplVerId    |-> Placed(60, 30),
+                     defaultCstmApplVerSubId |-> Placed(90, 5),
+                     publicKey               |-> Placed(95, 3),
+                     pad6                    |-> Placed(98, 6) ],
+         sent  |-> Placed(1, 2) \o LaidResponseHeaderComp4[1].sent \o Placed(27, 28) \o <<3, 0>> \o Placed(57, 47) ] >>
+
+(* Logon Response writes every byte where the model places it, and reads it from there *)
+LayoutLogonResponse ==
+    \A at \in DOMAIN LaidLogonResponse :
+        LET laid == LaidLogonResponse[at]
+            read == DecodeLogonResponse(laid.sent)
+        IN  /\ EncodeLogonResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Response Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidResponseHeaderComp5 ==
+    << [ value |-> [ requestTime |-> Placed(1, 8),
+                     sendingTime |-> Placed(9, 8),
+                     msgSeqNum   |-> Placed(17, 4),
+                     pad4        |-> Placed(21, 4) ],
+         sent  |-> Placed(1, 24) ] >>
+
+(* Response Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutResponseHeaderComp5 ==
+    \A at \in DOMAIN LaidResponseHeaderComp5 :
+        LET laid == LaidResponseHeaderComp5[at]
+            read == DecodeResponseHeaderComp5(laid.sent)
+        IN  /\ EncodeResponseHeaderComp5(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Logout Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidLogoutResponse ==
+    << [ value |-> [ pad2               |-> Placed(1, 2),
+                     responseHeaderComp |-> LaidResponseHeaderComp5[1].value ],
+         sent  |-> Placed(1, 2) \o LaidResponseHeaderComp5[1].sent ] >>
+
+(* Logout Response writes every byte where the model places it, and reads it from there *)
+LayoutLogoutResponse ==
+    \A at \in DOMAIN LaidLogoutResponse :
+        LET laid == LaidLogoutResponse[at]
+            read == DecodeLogoutResponse(laid.sent)
+        IN  /\ EncodeLogoutResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Nr Response Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidNrResponseHeaderMeComp6 ==
+    << [ value |-> [ requestTime     |-> Placed(1, 8),
+                     trdRegTsTimeIn  |-> Placed(9, 8),
+                     trdRegTsTimeOut |-> Placed(17, 8),
+                     responseIn      |-> Placed(25, 8),
+                     sendingTime     |-> Placed(33, 8),
+                     msgSeqNum       |-> Placed(41, 4),
+                     lastFragment    |-> Placed(45, 1),
+                     pad3            |-> Placed(46, 3) ],
+         sent  |-> Placed(1, 48) ] >>
+
+(* Nr Response Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutNrResponseHeaderMeComp6 ==
+    \A at \in DOMAIN LaidNrResponseHeaderMeComp6 :
+        LET laid == LaidNrResponseHeaderMeComp6[at]
+            read == DecodeNrResponseHeaderMeComp6(laid.sent)
+        IN  /\ EncodeNrResponseHeaderMeComp6(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Entry Ack Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteEntryAckGrpComp ==
+    << [ value |-> [ securityId             |-> Placed(1, 8),
+                     cxlSize                |-> Placed(9, 8),
+                     quoteEntryRejectReason |-> Placed(17, 4),
+                     quoteEntryStatus       |-> Placed(21, 1),
+                     side                   |-> Placed(22, 1),
+                     pad2                   |-> Placed(23, 2) ],
+         sent  |-> Placed(1, 24) ] >>
+
+(* Quote Entry Ack Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutQuoteEntryAckGrpComp ==
+    \A at \in DOMAIN LaidQuoteEntryAckGrpComp :
+        LET laid == LaidQuoteEntryAckGrpComp[at]
+            read == DecodeQuoteEntryAckGrpComp(laid.sent)
+        IN  /\ EncodeQuoteEntryAckGrpComp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Mass Quote Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidMassQuoteResponse ==
+    << [ value |-> [ pad2                   |-> Placed(1, 2),
+                     nrResponseHeaderMeComp |-> LaidNrResponseHeaderMeComp6[1].value,
+                     quoteId                |-> Placed(51, 8),
+                     quoteResponseId        |-> Placed(59, 8),
+                     marketSegmentId        |-> Placed(67, 4),
+                     pad3                   |-> Placed(72, 3),
+                     quoteEntryAckGrpComp   |-> <<LaidQuoteEntryAckGrpComp[1].value, LaidQuoteEntryAckGrpComp[1].value>> ],
+         sent  |-> Placed(1, 2) \o LaidNrResponseHeaderMeComp6[1].sent \o Placed(51, 20) \o <<2>> \o Placed(72, 3) \o LaidQuoteEntryAckGrpComp[1].sent \o LaidQuoteEntryAckGrpComp[1].sent ] >>
+
+(* Mass Quote Response writes every byte where the model places it, and reads it from there *)
+LayoutMassQuoteResponse ==
+    \A at \in DOMAIN LaidMassQuoteResponse :
+        LET laid == LaidMassQuoteResponse[at]
+            read == DecodeMassQuoteResponse(laid.sent)
+        IN  /\ EncodeMassQuoteResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Nr Response Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidNrResponseHeaderMeComp7 ==
+    << [ value |-> [ requestTime     |-> Placed(1, 8),
+                     trdRegTsTimeIn  |-> Placed(9, 8),
+                     trdRegTsTimeOut |-> Placed(17, 8),
+                     responseIn      |-> Placed(25, 8),
+                     sendingTime     |-> Placed(33, 8),
+                     msgSeqNum       |-> Placed(41, 4),
+                     lastFragment    |-> Placed(45, 1),
+                     pad3            |-> Placed(46, 3) ],
+         sent  |-> Placed(1, 48) ] >>
+
+(* Nr Response Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutNrResponseHeaderMeComp7 ==
+    \A at \in DOMAIN LaidNrResponseHeaderMeComp7 :
+        LET laid == LaidNrResponseHeaderMeComp7[at]
+            read == DecodeNrResponseHeaderMeComp7(laid.sent)
+        IN  /\ EncodeNrResponseHeaderMeComp7(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Event Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderEventGrpComp ==
+    << [ value |-> [ orderEventPx      |-> Placed(1, 8),
+                     orderEventQty     |-> Placed(9, 8),
+                     orderEventMatchId |-> Placed(17, 4),
+                     orderEventReason  |-> Placed(21, 1),
+                     pad3              |-> Placed(22, 3) ],
+         sent  |-> Placed(1, 24) ] >>
+
+(* Order Event Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutOrderEventGrpComp ==
+    \A at \in DOMAIN LaidOrderEventGrpComp :
+        LET laid == LaidOrderEventGrpComp[at]
+            read == DecodeOrderEventGrpComp(laid.sent)
+        IN  /\ EncodeOrderEventGrpComp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Modify Order Nr Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidModifyOrderNrResponse ==
+    << [ value |-> [ pad2                      |-> Placed(1, 2),
+                     nrResponseHeaderMeComp    |-> LaidNrResponseHeaderMeComp7[1].value,
+                     orderId                   |-> Placed(51, 8),
+                     clOrdId                   |-> Placed(59, 8),
+                     origClOrdId               |-> Placed(67, 8),
+                     securityId                |-> Placed(75, 8),
+                     execId                    |-> Placed(83, 8),
+                     stopPx                    |-> Placed(91, 8),
+                     leavesQty                 |-> Placed(99, 8),
+                     cumQty                    |-> Placed(107, 8),
+                     cxlQty                    |-> Placed(115, 8),
+                     displayQty                |-> Placed(123, 8),
+                     orderIdSfx                |-> Placed(131, 4),
+                     ordStatus                 |-> Placed(135, 1),
+                     execType                  |-> Placed(136, 1),
+                     execRestatementReason     |-> Placed(137, 2),
+                     crossedIndicator          |-> Placed(139, 1),
+                     triggered                 |-> Placed(140, 1),
+                     transactionDelayIndicator |-> Placed(141, 1),
+                     pad4                      |-> Placed(143, 4),
+                     orderEventGrpComp         |-> <<LaidOrderEventGrpComp[1].value, LaidOrderEventGrpComp[1].value>> ],
+         sent  |-> Placed(1, 2) \o LaidNrResponseHeaderMeComp7[1].sent \o Placed(51, 91) \o <<2>> \o Placed(143, 4) \o LaidOrderEventGrpComp[1].sent \o LaidOrderEventGrpComp[1].sent ] >>
+
+(* Modify Order Nr Response writes every byte where the model places it, and reads it from there *)
+LayoutModifyOrderNrResponse ==
+    \A at \in DOMAIN LaidModifyOrderNrResponse :
+        LET laid == LaidModifyOrderNrResponse[at]
+            read == DecodeModifyOrderNrResponse(laid.sent)
+        IN  /\ EncodeModifyOrderNrResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Response Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidResponseHeaderMeComp3 ==
+    << [ value |-> [ requestTime     |-> Placed(1, 8),
+                     trdRegTsTimeIn  |-> Placed(9, 8),
+                     trdRegTsTimeOut |-> Placed(17, 8),
+                     responseIn      |-> Placed(25, 8),
+                     sendingTime     |-> Placed(33, 8),
+                     msgSeqNum       |-> Placed(41, 4),
+                     partitionId     |-> Placed(45, 2),
+                     applId          |-> Placed(47, 1),
+                     applMsgId       |-> Placed(48, 16),
+                     lastFragment    |-> Placed(64, 1) ],
+         sent  |-> Placed(1, 64) ] >>
+
+(* Response Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutResponseHeaderMeComp3 ==
+    \A at \in DOMAIN LaidResponseHeaderMeComp3 :
+        LET laid == LaidResponseHeaderMeComp3[at]
+            read == DecodeResponseHeaderMeComp3(laid.sent)
+        IN  /\ EncodeResponseHeaderMeComp3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Event Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderEventGrpComp2 ==
+    << [ value |-> [ orderEventPx      |-> Placed(1, 8),
+                     orderEventQty     |-> Placed(9, 8),
+                     orderEventMatchId |-> Placed(17, 4),
+                     orderEventReason  |-> Placed(21, 1),
+                     pad3              |-> Placed(22, 3) ],
+         sent  |-> Placed(1, 24) ] >>
+
+(* Order Event Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutOrderEventGrpComp2 ==
+    \A at \in DOMAIN LaidOrderEventGrpComp2 :
+        LET laid == LaidOrderEventGrpComp2[at]
+            read == DecodeOrderEventGrpComp2(laid.sent)
+        IN  /\ EncodeOrderEventGrpComp2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Modify Order Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidModifyOrderResponse ==
+    << [ value |-> [ pad2                      |-> Placed(1, 2),
+                     responseHeaderMeComp      |-> LaidResponseHeaderMeComp3[1].value,
+                     orderId                   |-> Placed(67, 8),
+                     clOrdId                   |-> Placed(75, 8),
+                     origClOrdId               |-> Placed(83, 8),
+                     securityId                |-> Placed(91, 8),
+                     execId                    |-> Placed(99, 8),
+                     stopPx                    |-> Placed(107, 8),
+                     leavesQty                 |-> Placed(115, 8),
+                     cumQty                    |-> Placed(123, 8),
+                     cxlQty                    |-> Placed(131, 8),
+                     displayQty                |-> Placed(139, 8),
+                     trdRegTsTimePriority      |-> Placed(147, 8),
+                     orderIdSfx                |-> Placed(155, 4),
+                     ordStatus                 |-> Placed(159, 1),
+                     execType                  |-> Placed(160, 1),
+                     execRestatementReason     |-> Placed(161, 2),
+                     crossedIndicator          |-> Placed(163, 1),
+                     triggered                 |-> Placed(164, 1),
+                     transactionDelayIndicator |-> Placed(165, 1),
+                     pad4                      |-> Placed(167, 4),
+                     orderEventGrpComp         |-> <<LaidOrderEventGrpComp2[1].value, LaidOrderEventGrpComp2[1].value>> ],
+         sent  |-> Placed(1, 2) \o LaidResponseHeaderMeComp3[1].sent \o Placed(67, 99) \o <<2>> \o Placed(167, 4) \o LaidOrderEventGrpComp2[1].sent \o LaidOrderEventGrpComp2[1].sent ] >>
+
+(* Modify Order Response writes every byte where the model places it, and reads it from there *)
+LayoutModifyOrderResponse ==
+    \A at \in DOMAIN LaidModifyOrderResponse :
+        LET laid == LaidModifyOrderResponse[at]
+            read == DecodeModifyOrderResponse(laid.sent)
+        IN  /\ EncodeModifyOrderResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Nr Response Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidNrResponseHeaderMeComp8 ==
+    << [ value |-> [ requestTime     |-> Placed(1, 8),
+                     trdRegTsTimeIn  |-> Placed(9, 8),
+                     trdRegTsTimeOut |-> Placed(17, 8),
+                     responseIn      |-> Placed(25, 8),
+                     sendingTime     |-> Placed(33, 8),
+                     msgSeqNum       |-> Placed(41, 4),
+                     lastFragment    |-> Placed(45, 1),
+                     pad3            |-> Placed(46, 3) ],
+         sent  |-> Placed(1, 48) ] >>
+
+(* Nr Response Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutNrResponseHeaderMeComp8 ==
+    \A at \in DOMAIN LaidNrResponseHeaderMeComp8 :
+        LET laid == LaidNrResponseHeaderMeComp8[at]
+            read == DecodeNrResponseHeaderMeComp8(laid.sent)
+        IN  /\ EncodeNrResponseHeaderMeComp8(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Event Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderEventGrpComp3 ==
+    << [ value |-> [ orderEventPx      |-> Placed(1, 8),
+                     orderEventQty     |-> Placed(9, 8),
+                     orderEventMatchId |-> Placed(17, 4),
+                     orderEventReason  |-> Placed(21, 1),
+                     pad3              |-> Placed(22, 3) ],
+         sent  |-> Placed(1, 24) ] >>
+
+(* Order Event Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutOrderEventGrpComp3 ==
+    \A at \in DOMAIN LaidOrderEventGrpComp3 :
+        LET laid == LaidOrderEventGrpComp3[at]
+            read == DecodeOrderEventGrpComp3(laid.sent)
+        IN  /\ EncodeOrderEventGrpComp3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* New Order Nr Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidNewOrderNrResponse ==
+    << [ value |-> [ pad2                      |-> Placed(1, 2),
+                     nrResponseHeaderMeComp    |-> LaidNrResponseHeaderMeComp8[1].value,
+                     orderId                   |-> Placed(51, 8),
+                     clOrdId                   |-> Placed(59, 8),
+                     securityId                |-> Placed(67, 8),
+                     execId                    |-> Placed(75, 8),
+                     leavesQty                 |-> Placed(83, 8),
+                     cxlQty                    |-> Placed(91, 8),
+                     orderIdSfx                |-> Placed(99, 4),
+                     ordStatus                 |-> Placed(103, 1),
+                     execType                  |-> Placed(104, 1),
+                     execRestatementReason     |-> Placed(105, 2),
+                     crossedIndicator          |-> Placed(107, 1),
+                     triggered                 |-> Placed(108, 1),
+                     transactionDelayIndicator |-> Placed(109, 1),
+                     pad4                      |-> Placed(111, 4),
+                     orderEventGrpComp         |-> <<LaidOrderEventGrpComp3[1].value, LaidOrderEventGrpComp3[1].value>> ],
+         sent  |-> Placed(1, 2) \o LaidNrResponseHeaderMeComp8[1].sent \o Placed(51, 59) \o <<2>> \o Placed(111, 4) \o LaidOrderEventGrpComp3[1].sent \o LaidOrderEventGrpComp3[1].sent ] >>
+
+(* New Order Nr Response writes every byte where the model places it, and reads it from there *)
+LayoutNewOrderNrResponse ==
+    \A at \in DOMAIN LaidNewOrderNrResponse :
+        LET laid == LaidNewOrderNrResponse[at]
+            read == DecodeNewOrderNrResponse(laid.sent)
+        IN  /\ EncodeNewOrderNrResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Response Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidResponseHeaderMeComp4 ==
+    << [ value |-> [ requestTime     |-> Placed(1, 8),
+                     trdRegTsTimeIn  |-> Placed(9, 8),
+                     trdRegTsTimeOut |-> Placed(17, 8),
+                     responseIn      |-> Placed(25, 8),
+                     sendingTime     |-> Placed(33, 8),
+                     msgSeqNum       |-> Placed(41, 4),
+                     partitionId     |-> Placed(45, 2),
+                     applId          |-> Placed(47, 1),
+                     applMsgId       |-> Placed(48, 16),
+                     lastFragment    |-> Placed(64, 1) ],
+         sent  |-> Placed(1, 64) ] >>
+
+(* Response Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutResponseHeaderMeComp4 ==
+    \A at \in DOMAIN LaidResponseHeaderMeComp4 :
+        LET laid == LaidResponseHeaderMeComp4[at]
+            read == DecodeResponseHeaderMeComp4(laid.sent)
+        IN  /\ EncodeResponseHeaderMeComp4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Event Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderEventGrpComp4 ==
+    << [ value |-> [ orderEventPx      |-> Placed(1, 8),
+                     orderEventQty     |-> Placed(9, 8),
+                     orderEventMatchId |-> Placed(17, 4),
+                     orderEventReason  |-> Placed(21, 1),
+                     pad3              |-> Placed(22, 3) ],
+         sent  |-> Placed(1, 24) ] >>
+
+(* Order Event Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutOrderEventGrpComp4 ==
+    \A at \in DOMAIN LaidOrderEventGrpComp4 :
+        LET laid == LaidOrderEventGrpComp4[at]
+            read == DecodeOrderEventGrpComp4(laid.sent)
+        IN  /\ EncodeOrderEventGrpComp4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* New Order Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidNewOrderResponse ==
+    << [ value |-> [ pad2                      |-> Placed(1, 2),
+                     responseHeaderMeComp      |-> LaidResponseHeaderMeComp4[1].value,
+                     orderId                   |-> Placed(67, 8),
+                     clOrdId                   |-> Placed(75, 8),
+                     securityId                |-> Placed(83, 8),
+                     execId                    |-> Placed(91, 8),
+                     leavesQty                 |-> Placed(99, 8),
+                     cxlQty                    |-> Placed(107, 8),
+                     trdRegTsEntryTime         |-> Placed(115, 8),
+                     trdRegTsTimePriority      |-> Placed(123, 8),
+                     orderIdSfx                |-> Placed(131, 4),
+                     ordStatus                 |-> Placed(135, 1),
+                     execType                  |-> Placed(136, 1),
+                     execRestatementReason     |-> Placed(137, 2),
+                     crossedIndicator          |-> Placed(139, 1),
+                     triggered                 |-> Placed(140, 1),
+                     transactionDelayIndicator |-> Placed(141, 1),
+                     pad4                      |-> Placed(143, 4),
+                     orderEventGrpComp         |-> <<LaidOrderEventGrpComp4[1].value, LaidOrderEventGrpComp4[1].value>> ],
+         sent  |-> Placed(1, 2) \o LaidResponseHeaderMeComp4[1].sent \o Placed(67, 75) \o <<2>> \o Placed(143, 4) \o LaidOrderEventGrpComp4[1].sent \o LaidOrderEventGrpComp4[1].sent ] >>
+
+(* New Order Response writes every byte where the model places it, and reads it from there *)
+LayoutNewOrderResponse ==
+    \A at \in DOMAIN LaidNewOrderResponse :
+        LET laid == LaidNewOrderResponse[at]
+            read == DecodeNewOrderResponse(laid.sent)
+        IN  /\ EncodeNewOrderResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderComp2 ==
+    << [ value |-> [ sendingTime    |-> Placed(1, 8),
+                     applSeqNum     |-> Placed(9, 8),
+                     applSubId      |-> Placed(17, 4),
+                     partitionId    |-> Placed(21, 2),
+                     applResendFlag |-> Placed(23, 1),
+                     applId         |-> Placed(24, 1),
+                     lastFragment   |-> Placed(25, 1),
+                     pad7           |-> Placed(26, 7) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Rbc Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderComp2 ==
+    \A at \in DOMAIN LaidRbcHeaderComp2 :
+        LET laid == LaidRbcHeaderComp2[at]
+            read == DecodeRbcHeaderComp2(laid.sent)
+        IN  /\ EncodeRbcHeaderComp2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* News Broadcast laid out: what each field holds, and the bytes the model sends it as *)
+LaidNewsBroadcast ==
+    LET first ==
+            [ pad2             |-> Placed(1, 2),
+              rbcHeaderComp    |-> LaidRbcHeaderComp2[1].value,
+              origTime         |-> Placed(35, 8),
+              headline         |-> Placed(45, 256),
+              pad6             |-> Placed(301, 6),
+              varText          |-> Placed(307, 3),
+              alignmentPadding |-> Placed(310, 3) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderComp2[1].sent \o Placed(35, 8) \o <<3, 0>> \o Placed(45, 268) ],
+       [ value |-> [first EXCEPT !.pad2 = Paged(1, 2), !.origTime = Paged(35, 8), !.headline = Paged(45, 256), !.pad6 = Paged(301, 6), !.varText = Paged(307, 3), !.alignmentPadding = Paged(310, 3)],
+         sent  |-> Paged(1, 2) \o LaidRbcHeaderComp2[1].sent \o Paged(35, 8) \o <<3, 0>> \o Paged(45, 268) ] >>
+
+(* News Broadcast writes every byte where the model places it, and reads it from there *)
+LayoutNewsBroadcast ==
+    \A at \in DOMAIN LaidNewsBroadcast :
+        LET laid == LaidNewsBroadcast[at]
+            read == DecodeNewsBroadcast(laid.sent)
+        IN  /\ EncodeNewsBroadcast(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderMeComp7 ==
+    << [ value |-> [ trdRegTsTimeOut |-> Placed(1, 8),
+                     notificationIn  |-> Placed(9, 8),
+                     sendingTime     |-> Placed(17, 8),
+                     applSubId       |-> Placed(25, 4),
+                     partitionId     |-> Placed(29, 2),
+                     applMsgId       |-> Placed(31, 16),
+                     applId          |-> Placed(47, 1),
+                     applResendFlag  |-> Placed(48, 1),
+                     lastFragment    |-> Placed(49, 1),
+                     pad7            |-> Placed(50, 7) ],
+         sent  |-> Placed(1, 56) ] >>
+
+(* Rbc Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderMeComp7 ==
+    \A at \in DOMAIN LaidRbcHeaderMeComp7 :
+        LET laid == LaidRbcHeaderMeComp7[at]
+            read == DecodeRbcHeaderMeComp7(laid.sent)
+        IN  /\ EncodeRbcHeaderMeComp7(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Fills Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidFillsGrpComp ==
+    << [ value |-> [ fillPx           |-> Placed(1, 8),
+                     fillQty          |-> Placed(9, 8),
+                     fillMatchId      |-> Placed(17, 4),
+                     fillExecId       |-> Placed(21, 4),
+                     fillLiquidityInd |-> Placed(25, 1),
+                     pad7             |-> Placed(26, 7) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Fills Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutFillsGrpComp ==
+    \A at \in DOMAIN LaidFillsGrpComp :
+        LET laid == LaidFillsGrpComp[at]
+            read == DecodeFillsGrpComp(laid.sent)
+        IN  /\ EncodeFillsGrpComp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Event Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderEventGrpComp5 ==
+    << [ value |-> [ orderEventPx      |-> Placed(1, 8),
+                     orderEventQty     |-> Placed(9, 8),
+                     orderEventMatchId |-> Placed(17, 4),
+                     orderEventReason  |-> Placed(21, 1),
+                     pad3              |-> Placed(22, 3) ],
+         sent  |-> Placed(1, 24) ] >>
+
+(* Order Event Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutOrderEventGrpComp5 ==
+    \A at \in DOMAIN LaidOrderEventGrpComp5 :
+        LET laid == LaidOrderEventGrpComp5[at]
+            read == DecodeOrderEventGrpComp5(laid.sent)
+        IN  /\ EncodeOrderEventGrpComp5(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Exec Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderExecNotification ==
+    << [ value |-> [ pad2                  |-> Placed(1, 2),
+                     rbcHeaderMeComp       |-> LaidRbcHeaderMeComp7[1].value,
+                     orderId               |-> Placed(59, 8),
+                     clOrdId               |-> Placed(67, 8),
+                     origClOrdId           |-> Placed(75, 8),
+                     securityId            |-> Placed(83, 8),
+                     execId                |-> Placed(91, 8),
+                     leavesQty             |-> Placed(99, 8),
+                     cumQty                |-> Placed(107, 8),
+                     cxlQty                |-> Placed(115, 8),
+                     displayQty            |-> Placed(123, 8),
+                     marketSegmentId       |-> Placed(131, 4),
+                     orderIdSfx            |-> Placed(135, 4),
+                     execRestatementReason |-> Placed(139, 2),
+                     side                  |-> Placed(141, 1),
+                     ordStatus             |-> Placed(142, 1),
+                     execType              |-> Placed(143, 1),
+                     orderEventType        |-> Placed(144, 1),
+                     matchType             |-> Placed(145, 1),
+                     triggered             |-> Placed(146, 1),
+                     crossedIndicator      |-> Placed(147, 1),
+                     fixClOrdId            |-> Placed(148, 20),
+                     pad1                  |-> Placed(170, 1),
+                     fillsGrpComp          |-> <<LaidFillsGrpComp[1].value, LaidFillsGrpComp[1].value>>,
+                     orderEventGrpComp     |-> <<LaidOrderEventGrpComp5[1].value, LaidOrderEventGrpComp5[1].value>> ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderMeComp7[1].sent \o Placed(59, 109) \o <<2, 2>> \o Placed(170, 1) \o LaidFillsGrpComp[1].sent \o LaidFillsGrpComp[1].sent \o LaidOrderEventGrpComp5[1].sent \o LaidOrderEventGrpComp5[1].sent ] >>
+
+(* Order Exec Notification writes every byte where the model places it, and reads it from there *)
+LayoutOrderExecNotification ==
+    \A at \in DOMAIN LaidOrderExecNotification :
+        LET laid == LaidOrderExecNotification[at]
+            read == DecodeOrderExecNotification(laid.sent)
+        IN  /\ EncodeOrderExecNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderMeComp8 ==
+    << [ value |-> [ trdRegTsTimeOut |-> Placed(1, 8),
+                     notificationIn  |-> Placed(9, 8),
+                     sendingTime     |-> Placed(17, 8),
+                     applSubId       |-> Placed(25, 4),
+                     partitionId     |-> Placed(29, 2),
+                     applMsgId       |-> Placed(31, 16),
+                     applId          |-> Placed(47, 1),
+                     applResendFlag  |-> Placed(48, 1),
+                     lastFragment    |-> Placed(49, 1),
+                     pad7            |-> Placed(50, 7) ],
+         sent  |-> Placed(1, 56) ] >>
+
+(* Rbc Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderMeComp8 ==
+    \A at \in DOMAIN LaidRbcHeaderMeComp8 :
+        LET laid == LaidRbcHeaderMeComp8[at]
+            read == DecodeRbcHeaderMeComp8(laid.sent)
+        IN  /\ EncodeRbcHeaderMeComp8(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Fills Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidFillsGrpComp2 ==
+    << [ value |-> [ fillPx           |-> Placed(1, 8),
+                     fillQty          |-> Placed(9, 8),
+                     fillMatchId      |-> Placed(17, 4),
+                     fillExecId       |-> Placed(21, 4),
+                     fillLiquidityInd |-> Placed(25, 1),
+                     pad7             |-> Placed(26, 7) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Fills Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutFillsGrpComp2 ==
+    \A at \in DOMAIN LaidFillsGrpComp2 :
+        LET laid == LaidFillsGrpComp2[at]
+            read == DecodeFillsGrpComp2(laid.sent)
+        IN  /\ EncodeFillsGrpComp2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Event Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderEventGrpComp6 ==
+    << [ value |-> [ orderEventPx      |-> Placed(1, 8),
+                     orderEventQty     |-> Placed(9, 8),
+                     orderEventMatchId |-> Placed(17, 4),
+                     orderEventReason  |-> Placed(21, 1),
+                     pad3              |-> Placed(22, 3) ],
+         sent  |-> Placed(1, 24) ] >>
+
+(* Order Event Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutOrderEventGrpComp6 ==
+    \A at \in DOMAIN LaidOrderEventGrpComp6 :
+        LET laid == LaidOrderEventGrpComp6[at]
+            read == DecodeOrderEventGrpComp6(laid.sent)
+        IN  /\ EncodeOrderEventGrpComp6(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Exec Report Broadcast laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderExecReportBroadcast ==
+    LET first ==
+            [ pad2                   |-> Placed(1, 2),
+              rbcHeaderMeComp        |-> LaidRbcHeaderMeComp8[1].value,
+              orderId                |-> Placed(59, 8),
+              clOrdId                |-> Placed(67, 8),
+              origClOrdId            |-> Placed(75, 8),
+              securityId             |-> Placed(83, 8),
+              execId                 |-> Placed(91, 8),
+              trdRegTsEntryTime      |-> Placed(99, 8),
+              trdRegTsTimePriority   |-> Placed(107, 8),
+              price                  |-> Placed(115, 8),
+              leavesQty              |-> Placed(123, 8),
+              cumQty                 |-> Placed(131, 8),
+              cxlQty                 |-> Placed(139, 8),
+              orderQty               |-> Placed(147, 8),
+              displayQty             |-> Placed(155, 8),
+              displayLowQty          |-> Placed(163, 8),
+              displayHighQty         |-> Placed(171, 8),
+              stopPx                 |-> Placed(179, 8),
+              volumeDiscoveryPrice   |-> Placed(187, 8),
+              pegOffsetValueAbs      |-> Placed(195, 8),
+              pegOffsetValuePct      |-> Placed(203, 8),
+              quoteId                |-> Placed(211, 8),
+              marketSegmentId        |-> Placed(219, 4),
+              orderIdSfx             |-> Placed(223, 4),
+              expireDate             |-> Placed(227, 4),
+              matchInstCrossId       |-> Placed(231, 4),
+              partyIdExecutingUnit   |-> Placed(235, 4),
+              partyIdSessionId       |-> Placed(239, 4),
+              partyIdExecutingTrader |-> Placed(243, 4),
+              partyIdEnteringTrader  |-> Placed(247, 4),
+              execRestatementReason  |-> Placed(251, 2),
+              partyIdEnteringFirm    |-> Placed(253, 1),
+              ordStatus              |-> Placed(254, 1),
+              execType               |-> Placed(255, 1),
+              orderEventType         |-> Placed(256, 1),
+              matchType              |-> Placed(257, 1),
+              side                   |-> Placed(258, 1),
+              ordType                |-> Placed(259, 1),
+              tradingCapacity        |-> Placed(260, 1),
+              timeInForce            |-> Placed(261, 1),
+              execInst               |-> Placed(262, 1),
+              tradingSessionSubId    |-> Placed(263, 1),
+              applSeqIndicator       |-> Placed(264, 1),
+              partyEnteringFirm      |-> Placed(265, 5),
+              partyEnteringTrader    |-> Placed(270, 6),
+              partyExecutingFirm     |-> Placed(276, 5),
+              partyExecutingTrader   |-> Placed(281, 6),
+              freeText1              |-> Placed(287, 12),
+              freeText2              |-> Placed(299, 12),
+              freeText4              |-> Placed(311, 16),
+              fixClOrdId             |-> Placed(327, 20),
+              triggered              |-> Placed(349, 1),
+              crossedIndicator       |-> Placed(350, 1),
+              tradeAtCloseOptIn      |-> Placed(351, 1),
+              pad3                   |-> Placed(352, 3),
+              fillsGrpComp           |-> <<LaidFillsGrpComp2[1].value, LaidFillsGrpComp2[1].value>>,
+              orderEventGrpComp      |-> <<LaidOrderEventGrpComp6[1].value, LaidOrderEventGrpComp6[1].value>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderMeComp8[1].sent \o Placed(59, 288) \o <<2, 2>> \o Placed(349, 6) \o LaidFillsGrpComp2[1].sent \o LaidFillsGrpComp2[1].sent \o LaidOrderEventGrpComp6[1].sent \o LaidOrderEventGrpComp6[1].sent ],
+       [ value |-> [first EXCEPT !.pad2 = Paged(1, 2), !.orderId = Paged(59, 8), !.clOrdId = Paged(67, 8), !.origClOrdId = Paged(75, 8), !.securityId = Paged(83, 8), !.execId = Paged(91, 8), !.trdRegTsEntryTime = Paged(99, 8), !.trdRegTsTimePriority = Paged(107, 8), !.price = Paged(115, 8), !.leavesQty = Paged(123, 8), !.cumQty = Paged(131, 8), !.cxlQty = Paged(139, 8), !.orderQty = Paged(147, 8), !.displayQty = Paged(155, 8), !.displayLowQty = Paged(163, 8), !.displayHighQty = Paged(171, 8), !.stopPx = Paged(179, 8), !.volumeDiscoveryPrice = Paged(187, 8), !.pegOffsetValueAbs = Paged(195, 8), !.pegOffsetValuePct = Paged(203, 8), !.quoteId = Paged(211, 8), !.marketSegmentId = Paged(219, 4), !.orderIdSfx = Paged(223, 4), !.expireDate = Paged(227, 4), !.matchInstCrossId = Paged(231, 4), !.partyIdExecutingUnit = Paged(235, 4), !.partyIdSessionId = Paged(239, 4), !.partyIdExecutingTrader = Paged(243, 4), !.partyIdEnteringTrader = Paged(247, 4), !.execRestatementReason = Paged(251, 2), !.partyIdEnteringFirm = Paged(253, 1), !.ordStatus = Paged(254, 1), !.execType = Paged(255, 1), !.orderEventType = Paged(256, 1), !.matchType = Paged(257, 1), !.side = Paged(258, 1), !.ordType = Paged(259, 1), !.tradingCapacity = Paged(260, 1), !.timeInForce = Paged(261, 1), !.execInst = Paged(262, 1), !.tradingSessionSubId = Paged(263, 1), !.applSeqIndicator = Paged(264, 1), !.partyEnteringFirm = Paged(265, 5), !.partyEnteringTrader = Paged(270, 6), !.partyExecutingFirm = Paged(276, 5), !.partyExecutingTrader = Paged(281, 6), !.freeText1 = Paged(287, 12), !.freeText2 = Paged(299, 12), !.freeText4 = Paged(311, 16), !.fixClOrdId = Paged(327, 20), !.triggered = Paged(349, 1), !.crossedIndicator = Paged(350, 1), !.tradeAtCloseOptIn = Paged(351, 1), !.pad3 = Paged(352, 3)],
+         sent  |-> Paged(1, 2) \o LaidRbcHeaderMeComp8[1].sent \o Paged(59, 288) \o <<2, 2>> \o Paged(349, 6) \o LaidFillsGrpComp2[1].sent \o LaidFillsGrpComp2[1].sent \o LaidOrderEventGrpComp6[1].sent \o LaidOrderEventGrpComp6[1].sent ] >>
+
+(* Order Exec Report Broadcast writes every byte where the model places it, and reads it from there *)
+LayoutOrderExecReportBroadcast ==
+    \A at \in DOMAIN LaidOrderExecReportBroadcast :
+        LET laid == LaidOrderExecReportBroadcast[at]
+            read == DecodeOrderExecReportBroadcast(laid.sent)
+        IN  /\ EncodeOrderExecReportBroadcast(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Response Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidResponseHeaderMeComp5 ==
+    << [ value |-> [ requestTime     |-> Placed(1, 8),
+                     trdRegTsTimeIn  |-> Placed(9, 8),
+                     trdRegTsTimeOut |-> Placed(17, 8),
+                     responseIn      |-> Placed(25, 8),
+                     sendingTime     |-> Placed(33, 8),
+                     msgSeqNum       |-> Placed(41, 4),
+                     partitionId     |-> Placed(45, 2),
+                     applId          |-> Placed(47, 1),
+                     applMsgId       |-> Placed(48, 16),
+                     lastFragment    |-> Placed(64, 1) ],
+         sent  |-> Placed(1, 64) ] >>
+
+(* Response Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutResponseHeaderMeComp5 ==
+    \A at \in DOMAIN LaidResponseHeaderMeComp5 :
+        LET laid == LaidResponseHeaderMeComp5[at]
+            read == DecodeResponseHeaderMeComp5(laid.sent)
+        IN  /\ EncodeResponseHeaderMeComp5(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Fills Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidFillsGrpComp3 ==
+    << [ value |-> [ fillPx           |-> Placed(1, 8),
+                     fillQty          |-> Placed(9, 8),
+                     fillMatchId      |-> Placed(17, 4),
+                     fillExecId       |-> Placed(21, 4),
+                     fillLiquidityInd |-> Placed(25, 1),
+                     pad7             |-> Placed(26, 7) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Fills Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutFillsGrpComp3 ==
+    \A at \in DOMAIN LaidFillsGrpComp3 :
+        LET laid == LaidFillsGrpComp3[at]
+            read == DecodeFillsGrpComp3(laid.sent)
+        IN  /\ EncodeFillsGrpComp3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Event Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderEventGrpComp7 ==
+    << [ value |-> [ orderEventPx      |-> Placed(1, 8),
+                     orderEventQty     |-> Placed(9, 8),
+                     orderEventMatchId |-> Placed(17, 4),
+                     orderEventReason  |-> Placed(21, 1),
+                     pad3              |-> Placed(22, 3) ],
+         sent  |-> Placed(1, 24) ] >>
+
+(* Order Event Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutOrderEventGrpComp7 ==
+    \A at \in DOMAIN LaidOrderEventGrpComp7 :
+        LET laid == LaidOrderEventGrpComp7[at]
+            read == DecodeOrderEventGrpComp7(laid.sent)
+        IN  /\ EncodeOrderEventGrpComp7(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Exec Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderExecResponse ==
+    << [ value |-> [ pad2                      |-> Placed(1, 2),
+                     responseHeaderMeComp      |-> LaidResponseHeaderMeComp5[1].value,
+                     orderId                   |-> Placed(67, 8),
+                     clOrdId                   |-> Placed(75, 8),
+                     origClOrdId               |-> Placed(83, 8),
+                     securityId                |-> Placed(91, 8),
+                     execId                    |-> Placed(99, 8),
+                     trdRegTsEntryTime         |-> Placed(107, 8),
+                     trdRegTsTimePriority      |-> Placed(115, 8),
+                     leavesQty                 |-> Placed(123, 8),
+                     cumQty                    |-> Placed(131, 8),
+                     cxlQty                    |-> Placed(139, 8),
+                     displayQty                |-> Placed(147, 8),
+                     marketSegmentId           |-> Placed(155, 4),
+                     orderIdSfx                |-> Placed(159, 4),
+                     execRestatementReason     |-> Placed(163, 2),
+                     side                      |-> Placed(165, 1),
+                     ordStatus                 |-> Placed(166, 1),
+                     execType                  |-> Placed(167, 1),
+                     matchType                 |-> Placed(168, 1),
+                     triggered                 |-> Placed(169, 1),
+                     crossedIndicator          |-> Placed(170, 1),
+                     transactionDelayIndicator |-> Placed(171, 1),
+                     pad5                      |-> Placed(174, 5),
+                     fillsGrpComp              |-> <<LaidFillsGrpComp3[1].value, LaidFillsGrpComp3[1].value>>,
+                     orderEventGrpComp         |-> <<LaidOrderEventGrpComp7[1].value, LaidOrderEventGrpComp7[1].value>> ],
+         sent  |-> Placed(1, 2) \o LaidResponseHeaderMeComp5[1].sent \o Placed(67, 105) \o <<2, 2>> \o Placed(174, 5) \o LaidFillsGrpComp3[1].sent \o LaidFillsGrpComp3[1].sent \o LaidOrderEventGrpComp7[1].sent \o LaidOrderEventGrpComp7[1].sent ] >>
+
+(* Order Exec Response writes every byte where the model places it, and reads it from there *)
+LayoutOrderExecResponse ==
+    \A at \in DOMAIN LaidOrderExecResponse :
+        LET laid == LaidOrderExecResponse[at]
+            read == DecodeOrderExecResponse(laid.sent)
+        IN  /\ EncodeOrderExecResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderComp3 ==
+    << [ value |-> [ sendingTime    |-> Placed(1, 8),
+                     applSeqNum     |-> Placed(9, 8),
+                     applSubId      |-> Placed(17, 4),
+                     partitionId    |-> Placed(21, 2),
+                     applResendFlag |-> Placed(23, 1),
+                     applId         |-> Placed(24, 1),
+                     lastFragment   |-> Placed(25, 1),
+                     pad7           |-> Placed(26, 7) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Rbc Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderComp3 ==
+    \A at \in DOMAIN LaidRbcHeaderComp3 :
+        LET laid == LaidRbcHeaderComp3[at]
+            read == DecodeRbcHeaderComp3(laid.sent)
+        IN  /\ EncodeRbcHeaderComp3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Party Action Report laid out: what each field holds, and the bytes the model sends it as *)
+LaidPartyActionReport ==
+    << [ value |-> [ pad2                             |-> Placed(1, 2),
+                     rbcHeaderComp                    |-> LaidRbcHeaderComp3[1].value,
+                     transactTime                     |-> Placed(35, 8),
+                     tradeDate                        |-> Placed(43, 4),
+                     requestingPartyIdExecutingTrader |-> Placed(47, 4),
+                     partyIdExecutingUnit             |-> Placed(51, 4),
+                     partyIdExecutingTrader           |-> Placed(55, 4),
+                     requestingPartyIdExecutingSystem |-> Placed(59, 4),
+                     marketId                         |-> Placed(63, 2),
+                     partyActionType                  |-> Placed(65, 1),
+                     requestingPartyIdEnteringFirm    |-> Placed(66, 1) ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderComp3[1].sent \o Placed(35, 32) ] >>
+
+(* Party Action Report writes every byte where the model places it, and reads it from there *)
+LayoutPartyActionReport ==
+    \A at \in DOMAIN LaidPartyActionReport :
+        LET laid == LaidPartyActionReport[at]
+            read == DecodePartyActionReport(laid.sent)
+        IN  /\ EncodePartyActionReport(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderComp4 ==
+    << [ value |-> [ sendingTime    |-> Placed(1, 8),
+                     applSeqNum     |-> Placed(9, 8),
+                     applSubId      |-> Placed(17, 4),
+                     partitionId    |-> Placed(21, 2),
+                     applResendFlag |-> Placed(23, 1),
+                     applId         |-> Placed(24, 1),
+                     lastFragment   |-> Placed(25, 1),
+                     pad7           |-> Placed(26, 7) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Rbc Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderComp4 ==
+    \A at \in DOMAIN LaidRbcHeaderComp4 :
+        LET laid == LaidRbcHeaderComp4[at]
+            read == DecodeRbcHeaderComp4(laid.sent)
+        IN  /\ EncodeRbcHeaderComp4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Party Entitlements Update Report laid out: what each field holds, and the bytes the model sends it as *)
+LaidPartyEntitlementsUpdateReport ==
+    << [ value |-> [ pad2                             |-> Placed(1, 2),
+                     rbcHeaderComp                    |-> LaidRbcHeaderComp4[1].value,
+                     transactTime                     |-> Placed(35, 8),
+                     tradeDate                        |-> Placed(43, 4),
+                     partyDetailIdExecutingUnit       |-> Placed(47, 4),
+                     requestingPartyIdExecutingSystem |-> Placed(51, 4),
+                     marketId                         |-> Placed(55, 2),
+                     listUpdateAction                 |-> Placed(57, 1),
+                     requestingPartyEnteringFirm      |-> Placed(58, 9),
+                     requestingPartyClearingFirm      |-> Placed(67, 9),
+                     partyDetailStatus                |-> Placed(76, 1),
+                     pad6                             |-> Placed(77, 6) ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderComp4[1].sent \o Placed(35, 48) ] >>
+
+(* Party Entitlements Update Report writes every byte where the model places it, and reads it from there *)
+LayoutPartyEntitlementsUpdateReport ==
+    \A at \in DOMAIN LaidPartyEntitlementsUpdateReport :
+        LET laid == LaidPartyEntitlementsUpdateReport[at]
+            read == DecodePartyEntitlementsUpdateReport(laid.sent)
+        IN  /\ EncodePartyEntitlementsUpdateReport(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Nr Response Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidNrResponseHeaderMeComp9 ==
+    << [ value |-> [ requestTime     |-> Placed(1, 8),
+                     trdRegTsTimeIn  |-> Placed(9, 8),
+                     trdRegTsTimeOut |-> Placed(17, 8),
+                     responseIn      |-> Placed(25, 8),
+                     sendingTime     |-> Placed(33, 8),
+                     msgSeqNum       |-> Placed(41, 4),
+                     lastFragment    |-> Placed(45, 1),
+                     pad3            |-> Placed(46, 3) ],
+         sent  |-> Placed(1, 48) ] >>
+
+(* Nr Response Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutNrResponseHeaderMeComp9 ==
+    \A at \in DOMAIN LaidNrResponseHeaderMeComp9 :
+        LET laid == LaidNrResponseHeaderMeComp9[at]
+            read == DecodeNrResponseHeaderMeComp9(laid.sent)
+        IN  /\ EncodeNrResponseHeaderMeComp9(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ping Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidPingResponse ==
+    << [ value |-> [ pad2                   |-> Placed(1, 2),
+                     nrResponseHeaderMeComp |-> LaidNrResponseHeaderMeComp9[1].value,
+                     transactTime           |-> Placed(51, 8) ],
+         sent  |-> Placed(1, 2) \o LaidNrResponseHeaderMeComp9[1].sent \o Placed(51, 8) ] >>
+
+(* Ping Response writes every byte where the model places it, and reads it from there *)
+LayoutPingResponse ==
+    \A at \in DOMAIN LaidPingResponse :
+        LET laid == LaidPingResponse[at]
+            read == DecodePingResponse(laid.sent)
+        IN  /\ EncodePingResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Nr Response Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidNrResponseHeaderMeComp10 ==
+    << [ value |-> [ requestTime     |-> Placed(1, 8),
+                     trdRegTsTimeIn  |-> Placed(9, 8),
+                     trdRegTsTimeOut |-> Placed(17, 8),
+                     responseIn      |-> Placed(25, 8),
+                     sendingTime     |-> Placed(33, 8),
+                     msgSeqNum       |-> Placed(41, 4),
+                     lastFragment    |-> Placed(45, 1),
+                     pad3            |-> Placed(46, 3) ],
+         sent  |-> Placed(1, 48) ] >>
+
+(* Nr Response Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutNrResponseHeaderMeComp10 ==
+    \A at \in DOMAIN LaidNrResponseHeaderMeComp10 :
+        LET laid == LaidNrResponseHeaderMeComp10[at]
+            read == DecodeNrResponseHeaderMeComp10(laid.sent)
+        IN  /\ EncodeNrResponseHeaderMeComp10(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Risk Limits Rpt Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRiskLimitsRptGrpComp ==
+    << [ value |-> [ riskLimitAmount              |-> Placed(1, 8),
+                     riskLimitOpenAmount          |-> Placed(9, 8),
+                     riskLimitNetPositionAmount   |-> Placed(17, 8),
+                     activationDate               |-> Placed(25, 4),
+                     riskLimitType                |-> Placed(29, 1),
+                     riskLimitRequestingPartyRole |-> Placed(30, 1),
+                     riskLimitViolationIndicator  |-> Placed(31, 1),
+                     riskLimitGroup               |-> Placed(32, 3),
+                     pad6                         |-> Placed(35, 6) ],
+         sent  |-> Placed(1, 40) ] >>
+
+(* Risk Limits Rpt Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutRiskLimitsRptGrpComp ==
+    \A at \in DOMAIN LaidRiskLimitsRptGrpComp :
+        LET laid == LaidRiskLimitsRptGrpComp[at]
+            read == DecodeRiskLimitsRptGrpComp(laid.sent)
+        IN  /\ EncodeRiskLimitsRptGrpComp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Pre Trade Risk Limit Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidPreTradeRiskLimitResponse ==
+    << [ value |-> [ pad2                     |-> Placed(1, 2),
+                     nrResponseHeaderMeComp   |-> LaidNrResponseHeaderMeComp10[1].value,
+                     riskLimitReportId        |-> Placed(51, 8),
+                     marketSegmentId          |-> Placed(59, 4),
+                     partyDetailStatus        |-> Placed(64, 1),
+                     partyDetailExecutingUnit |-> Placed(65, 5),
+                     pad5                     |-> Placed(70, 5),
+                     riskLimitsRptGrpComp     |-> <<LaidRiskLimitsRptGrpComp[1].value, LaidRiskLimitsRptGrpComp[1].value>> ],
+         sent  |-> Placed(1, 2) \o LaidNrResponseHeaderMeComp10[1].sent \o Placed(51, 12) \o <<2>> \o Placed(64, 11) \o LaidRiskLimitsRptGrpComp[1].sent \o LaidRiskLimitsRptGrpComp[1].sent ] >>
+
+(* Pre Trade Risk Limit Response writes every byte where the model places it, and reads it from there *)
+LayoutPreTradeRiskLimitResponse ==
+    \A at \in DOMAIN LaidPreTradeRiskLimitResponse :
+        LET laid == LaidPreTradeRiskLimitResponse[at]
+            read == DecodePreTradeRiskLimitResponse(laid.sent)
+        IN  /\ EncodePreTradeRiskLimitResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderMeComp9 ==
+    << [ value |-> [ trdRegTsTimeOut |-> Placed(1, 8),
+                     notificationIn  |-> Placed(9, 8),
+                     sendingTime     |-> Placed(17, 8),
+                     applSubId       |-> Placed(25, 4),
+                     partitionId     |-> Placed(29, 2),
+                     applMsgId       |-> Placed(31, 16),
+                     applId          |-> Placed(47, 1),
+                     applResendFlag  |-> Placed(48, 1),
+                     lastFragment    |-> Placed(49, 1),
+                     pad7            |-> Placed(50, 7) ],
+         sent  |-> Placed(1, 56) ] >>
+
+(* Rbc Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderMeComp9 ==
+    \A at \in DOMAIN LaidRbcHeaderMeComp9 :
+        LET laid == LaidRbcHeaderMeComp9[at]
+            read == DecodeRbcHeaderMeComp9(laid.sent)
+        IN  /\ EncodeRbcHeaderMeComp9(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Not Affected Securities Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidNotAffectedSecuritiesGrpComp3 ==
+    << [ value |-> [ notAffectedSecurityId |-> Placed(1, 8) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Not Affected Securities Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutNotAffectedSecuritiesGrpComp3 ==
+    \A at \in DOMAIN LaidNotAffectedSecuritiesGrpComp3 :
+        LET laid == LaidNotAffectedSecuritiesGrpComp3[at]
+            read == DecodeNotAffectedSecuritiesGrpComp3(laid.sent)
+        IN  /\ EncodeNotAffectedSecuritiesGrpComp3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Activation Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteActivationNotification ==
+    << [ value |-> [ pad2                         |-> Placed(1, 2),
+                     rbcHeaderMeComp              |-> LaidRbcHeaderMeComp9[1].value,
+                     massActionReportId           |-> Placed(59, 8),
+                     marketSegmentId              |-> Placed(67, 4),
+                     partyIdEnteringTrader        |-> Placed(71, 4),
+                     partyIdEnteringFirm          |-> Placed(77, 1),
+                     massActionType               |-> Placed(78, 1),
+                     massActionReason             |-> Placed(79, 1),
+                     pad3                         |-> Placed(80, 3),
+                     notAffectedSecuritiesGrpComp |-> <<LaidNotAffectedSecuritiesGrpComp3[1].value, LaidNotAffectedSecuritiesGrpComp3[1].value>> ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderMeComp9[1].sent \o Placed(59, 16) \o <<2, 0>> \o Placed(77, 6) \o LaidNotAffectedSecuritiesGrpComp3[1].sent \o LaidNotAffectedSecuritiesGrpComp3[1].sent ] >>
+
+(* Quote Activation Notification writes every byte where the model places it, and reads it from there *)
+LayoutQuoteActivationNotification ==
+    \A at \in DOMAIN LaidQuoteActivationNotification :
+        LET laid == LaidQuoteActivationNotification[at]
+            read == DecodeQuoteActivationNotification(laid.sent)
+        IN  /\ EncodeQuoteActivationNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Nr Response Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidNrResponseHeaderMeComp11 ==
+    << [ value |-> [ requestTime     |-> Placed(1, 8),
+                     trdRegTsTimeIn  |-> Placed(9, 8),
+                     trdRegTsTimeOut |-> Placed(17, 8),
+                     responseIn      |-> Placed(25, 8),
+                     sendingTime     |-> Placed(33, 8),
+                     msgSeqNum       |-> Placed(41, 4),
+                     lastFragment    |-> Placed(45, 1),
+                     pad3            |-> Placed(46, 3) ],
+         sent  |-> Placed(1, 48) ] >>
+
+(* Nr Response Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutNrResponseHeaderMeComp11 ==
+    \A at \in DOMAIN LaidNrResponseHeaderMeComp11 :
+        LET laid == LaidNrResponseHeaderMeComp11[at]
+            read == DecodeNrResponseHeaderMeComp11(laid.sent)
+        IN  /\ EncodeNrResponseHeaderMeComp11(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Not Affected Securities Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidNotAffectedSecuritiesGrpComp4 ==
+    << [ value |-> [ notAffectedSecurityId |-> Placed(1, 8) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Not Affected Securities Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutNotAffectedSecuritiesGrpComp4 ==
+    \A at \in DOMAIN LaidNotAffectedSecuritiesGrpComp4 :
+        LET laid == LaidNotAffectedSecuritiesGrpComp4[at]
+            read == DecodeNotAffectedSecuritiesGrpComp4(laid.sent)
+        IN  /\ EncodeNotAffectedSecuritiesGrpComp4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Activation Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteActivationResponse ==
+    << [ value |-> [ pad2                         |-> Placed(1, 2),
+                     nrResponseHeaderMeComp       |-> LaidNrResponseHeaderMeComp11[1].value,
+                     massActionReportId           |-> Placed(51, 8),
+                     pad6                         |-> Placed(61, 6),
+                     notAffectedSecuritiesGrpComp |-> <<LaidNotAffectedSecuritiesGrpComp4[1].value, LaidNotAffectedSecuritiesGrpComp4[1].value>> ],
+         sent  |-> Placed(1, 2) \o LaidNrResponseHeaderMeComp11[1].sent \o Placed(51, 8) \o <<2, 0>> \o Placed(61, 6) \o LaidNotAffectedSecuritiesGrpComp4[1].sent \o LaidNotAffectedSecuritiesGrpComp4[1].sent ] >>
+
+(* Quote Activation Response writes every byte where the model places it, and reads it from there *)
+LayoutQuoteActivationResponse ==
+    \A at \in DOMAIN LaidQuoteActivationResponse :
+        LET laid == LaidQuoteActivationResponse[at]
+            read == DecodeQuoteActivationResponse(laid.sent)
+        IN  /\ EncodeQuoteActivationResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderMeComp10 ==
+    << [ value |-> [ trdRegTsTimeOut |-> Placed(1, 8),
+                     notificationIn  |-> Placed(9, 8),
+                     sendingTime     |-> Placed(17, 8),
+                     applSubId       |-> Placed(25, 4),
+                     partitionId     |-> Placed(29, 2),
+                     applMsgId       |-> Placed(31, 16),
+                     applId          |-> Placed(47, 1),
+                     applResendFlag  |-> Placed(48, 1),
+                     lastFragment    |-> Placed(49, 1),
+                     pad7            |-> Placed(50, 7) ],
+         sent  |-> Placed(1, 56) ] >>
+
+(* Rbc Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderMeComp10 ==
+    \A at \in DOMAIN LaidRbcHeaderMeComp10 :
+        LET laid == LaidRbcHeaderMeComp10[at]
+            read == DecodeRbcHeaderMeComp10(laid.sent)
+        IN  /\ EncodeRbcHeaderMeComp10(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Event Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteEventGrpComp ==
+    << [ value |-> [ securityId             |-> Placed(1, 8),
+                     quoteEventPx           |-> Placed(9, 8),
+                     quoteEventQty          |-> Placed(17, 8),
+                     quoteMsgId             |-> Placed(25, 8),
+                     quoteEventMatchId      |-> Placed(33, 4),
+                     quoteEventExecId       |-> Placed(37, 4),
+                     quoteEventType         |-> Placed(41, 1),
+                     quoteEventSide         |-> Placed(42, 1),
+                     quoteEventLiquidityInd |-> Placed(43, 1),
+                     quoteEventReason       |-> Placed(44, 1),
+                     pad4                   |-> Placed(45, 4) ],
+         sent  |-> Placed(1, 48) ] >>
+
+(* Quote Event Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutQuoteEventGrpComp ==
+    \A at \in DOMAIN LaidQuoteEventGrpComp :
+        LET laid == LaidQuoteEventGrpComp[at]
+            read == DecodeQuoteEventGrpComp(laid.sent)
+        IN  /\ EncodeQuoteEventGrpComp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Execution Report laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteExecutionReport ==
+    << [ value |-> [ pad2              |-> Placed(1, 2),
+                     rbcHeaderMeComp   |-> LaidRbcHeaderMeComp10[1].value,
+                     execId            |-> Placed(59, 8),
+                     marketSegmentId   |-> Placed(67, 4),
+                     pad3              |-> Placed(72, 3),
+                     quoteEventGrpComp |-> <<LaidQuoteEventGrpComp[1].value, LaidQuoteEventGrpComp[1].value>> ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderMeComp10[1].sent \o Placed(59, 12) \o <<2>> \o Placed(72, 3) \o LaidQuoteEventGrpComp[1].sent \o LaidQuoteEventGrpComp[1].sent ] >>
+
+(* Quote Execution Report writes every byte where the model places it, and reads it from there *)
+LayoutQuoteExecutionReport ==
+    \A at \in DOMAIN LaidQuoteExecutionReport :
+        LET laid == LaidQuoteExecutionReport[at]
+            read == DecodeQuoteExecutionReport(laid.sent)
+        IN  /\ EncodeQuoteExecutionReport(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderMeComp11 ==
+    << [ value |-> [ trdRegTsTimeOut |-> Placed(1, 8),
+                     notificationIn  |-> Placed(9, 8),
+                     sendingTime     |-> Placed(17, 8),
+                     applSubId       |-> Placed(25, 4),
+                     partitionId     |-> Placed(29, 2),
+                     applMsgId       |-> Placed(31, 16),
+                     applId          |-> Placed(47, 1),
+                     applResendFlag  |-> Placed(48, 1),
+                     lastFragment    |-> Placed(49, 1),
+                     pad7            |-> Placed(50, 7) ],
+         sent  |-> Placed(1, 56) ] >>
+
+(* Rbc Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderMeComp11 ==
+    \A at \in DOMAIN LaidRbcHeaderMeComp11 :
+        LET laid == LaidRbcHeaderMeComp11[at]
+            read == DecodeRbcHeaderMeComp11(laid.sent)
+        IN  /\ EncodeRbcHeaderMeComp11(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rfq Broadcast laid out: what each field holds, and the bytes the model sends it as *)
+LaidRfqBroadcast ==
+    << [ value |-> [ pad2               |-> Placed(1, 2),
+                     rbcHeaderMeComp    |-> LaidRbcHeaderMeComp11[1].value,
+                     securityId         |-> Placed(59, 8),
+                     execId             |-> Placed(67, 8),
+                     orderQty           |-> Placed(75, 8),
+                     marketSegmentId    |-> Placed(83, 4),
+                     side               |-> Placed(87, 1),
+                     partyExecutingFirm |-> Placed(88, 5),
+                     pad6               |-> Placed(93, 6) ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderMeComp11[1].sent \o Placed(59, 40) ] >>
+
+(* Rfq Broadcast writes every byte where the model places it, and reads it from there *)
+LayoutRfqBroadcast ==
+    \A at \in DOMAIN LaidRfqBroadcast :
+        LET laid == LaidRfqBroadcast[at]
+            read == DecodeRfqBroadcast(laid.sent)
+        IN  /\ EncodeRfqBroadcast(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderMeComp12 ==
+    << [ value |-> [ trdRegTsTimeOut |-> Placed(1, 8),
+                     notificationIn  |-> Placed(9, 8),
+                     sendingTime     |-> Placed(17, 8),
+                     applSubId       |-> Placed(25, 4),
+                     partitionId     |-> Placed(29, 2),
+                     applMsgId       |-> Placed(31, 16),
+                     applId          |-> Placed(47, 1),
+                     applResendFlag  |-> Placed(48, 1),
+                     lastFragment    |-> Placed(49, 1),
+                     pad7            |-> Placed(50, 7) ],
+         sent  |-> Placed(1, 56) ] >>
+
+(* Rbc Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderMeComp12 ==
+    \A at \in DOMAIN LaidRbcHeaderMeComp12 :
+        LET laid == LaidRbcHeaderMeComp12[at]
+            read == DecodeRbcHeaderMeComp12(laid.sent)
+        IN  /\ EncodeRbcHeaderMeComp12(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rfq Reject Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidRfqRejectNotification ==
+    << [ value |-> [ pad2                     |-> Placed(1, 2),
+                     rbcHeaderMeComp          |-> LaidRbcHeaderMeComp12[1].value,
+                     securityId               |-> Placed(59, 8),
+                     execId                   |-> Placed(67, 8),
+                     quoteId                  |-> Placed(75, 8),
+                     marketSegmentId          |-> Placed(83, 4),
+                     quoteRequestRejectReason |-> Placed(87, 1),
+                     partyExecutingFirm       |-> Placed(88, 5),
+                     pad6                     |-> Placed(93, 6) ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderMeComp12[1].sent \o Placed(59, 40) ] >>
+
+(* Rfq Reject Notification writes every byte where the model places it, and reads it from there *)
+LayoutRfqRejectNotification ==
+    \A at \in DOMAIN LaidRfqRejectNotification :
+        LET laid == LaidRfqRejectNotification[at]
+            read == DecodeRfqRejectNotification(laid.sent)
+        IN  /\ EncodeRfqRejectNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Nr Response Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidNrResponseHeaderMeComp12 ==
+    << [ value |-> [ requestTime     |-> Placed(1, 8),
+                     trdRegTsTimeIn  |-> Placed(9, 8),
+                     trdRegTsTimeOut |-> Placed(17, 8),
+                     responseIn      |-> Placed(25, 8),
+                     sendingTime     |-> Placed(33, 8),
+                     msgSeqNum       |-> Placed(41, 4),
+                     lastFragment    |-> Placed(45, 1),
+                     pad3            |-> Placed(46, 3) ],
+         sent  |-> Placed(1, 48) ] >>
+
+(* Nr Response Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutNrResponseHeaderMeComp12 ==
+    \A at \in DOMAIN LaidNrResponseHeaderMeComp12 :
+        LET laid == LaidNrResponseHeaderMeComp12[at]
+            read == DecodeNrResponseHeaderMeComp12(laid.sent)
+        IN  /\ EncodeNrResponseHeaderMeComp12(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rfq Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidRfqResponse ==
+    << [ value |-> [ pad2                   |-> Placed(1, 2),
+                     nrResponseHeaderMeComp |-> LaidNrResponseHeaderMeComp12[1].value,
+                     execId                 |-> Placed(51, 8) ],
+         sent  |-> Placed(1, 2) \o LaidNrResponseHeaderMeComp12[1].sent \o Placed(51, 8) ] >>
+
+(* Rfq Response writes every byte where the model places it, and reads it from there *)
+LayoutRfqResponse ==
+    \A at \in DOMAIN LaidRfqResponse :
+        LET laid == LaidRfqResponse[at]
+            read == DecodeRfqResponse(laid.sent)
+        IN  /\ EncodeRfqResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderMeComp13 ==
+    << [ value |-> [ trdRegTsTimeOut |-> Placed(1, 8),
+                     notificationIn  |-> Placed(9, 8),
+                     sendingTime     |-> Placed(17, 8),
+                     applSubId       |-> Placed(25, 4),
+                     partitionId     |-> Placed(29, 2),
+                     applMsgId       |-> Placed(31, 16),
+                     applId          |-> Placed(47, 1),
+                     applResendFlag  |-> Placed(48, 1),
+                     lastFragment    |-> Placed(49, 1),
+                     pad7            |-> Placed(50, 7) ],
+         sent  |-> Placed(1, 56) ] >>
+
+(* Rbc Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderMeComp13 ==
+    \A at \in DOMAIN LaidRbcHeaderMeComp13 :
+        LET laid == LaidRbcHeaderMeComp13[at]
+            read == DecodeRbcHeaderMeComp13(laid.sent)
+        IN  /\ EncodeRbcHeaderMeComp13(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rfq Specialist Broadcast laid out: what each field holds, and the bytes the model sends it as *)
+LaidRfqSpecialistBroadcast ==
+    << [ value |-> [ pad2               |-> Placed(1, 2),
+                     rbcHeaderMeComp    |-> LaidRbcHeaderMeComp13[1].value,
+                     securityId         |-> Placed(59, 8),
+                     execId             |-> Placed(67, 8),
+                     orderQty           |-> Placed(75, 8),
+                     quoteId            |-> Placed(83, 8),
+                     marketSegmentId    |-> Placed(91, 4),
+                     side               |-> Placed(95, 1),
+                     partyExecutingFirm |-> Placed(96, 5),
+                     pad6               |-> Placed(101, 6) ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderMeComp13[1].sent \o Placed(59, 48) ] >>
+
+(* Rfq Specialist Broadcast writes every byte where the model places it, and reads it from there *)
+LayoutRfqSpecialistBroadcast ==
+    \A at \in DOMAIN LaidRfqSpecialistBroadcast :
+        LET laid == LaidRfqSpecialistBroadcast[at]
+            read == DecodeRfqSpecialistBroadcast(laid.sent)
+        IN  /\ EncodeRfqSpecialistBroadcast(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Nr Response Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidNrResponseHeaderMeComp13 ==
+    << [ value |-> [ requestTime     |-> Placed(1, 8),
+                     trdRegTsTimeIn  |-> Placed(9, 8),
+                     trdRegTsTimeOut |-> Placed(17, 8),
+                     responseIn      |-> Placed(25, 8),
+                     sendingTime     |-> Placed(33, 8),
+                     msgSeqNum       |-> Placed(41, 4),
+                     lastFragment    |-> Placed(45, 1),
+                     pad3            |-> Placed(46, 3) ],
+         sent  |-> Placed(1, 48) ] >>
+
+(* Nr Response Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutNrResponseHeaderMeComp13 ==
+    \A at \in DOMAIN LaidNrResponseHeaderMeComp13 :
+        LET laid == LaidNrResponseHeaderMeComp13[at]
+            read == DecodeNrResponseHeaderMeComp13(laid.sent)
+        IN  /\ EncodeNrResponseHeaderMeComp13(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Reject laid out: what each field holds, and the bytes the model sends it as *)
+LaidReject ==
+    << [ value |-> [ pad2                   |-> Placed(1, 2),
+                     nrResponseHeaderMeComp |-> LaidNrResponseHeaderMeComp13[1].value,
+                     sessionRejectReason    |-> Placed(51, 4),
+                     sessionStatus          |-> Placed(57, 1),
+                     pad1                   |-> Placed(58, 1),
+                     varText                |-> Placed(59, 3),
+                     alignmentPadding       |-> Placed(62, 3) ],
+         sent  |-> Placed(1, 2) \o LaidNrResponseHeaderMeComp13[1].sent \o Placed(51, 4) \o <<3, 0>> \o Placed(57, 8) ] >>
+
+(* Reject writes every byte where the model places it, and reads it from there *)
+LayoutReject ==
+    \A at \in DOMAIN LaidReject :
+        LET laid == LaidReject[at]
+            read == DecodeReject(laid.sent)
+        IN  /\ EncodeReject(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Response Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidResponseHeaderComp6 ==
+    << [ value |-> [ requestTime |-> Placed(1, 8),
+                     sendingTime |-> Placed(9, 8),
+                     msgSeqNum   |-> Placed(17, 4),
+                     pad4        |-> Placed(21, 4) ],
+         sent  |-> Placed(1, 24) ] >>
+
+(* Response Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutResponseHeaderComp6 ==
+    \A at \in DOMAIN LaidResponseHeaderComp6 :
+        LET laid == LaidResponseHeaderComp6[at]
+            read == DecodeResponseHeaderComp6(laid.sent)
+        IN  /\ EncodeResponseHeaderComp6(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Retransmit Me Message Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidRetransmitMeMessageResponse ==
+    << [ value |-> [ pad2                  |-> Placed(1, 2),
+                     responseHeaderComp    |-> LaidResponseHeaderComp6[1].value,
+                     applTotalMessageCount |-> Placed(27, 2),
+                     applEndMsgId          |-> Placed(29, 16),
+                     refApplLastMsgId      |-> Placed(45, 16),
+                     pad6                  |-> Placed(61, 6) ],
+         sent  |-> Placed(1, 2) \o LaidResponseHeaderComp6[1].sent \o Placed(27, 40) ] >>
+
+(* Retransmit Me Message Response writes every byte where the model places it, and reads it from there *)
+LayoutRetransmitMeMessageResponse ==
+    \A at \in DOMAIN LaidRetransmitMeMessageResponse :
+        LET laid == LaidRetransmitMeMessageResponse[at]
+            read == DecodeRetransmitMeMessageResponse(laid.sent)
+        IN  /\ EncodeRetransmitMeMessageResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Response Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidResponseHeaderComp7 ==
+    << [ value |-> [ requestTime |-> Placed(1, 8),
+                     sendingTime |-> Placed(9, 8),
+                     msgSeqNum   |-> Placed(17, 4),
+                     pad4        |-> Placed(21, 4) ],
+         sent  |-> Placed(1, 24) ] >>
+
+(* Response Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutResponseHeaderComp7 ==
+    \A at \in DOMAIN LaidResponseHeaderComp7 :
+        LET laid == LaidResponseHeaderComp7[at]
+            read == DecodeResponseHeaderComp7(laid.sent)
+        IN  /\ EncodeResponseHeaderComp7(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Retransmit Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidRetransmitResponse ==
+    << [ value |-> [ pad2                  |-> Placed(1, 2),
+                     responseHeaderComp    |-> LaidResponseHeaderComp7[1].value,
+                     applEndSeqNum         |-> Placed(27, 8),
+                     refApplLastSeqNum     |-> Placed(35, 8),
+                     applTotalMessageCount |-> Placed(43, 2),
+                     pad6                  |-> Placed(45, 6) ],
+         sent  |-> Placed(1, 2) \o LaidResponseHeaderComp7[1].sent \o Placed(27, 24) ] >>
+
+(* Retransmit Response writes every byte where the model places it, and reads it from there *)
+LayoutRetransmitResponse ==
+    \A at \in DOMAIN LaidRetransmitResponse :
+        LET laid == LaidRetransmitResponse[at]
+            read == DecodeRetransmitResponse(laid.sent)
+        IN  /\ EncodeRetransmitResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Nrbc Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidNrbcHeaderComp ==
+    << [ value |-> [ sendingTime  |-> Placed(1, 8),
+                     applSubId    |-> Placed(9, 4),
+                     applId       |-> Placed(13, 1),
+                     lastFragment |-> Placed(14, 1),
+                     pad2         |-> Placed(15, 2) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Nrbc Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutNrbcHeaderComp ==
+    \A at \in DOMAIN LaidNrbcHeaderComp :
+        LET laid == LaidNrbcHeaderComp[at]
+            read == DecodeNrbcHeaderComp(laid.sent)
+        IN  /\ EncodeNrbcHeaderComp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Service Availability Broadcast laid out: what each field holds, and the bytes the model sends it as *)
+LaidServiceAvailabilityBroadcast ==
+    << [ value |-> [ pad2                       |-> Placed(1, 2),
+                     nrbcHeaderComp             |-> LaidNrbcHeaderComp[1].value,
+                     matchingEngineTradeDate    |-> Placed(19, 4),
+                     tradeManagerTradeDate      |-> Placed(23, 4),
+                     applSeqTradeDate           |-> Placed(27, 4),
+                     t7EntryServiceTradeDate    |-> Placed(31, 4),
+                     t7EntryServiceRtmTradeDate |-> Placed(35, 4),
+                     partitionId                |-> Placed(39, 2),
+                     matchingEngineStatus       |-> Placed(41, 1),
+                     tradeManagerStatus         |-> Placed(42, 1),
+                     applSeqStatus              |-> Placed(43, 1),
+                     t7EntryServiceStatus       |-> Placed(44, 1),
+                     t7EntryServiceRtmStatus    |-> Placed(45, 1),
+                     pad5                       |-> Placed(46, 5) ],
+         sent  |-> Placed(1, 2) \o LaidNrbcHeaderComp[1].sent \o Placed(19, 32) ] >>
+
+(* Service Availability Broadcast writes every byte where the model places it, and reads it from there *)
+LayoutServiceAvailabilityBroadcast ==
+    \A at \in DOMAIN LaidServiceAvailabilityBroadcast :
+        LET laid == LaidServiceAvailabilityBroadcast[at]
+            read == DecodeServiceAvailabilityBroadcast(laid.sent)
+        IN  /\ EncodeServiceAvailabilityBroadcast(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Nrbc Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidNrbcHeaderComp2 ==
+    << [ value |-> [ sendingTime  |-> Placed(1, 8),
+                     applSubId    |-> Placed(9, 4),
+                     applId       |-> Placed(13, 1),
+                     lastFragment |-> Placed(14, 1),
+                     pad2         |-> Placed(15, 2) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Nrbc Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutNrbcHeaderComp2 ==
+    \A at \in DOMAIN LaidNrbcHeaderComp2 :
+        LET laid == LaidNrbcHeaderComp2[at]
+            read == DecodeNrbcHeaderComp2(laid.sent)
+        IN  /\ EncodeNrbcHeaderComp2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Service Availability Market Broadcast laid out: what each field holds, and the bytes the model sends it as *)
+LaidServiceAvailabilityMarketBroadcast ==
+    << [ value |-> [ pad2                                     |-> Placed(1, 2),
+                     nrbcHeaderComp                           |-> LaidNrbcHeaderComp2[1].value,
+                     selectiveRequestForQuoteServiceTradeDate |-> Placed(19, 4),
+                     selectiveRequestForQuoteServiceStatus    |-> Placed(23, 1),
+                     selectiveRequestForQuoteRtmServiceStatus |-> Placed(24, 1),
+                     newsRtmServiceStatus                     |-> Placed(25, 1),
+                     riskControlRtmServiceStatus              |-> Placed(26, 1) ],
+         sent  |-> Placed(1, 2) \o LaidNrbcHeaderComp2[1].sent \o Placed(19, 8) ] >>
+
+(* Service Availability Market Broadcast writes every byte where the model places it, and reads it from there *)
+LayoutServiceAvailabilityMarketBroadcast ==
+    \A at \in DOMAIN LaidServiceAvailabilityMarketBroadcast :
+        LET laid == LaidServiceAvailabilityMarketBroadcast[at]
+            read == DecodeServiceAvailabilityMarketBroadcast(laid.sent)
+        IN  /\ EncodeServiceAvailabilityMarketBroadcast(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderMeComp14 ==
+    << [ value |-> [ trdRegTsTimeOut |-> Placed(1, 8),
+                     notificationIn  |-> Placed(9, 8),
+                     sendingTime     |-> Placed(17, 8),
+                     applSubId       |-> Placed(25, 4),
+                     partitionId     |-> Placed(29, 2),
+                     applMsgId       |-> Placed(31, 16),
+                     applId          |-> Placed(47, 1),
+                     applResendFlag  |-> Placed(48, 1),
+                     lastFragment    |-> Placed(49, 1),
+                     pad7            |-> Placed(50, 7) ],
+         sent  |-> Placed(1, 56) ] >>
+
+(* Rbc Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderMeComp14 ==
+    \A at \in DOMAIN LaidRbcHeaderMeComp14 :
+        LET laid == LaidRbcHeaderMeComp14[at]
+            read == DecodeRbcHeaderMeComp14(laid.sent)
+        IN  /\ EncodeRbcHeaderMeComp14(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Affected Ord Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidAffectedOrdGrpComp3 ==
+    << [ value |-> [ affectedOrderId     |-> Placed(1, 8),
+                     affectedOrigClOrdId |-> Placed(9, 8) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Affected Ord Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutAffectedOrdGrpComp3 ==
+    \A at \in DOMAIN LaidAffectedOrdGrpComp3 :
+        LET laid == LaidAffectedOrdGrpComp3[at]
+            read == DecodeAffectedOrdGrpComp3(laid.sent)
+        IN  /\ EncodeAffectedOrdGrpComp3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Not Affected Orders Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidNotAffectedOrdersGrpComp3 ==
+    << [ value |-> [ notAffectedOrderId |-> Placed(1, 8),
+                     notAffOrigClOrdId  |-> Placed(9, 8) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Not Affected Orders Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutNotAffectedOrdersGrpComp3 ==
+    \A at \in DOMAIN LaidNotAffectedOrdersGrpComp3 :
+        LET laid == LaidNotAffectedOrdersGrpComp3[at]
+            read == DecodeNotAffectedOrdersGrpComp3(laid.sent)
+        IN  /\ EncodeNotAffectedOrdersGrpComp3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Specialist Delete All Order Broadcast laid out: what each field holds, and the bytes the model sends it as *)
+LaidSpecialistDeleteAllOrderBroadcast ==
+    << [ value |-> [ pad2                     |-> Placed(1, 2),
+                     rbcHeaderMeComp          |-> LaidRbcHeaderMeComp14[1].value,
+                     massActionReportId       |-> Placed(59, 8),
+                     marketSegmentId          |-> Placed(67, 4),
+                     partyIdEnteringTrader    |-> Placed(71, 4),
+                     partyIdEnteringFirm      |-> Placed(79, 1),
+                     massActionReason         |-> Placed(80, 1),
+                     pad2v3                   |-> Placed(81, 2),
+                     affectedOrdGrpComp       |-> <<LaidAffectedOrdGrpComp3[1].value, LaidAffectedOrdGrpComp3[1].value>>,
+                     notAffectedOrdersGrpComp |-> <<LaidNotAffectedOrdersGrpComp3[1].value, LaidNotAffectedOrdersGrpComp3[1].value>> ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderMeComp14[1].sent \o Placed(59, 16) \o <<2, 0, 2, 0>> \o Placed(79, 4) \o LaidAffectedOrdGrpComp3[1].sent \o LaidAffectedOrdGrpComp3[1].sent \o LaidNotAffectedOrdersGrpComp3[1].sent \o LaidNotAffectedOrdersGrpComp3[1].sent ] >>
+
+(* Specialist Delete All Order Broadcast writes every byte where the model places it, and reads it from there *)
+LayoutSpecialistDeleteAllOrderBroadcast ==
+    \A at \in DOMAIN LaidSpecialistDeleteAllOrderBroadcast :
+        LET laid == LaidSpecialistDeleteAllOrderBroadcast[at]
+            read == DecodeSpecialistDeleteAllOrderBroadcast(laid.sent)
+        IN  /\ EncodeSpecialistDeleteAllOrderBroadcast(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderMeComp15 ==
+    << [ value |-> [ trdRegTsTimeOut |-> Placed(1, 8),
+                     notificationIn  |-> Placed(9, 8),
+                     sendingTime     |-> Placed(17, 8),
+                     applSubId       |-> Placed(25, 4),
+                     partitionId     |-> Placed(29, 2),
+                     applMsgId       |-> Placed(31, 16),
+                     applId          |-> Placed(47, 1),
+                     applResendFlag  |-> Placed(48, 1),
+                     lastFragment    |-> Placed(49, 1),
+                     pad7            |-> Placed(50, 7) ],
+         sent  |-> Placed(1, 56) ] >>
+
+(* Rbc Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderMeComp15 ==
+    \A at \in DOMAIN LaidRbcHeaderMeComp15 :
+        LET laid == LaidRbcHeaderMeComp15[at]
+            read == DecodeRbcHeaderMeComp15(laid.sent)
+        IN  /\ EncodeRbcHeaderMeComp15(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Specialist Instrument Event Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidSpecialistInstrumentEventNotification ==
+    << [ value |-> [ pad2            |-> Placed(1, 2),
+                     rbcHeaderMeComp |-> LaidRbcHeaderMeComp15[1].value,
+                     securityId      |-> Placed(59, 8),
+                     transactTime    |-> Placed(67, 8),
+                     marketSegmentId |-> Placed(75, 4),
+                     eventType       |-> Placed(79, 1),
+                     pad3            |-> Placed(80, 3) ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderMeComp15[1].sent \o Placed(59, 24) ] >>
+
+(* Specialist Instrument Event Notification writes every byte where the model places it, and reads it from there *)
+LayoutSpecialistInstrumentEventNotification ==
+    \A at \in DOMAIN LaidSpecialistInstrumentEventNotification :
+        LET laid == LaidSpecialistInstrumentEventNotification[at]
+            read == DecodeSpecialistInstrumentEventNotification(laid.sent)
+        IN  /\ EncodeSpecialistInstrumentEventNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderMeComp16 ==
+    << [ value |-> [ trdRegTsTimeOut |-> Placed(1, 8),
+                     notificationIn  |-> Placed(9, 8),
+                     sendingTime     |-> Placed(17, 8),
+                     applSubId       |-> Placed(25, 4),
+                     partitionId     |-> Placed(29, 2),
+                     applMsgId       |-> Placed(31, 16),
+                     applId          |-> Placed(47, 1),
+                     applResendFlag  |-> Placed(48, 1),
+                     lastFragment    |-> Placed(49, 1),
+                     pad7            |-> Placed(50, 7) ],
+         sent  |-> Placed(1, 56) ] >>
+
+(* Rbc Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderMeComp16 ==
+    \A at \in DOMAIN LaidRbcHeaderMeComp16 :
+        LET laid == LaidRbcHeaderMeComp16[at]
+            read == DecodeRbcHeaderMeComp16(laid.sent)
+        IN  /\ EncodeRbcHeaderMeComp16(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Fills Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidFillsGrpComp4 ==
+    << [ value |-> [ fillPx           |-> Placed(1, 8),
+                     fillQty          |-> Placed(9, 8),
+                     fillMatchId      |-> Placed(17, 4),
+                     fillExecId       |-> Placed(21, 4),
+                     fillLiquidityInd |-> Placed(25, 1),
+                     pad7             |-> Placed(26, 7) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Fills Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutFillsGrpComp4 ==
+    \A at \in DOMAIN LaidFillsGrpComp4 :
+        LET laid == LaidFillsGrpComp4[at]
+            read == DecodeFillsGrpComp4(laid.sent)
+        IN  /\ EncodeFillsGrpComp4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Specialist Order Book Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidSpecialistOrderBookNotification ==
+    LET first ==
+            [ pad2                             |-> Placed(1, 2),
+              rbcHeaderMeComp                  |-> LaidRbcHeaderMeComp16[1].value,
+              orderId                          |-> Placed(59, 8),
+              clOrdId                          |-> Placed(67, 8),
+              origClOrdId                      |-> Placed(75, 8),
+              securityId                       |-> Placed(83, 8),
+              execId                           |-> Placed(91, 8),
+              trdRegTsEntryTime                |-> Placed(99, 8),
+              trdRegTsTimePriority             |-> Placed(107, 8),
+              price                            |-> Placed(115, 8),
+              leavesQty                        |-> Placed(123, 8),
+              cumQty                           |-> Placed(131, 8),
+              cxlQty                           |-> Placed(139, 8),
+              orderQty                         |-> Placed(147, 8),
+              stopPx                           |-> Placed(155, 8),
+              quoteId                          |-> Placed(163, 8),
+              marketSegmentId                  |-> Placed(171, 4),
+              orderIdSfx                       |-> Placed(175, 4),
+              expireDate                       |-> Placed(179, 4),
+              partyIdExecutingUnit             |-> Placed(183, 4),
+              partyIdSessionId                 |-> Placed(187, 4),
+              partyIdExecutingTrader           |-> Placed(191, 4),
+              partyIdEnteringTrader            |-> Placed(195, 4),
+              pad1                             |-> Placed(200, 1),
+              execRestatementReason            |-> Placed(201, 2),
+              partyIdEnteringFirm              |-> Placed(203, 1),
+              ordStatus                        |-> Placed(204, 1),
+              execType                         |-> Placed(205, 1),
+              orderEventType                   |-> Placed(206, 1),
+              matchType                        |-> Placed(207, 1),
+              side                             |-> Placed(208, 1),
+              ordType                          |-> Placed(209, 1),
+              tradingCapacity                  |-> Placed(210, 1),
+              timeInForce                      |-> Placed(211, 1),
+              execInst                         |-> Placed(212, 1),
+              tradingSessionSubId              |-> Placed(213, 1),
+              applSeqIndicator                 |-> Placed(214, 1),
+              triggered                        |-> Placed(215, 1),
+              orderAttributeLiquidityProvision |-> Placed(216, 1),
+              partyEnteringFirm                |-> Placed(217, 5),
+              partyEnteringTrader              |-> Placed(222, 6),
+              partyExecutingFirm               |-> Placed(228, 5),
+              partyExecutingTrader             |-> Placed(233, 6),
+              fixClOrdId                       |-> Placed(239, 20),
+              fillsGrpComp                     |-> <<LaidFillsGrpComp4[1].value, LaidFillsGrpComp4[1].value>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderMeComp16[1].sent \o Placed(59, 140) \o <<2>> \o Placed(200, 59) \o LaidFillsGrpComp4[1].sent \o LaidFillsGrpComp4[1].sent ],
+       [ value |-> [first EXCEPT !.pad2 = Paged(1, 2), !.orderId = Paged(59, 8), !.clOrdId = Paged(67, 8), !.origClOrdId = Paged(75, 8), !.securityId = Paged(83, 8), !.execId = Paged(91, 8), !.trdRegTsEntryTime = Paged(99, 8), !.trdRegTsTimePriority = Paged(107, 8), !.price = Paged(115, 8), !.leavesQty = Paged(123, 8), !.cumQty = Paged(131, 8), !.cxlQty = Paged(139, 8), !.orderQty = Paged(147, 8), !.stopPx = Paged(155, 8), !.quoteId = Paged(163, 8), !.marketSegmentId = Paged(171, 4), !.orderIdSfx = Paged(175, 4), !.expireDate = Paged(179, 4), !.partyIdExecutingUnit = Paged(183, 4), !.partyIdSessionId = Paged(187, 4), !.partyIdExecutingTrader = Paged(191, 4), !.partyIdEnteringTrader = Paged(195, 4), !.pad1 = Paged(200, 1), !.execRestatementReason = Paged(201, 2), !.partyIdEnteringFirm = Paged(203, 1), !.ordStatus = Paged(204, 1), !.execType = Paged(205, 1), !.orderEventType = Paged(206, 1), !.matchType = Paged(207, 1), !.side = Paged(208, 1), !.ordType = Paged(209, 1), !.tradingCapacity = Paged(210, 1), !.timeInForce = Paged(211, 1), !.execInst = Paged(212, 1), !.tradingSessionSubId = Paged(213, 1), !.applSeqIndicator = Paged(214, 1), !.triggered = Paged(215, 1), !.orderAttributeLiquidityProvision = Paged(216, 1), !.partyEnteringFirm = Paged(217, 5), !.partyEnteringTrader = Paged(222, 6), !.partyExecutingFirm = Paged(228, 5), !.partyExecutingTrader = Paged(233, 6), !.fixClOrdId = Paged(239, 20)],
+         sent  |-> Paged(1, 2) \o LaidRbcHeaderMeComp16[1].sent \o Paged(59, 140) \o <<2>> \o Paged(200, 59) \o LaidFillsGrpComp4[1].sent \o LaidFillsGrpComp4[1].sent ] >>
+
+(* Specialist Order Book Notification writes every byte where the model places it, and reads it from there *)
+LayoutSpecialistOrderBookNotification ==
+    \A at \in DOMAIN LaidSpecialistOrderBookNotification :
+        LET laid == LaidSpecialistOrderBookNotification[at]
+            read == DecodeSpecialistOrderBookNotification(laid.sent)
+        IN  /\ EncodeSpecialistOrderBookNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderMeComp17 ==
+    << [ value |-> [ trdRegTsTimeOut |-> Placed(1, 8),
+                     notificationIn  |-> Placed(9, 8),
+                     sendingTime     |-> Placed(17, 8),
+                     applSubId       |-> Placed(25, 4),
+                     partitionId     |-> Placed(29, 2),
+                     applMsgId       |-> Placed(31, 16),
+                     applId          |-> Placed(47, 1),
+                     applResendFlag  |-> Placed(48, 1),
+                     lastFragment    |-> Placed(49, 1),
+                     pad7            |-> Placed(50, 7) ],
+         sent  |-> Placed(1, 56) ] >>
+
+(* Rbc Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderMeComp17 ==
+    \A at \in DOMAIN LaidRbcHeaderMeComp17 :
+        LET laid == LaidRbcHeaderMeComp17[at]
+            read == DecodeRbcHeaderMeComp17(laid.sent)
+        IN  /\ EncodeRbcHeaderMeComp17(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Specialist Rfq Reply Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidSpecialistRfqReplyNotification ==
+    << [ value |-> [ pad2               |-> Placed(1, 2),
+                     rbcHeaderMeComp    |-> LaidRbcHeaderMeComp17[1].value,
+                     securityId         |-> Placed(59, 8),
+                     transactTime       |-> Placed(67, 8),
+                     quoteId            |-> Placed(75, 8),
+                     bidPx              |-> Placed(83, 8),
+                     bidSize            |-> Placed(91, 8),
+                     offerPx            |-> Placed(99, 8),
+                     offerSize          |-> Placed(107, 8),
+                     marketSegmentId    |-> Placed(115, 4),
+                     partyExecutingFirm |-> Placed(119, 5),
+                     pad7               |-> Placed(124, 7) ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderMeComp17[1].sent \o Placed(59, 72) ] >>
+
+(* Specialist Rfq Reply Notification writes every byte where the model places it, and reads it from there *)
+LayoutSpecialistRfqReplyNotification ==
+    \A at \in DOMAIN LaidSpecialistRfqReplyNotification :
+        LET laid == LaidSpecialistRfqReplyNotification[at]
+            read == DecodeSpecialistRfqReplyNotification(laid.sent)
+        IN  /\ EncodeSpecialistRfqReplyNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Nr Response Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidNrResponseHeaderMeComp14 ==
+    << [ value |-> [ requestTime     |-> Placed(1, 8),
+                     trdRegTsTimeIn  |-> Placed(9, 8),
+                     trdRegTsTimeOut |-> Placed(17, 8),
+                     responseIn      |-> Placed(25, 8),
+                     sendingTime     |-> Placed(33, 8),
+                     msgSeqNum       |-> Placed(41, 4),
+                     lastFragment    |-> Placed(45, 1),
+                     pad3            |-> Placed(46, 3) ],
+         sent  |-> Placed(1, 48) ] >>
+
+(* Nr Response Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutNrResponseHeaderMeComp14 ==
+    \A at \in DOMAIN LaidNrResponseHeaderMeComp14 :
+        LET laid == LaidNrResponseHeaderMeComp14[at]
+            read == DecodeNrResponseHeaderMeComp14(laid.sent)
+        IN  /\ EncodeNrResponseHeaderMeComp14(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Specialist Rfq Reply Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidSpecialistRfqReplyResponse ==
+    << [ value |-> [ pad2                   |-> Placed(1, 2),
+                     nrResponseHeaderMeComp |-> LaidNrResponseHeaderMeComp14[1].value,
+                     transactTime           |-> Placed(51, 8) ],
+         sent  |-> Placed(1, 2) \o LaidNrResponseHeaderMeComp14[1].sent \o Placed(51, 8) ] >>
+
+(* Specialist Rfq Reply Response writes every byte where the model places it, and reads it from there *)
+LayoutSpecialistRfqReplyResponse ==
+    \A at \in DOMAIN LaidSpecialistRfqReplyResponse :
+        LET laid == LaidSpecialistRfqReplyResponse[at]
+            read == DecodeSpecialistRfqReplyResponse(laid.sent)
+        IN  /\ EncodeSpecialistRfqReplyResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Nr Response Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidNrResponseHeaderMeComp15 ==
+    << [ value |-> [ requestTime     |-> Placed(1, 8),
+                     trdRegTsTimeIn  |-> Placed(9, 8),
+                     trdRegTsTimeOut |-> Placed(17, 8),
+                     responseIn      |-> Placed(25, 8),
+                     sendingTime     |-> Placed(33, 8),
+                     msgSeqNum       |-> Placed(41, 4),
+                     lastFragment    |-> Placed(45, 1),
+                     pad3            |-> Placed(46, 3) ],
+         sent  |-> Placed(1, 48) ] >>
+
+(* Nr Response Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutNrResponseHeaderMeComp15 ==
+    \A at \in DOMAIN LaidNrResponseHeaderMeComp15 :
+        LET laid == LaidNrResponseHeaderMeComp15[at]
+            read == DecodeNrResponseHeaderMeComp15(laid.sent)
+        IN  /\ EncodeNrResponseHeaderMeComp15(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Specialist Security State Change Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidSpecialistSecurityStateChangeResponse ==
+    << [ value |-> [ pad2                   |-> Placed(1, 2),
+                     nrResponseHeaderMeComp |-> LaidNrResponseHeaderMeComp15[1].value,
+                     securityStatusReportId |-> Placed(51, 8) ],
+         sent  |-> Placed(1, 2) \o LaidNrResponseHeaderMeComp15[1].sent \o Placed(51, 8) ] >>
+
+(* Specialist Security State Change Response writes every byte where the model places it, and reads it from there *)
+LayoutSpecialistSecurityStateChangeResponse ==
+    \A at \in DOMAIN LaidSpecialistSecurityStateChangeResponse :
+        LET laid == LaidSpecialistSecurityStateChangeResponse[at]
+            read == DecodeSpecialistSecurityStateChangeResponse(laid.sent)
+        IN  /\ EncodeSpecialistSecurityStateChangeResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderComp5 ==
+    << [ value |-> [ sendingTime    |-> Placed(1, 8),
+                     applSeqNum     |-> Placed(9, 8),
+                     applSubId      |-> Placed(17, 4),
+                     partitionId    |-> Placed(21, 2),
+                     applResendFlag |-> Placed(23, 1),
+                     applId         |-> Placed(24, 1),
+                     lastFragment   |-> Placed(25, 1),
+                     pad7           |-> Placed(26, 7) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Rbc Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderComp5 ==
+    \A at \in DOMAIN LaidRbcHeaderComp5 :
+        LET laid == LaidRbcHeaderComp5[at]
+            read == DecodeRbcHeaderComp5(laid.sent)
+        IN  /\ EncodeRbcHeaderComp5(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Status Broadcast laid out: what each field holds, and the bytes the model sends it as *)
+LaidStatusBroadcast ==
+    << [ value |-> [ pad2          |-> Placed(1, 2),
+                     rbcHeaderComp |-> LaidRbcHeaderComp5[1].value,
+                     tradeDate     |-> Placed(35, 4),
+                     tradSesEvent  |-> Placed(39, 1),
+                     pad3          |-> Placed(40, 3) ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderComp5[1].sent \o Placed(35, 8) ] >>
+
+(* Status Broadcast writes every byte where the model places it, and reads it from there *)
+LayoutStatusBroadcast ==
+    \A at \in DOMAIN LaidStatusBroadcast :
+        LET laid == LaidStatusBroadcast[at]
+            read == DecodeStatusBroadcast(laid.sent)
+        IN  /\ EncodeStatusBroadcast(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Response Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidResponseHeaderComp8 ==
+    << [ value |-> [ requestTime |-> Placed(1, 8),
+                     sendingTime |-> Placed(9, 8),
+                     msgSeqNum   |-> Placed(17, 4),
+                     pad4        |-> Placed(21, 4) ],
+         sent  |-> Placed(1, 24) ] >>
+
+(* Response Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutResponseHeaderComp8 ==
+    \A at \in DOMAIN LaidResponseHeaderComp8 :
+        LET laid == LaidResponseHeaderComp8[at]
+            read == DecodeResponseHeaderComp8(laid.sent)
+        IN  /\ EncodeResponseHeaderComp8(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Subscribe Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidSubscribeResponse ==
+    << [ value |-> [ pad2               |-> Placed(1, 2),
+                     responseHeaderComp |-> LaidResponseHeaderComp8[1].value,
+                     applSubId          |-> Placed(27, 4),
+                     pad4               |-> Placed(31, 4) ],
+         sent  |-> Placed(1, 2) \o LaidResponseHeaderComp8[1].sent \o Placed(27, 8) ] >>
+
+(* Subscribe Response writes every byte where the model places it, and reads it from there *)
+LayoutSubscribeResponse ==
+    \A at \in DOMAIN LaidSubscribeResponse :
+        LET laid == LaidSubscribeResponse[at]
+            read == DecodeSubscribeResponse(laid.sent)
+        IN  /\ EncodeSubscribeResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderComp6 ==
+    << [ value |-> [ sendingTime    |-> Placed(1, 8),
+                     applSeqNum     |-> Placed(9, 8),
+                     applSubId      |-> Placed(17, 4),
+                     partitionId    |-> Placed(21, 2),
+                     applResendFlag |-> Placed(23, 1),
+                     applId         |-> Placed(24, 1),
+                     lastFragment   |-> Placed(25, 1),
+                     pad7           |-> Placed(26, 7) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Rbc Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderComp6 ==
+    \A at \in DOMAIN LaidRbcHeaderComp6 :
+        LET laid == LaidRbcHeaderComp6[at]
+            read == DecodeRbcHeaderComp6(laid.sent)
+        IN  /\ EncodeRbcHeaderComp6(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Tes Approve Broadcast laid out: what each field holds, and the bytes the model sends it as *)
+LaidTesApproveBroadcast ==
+    << [ value |-> [ pad2                     |-> Placed(1, 2),
+                     rbcHeaderComp            |-> LaidRbcHeaderComp6[1].value,
+                     securityId               |-> Placed(35, 8),
+                     lastPx                   |-> Placed(43, 8),
+                     allocQty                 |-> Placed(51, 8),
+                     transactTime             |-> Placed(59, 8),
+                     transBkdTime             |-> Placed(67, 8),
+                     settlCurrFxRate          |-> Placed(75, 8),
+                     marketSegmentId          |-> Placed(83, 4),
+                     packageId                |-> Placed(87, 4),
+                     tesExecId                |-> Placed(91, 4),
+                     allocId                  |-> Placed(95, 4),
+                     settlDate                |-> Placed(99, 4),
+                     tesEnrichmentRuleId      |-> Placed(103, 4),
+                     autoApprovalRuleId       |-> Placed(107, 4),
+                     trdType                  |-> Placed(111, 2),
+                     side                     |-> Placed(115, 1),
+                     valueCheckTypeValue      |-> Placed(116, 1),
+                     valueCheckTypeQuantity   |-> Placed(117, 1),
+                     tradeReportType          |-> Placed(118, 1),
+                     trdRptStatus             |-> Placed(119, 1),
+                     tradingCapacity          |-> Placed(120, 1),
+                     tradeAllocStatus         |-> Placed(121, 1),
+                     messageEventSource       |-> Placed(122, 1),
+                     tradeReportId            |-> Placed(123, 20),
+                     partyExecutingFirm       |-> Placed(143, 5),
+                     partyExecutingTrader     |-> Placed(148, 6),
+                     partyIdEnteringFirm      |-> Placed(154, 1),
+                     partyEnteringTrader      |-> Placed(155, 6),
+                     rootPartyExecutingFirm   |-> Placed(161, 5),
+                     rootPartyExecutingTrader |-> Placed(166, 6),
+                     freeText1                |-> Placed(172, 12),
+                     freeText2                |-> Placed(184, 12),
+                     freeText4                |-> Placed(196, 16),
+                     pad7                     |-> Placed(212, 7),
+                     varText                  |-> Placed(219, 3),
+                     alignmentPadding         |-> Placed(222, 3) ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderComp6[1].sent \o Placed(35, 78) \o <<3, 0>> \o Placed(115, 110) ] >>
+
+(* Tes Approve Broadcast writes every byte where the model places it, and reads it from there *)
+LayoutTesApproveBroadcast ==
+    \A at \in DOMAIN LaidTesApproveBroadcast :
+        LET laid == LaidTesApproveBroadcast[at]
+            read == DecodeTesApproveBroadcast(laid.sent)
+        IN  /\ EncodeTesApproveBroadcast(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderComp7 ==
+    << [ value |-> [ sendingTime    |-> Placed(1, 8),
+                     applSeqNum     |-> Placed(9, 8),
+                     applSubId      |-> Placed(17, 4),
+                     partitionId    |-> Placed(21, 2),
+                     applResendFlag |-> Placed(23, 1),
+                     applId         |-> Placed(24, 1),
+                     lastFragment   |-> Placed(25, 1),
+                     pad7           |-> Placed(26, 7) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Rbc Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderComp7 ==
+    \A at \in DOMAIN LaidRbcHeaderComp7 :
+        LET laid == LaidRbcHeaderComp7[at]
+            read == DecodeRbcHeaderComp7(laid.sent)
+        IN  /\ EncodeRbcHeaderComp7(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Side Alloc Grp Bc Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidSideAllocGrpBcComp ==
+    << [ value |-> [ allocQty             |-> Placed(1, 8),
+                     individualAllocId    |-> Placed(9, 4),
+                     tesEnrichmentRuleId  |-> Placed(13, 4),
+                     partyExecutingFirm   |-> Placed(17, 5),
+                     partyExecutingTrader |-> Placed(22, 6),
+                     side                 |-> Placed(28, 1),
+                     tradeAllocStatus     |-> Placed(29, 1),
+                     pad3                 |-> Placed(30, 3) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Side Alloc Grp Bc Comp writes every byte where the model places it, and reads it from there *)
+LayoutSideAllocGrpBcComp ==
+    \A at \in DOMAIN LaidSideAllocGrpBcComp :
+        LET laid == LaidSideAllocGrpBcComp[at]
+            read == DecodeSideAllocGrpBcComp(laid.sent)
+        IN  /\ EncodeSideAllocGrpBcComp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Tes Broadcast laid out: what each field holds, and the bytes the model sends it as *)
+LaidTesBroadcast ==
+    << [ value |-> [ pad2                     |-> Placed(1, 2),
+                     rbcHeaderComp            |-> LaidRbcHeaderComp7[1].value,
+                     securityId               |-> Placed(35, 8),
+                     lastPx                   |-> Placed(43, 8),
+                     transactTime             |-> Placed(51, 8),
+                     transBkdTime             |-> Placed(59, 8),
+                     settlCurrFxRate          |-> Placed(67, 8),
+                     marketSegmentId          |-> Placed(75, 4),
+                     packageId                |-> Placed(79, 4),
+                     tesExecId                |-> Placed(83, 4),
+                     settlDate                |-> Placed(87, 4),
+                     autoApprovalRuleId       |-> Placed(91, 4),
+                     trdType                  |-> Placed(95, 2),
+                     tradeReportType          |-> Placed(99, 1),
+                     trdRptStatus             |-> Placed(100, 1),
+                     messageEventSource       |-> Placed(102, 1),
+                     tradeReportText          |-> Placed(103, 20),
+                     tradeReportId            |-> Placed(123, 20),
+                     rootPartyExecutingFirm   |-> Placed(143, 5),
+                     rootPartyExecutingTrader |-> Placed(148, 6),
+                     pad1                     |-> Placed(154, 1),
+                     sideAllocGrpBcComp       |-> <<LaidSideAllocGrpBcComp[1].value, LaidSideAllocGrpBcComp[1].value>>,
+                     varText                  |-> Placed(219, 3),
+                     alignmentPadding         |-> Placed(222, 3) ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderComp7[1].sent \o Placed(35, 62) \o <<3, 0>> \o Placed(99, 2) \o <<2>> \o Placed(102, 53) \o LaidSideAllocGrpBcComp[1].sent \o LaidSideAllocGrpBcComp[1].sent \o Placed(219, 6) ] >>
+
+(* Tes Broadcast writes every byte where the model places it, and reads it from there *)
+LayoutTesBroadcast ==
+    \A at \in DOMAIN LaidTesBroadcast :
+        LET laid == LaidTesBroadcast[at]
+            read == DecodeTesBroadcast(laid.sent)
+        IN  /\ EncodeTesBroadcast(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderComp8 ==
+    << [ value |-> [ sendingTime    |-> Placed(1, 8),
+                     applSeqNum     |-> Placed(9, 8),
+                     applSubId      |-> Placed(17, 4),
+                     partitionId    |-> Placed(21, 2),
+                     applResendFlag |-> Placed(23, 1),
+                     applId         |-> Placed(24, 1),
+                     lastFragment   |-> Placed(25, 1),
+                     pad7           |-> Placed(26, 7) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Rbc Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderComp8 ==
+    \A at \in DOMAIN LaidRbcHeaderComp8 :
+        LET laid == LaidRbcHeaderComp8[at]
+            read == DecodeRbcHeaderComp8(laid.sent)
+        IN  /\ EncodeRbcHeaderComp8(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Tes Delete Broadcast laid out: what each field holds, and the bytes the model sends it as *)
+LaidTesDeleteBroadcast ==
+    << [ value |-> [ pad2               |-> Placed(1, 2),
+                     rbcHeaderComp      |-> LaidRbcHeaderComp8[1].value,
+                     transactTime       |-> Placed(35, 8),
+                     marketSegmentId    |-> Placed(43, 4),
+                     packageId          |-> Placed(47, 4),
+                     tesExecId          |-> Placed(51, 4),
+                     trdType            |-> Placed(55, 2),
+                     deleteReason       |-> Placed(57, 1),
+                     tradeReportType    |-> Placed(58, 1),
+                     trdRptStatus       |-> Placed(59, 1),
+                     messageEventSource |-> Placed(60, 1),
+                     tradeReportId      |-> Placed(61, 20),
+                     pad2v3             |-> Placed(81, 2) ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderComp8[1].sent \o Placed(35, 48) ] >>
+
+(* Tes Delete Broadcast writes every byte where the model places it, and reads it from there *)
+LayoutTesDeleteBroadcast ==
+    \A at \in DOMAIN LaidTesDeleteBroadcast :
+        LET laid == LaidTesDeleteBroadcast[at]
+            read == DecodeTesDeleteBroadcast(laid.sent)
+        IN  /\ EncodeTesDeleteBroadcast(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderComp9 ==
+    << [ value |-> [ sendingTime    |-> Placed(1, 8),
+                     applSeqNum     |-> Placed(9, 8),
+                     applSubId      |-> Placed(17, 4),
+                     partitionId    |-> Placed(21, 2),
+                     applResendFlag |-> Placed(23, 1),
+                     applId         |-> Placed(24, 1),
+                     lastFragment   |-> Placed(25, 1),
+                     pad7           |-> Placed(26, 7) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Rbc Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderComp9 ==
+    \A at \in DOMAIN LaidRbcHeaderComp9 :
+        LET laid == LaidRbcHeaderComp9[at]
+            read == DecodeRbcHeaderComp9(laid.sent)
+        IN  /\ EncodeRbcHeaderComp9(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Tes Execution Broadcast laid out: what each field holds, and the bytes the model sends it as *)
+LaidTesExecutionBroadcast ==
+    << [ value |-> [ pad2               |-> Placed(1, 2),
+                     rbcHeaderComp      |-> LaidRbcHeaderComp9[1].value,
+                     transactTime       |-> Placed(35, 8),
+                     marketSegmentId    |-> Placed(43, 4),
+                     packageId          |-> Placed(47, 4),
+                     tesExecId          |-> Placed(51, 4),
+                     allocId            |-> Placed(55, 4),
+                     trdType            |-> Placed(59, 2),
+                     tradeReportType    |-> Placed(61, 1),
+                     side               |-> Placed(62, 1),
+                     trdRptStatus       |-> Placed(63, 1),
+                     messageEventSource |-> Placed(64, 1),
+                     pad2v3             |-> Placed(65, 2) ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderComp9[1].sent \o Placed(35, 32) ] >>
+
+(* Tes Execution Broadcast writes every byte where the model places it, and reads it from there *)
+LayoutTesExecutionBroadcast ==
+    \A at \in DOMAIN LaidTesExecutionBroadcast :
+        LET laid == LaidTesExecutionBroadcast[at]
+            read == DecodeTesExecutionBroadcast(laid.sent)
+        IN  /\ EncodeTesExecutionBroadcast(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Response Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidResponseHeaderComp9 ==
+    << [ value |-> [ requestTime |-> Placed(1, 8),
+                     sendingTime |-> Placed(9, 8),
+                     msgSeqNum   |-> Placed(17, 4),
+                     pad4        |-> Placed(21, 4) ],
+         sent  |-> Placed(1, 24) ] >>
+
+(* Response Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutResponseHeaderComp9 ==
+    \A at \in DOMAIN LaidResponseHeaderComp9 :
+        LET laid == LaidResponseHeaderComp9[at]
+            read == DecodeResponseHeaderComp9(laid.sent)
+        IN  /\ EncodeResponseHeaderComp9(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Tes Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidTesResponse ==
+    << [ value |-> [ pad2               |-> Placed(1, 2),
+                     responseHeaderComp |-> LaidResponseHeaderComp9[1].value,
+                     tesExecId          |-> Placed(27, 4),
+                     tradeReportId      |-> Placed(31, 20) ],
+         sent  |-> Placed(1, 2) \o LaidResponseHeaderComp9[1].sent \o Placed(27, 24) ] >>
+
+(* Tes Response writes every byte where the model places it, and reads it from there *)
+LayoutTesResponse ==
+    \A at \in DOMAIN LaidTesResponse :
+        LET laid == LaidTesResponse[at]
+            read == DecodeTesResponse(laid.sent)
+        IN  /\ EncodeTesResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderComp10 ==
+    << [ value |-> [ sendingTime    |-> Placed(1, 8),
+                     applSeqNum     |-> Placed(9, 8),
+                     applSubId      |-> Placed(17, 4),
+                     partitionId    |-> Placed(21, 2),
+                     applResendFlag |-> Placed(23, 1),
+                     applId         |-> Placed(24, 1),
+                     lastFragment   |-> Placed(25, 1),
+                     pad7           |-> Placed(26, 7) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Rbc Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderComp10 ==
+    \A at \in DOMAIN LaidRbcHeaderComp10 :
+        LET laid == LaidRbcHeaderComp10[at]
+            read == DecodeRbcHeaderComp10(laid.sent)
+        IN  /\ EncodeRbcHeaderComp10(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Tes Trade Broadcast laid out: what each field holds, and the bytes the model sends it as *)
+LaidTesTradeBroadcast ==
+    LET first ==
+            [ pad2                                        |-> Placed(1, 2),
+              rbcHeaderComp                               |-> LaidRbcHeaderComp10[1].value,
+              securityId                                  |-> Placed(35, 8),
+              lastPx                                      |-> Placed(43, 8),
+              lastQty                                     |-> Placed(51, 8),
+              transactTime                                |-> Placed(59, 8),
+              settlCurrAmt                                |-> Placed(67, 8),
+              sideGrossTradeAmt                           |-> Placed(75, 8),
+              settlCurrFxRate                             |-> Placed(83, 8),
+              accruedInteresAmt                           |-> Placed(91, 8),
+              couponRate                                  |-> Placed(99, 8),
+              rootPartyIdClientId                         |-> Placed(107, 8),
+              executingTrader                             |-> Placed(115, 8),
+              rootPartyIdInvestmentDecisionMaker          |-> Placed(123, 8),
+              packageId                                   |-> Placed(131, 4),
+              marketSegmentId                             |-> Placed(135, 4),
+              tradeId                                     |-> Placed(139, 4),
+              tradeDate                                   |-> Placed(143, 4),
+              sideTradeId                                 |-> Placed(147, 4),
+              rootPartyIdSessionId                        |-> Placed(151, 4),
+              rootPartyIdSettlementUnit                   |-> Placed(155, 4),
+              rootPartyIdContraUnit                       |-> Placed(159, 4),
+              rootPartyIdContraSettlementUnit             |-> Placed(163, 4),
+              origTradeId                                 |-> Placed(167, 4),
+              rootPartyIdExecutingUnit                    |-> Placed(171, 4),
+              rootPartyIdExecutingTrader                  |-> Placed(175, 4),
+              rootPartyIdClearingUnit                     |-> Placed(179, 4),
+              settlDate                                   |-> Placed(183, 4),
+              numDaysInterest                             |-> Placed(187, 4),
+              negotiationId                               |-> Placed(191, 4),
+              srqsRelatedTradeId                          |-> Placed(195, 4),
+              trdType                                     |-> Placed(199, 2),
+              lastMkt                                     |-> Placed(201, 2),
+              side                                        |-> Placed(203, 1),
+              tradingCapacity                             |-> Placed(204, 1),
+              tradeReportType                             |-> Placed(205, 1),
+              transferReason                              |-> Placed(206, 1),
+              tradePublishIndicator                       |-> Placed(207, 1),
+              deliveryType                                |-> Placed(208, 1),
+              lastCouponDeviationIndicator                |-> Placed(209, 1),
+              refinancingEligibilityIndicator             |-> Placed(210, 1),
+              clearingInstruction                         |-> Placed(211, 1),
+              orderAttributeLiquidityProvision            |-> Placed(212, 1),
+              executingTraderQualifier                    |-> Placed(213, 1),
+              rootPartyIdInvestmentDecisionMakerQualifier |-> Placed(214, 1),
+              orderOrigination                            |-> Placed(215, 1),
+              account                                     |-> Placed(216, 2),
+              freeText1                                   |-> Placed(218, 12),
+              freeText2                                   |-> Placed(230, 12),
+              freeText4                                   |-> Placed(242, 16),
+              settlCurrency                               |-> Placed(258, 3),
+              rootPartyExecutingFirm                      |-> Placed(261, 5),
+              rootPartyExecutingTrader                    |-> Placed(266, 6),
+              rootPartyClearingFirm                       |-> Placed(272, 5),
+              rootPartyExecutingFirmKvNumber              |-> Placed(277, 4),
+              rootPartySettlementAccount                  |-> Placed(281, 35),
+              rootPartySettlementLocation                 |-> Placed(316, 3),
+              rootPartySettlementFirm                     |-> Placed(319, 5),
+              rootPartyContraFirm                         |-> Placed(324, 5),
+              rootPartyContraSettlementFirm               |-> Placed(329, 5),
+              rootPartyContraFirmKvNumber                 |-> Placed(334, 4),
+              rootPartyContraSettlementAccount            |-> Placed(338, 35),
+              rootPartyContraSettlementLocation           |-> Placed(373, 3),
+              rootPartyIdExecutionVenue                   |-> Placed(376, 4),
+              regulatoryTradeId                           |-> Placed(380, 52),
+              pad3                                        |-> Placed(432, 3) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderComp10[1].sent \o Placed(35, 400) ],
+       [ value |-> [first EXCEPT !.pad2 = Paged(1, 2), !.securityId = Paged(35, 8), !.lastPx = Paged(43, 8), !.lastQty = Paged(51, 8), !.transactTime = Paged(59, 8), !.settlCurrAmt = Paged(67, 8), !.sideGrossTradeAmt = Paged(75, 8), !.settlCurrFxRate = Paged(83, 8), !.accruedInteresAmt = Paged(91, 8), !.couponRate = Paged(99, 8), !.rootPartyIdClientId = Paged(107, 8), !.executingTrader = Paged(115, 8), !.rootPartyIdInvestmentDecisionMaker = Paged(123, 8), !.packageId = Paged(131, 4), !.marketSegmentId = Paged(135, 4), !.tradeId = Paged(139, 4), !.tradeDate = Paged(143, 4), !.sideTradeId = Paged(147, 4), !.rootPartyIdSessionId = Paged(151, 4), !.rootPartyIdSettlementUnit = Paged(155, 4), !.rootPartyIdContraUnit = Paged(159, 4), !.rootPartyIdContraSettlementUnit = Paged(163, 4), !.origTradeId = Paged(167, 4), !.rootPartyIdExecutingUnit = Paged(171, 4), !.rootPartyIdExecutingTrader = Paged(175, 4), !.rootPartyIdClearingUnit = Paged(179, 4), !.settlDate = Paged(183, 4), !.numDaysInterest = Paged(187, 4), !.negotiationId = Paged(191, 4), !.srqsRelatedTradeId = Paged(195, 4), !.trdType = Paged(199, 2), !.lastMkt = Paged(201, 2), !.side = Paged(203, 1), !.tradingCapacity = Paged(204, 1), !.tradeReportType = Paged(205, 1), !.transferReason = Paged(206, 1), !.tradePublishIndicator = Paged(207, 1), !.deliveryType = Paged(208, 1), !.lastCouponDeviationIndicator = Paged(209, 1), !.refinancingEligibilityIndicator = Paged(210, 1), !.clearingInstruction = Paged(211, 1), !.orderAttributeLiquidityProvision = Paged(212, 1), !.executingTraderQualifier = Paged(213, 1), !.rootPartyIdInvestmentDecisionMakerQualifier = Paged(214, 1), !.orderOrigination = Paged(215, 1), !.account = Paged(216, 2), !.freeText1 = Paged(218, 12), !.freeText2 = Paged(230, 12), !.freeText4 = Paged(242, 16), !.settlCurrency = Paged(258, 3), !.rootPartyExecutingFirm = Paged(261, 5), !.rootPartyExecutingTrader = Paged(266, 6), !.rootPartyClearingFirm = Paged(272, 5), !.rootPartyExecutingFirmKvNumber = Paged(277, 4), !.rootPartySettlementAccount = Paged(281, 35), !.rootPartySettlementLocation = Paged(316, 3), !.rootPartySettlementFirm = Paged(319, 5), !.rootPartyContraFirm = Paged(324, 5), !.rootPartyContraSettlementFirm = Paged(329, 5), !.rootPartyContraFirmKvNumber = Paged(334, 4), !.rootPartyContraSettlementAccount = Paged(338, 35), !.rootPartyContraSettlementLocation = Paged(373, 3), !.rootPartyIdExecutionVenue = Paged(376, 4), !.regulatoryTradeId = Paged(380, 52), !.pad3 = Paged(432, 3)],
+         sent  |-> Paged(1, 2) \o LaidRbcHeaderComp10[1].sent \o Paged(35, 400) ] >>
+
+(* Tes Trade Broadcast writes every byte where the model places it, and reads it from there *)
+LayoutTesTradeBroadcast ==
+    \A at \in DOMAIN LaidTesTradeBroadcast :
+        LET laid == LaidTesTradeBroadcast[at]
+            read == DecodeTesTradeBroadcast(laid.sent)
+        IN  /\ EncodeTesTradeBroadcast(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderComp11 ==
+    << [ value |-> [ sendingTime    |-> Placed(1, 8),
+                     applSeqNum     |-> Placed(9, 8),
+                     applSubId      |-> Placed(17, 4),
+                     partitionId    |-> Placed(21, 2),
+                     applResendFlag |-> Placed(23, 1),
+                     applId         |-> Placed(24, 1),
+                     lastFragment   |-> Placed(25, 1),
+                     pad7           |-> Placed(26, 7) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Rbc Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderComp11 ==
+    \A at \in DOMAIN LaidRbcHeaderComp11 :
+        LET laid == LaidRbcHeaderComp11[at]
+            read == DecodeRbcHeaderComp11(laid.sent)
+        IN  /\ EncodeRbcHeaderComp11(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Tes Trading Session Status Broadcast laid out: what each field holds, and the bytes the model sends it as *)
+LaidTesTradingSessionStatusBroadcast ==
+    << [ value |-> [ pad2          |-> Placed(1, 2),
+                     rbcHeaderComp |-> LaidRbcHeaderComp11[1].value,
+                     tradeDate     |-> Placed(35, 4),
+                     tradSesEvent  |-> Placed(39, 1),
+                     pad3          |-> Placed(40, 3) ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderComp11[1].sent \o Placed(35, 8) ] >>
+
+(* Tes Trading Session Status Broadcast writes every byte where the model places it, and reads it from there *)
+LayoutTesTradingSessionStatusBroadcast ==
+    \A at \in DOMAIN LaidTesTradingSessionStatusBroadcast :
+        LET laid == LaidTesTradingSessionStatusBroadcast[at]
+            read == DecodeTesTradingSessionStatusBroadcast(laid.sent)
+        IN  /\ EncodeTesTradingSessionStatusBroadcast(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderComp12 ==
+    << [ value |-> [ sendingTime    |-> Placed(1, 8),
+                     applSeqNum     |-> Placed(9, 8),
+                     applSubId      |-> Placed(17, 4),
+                     partitionId    |-> Placed(21, 2),
+                     applResendFlag |-> Placed(23, 1),
+                     applId         |-> Placed(24, 1),
+                     lastFragment   |-> Placed(25, 1),
+                     pad7           |-> Placed(26, 7) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Rbc Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderComp12 ==
+    \A at \in DOMAIN LaidRbcHeaderComp12 :
+        LET laid == LaidRbcHeaderComp12[at]
+            read == DecodeRbcHeaderComp12(laid.sent)
+        IN  /\ EncodeRbcHeaderComp12(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Tm Trading Session Status Broadcast laid out: what each field holds, and the bytes the model sends it as *)
+LaidTmTradingSessionStatusBroadcast ==
+    << [ value |-> [ pad2          |-> Placed(1, 2),
+                     rbcHeaderComp |-> LaidRbcHeaderComp12[1].value,
+                     tradSesEvent  |-> Placed(35, 1),
+                     pad7          |-> Placed(36, 7) ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderComp12[1].sent \o Placed(35, 8) ] >>
+
+(* Tm Trading Session Status Broadcast writes every byte where the model places it, and reads it from there *)
+LayoutTmTradingSessionStatusBroadcast ==
+    \A at \in DOMAIN LaidTmTradingSessionStatusBroadcast :
+        LET laid == LaidTmTradingSessionStatusBroadcast[at]
+            read == DecodeTmTradingSessionStatusBroadcast(laid.sent)
+        IN  /\ EncodeTmTradingSessionStatusBroadcast(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Notif Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidNotifHeaderComp5 ==
+    << [ value |-> [ sendingTime |-> Placed(1, 8) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Notif Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutNotifHeaderComp5 ==
+    \A at \in DOMAIN LaidNotifHeaderComp5 :
+        LET laid == LaidNotifHeaderComp5[at]
+            read == DecodeNotifHeaderComp5(laid.sent)
+        IN  /\ EncodeNotifHeaderComp5(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Throttle Update Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidThrottleUpdateNotification ==
+    << [ value |-> [ pad2                    |-> Placed(1, 2),
+                     notifHeaderComp         |-> LaidNotifHeaderComp5[1].value,
+                     throttleTimeInterval    |-> Placed(11, 8),
+                     throttleNoMsgs          |-> Placed(19, 4),
+                     throttleDisconnectLimit |-> Placed(23, 4) ],
+         sent  |-> Placed(1, 2) \o LaidNotifHeaderComp5[1].sent \o Placed(11, 16) ] >>
+
+(* Throttle Update Notification writes every byte where the model places it, and reads it from there *)
+LayoutThrottleUpdateNotification ==
+    \A at \in DOMAIN LaidThrottleUpdateNotification :
+        LET laid == LaidThrottleUpdateNotification[at]
+            read == DecodeThrottleUpdateNotification(laid.sent)
+        IN  /\ EncodeThrottleUpdateNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderComp13 ==
+    << [ value |-> [ sendingTime    |-> Placed(1, 8),
+                     applSeqNum     |-> Placed(9, 8),
+                     applSubId      |-> Placed(17, 4),
+                     partitionId    |-> Placed(21, 2),
+                     applResendFlag |-> Placed(23, 1),
+                     applId         |-> Placed(24, 1),
+                     lastFragment   |-> Placed(25, 1),
+                     pad7           |-> Placed(26, 7) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Rbc Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderComp13 ==
+    \A at \in DOMAIN LaidRbcHeaderComp13 :
+        LET laid == LaidRbcHeaderComp13[at]
+            read == DecodeRbcHeaderComp13(laid.sent)
+        IN  /\ EncodeRbcHeaderComp13(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Broadcast laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeBroadcast ==
+    LET first ==
+            [ pad2                                        |-> Placed(1, 2),
+              rbcHeaderComp                               |-> LaidRbcHeaderComp13[1].value,
+              securityId                                  |-> Placed(35, 8),
+              price                                       |-> Placed(43, 8),
+              lastPx                                      |-> Placed(51, 8),
+              lastQty                                     |-> Placed(59, 8),
+              settlCurrAmt                                |-> Placed(67, 8),
+              settlCurrFxRate                             |-> Placed(75, 8),
+              transactTime                                |-> Placed(83, 8),
+              orderId                                     |-> Placed(91, 8),
+              clOrdId                                     |-> Placed(99, 8),
+              leavesQty                                   |-> Placed(107, 8),
+              cumQty                                      |-> Placed(115, 8),
+              sideGrossTradeAmt                           |-> Placed(123, 8),
+              accruedInteresAmt                           |-> Placed(131, 8),
+              couponRate                                  |-> Placed(139, 8),
+              rootPartyIdClientId                         |-> Placed(147, 8),
+              executingTrader                             |-> Placed(155, 8),
+              rootPartyIdInvestmentDecisionMaker          |-> Placed(163, 8),
+              tradeId                                     |-> Placed(171, 4),
+              origTradeId                                 |-> Placed(175, 4),
+              rootPartyIdExecutingUnit                    |-> Placed(179, 4),
+              rootPartyIdSessionId                        |-> Placed(183, 4),
+              rootPartyIdExecutingTrader                  |-> Placed(187, 4),
+              rootPartyIdSettlementUnit                   |-> Placed(191, 4),
+              rootPartyIdClearingUnit                     |-> Placed(195, 4),
+              rootPartyIdContraUnit                       |-> Placed(199, 4),
+              rootPartyIdContraSettlementUnit             |-> Placed(203, 4),
+              partyIdSpecialistTrader                     |-> Placed(207, 4),
+              orderIdSfx                                  |-> Placed(211, 4),
+              marketSegmentId                             |-> Placed(215, 4),
+              sideTradeId                                 |-> Placed(219, 4),
+              sideTradeReportId                           |-> Placed(223, 4),
+              tradeNumber                                 |-> Placed(227, 4),
+              matchDate                                   |-> Placed(231, 4),
+              settlDate                                   |-> Placed(235, 4),
+              trdMatchId                                  |-> Placed(239, 4),
+              numDaysInterest                             |-> Placed(243, 4),
+              lastMkt                                     |-> Placed(247, 2),
+              tradeReportType                             |-> Placed(249, 1),
+              transferReason                              |-> Placed(250, 1),
+              matchType                                   |-> Placed(251, 1),
+              matchSubType                                |-> Placed(252, 1),
+              side                                        |-> Placed(253, 1),
+              sideLiquidityInd                            |-> Placed(254, 1),
+              deliveryType                                |-> Placed(255, 1),
+              tradingCapacity                             |-> Placed(256, 1),
+              lastCouponDeviationIndicator                |-> Placed(257, 1),
+              refinancingEligibilityIndicator             |-> Placed(258, 1),
+              clearingInstruction                         |-> Placed(259, 1),
+              orderOrigination                            |-> Placed(260, 1),
+              orderAttributeLiquidityProvision            |-> Placed(261, 1),
+              executingTraderQualifier                    |-> Placed(262, 1),
+              rootPartyIdInvestmentDecisionMakerQualifier |-> Placed(263, 1),
+              account                                     |-> Placed(264, 2),
+              settlCurrency                               |-> Placed(266, 3),
+              currency                                    |-> Placed(269, 3),
+              freeText1                                   |-> Placed(272, 12),
+              freeText2                                   |-> Placed(284, 12),
+              freeText4                                   |-> Placed(296, 16),
+              orderCategory                               |-> Placed(312, 1),
+              ordType                                     |-> Placed(313, 1),
+              rootPartyExecutingFirm                      |-> Placed(314, 5),
+              rootPartyExecutingTrader                    |-> Placed(319, 6),
+              rootPartyClearingFirm                       |-> Placed(325, 5),
+              rootPartyExecutingFirmKvNumber              |-> Placed(330, 4),
+              rootPartySettlementAccount                  |-> Placed(334, 35),
+              rootPartySettlementLocation                 |-> Placed(369, 3),
+              rootPartySettlementFirm                     |-> Placed(372, 5),
+              rootPartyContraFirm                         |-> Placed(377, 5),
+              rootPartyContraSettlementFirm               |-> Placed(382, 5),
+              rootPartyContraFirmKvNumber                 |-> Placed(387, 4),
+              rootPartyContraSettlementAccount            |-> Placed(391, 35),
+              rootPartyContraSettlementLocation           |-> Placed(426, 3),
+              partySpecialistFirm                         |-> Placed(429, 5),
+              partySpecialistTrader                       |-> Placed(434, 6),
+              regulatoryTradeId                           |-> Placed(440, 52),
+              rootPartyIdExecutionVenue                   |-> Placed(492, 4),
+              pad3                                        |-> Placed(496, 3) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderComp13[1].sent \o Placed(35, 464) ],
+       [ value |-> [first EXCEPT !.pad2 = Paged(1, 2), !.securityId = Paged(35, 8), !.price = Paged(43, 8), !.lastPx = Paged(51, 8), !.lastQty = Paged(59, 8), !.settlCurrAmt = Paged(67, 8), !.settlCurrFxRate = Paged(75, 8), !.transactTime = Paged(83, 8), !.orderId = Paged(91, 8), !.clOrdId = Paged(99, 8), !.leavesQty = Paged(107, 8), !.cumQty = Paged(115, 8), !.sideGrossTradeAmt = Paged(123, 8), !.accruedInteresAmt = Paged(131, 8), !.couponRate = Paged(139, 8), !.rootPartyIdClientId = Paged(147, 8), !.executingTrader = Paged(155, 8), !.rootPartyIdInvestmentDecisionMaker = Paged(163, 8), !.tradeId = Paged(171, 4), !.origTradeId = Paged(175, 4), !.rootPartyIdExecutingUnit = Paged(179, 4), !.rootPartyIdSessionId = Paged(183, 4), !.rootPartyIdExecutingTrader = Paged(187, 4), !.rootPartyIdSettlementUnit = Paged(191, 4), !.rootPartyIdClearingUnit = Paged(195, 4), !.rootPartyIdContraUnit = Paged(199, 4), !.rootPartyIdContraSettlementUnit = Paged(203, 4), !.partyIdSpecialistTrader = Paged(207, 4), !.orderIdSfx = Paged(211, 4), !.marketSegmentId = Paged(215, 4), !.sideTradeId = Paged(219, 4), !.sideTradeReportId = Paged(223, 4), !.tradeNumber = Paged(227, 4), !.matchDate = Paged(231, 4), !.settlDate = Paged(235, 4), !.trdMatchId = Paged(239, 4), !.numDaysInterest = Paged(243, 4), !.lastMkt = Paged(247, 2), !.tradeReportType = Paged(249, 1), !.transferReason = Paged(250, 1), !.matchType = Paged(251, 1), !.matchSubType = Paged(252, 1), !.side = Paged(253, 1), !.sideLiquidityInd = Paged(254, 1), !.deliveryType = Paged(255, 1), !.tradingCapacity = Paged(256, 1), !.lastCouponDeviationIndicator = Paged(257, 1), !.refinancingEligibilityIndicator = Paged(258, 1), !.clearingInstruction = Paged(259, 1), !.orderOrigination = Paged(260, 1), !.orderAttributeLiquidityProvision = Paged(261, 1), !.executingTraderQualifier = Paged(262, 1), !.rootPartyIdInvestmentDecisionMakerQualifier = Paged(263, 1), !.account = Paged(264, 2), !.settlCurrency = Paged(266, 3), !.currency = Paged(269, 3), !.freeText1 = Paged(272, 12), !.freeText2 = Paged(284, 12), !.freeText4 = Paged(296, 16), !.orderCategory = Paged(312, 1), !.ordType = Paged(313, 1), !.rootPartyExecutingFirm = Paged(314, 5), !.rootPartyExecutingTrader = Paged(319, 6), !.rootPartyClearingFirm = Paged(325, 5), !.rootPartyExecutingFirmKvNumber = Paged(330, 4), !.rootPartySettlementAccount = Paged(334, 35), !.rootPartySettlementLocation = Paged(369, 3), !.rootPartySettlementFirm = Paged(372, 5), !.rootPartyContraFirm = Paged(377, 5), !.rootPartyContraSettlementFirm = Paged(382, 5), !.rootPartyContraFirmKvNumber = Paged(387, 4), !.rootPartyContraSettlementAccount = Paged(391, 35), !.rootPartyContraSettlementLocation = Paged(426, 3), !.partySpecialistFirm = Paged(429, 5), !.partySpecialistTrader = Paged(434, 6), !.regulatoryTradeId = Paged(440, 52), !.rootPartyIdExecutionVenue = Paged(492, 4), !.pad3 = Paged(496, 3)],
+         sent  |-> Paged(1, 2) \o LaidRbcHeaderComp13[1].sent \o Paged(35, 464) ] >>
+
+(* Trade Broadcast writes every byte where the model places it, and reads it from there *)
+LayoutTradeBroadcast ==
+    \A at \in DOMAIN LaidTradeBroadcast :
+        LET laid == LaidTradeBroadcast[at]
+            read == DecodeTradeBroadcast(laid.sent)
+        IN  /\ EncodeTradeBroadcast(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderMeComp18 ==
+    << [ value |-> [ trdRegTsTimeOut |-> Placed(1, 8),
+                     notificationIn  |-> Placed(9, 8),
+                     sendingTime     |-> Placed(17, 8),
+                     applSubId       |-> Placed(25, 4),
+                     partitionId     |-> Placed(29, 2),
+                     applMsgId       |-> Placed(31, 16),
+                     applId          |-> Placed(47, 1),
+                     applResendFlag  |-> Placed(48, 1),
+                     lastFragment    |-> Placed(49, 1),
+                     pad7            |-> Placed(50, 7) ],
+         sent  |-> Placed(1, 56) ] >>
+
+(* Rbc Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderMeComp18 ==
+    \A at \in DOMAIN LaidRbcHeaderMeComp18 :
+        LET laid == LaidRbcHeaderMeComp18[at]
+            read == DecodeRbcHeaderMeComp18(laid.sent)
+        IN  /\ EncodeRbcHeaderMeComp18(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trading Session Status Broadcast laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradingSessionStatusBroadcast ==
+    << [ value |-> [ pad2             |-> Placed(1, 2),
+                     rbcHeaderMeComp  |-> LaidRbcHeaderMeComp18[1].value,
+                     marketSegmentId  |-> Placed(59, 4),
+                     tradeDate        |-> Placed(63, 4),
+                     tradSesEvent     |-> Placed(67, 1),
+                     refApplLastMsgId |-> Placed(68, 16),
+                     pad7             |-> Placed(84, 7) ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderMeComp18[1].sent \o Placed(59, 32) ] >>
+
+(* Trading Session Status Broadcast writes every byte where the model places it, and reads it from there *)
+LayoutTradingSessionStatusBroadcast ==
+    \A at \in DOMAIN LaidTradingSessionStatusBroadcast :
+        LET laid == LaidTradingSessionStatusBroadcast[at]
+            read == DecodeTradingSessionStatusBroadcast(laid.sent)
+        IN  /\ EncodeTradingSessionStatusBroadcast(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Me Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderMeComp19 ==
+    << [ value |-> [ trdRegTsTimeOut |-> Placed(1, 8),
+                     notificationIn  |-> Placed(9, 8),
+                     sendingTime     |-> Placed(17, 8),
+                     applSubId       |-> Placed(25, 4),
+                     partitionId     |-> Placed(29, 2),
+                     applMsgId       |-> Placed(31, 16),
+                     applId          |-> Placed(47, 1),
+                     applResendFlag  |-> Placed(48, 1),
+                     lastFragment    |-> Placed(49, 1),
+                     pad7            |-> Placed(50, 7) ],
+         sent  |-> Placed(1, 56) ] >>
+
+(* Rbc Header Me Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderMeComp19 ==
+    \A at \in DOMAIN LaidRbcHeaderMeComp19 :
+        LET laid == LaidRbcHeaderMeComp19[at]
+            read == DecodeRbcHeaderMeComp19(laid.sent)
+        IN  /\ EncodeRbcHeaderMeComp19(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trailing Stop Update Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidTrailingStopUpdateNotification ==
+    << [ value |-> [ pad2                  |-> Placed(1, 2),
+                     rbcHeaderMeComp       |-> LaidRbcHeaderMeComp19[1].value,
+                     orderId               |-> Placed(59, 8),
+                     clOrdId               |-> Placed(67, 8),
+                     origClOrdId           |-> Placed(75, 8),
+                     securityId            |-> Placed(83, 8),
+                     execId                |-> Placed(91, 8),
+                     stopPx                |-> Placed(99, 8),
+                     orderQty              |-> Placed(107, 8),
+                     orderIdSfx            |-> Placed(115, 4),
+                     marketSegmentId       |-> Placed(119, 4),
+                     execRestatementReason |-> Placed(123, 2),
+                     ordStatus             |-> Placed(125, 1),
+                     execType              |-> Placed(126, 1),
+                     side                  |-> Placed(127, 1),
+                     fixClOrdId            |-> Placed(128, 20),
+                     pad7                  |-> Placed(148, 7) ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderMeComp19[1].sent \o Placed(59, 96) ] >>
+
+(* Trailing Stop Update Notification writes every byte where the model places it, and reads it from there *)
+LayoutTrailingStopUpdateNotification ==
+    \A at \in DOMAIN LaidTrailingStopUpdateNotification :
+        LET laid == LaidTrailingStopUpdateNotification[at]
+            read == DecodeTrailingStopUpdateNotification(laid.sent)
+        IN  /\ EncodeTrailingStopUpdateNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Response Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidResponseHeaderComp10 ==
+    << [ value |-> [ requestTime |-> Placed(1, 8),
+                     sendingTime |-> Placed(9, 8),
+                     msgSeqNum   |-> Placed(17, 4),
+                     pad4        |-> Placed(21, 4) ],
+         sent  |-> Placed(1, 24) ] >>
+
+(* Response Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutResponseHeaderComp10 ==
+    \A at \in DOMAIN LaidResponseHeaderComp10 :
+        LET laid == LaidResponseHeaderComp10[at]
+            read == DecodeResponseHeaderComp10(laid.sent)
+        IN  /\ EncodeResponseHeaderComp10(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Unsubscribe Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidUnsubscribeResponse ==
+    << [ value |-> [ pad2               |-> Placed(1, 2),
+                     responseHeaderComp |-> LaidResponseHeaderComp10[1].value ],
+         sent  |-> Placed(1, 2) \o LaidResponseHeaderComp10[1].sent ] >>
+
+(* Unsubscribe Response writes every byte where the model places it, and reads it from there *)
+LayoutUnsubscribeResponse ==
+    \A at \in DOMAIN LaidUnsubscribeResponse :
+        LET laid == LaidUnsubscribeResponse[at]
+            read == DecodeUnsubscribeResponse(laid.sent)
+        IN  /\ EncodeUnsubscribeResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Response Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidResponseHeaderComp11 ==
+    << [ value |-> [ requestTime |-> Placed(1, 8),
+                     sendingTime |-> Placed(9, 8),
+                     msgSeqNum   |-> Placed(17, 4),
+                     pad4        |-> Placed(21, 4) ],
+         sent  |-> Placed(1, 24) ] >>
+
+(* Response Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutResponseHeaderComp11 ==
+    \A at \in DOMAIN LaidResponseHeaderComp11 :
+        LET laid == LaidResponseHeaderComp11[at]
+            read == DecodeResponseHeaderComp11(laid.sent)
+        IN  /\ EncodeResponseHeaderComp11(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* User Login Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidUserLoginResponse ==
+    << [ value |-> [ pad2               |-> Placed(1, 2),
+                     responseHeaderComp |-> LaidResponseHeaderComp11[1].value ],
+         sent  |-> Placed(1, 2) \o LaidResponseHeaderComp11[1].sent ] >>
+
+(* User Login Response writes every byte where the model places it, and reads it from there *)
+LayoutUserLoginResponse ==
+    \A at \in DOMAIN LaidUserLoginResponse :
+        LET laid == LaidUserLoginResponse[at]
+            read == DecodeUserLoginResponse(laid.sent)
+        IN  /\ EncodeUserLoginResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Response Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidResponseHeaderComp12 ==
+    << [ value |-> [ requestTime |-> Placed(1, 8),
+                     sendingTime |-> Placed(9, 8),
+                     msgSeqNum   |-> Placed(17, 4),
+                     pad4        |-> Placed(21, 4) ],
+         sent  |-> Placed(1, 24) ] >>
+
+(* Response Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutResponseHeaderComp12 ==
+    \A at \in DOMAIN LaidResponseHeaderComp12 :
+        LET laid == LaidResponseHeaderComp12[at]
+            read == DecodeResponseHeaderComp12(laid.sent)
+        IN  /\ EncodeResponseHeaderComp12(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* User Logout Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidUserLogoutResponse ==
+    << [ value |-> [ pad2               |-> Placed(1, 2),
+                     responseHeaderComp |-> LaidResponseHeaderComp12[1].value ],
+         sent  |-> Placed(1, 2) \o LaidResponseHeaderComp12[1].sent ] >>
+
+(* User Logout Response writes every byte where the model places it, and reads it from there *)
+LayoutUserLogoutResponse ==
+    \A at \in DOMAIN LaidUserLogoutResponse :
+        LET laid == LaidUserLogoutResponse[at]
+            read == DecodeUserLogoutResponse(laid.sent)
+        IN  /\ EncodeUserLogoutResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderComp14 ==
+    << [ value |-> [ sendingTime    |-> Placed(1, 8),
+                     applSeqNum     |-> Placed(9, 8),
+                     applSubId      |-> Placed(17, 4),
+                     partitionId    |-> Placed(21, 2),
+                     applResendFlag |-> Placed(23, 1),
+                     applId         |-> Placed(24, 1),
+                     lastFragment   |-> Placed(25, 1),
+                     pad7           |-> Placed(26, 7) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Rbc Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderComp14 ==
+    \A at \in DOMAIN LaidRbcHeaderComp14 :
+        LET laid == LaidRbcHeaderComp14[at]
+            read == DecodeRbcHeaderComp14(laid.sent)
+        IN  /\ EncodeRbcHeaderComp14(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Xetra En Light Approve Deal Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidXetraEnLightApproveDealNotification ==
+    << [ value |-> [ pad2                           |-> Placed(1, 2),
+                     rbcHeaderComp                  |-> LaidRbcHeaderComp14[1].value,
+                     transactTime                   |-> Placed(35, 8),
+                     securityId                     |-> Placed(43, 8),
+                     lastPx                         |-> Placed(51, 8),
+                     lastQty                        |-> Placed(59, 8),
+                     marketSegmentId                |-> Placed(67, 4),
+                     negotiationId                  |-> Placed(71, 4),
+                     tradeId                        |-> Placed(75, 4),
+                     trdRptStatus                   |-> Placed(79, 1),
+                     requestingSide                 |-> Placed(80, 1),
+                     targetSide                     |-> Placed(81, 1),
+                     messageEventSource             |-> Placed(82, 1),
+                     partyExecutingFirm             |-> Placed(83, 5),
+                     partyExecutingTrader           |-> Placed(88, 6),
+                     requestingPartyExecutingFirm   |-> Placed(94, 5),
+                     requestingPartyExecutingTrader |-> Placed(99, 6),
+                     targetPartyExecutingFirm       |-> Placed(105, 5),
+                     targetPartyExecutingTrader     |-> Placed(110, 6),
+                     pad7                           |-> Placed(116, 7) ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderComp14[1].sent \o Placed(35, 88) ] >>
+
+(* Xetra En Light Approve Deal Notification writes every byte where the model places it, and reads it from there *)
+LayoutXetraEnLightApproveDealNotification ==
+    \A at \in DOMAIN LaidXetraEnLightApproveDealNotification :
+        LET laid == LaidXetraEnLightApproveDealNotification[at]
+            read == DecodeXetraEnLightApproveDealNotification(laid.sent)
+        IN  /\ EncodeXetraEnLightApproveDealNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderComp15 ==
+    << [ value |-> [ sendingTime    |-> Placed(1, 8),
+                     applSeqNum     |-> Placed(9, 8),
+                     applSubId      |-> Placed(17, 4),
+                     partitionId    |-> Placed(21, 2),
+                     applResendFlag |-> Placed(23, 1),
+                     applId         |-> Placed(24, 1),
+                     lastFragment   |-> Placed(25, 1),
+                     pad7           |-> Placed(26, 7) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Rbc Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderComp15 ==
+    \A at \in DOMAIN LaidRbcHeaderComp15 :
+        LET laid == LaidRbcHeaderComp15[at]
+            read == DecodeRbcHeaderComp15(laid.sent)
+        IN  /\ EncodeRbcHeaderComp15(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Book Item Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderBookItemGrpComp ==
+    << [ value |-> [ bestBidPx     |-> Placed(1, 8),
+                     bestBidSize   |-> Placed(9, 8),
+                     bestOfferPx   |-> Placed(17, 8),
+                     bestOfferSize |-> Placed(25, 8),
+                     mdBookType    |-> Placed(33, 1),
+                     mdSubBookType |-> Placed(34, 1),
+                     pad6          |-> Placed(35, 6) ],
+         sent  |-> Placed(1, 40) ] >>
+
+(* Order Book Item Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutOrderBookItemGrpComp ==
+    \A at \in DOMAIN LaidOrderBookItemGrpComp :
+        LET laid == LaidOrderBookItemGrpComp[at]
+            read == DecodeOrderBookItemGrpComp(laid.sent)
+        IN  /\ EncodeOrderBookItemGrpComp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Xetra En Light Create Deal Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidXetraEnLightCreateDealNotification ==
+    << [ value |-> [ pad2                                    |-> Placed(1, 2),
+                     rbcHeaderComp                           |-> LaidRbcHeaderComp15[1].value,
+                     transactTime                            |-> Placed(35, 8),
+                     lastPx                                  |-> Placed(43, 8),
+                     lastQty                                 |-> Placed(51, 8),
+                     quoteId                                 |-> Placed(59, 8),
+                     securityId                              |-> Placed(67, 8),
+                     partyIdClientId                         |-> Placed(75, 8),
+                     partyIdInvestmentDecisionMaker          |-> Placed(83, 8),
+                     executingTrader                         |-> Placed(91, 8),
+                     negotiationId                           |-> Placed(99, 4),
+                     tradeId                                 |-> Placed(103, 4),
+                     settlDate                               |-> Placed(107, 4),
+                     tradingCapacity                         |-> Placed(111, 1),
+                     trdRptStatus                            |-> Placed(112, 1),
+                     messageEventSource                      |-> Placed(113, 1),
+                     side                                    |-> Placed(114, 1),
+                     allocMethod                             |-> Placed(115, 1),
+                     autoExecType                            |-> Placed(116, 1),
+                     orderAttributeLiquidityProvision        |-> Placed(118, 1),
+                     executingTraderQualifier                |-> Placed(119, 1),
+                     partyIdInvestmentDecisionMakerQualifier |-> Placed(120, 1),
+                     rootPartyExecutingFirm                  |-> Placed(121, 5),
+                     rootPartyExecutingTrader                |-> Placed(126, 6),
+                     rootPartyEnteringTrader                 |-> Placed(132, 6),
+                     targetPartyExecutingFirm                |-> Placed(138, 5),
+                     targetPartyExecutingTrader              |-> Placed(143, 6),
+                     targetPartyEnteringTrader               |-> Placed(149, 6),
+                     firmTradeId                             |-> Placed(155, 20),
+                     firmNegotiationId                       |-> Placed(175, 20),
+                     freeText1                               |-> Placed(195, 12),
+                     freeText2                               |-> Placed(207, 12),
+                     freeText4                               |-> Placed(219, 16),
+                     orderBookItemGrpComp                    |-> <<LaidOrderBookItemGrpComp[1].value, LaidOrderBookItemGrpComp[1].value>> ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderComp15[1].sent \o Placed(35, 82) \o <<2>> \o Placed(118, 117) \o LaidOrderBookItemGrpComp[1].sent \o LaidOrderBookItemGrpComp[1].sent ] >>
+
+(* Xetra En Light Create Deal Notification writes every byte where the model places it, and reads it from there *)
+LayoutXetraEnLightCreateDealNotification ==
+    \A at \in DOMAIN LaidXetraEnLightCreateDealNotification :
+        LET laid == LaidXetraEnLightCreateDealNotification[at]
+            read == DecodeXetraEnLightCreateDealNotification(laid.sent)
+        IN  /\ EncodeXetraEnLightCreateDealNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Response Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidResponseHeaderComp13 ==
+    << [ value |-> [ requestTime |-> Placed(1, 8),
+                     sendingTime |-> Placed(9, 8),
+                     msgSeqNum   |-> Placed(17, 4),
+                     pad4        |-> Placed(21, 4) ],
+         sent  |-> Placed(1, 24) ] >>
+
+(* Response Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutResponseHeaderComp13 ==
+    \A at \in DOMAIN LaidResponseHeaderComp13 :
+        LET laid == LaidResponseHeaderComp13[at]
+            read == DecodeResponseHeaderComp13(laid.sent)
+        IN  /\ EncodeResponseHeaderComp13(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Xetra En Light Deal Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidXetraEnLightDealResponse ==
+    << [ value |-> [ pad2               |-> Placed(1, 2),
+                     responseHeaderComp |-> LaidResponseHeaderComp13[1].value,
+                     securityId         |-> Placed(27, 8),
+                     quoteId            |-> Placed(35, 8),
+                     negotiationId      |-> Placed(43, 4),
+                     tradeId            |-> Placed(47, 4),
+                     secondaryTradeId   |-> Placed(51, 4),
+                     firmTradeId        |-> Placed(55, 20),
+                     firmNegotiationId  |-> Placed(75, 20),
+                     pad4               |-> Placed(95, 4) ],
+         sent  |-> Placed(1, 2) \o LaidResponseHeaderComp13[1].sent \o Placed(27, 72) ] >>
+
+(* Xetra En Light Deal Response writes every byte where the model places it, and reads it from there *)
+LayoutXetraEnLightDealResponse ==
+    \A at \in DOMAIN LaidXetraEnLightDealResponse :
+        LET laid == LaidXetraEnLightDealResponse[at]
+            read == DecodeXetraEnLightDealResponse(laid.sent)
+        IN  /\ EncodeXetraEnLightDealResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderComp16 ==
+    << [ value |-> [ sendingTime    |-> Placed(1, 8),
+                     applSeqNum     |-> Placed(9, 8),
+                     applSubId      |-> Placed(17, 4),
+                     partitionId    |-> Placed(21, 2),
+                     applResendFlag |-> Placed(23, 1),
+                     applId         |-> Placed(24, 1),
+                     lastFragment   |-> Placed(25, 1),
+                     pad7           |-> Placed(26, 7) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Rbc Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderComp16 ==
+    \A at \in DOMAIN LaidRbcHeaderComp16 :
+        LET laid == LaidRbcHeaderComp16[at]
+            read == DecodeRbcHeaderComp16(laid.sent)
+        IN  /\ EncodeRbcHeaderComp16(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Xetra En Light Deal Status Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidXetraEnLightDealStatusNotification ==
+    << [ value |-> [ pad2               |-> Placed(1, 2),
+                     rbcHeaderComp      |-> LaidRbcHeaderComp16[1].value,
+                     transactTime       |-> Placed(35, 8),
+                     marketSegmentId    |-> Placed(43, 4),
+                     negotiationId      |-> Placed(47, 4),
+                     tradeId            |-> Placed(51, 4),
+                     messageEventSource |-> Placed(55, 1),
+                     trdRptStatus       |-> Placed(56, 1),
+                     pad2v3             |-> Placed(57, 2) ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderComp16[1].sent \o Placed(35, 24) ] >>
+
+(* Xetra En Light Deal Status Notification writes every byte where the model places it, and reads it from there *)
+LayoutXetraEnLightDealStatusNotification ==
+    \A at \in DOMAIN LaidXetraEnLightDealStatusNotification :
+        LET laid == LaidXetraEnLightDealStatusNotification[at]
+            read == DecodeXetraEnLightDealStatusNotification(laid.sent)
+        IN  /\ EncodeXetraEnLightDealStatusNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderComp17 ==
+    << [ value |-> [ sendingTime    |-> Placed(1, 8),
+                     applSeqNum     |-> Placed(9, 8),
+                     applSubId      |-> Placed(17, 4),
+                     partitionId    |-> Placed(21, 2),
+                     applResendFlag |-> Placed(23, 1),
+                     applId         |-> Placed(24, 1),
+                     lastFragment   |-> Placed(25, 1),
+                     pad7           |-> Placed(26, 7) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Rbc Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderComp17 ==
+    \A at \in DOMAIN LaidRbcHeaderComp17 :
+        LET laid == LaidRbcHeaderComp17[at]
+            read == DecodeRbcHeaderComp17(laid.sent)
+        IN  /\ EncodeRbcHeaderComp17(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Xetra En Light Delete All Quote Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidXetraEnLightDeleteAllQuoteNotification ==
+    << [ value |-> [ pad2                   |-> Placed(1, 2),
+                     rbcHeaderComp          |-> LaidRbcHeaderComp17[1].value,
+                     targetPartyIdSessionId |-> Placed(35, 4),
+                     pad4                   |-> Placed(39, 4) ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderComp17[1].sent \o Placed(35, 8) ] >>
+
+(* Xetra En Light Delete All Quote Notification writes every byte where the model places it, and reads it from there *)
+LayoutXetraEnLightDeleteAllQuoteNotification ==
+    \A at \in DOMAIN LaidXetraEnLightDeleteAllQuoteNotification :
+        LET laid == LaidXetraEnLightDeleteAllQuoteNotification[at]
+            read == DecodeXetraEnLightDeleteAllQuoteNotification(laid.sent)
+        IN  /\ EncodeXetraEnLightDeleteAllQuoteNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderComp18 ==
+    << [ value |-> [ sendingTime    |-> Placed(1, 8),
+                     applSeqNum     |-> Placed(9, 8),
+                     applSubId      |-> Placed(17, 4),
+                     partitionId    |-> Placed(21, 2),
+                     applResendFlag |-> Placed(23, 1),
+                     applId         |-> Placed(24, 1),
+                     lastFragment   |-> Placed(25, 1),
+                     pad7           |-> Placed(26, 7) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Rbc Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderComp18 ==
+    \A at \in DOMAIN LaidRbcHeaderComp18 :
+        LET laid == LaidRbcHeaderComp18[at]
+            read == DecodeRbcHeaderComp18(laid.sent)
+        IN  /\ EncodeRbcHeaderComp18(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Xetra En Light Negotiation Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidXetraEnLightNegotiationNotification ==
+    LET first ==
+            [ pad2                       |-> Placed(1, 2),
+              rbcHeaderComp              |-> LaidRbcHeaderComp18[1].value,
+              transactTime               |-> Placed(35, 8),
+              bidPx                      |-> Placed(43, 8),
+              offerPx                    |-> Placed(51, 8),
+              leavesQty                  |-> Placed(59, 8),
+              negotiationId              |-> Placed(67, 4),
+              numberOfRespondents        |-> Placed(71, 4),
+              settlDate                  |-> Placed(75, 4),
+              side                       |-> Placed(79, 1),
+              quoteType                  |-> Placed(80, 1),
+              quoteCondition             |-> Placed(81, 1),
+              partyExecutingFirm         |-> Placed(82, 5),
+              partyExecutingTrader       |-> Placed(87, 6),
+              partyEnteringTrader        |-> Placed(93, 6),
+              targetPartyExecutingFirm   |-> Placed(99, 5),
+              targetPartyExecutingTrader |-> Placed(104, 6),
+              firmNegotiationId          |-> Placed(110, 20),
+              freeText5                  |-> Placed(130, 132),
+              pad5                       |-> Placed(262, 5) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderComp18[1].sent \o Placed(35, 232) ],
+       [ value |-> [first EXCEPT !.pad2 = Paged(1, 2), !.transactTime = Paged(35, 8), !.bidPx = Paged(43, 8), !.offerPx = Paged(51, 8), !.leavesQty = Paged(59, 8), !.negotiationId = Paged(67, 4), !.numberOfRespondents = Paged(71, 4), !.settlDate = Paged(75, 4), !.side = Paged(79, 1), !.quoteType = Paged(80, 1), !.quoteCondition = Paged(81, 1), !.partyExecutingFirm = Paged(82, 5), !.partyExecutingTrader = Paged(87, 6), !.partyEnteringTrader = Paged(93, 6), !.targetPartyExecutingFirm = Paged(99, 5), !.targetPartyExecutingTrader = Paged(104, 6), !.firmNegotiationId = Paged(110, 20), !.freeText5 = Paged(130, 132), !.pad5 = Paged(262, 5)],
+         sent  |-> Paged(1, 2) \o LaidRbcHeaderComp18[1].sent \o Paged(35, 232) ] >>
+
+(* Xetra En Light Negotiation Notification writes every byte where the model places it, and reads it from there *)
+LayoutXetraEnLightNegotiationNotification ==
+    \A at \in DOMAIN LaidXetraEnLightNegotiationNotification :
+        LET laid == LaidXetraEnLightNegotiationNotification[at]
+            read == DecodeXetraEnLightNegotiationNotification(laid.sent)
+        IN  /\ EncodeXetraEnLightNegotiationNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderComp19 ==
+    << [ value |-> [ sendingTime    |-> Placed(1, 8),
+                     applSeqNum     |-> Placed(9, 8),
+                     applSubId      |-> Placed(17, 4),
+                     partitionId    |-> Placed(21, 2),
+                     applResendFlag |-> Placed(23, 1),
+                     applId         |-> Placed(24, 1),
+                     lastFragment   |-> Placed(25, 1),
+                     pad7           |-> Placed(26, 7) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Rbc Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderComp19 ==
+    \A at \in DOMAIN LaidRbcHeaderComp19 :
+        LET laid == LaidRbcHeaderComp19[at]
+            read == DecodeRbcHeaderComp19(laid.sent)
+        IN  /\ EncodeRbcHeaderComp19(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Xetra En Light Target Parties Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidXetraEnLightTargetPartiesComp ==
+    << [ value |-> [ targetPartyIdExecutingTrader |-> Placed(1, 4),
+                     targetPartyExecutingFirm     |-> Placed(5, 5),
+                     targetPartyExecutingTrader   |-> Placed(10, 6),
+                     pad1                         |-> Placed(16, 1) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Xetra En Light Target Parties Comp writes every byte where the model places it, and reads it from there *)
+LayoutXetraEnLightTargetPartiesComp ==
+    \A at \in DOMAIN LaidXetraEnLightTargetPartiesComp :
+        LET laid == LaidXetraEnLightTargetPartiesComp[at]
+            read == DecodeXetraEnLightTargetPartiesComp(laid.sent)
+        IN  /\ EncodeXetraEnLightTargetPartiesComp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Xetra En Light Negotiation Requester Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidXetraEnLightNegotiationRequesterNotification ==
+    LET first ==
+            [ pad2                                    |-> Placed(1, 2),
+              rbcHeaderComp                           |-> LaidRbcHeaderComp19[1].value,
+              transactTime                            |-> Placed(35, 8),
+              trdRegTsExecutionTime                   |-> Placed(43, 8),
+              bidPx                                   |-> Placed(51, 8),
+              offerPx                                 |-> Placed(59, 8),
+              orderQty                                |-> Placed(67, 8),
+              lastPx                                  |-> Placed(75, 8),
+              leavesQty                               |-> Placed(83, 8),
+              lastQty                                 |-> Placed(91, 8),
+              autoExecLimitPrice                      |-> Placed(99, 8),
+              expireTime                              |-> Placed(107, 8),
+              autoExecExpiryTime                      |-> Placed(115, 8),
+              partyIdClientId                         |-> Placed(123, 8),
+              partyIdInvestmentDecisionMaker          |-> Placed(131, 8),
+              executingTrader                         |-> Placed(139, 8),
+              negotiationId                           |-> Placed(147, 4),
+              numberOfRespondents                     |-> Placed(151, 4),
+              settlDate                               |-> Placed(155, 4),
+              autoExecReferencePriceOffset            |-> Placed(159, 4),
+              autoExecMinNoOfQuotes                   |-> Placed(163, 4),
+              numberOfRespDisclosureInstruction       |-> Placed(168, 1),
+              side                                    |-> Placed(169, 1),
+              quoteType                               |-> Placed(170, 1),
+              respondentType                          |-> Placed(171, 1),
+              tradingCapacity                         |-> Placed(172, 1),
+              valueCheckTypeValue                     |-> Placed(173, 1),
+              valueCheckTypeQuantity                  |-> Placed(174, 1),
+              autoExecType                            |-> Placed(175, 1),
+              sideDisclosureInstruction               |-> Placed(176, 1),
+              orderAttributeLiquidityProvision        |-> Placed(177, 1),
+              executingTraderQualifier                |-> Placed(178, 1),
+              partyIdInvestmentDecisionMakerQualifier |-> Placed(179, 1),
+              orderOrigination                        |-> Placed(180, 1),
+              quoteCondition                          |-> Placed(181, 1),
+              partyExecutingFirm                      |-> Placed(182, 5),
+              partyExecutingTrader                    |-> Placed(187, 6),
+              partyEnteringTrader                     |-> Placed(193, 6),
+              firmNegotiationId                       |-> Placed(199, 20),
+              freeText1                               |-> Placed(219, 12),
+              freeText2                               |-> Placed(231, 12),
+              freeText4                               |-> Placed(243, 16),
+              freeText5                               |-> Placed(259, 132),
+              closureReason                           |-> Placed(391, 132),
+              xetraEnLightTargetPartiesComp           |-> <<LaidXetraEnLightTargetPartiesComp[1].value, LaidXetraEnLightTargetPartiesComp[1].value>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderComp19[1].sent \o Placed(35, 132) \o <<2>> \o Placed(168, 355) \o LaidXetraEnLightTargetPartiesComp[1].sent \o LaidXetraEnLightTargetPartiesComp[1].sent ],
+       [ value |-> [first EXCEPT !.pad2 = Paged(1, 2), !.transactTime = Paged(35, 8), !.trdRegTsExecutionTime = Paged(43, 8), !.bidPx = Paged(51, 8), !.offerPx = Paged(59, 8), !.orderQty = Paged(67, 8), !.lastPx = Paged(75, 8), !.leavesQty = Paged(83, 8), !.lastQty = Paged(91, 8), !.autoExecLimitPrice = Paged(99, 8), !.expireTime = Paged(107, 8), !.autoExecExpiryTime = Paged(115, 8), !.partyIdClientId = Paged(123, 8), !.partyIdInvestmentDecisionMaker = Paged(131, 8), !.executingTrader = Paged(139, 8), !.negotiationId = Paged(147, 4), !.numberOfRespondents = Paged(151, 4), !.settlDate = Paged(155, 4), !.autoExecReferencePriceOffset = Paged(159, 4), !.autoExecMinNoOfQuotes = Paged(163, 4), !.numberOfRespDisclosureInstruction = Paged(168, 1), !.side = Paged(169, 1), !.quoteType = Paged(170, 1), !.respondentType = Paged(171, 1), !.tradingCapacity = Paged(172, 1), !.valueCheckTypeValue = Paged(173, 1), !.valueCheckTypeQuantity = Paged(174, 1), !.autoExecType = Paged(175, 1), !.sideDisclosureInstruction = Paged(176, 1), !.orderAttributeLiquidityProvision = Paged(177, 1), !.executingTraderQualifier = Paged(178, 1), !.partyIdInvestmentDecisionMakerQualifier = Paged(179, 1), !.orderOrigination = Paged(180, 1), !.quoteCondition = Paged(181, 1), !.partyExecutingFirm = Paged(182, 5), !.partyExecutingTrader = Paged(187, 6), !.partyEnteringTrader = Paged(193, 6), !.firmNegotiationId = Paged(199, 20), !.freeText1 = Paged(219, 12), !.freeText2 = Paged(231, 12), !.freeText4 = Paged(243, 16), !.freeText5 = Paged(259, 132), !.closureReason = Paged(391, 132)],
+         sent  |-> Paged(1, 2) \o LaidRbcHeaderComp19[1].sent \o Paged(35, 132) \o <<2>> \o Paged(168, 355) \o LaidXetraEnLightTargetPartiesComp[1].sent \o LaidXetraEnLightTargetPartiesComp[1].sent ] >>
+
+(* Xetra En Light Negotiation Requester Notification writes every byte where the model places it, and reads it from there *)
+LayoutXetraEnLightNegotiationRequesterNotification ==
+    \A at \in DOMAIN LaidXetraEnLightNegotiationRequesterNotification :
+        LET laid == LaidXetraEnLightNegotiationRequesterNotification[at]
+            read == DecodeXetraEnLightNegotiationRequesterNotification(laid.sent)
+        IN  /\ EncodeXetraEnLightNegotiationRequesterNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderComp20 ==
+    << [ value |-> [ sendingTime    |-> Placed(1, 8),
+                     applSeqNum     |-> Placed(9, 8),
+                     applSubId      |-> Placed(17, 4),
+                     partitionId    |-> Placed(21, 2),
+                     applResendFlag |-> Placed(23, 1),
+                     applId         |-> Placed(24, 1),
+                     lastFragment   |-> Placed(25, 1),
+                     pad7           |-> Placed(26, 7) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Rbc Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderComp20 ==
+    \A at \in DOMAIN LaidRbcHeaderComp20 :
+        LET laid == LaidRbcHeaderComp20[at]
+            read == DecodeRbcHeaderComp20(laid.sent)
+        IN  /\ EncodeRbcHeaderComp20(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Xetra En Light Negotiation Status Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidXetraEnLightNegotiationStatusNotification ==
+    << [ value |-> [ pad2              |-> Placed(1, 2),
+                     rbcHeaderComp     |-> LaidRbcHeaderComp20[1].value,
+                     transactTime      |-> Placed(35, 8),
+                     negotiationId     |-> Placed(43, 4),
+                     quoteCondition    |-> Placed(47, 1),
+                     firmNegotiationId |-> Placed(48, 20),
+                     pad7              |-> Placed(68, 7) ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderComp20[1].sent \o Placed(35, 40) ] >>
+
+(* Xetra En Light Negotiation Status Notification writes every byte where the model places it, and reads it from there *)
+LayoutXetraEnLightNegotiationStatusNotification ==
+    \A at \in DOMAIN LaidXetraEnLightNegotiationStatusNotification :
+        LET laid == LaidXetraEnLightNegotiationStatusNotification[at]
+            read == DecodeXetraEnLightNegotiationStatusNotification(laid.sent)
+        IN  /\ EncodeXetraEnLightNegotiationStatusNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderComp21 ==
+    << [ value |-> [ sendingTime    |-> Placed(1, 8),
+                     applSeqNum     |-> Placed(9, 8),
+                     applSubId      |-> Placed(17, 4),
+                     partitionId    |-> Placed(21, 2),
+                     applResendFlag |-> Placed(23, 1),
+                     applId         |-> Placed(24, 1),
+                     lastFragment   |-> Placed(25, 1),
+                     pad7           |-> Placed(26, 7) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Rbc Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderComp21 ==
+    \A at \in DOMAIN LaidRbcHeaderComp21 :
+        LET laid == LaidRbcHeaderComp21[at]
+            read == DecodeRbcHeaderComp21(laid.sent)
+        IN  /\ EncodeRbcHeaderComp21(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Xetra En Light Open Negotiation Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidXetraEnLightOpenNegotiationNotification ==
+    LET first ==
+            [ pad2                       |-> Placed(1, 2),
+              rbcHeaderComp              |-> LaidRbcHeaderComp21[1].value,
+              transactTime               |-> Placed(35, 8),
+              negotiationStartTime       |-> Placed(43, 8),
+              securityId                 |-> Placed(51, 8),
+              bidPx                      |-> Placed(59, 8),
+              offerPx                    |-> Placed(67, 8),
+              leavesQty                  |-> Placed(75, 8),
+              expireTime                 |-> Placed(83, 8),
+              negotiationId              |-> Placed(91, 4),
+              marketSegmentId            |-> Placed(95, 4),
+              numberOfRespondents        |-> Placed(99, 4),
+              settlDate                  |-> Placed(103, 4),
+              side                       |-> Placed(107, 1),
+              quoteType                  |-> Placed(108, 1),
+              respondentType             |-> Placed(109, 1),
+              quoteCondition             |-> Placed(110, 1),
+              partyExecutingFirm         |-> Placed(111, 5),
+              partyExecutingTrader       |-> Placed(116, 6),
+              partyEnteringTrader        |-> Placed(122, 6),
+              targetPartyExecutingFirm   |-> Placed(128, 5),
+              targetPartyExecutingTrader |-> Placed(133, 6),
+              firmNegotiationId          |-> Placed(139, 20),
+              freeText5                  |-> Placed(159, 132) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderComp21[1].sent \o Placed(35, 256) ],
+       [ value |-> [first EXCEPT !.pad2 = Paged(1, 2), !.transactTime = Paged(35, 8), !.negotiationStartTime = Paged(43, 8), !.securityId = Paged(51, 8), !.bidPx = Paged(59, 8), !.offerPx = Paged(67, 8), !.leavesQty = Paged(75, 8), !.expireTime = Paged(83, 8), !.negotiationId = Paged(91, 4), !.marketSegmentId = Paged(95, 4), !.numberOfRespondents = Paged(99, 4), !.settlDate = Paged(103, 4), !.side = Paged(107, 1), !.quoteType = Paged(108, 1), !.respondentType = Paged(109, 1), !.quoteCondition = Paged(110, 1), !.partyExecutingFirm = Paged(111, 5), !.partyExecutingTrader = Paged(116, 6), !.partyEnteringTrader = Paged(122, 6), !.targetPartyExecutingFirm = Paged(128, 5), !.targetPartyExecutingTrader = Paged(133, 6), !.firmNegotiationId = Paged(139, 20), !.freeText5 = Paged(159, 132)],
+         sent  |-> Paged(1, 2) \o LaidRbcHeaderComp21[1].sent \o Paged(35, 256) ] >>
+
+(* Xetra En Light Open Negotiation Notification writes every byte where the model places it, and reads it from there *)
+LayoutXetraEnLightOpenNegotiationNotification ==
+    \A at \in DOMAIN LaidXetraEnLightOpenNegotiationNotification :
+        LET laid == LaidXetraEnLightOpenNegotiationNotification[at]
+            read == DecodeXetraEnLightOpenNegotiationNotification(laid.sent)
+        IN  /\ EncodeXetraEnLightOpenNegotiationNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderComp22 ==
+    << [ value |-> [ sendingTime    |-> Placed(1, 8),
+                     applSeqNum     |-> Placed(9, 8),
+                     applSubId      |-> Placed(17, 4),
+                     partitionId    |-> Placed(21, 2),
+                     applResendFlag |-> Placed(23, 1),
+                     applId         |-> Placed(24, 1),
+                     lastFragment   |-> Placed(25, 1),
+                     pad7           |-> Placed(26, 7) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Rbc Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderComp22 ==
+    \A at \in DOMAIN LaidRbcHeaderComp22 :
+        LET laid == LaidRbcHeaderComp22[at]
+            read == DecodeRbcHeaderComp22(laid.sent)
+        IN  /\ EncodeRbcHeaderComp22(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Xetra En Light Target Parties Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidXetraEnLightTargetPartiesComp2 ==
+    << [ value |-> [ targetPartyIdExecutingTrader |-> Placed(1, 4),
+                     targetPartyExecutingFirm     |-> Placed(5, 5),
+                     targetPartyExecutingTrader   |-> Placed(10, 6),
+                     pad1                         |-> Placed(16, 1) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Xetra En Light Target Parties Comp writes every byte where the model places it, and reads it from there *)
+LayoutXetraEnLightTargetPartiesComp2 ==
+    \A at \in DOMAIN LaidXetraEnLightTargetPartiesComp2 :
+        LET laid == LaidXetraEnLightTargetPartiesComp2[at]
+            read == DecodeXetraEnLightTargetPartiesComp2(laid.sent)
+        IN  /\ EncodeXetraEnLightTargetPartiesComp2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Xetra En Light Open Negotiation Requester Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidXetraEnLightOpenNegotiationRequesterNotification ==
+    LET first ==
+            [ pad2                                    |-> Placed(1, 2),
+              rbcHeaderComp                           |-> LaidRbcHeaderComp22[1].value,
+              transactTime                            |-> Placed(35, 8),
+              securityId                              |-> Placed(43, 8),
+              bidPx                                   |-> Placed(51, 8),
+              offerPx                                 |-> Placed(59, 8),
+              orderQty                                |-> Placed(67, 8),
+              lastPx                                  |-> Placed(75, 8),
+              lastQty                                 |-> Placed(83, 8),
+              expireTime                              |-> Placed(91, 8),
+              autoExecExpiryTime                      |-> Placed(99, 8),
+              autoExecLimitPrice                      |-> Placed(107, 8),
+              partyIdClientId                         |-> Placed(115, 8),
+              partyIdInvestmentDecisionMaker          |-> Placed(123, 8),
+              executingTrader                         |-> Placed(131, 8),
+              negotiationId                           |-> Placed(139, 4),
+              marketSegmentId                         |-> Placed(143, 4),
+              numberOfRespondents                     |-> Placed(147, 4),
+              settlDate                               |-> Placed(151, 4),
+              autoExecReferencePriceOffset            |-> Placed(155, 4),
+              autoExecMinNoOfQuotes                   |-> Placed(159, 4),
+              side                                    |-> Placed(164, 1),
+              quoteType                               |-> Placed(165, 1),
+              numberOfRespDisclosureInstruction       |-> Placed(166, 1),
+              respondentType                          |-> Placed(167, 1),
+              bidPxIsLocked                           |-> Placed(168, 1),
+              offerPxIsLocked                         |-> Placed(169, 1),
+              sideIsLocked                            |-> Placed(170, 1),
+              tradingCapacity                         |-> Placed(171, 1),
+              valueCheckTypeValue                     |-> Placed(172, 1),
+              valueCheckTypeQuantity                  |-> Placed(173, 1),
+              autoExecType                            |-> Placed(174, 1),
+              sideDisclosureInstruction               |-> Placed(175, 1),
+              orderAttributeLiquidityProvision        |-> Placed(176, 1),
+              executingTraderQualifier                |-> Placed(177, 1),
+              partyIdInvestmentDecisionMakerQualifier |-> Placed(178, 1),
+              orderOrigination                        |-> Placed(179, 1),
+              quoteCondition                          |-> Placed(180, 1),
+              partyExecutingFirm                      |-> Placed(181, 5),
+              partyExecutingTrader                    |-> Placed(186, 6),
+              partyEnteringTrader                     |-> Placed(192, 6),
+              firmNegotiationId                       |-> Placed(198, 20),
+              freeText1                               |-> Placed(218, 12),
+              freeText2                               |-> Placed(230, 12),
+              freeText4                               |-> Placed(242, 16),
+              freeText5                               |-> Placed(258, 132),
+              pad5                                    |-> Placed(390, 5),
+              xetraEnLightTargetPartiesComp           |-> <<LaidXetraEnLightTargetPartiesComp2[1].value, LaidXetraEnLightTargetPartiesComp2[1].value>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderComp22[1].sent \o Placed(35, 128) \o <<2>> \o Placed(164, 231) \o LaidXetraEnLightTargetPartiesComp2[1].sent \o LaidXetraEnLightTargetPartiesComp2[1].sent ],
+       [ value |-> [first EXCEPT !.pad2 = Paged(1, 2), !.transactTime = Paged(35, 8), !.securityId = Paged(43, 8), !.bidPx = Paged(51, 8), !.offerPx = Paged(59, 8), !.orderQty = Paged(67, 8), !.lastPx = Paged(75, 8), !.lastQty = Paged(83, 8), !.expireTime = Paged(91, 8), !.autoExecExpiryTime = Paged(99, 8), !.autoExecLimitPrice = Paged(107, 8), !.partyIdClientId = Paged(115, 8), !.partyIdInvestmentDecisionMaker = Paged(123, 8), !.executingTrader = Paged(131, 8), !.negotiationId = Paged(139, 4), !.marketSegmentId = Paged(143, 4), !.numberOfRespondents = Paged(147, 4), !.settlDate = Paged(151, 4), !.autoExecReferencePriceOffset = Paged(155, 4), !.autoExecMinNoOfQuotes = Paged(159, 4), !.side = Paged(164, 1), !.quoteType = Paged(165, 1), !.numberOfRespDisclosureInstruction = Paged(166, 1), !.respondentType = Paged(167, 1), !.bidPxIsLocked = Paged(168, 1), !.offerPxIsLocked = Paged(169, 1), !.sideIsLocked = Paged(170, 1), !.tradingCapacity = Paged(171, 1), !.valueCheckTypeValue = Paged(172, 1), !.valueCheckTypeQuantity = Paged(173, 1), !.autoExecType = Paged(174, 1), !.sideDisclosureInstruction = Paged(175, 1), !.orderAttributeLiquidityProvision = Paged(176, 1), !.executingTraderQualifier = Paged(177, 1), !.partyIdInvestmentDecisionMakerQualifier = Paged(178, 1), !.orderOrigination = Paged(179, 1), !.quoteCondition = Paged(180, 1), !.partyExecutingFirm = Paged(181, 5), !.partyExecutingTrader = Paged(186, 6), !.partyEnteringTrader = Paged(192, 6), !.firmNegotiationId = Paged(198, 20), !.freeText1 = Paged(218, 12), !.freeText2 = Paged(230, 12), !.freeText4 = Paged(242, 16), !.freeText5 = Paged(258, 132), !.pad5 = Paged(390, 5)],
+         sent  |-> Paged(1, 2) \o LaidRbcHeaderComp22[1].sent \o Paged(35, 128) \o <<2>> \o Paged(164, 231) \o LaidXetraEnLightTargetPartiesComp2[1].sent \o LaidXetraEnLightTargetPartiesComp2[1].sent ] >>
+
+(* Xetra En Light Open Negotiation Requester Notification writes every byte where the model places it, and reads it from there *)
+LayoutXetraEnLightOpenNegotiationRequesterNotification ==
+    \A at \in DOMAIN LaidXetraEnLightOpenNegotiationRequesterNotification :
+        LET laid == LaidXetraEnLightOpenNegotiationRequesterNotification[at]
+            read == DecodeXetraEnLightOpenNegotiationRequesterNotification(laid.sent)
+        IN  /\ EncodeXetraEnLightOpenNegotiationRequesterNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderComp23 ==
+    << [ value |-> [ sendingTime    |-> Placed(1, 8),
+                     applSeqNum     |-> Placed(9, 8),
+                     applSubId      |-> Placed(17, 4),
+                     partitionId    |-> Placed(21, 2),
+                     applResendFlag |-> Placed(23, 1),
+                     applId         |-> Placed(24, 1),
+                     lastFragment   |-> Placed(25, 1),
+                     pad7           |-> Placed(26, 7) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Rbc Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderComp23 ==
+    \A at \in DOMAIN LaidRbcHeaderComp23 :
+        LET laid == LaidRbcHeaderComp23[at]
+            read == DecodeRbcHeaderComp23(laid.sent)
+        IN  /\ EncodeRbcHeaderComp23(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Xetra En Light Quote Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidXetraEnLightQuoteNotification ==
+    << [ value |-> [ pad2                 |-> Placed(1, 2),
+                     rbcHeaderComp        |-> LaidRbcHeaderComp23[1].value,
+                     transactTime         |-> Placed(35, 8),
+                     quoteId              |-> Placed(43, 8),
+                     secondaryQuoteId     |-> Placed(51, 8),
+                     bidPx                |-> Placed(59, 8),
+                     bidSize              |-> Placed(67, 8),
+                     offerPx              |-> Placed(75, 8),
+                     offerSize            |-> Placed(83, 8),
+                     expireTime           |-> Placed(91, 8),
+                     negotiationId        |-> Placed(99, 4),
+                     tradingCapacity      |-> Placed(103, 1),
+                     quotingStatus        |-> Placed(104, 1),
+                     quoteEventReason     |-> Placed(105, 1),
+                     quoteCancelReason    |-> Placed(106, 1),
+                     quotingFrequency     |-> Placed(107, 1),
+                     partyExecutingFirm   |-> Placed(108, 5),
+                     partyExecutingTrader |-> Placed(113, 6),
+                     partyEnteringTrader  |-> Placed(119, 6),
+                     quoteReqId           |-> Placed(125, 20),
+                     freeText1            |-> Placed(145, 12),
+                     freeText2            |-> Placed(157, 12),
+                     freeText4            |-> Placed(169, 16),
+                     pad2v3               |-> Placed(185, 2) ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderComp23[1].sent \o Placed(35, 152) ] >>
+
+(* Xetra En Light Quote Notification writes every byte where the model places it, and reads it from there *)
+LayoutXetraEnLightQuoteNotification ==
+    \A at \in DOMAIN LaidXetraEnLightQuoteNotification :
+        LET laid == LaidXetraEnLightQuoteNotification[at]
+            read == DecodeXetraEnLightQuoteNotification(laid.sent)
+        IN  /\ EncodeXetraEnLightQuoteNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderComp24 ==
+    << [ value |-> [ sendingTime    |-> Placed(1, 8),
+                     applSeqNum     |-> Placed(9, 8),
+                     applSubId      |-> Placed(17, 4),
+                     partitionId    |-> Placed(21, 2),
+                     applResendFlag |-> Placed(23, 1),
+                     applId         |-> Placed(24, 1),
+                     lastFragment   |-> Placed(25, 1),
+                     pad7           |-> Placed(26, 7) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Rbc Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderComp24 ==
+    \A at \in DOMAIN LaidRbcHeaderComp24 :
+        LET laid == LaidRbcHeaderComp24[at]
+            read == DecodeRbcHeaderComp24(laid.sent)
+        IN  /\ EncodeRbcHeaderComp24(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Srqs Quote Entry Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidSrqsQuoteEntryGrpComp ==
+    << [ value |-> [ transactTime           |-> Placed(1, 8),
+                     expireTime             |-> Placed(9, 8),
+                     quoteId                |-> Placed(17, 8),
+                     secondaryQuoteId       |-> Placed(25, 8),
+                     bidPx                  |-> Placed(33, 8),
+                     bidSize                |-> Placed(41, 8),
+                     offerPx                |-> Placed(49, 8),
+                     offerSize              |-> Placed(57, 8),
+                     partyIdExecutingTrader |-> Placed(65, 4),
+                     negotiationId          |-> Placed(69, 4),
+                     quotingStatus          |-> Placed(73, 1),
+                     quotingFrequency       |-> Placed(74, 1),
+                     firmNegotiationId      |-> Placed(75, 20),
+                     partyExecutingFirm     |-> Placed(95, 5),
+                     partyExecutingTrader   |-> Placed(100, 6),
+                     partyEnteringTrader    |-> Placed(106, 6),
+                     pad1                   |-> Placed(112, 1) ],
+         sent  |-> Placed(1, 112) ] >>
+
+(* Srqs Quote Entry Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutSrqsQuoteEntryGrpComp ==
+    \A at \in DOMAIN LaidSrqsQuoteEntryGrpComp :
+        LET laid == LaidSrqsQuoteEntryGrpComp[at]
+            read == DecodeSrqsQuoteEntryGrpComp(laid.sent)
+        IN  /\ EncodeSrqsQuoteEntryGrpComp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Xetra En Light Quote Requester Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidXetraEnLightQuoteRequesterNotification ==
+    << [ value |-> [ pad2                  |-> Placed(1, 2),
+                     rbcHeaderComp         |-> LaidRbcHeaderComp24[1].value,
+                     transactTime          |-> Placed(35, 8),
+                     negotiationId         |-> Placed(43, 4),
+                     tradeId               |-> Placed(47, 4),
+                     quoteReqId            |-> Placed(51, 20),
+                     pad3                  |-> Placed(72, 3),
+                     srqsQuoteEntryGrpComp |-> <<LaidSrqsQuoteEntryGrpComp[1].value, LaidSrqsQuoteEntryGrpComp[1].value>> ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderComp24[1].sent \o Placed(35, 36) \o <<2>> \o Placed(72, 3) \o LaidSrqsQuoteEntryGrpComp[1].sent \o LaidSrqsQuoteEntryGrpComp[1].sent ] >>
+
+(* Xetra En Light Quote Requester Notification writes every byte where the model places it, and reads it from there *)
+LayoutXetraEnLightQuoteRequesterNotification ==
+    \A at \in DOMAIN LaidXetraEnLightQuoteRequesterNotification :
+        LET laid == LaidXetraEnLightQuoteRequesterNotification[at]
+            read == DecodeXetraEnLightQuoteRequesterNotification(laid.sent)
+        IN  /\ EncodeXetraEnLightQuoteRequesterNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Response Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidResponseHeaderComp14 ==
+    << [ value |-> [ requestTime |-> Placed(1, 8),
+                     sendingTime |-> Placed(9, 8),
+                     msgSeqNum   |-> Placed(17, 4),
+                     pad4        |-> Placed(21, 4) ],
+         sent  |-> Placed(1, 24) ] >>
+
+(* Response Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutResponseHeaderComp14 ==
+    \A at \in DOMAIN LaidResponseHeaderComp14 :
+        LET laid == LaidResponseHeaderComp14[at]
+            read == DecodeResponseHeaderComp14(laid.sent)
+        IN  /\ EncodeResponseHeaderComp14(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Xetra En Light Quote Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidXetraEnLightQuoteResponse ==
+    << [ value |-> [ pad2               |-> Placed(1, 2),
+                     responseHeaderComp |-> LaidResponseHeaderComp14[1].value,
+                     quoteId            |-> Placed(27, 8),
+                     negotiationId      |-> Placed(35, 4),
+                     quoteReqId         |-> Placed(39, 20) ],
+         sent  |-> Placed(1, 2) \o LaidResponseHeaderComp14[1].sent \o Placed(27, 32) ] >>
+
+(* Xetra En Light Quote Response writes every byte where the model places it, and reads it from there *)
+LayoutXetraEnLightQuoteResponse ==
+    \A at \in DOMAIN LaidXetraEnLightQuoteResponse :
+        LET laid == LaidXetraEnLightQuoteResponse[at]
+            read == DecodeXetraEnLightQuoteResponse(laid.sent)
+        IN  /\ EncodeXetraEnLightQuoteResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderComp25 ==
+    << [ value |-> [ sendingTime    |-> Placed(1, 8),
+                     applSeqNum     |-> Placed(9, 8),
+                     applSubId      |-> Placed(17, 4),
+                     partitionId    |-> Placed(21, 2),
+                     applResendFlag |-> Placed(23, 1),
+                     applId         |-> Placed(24, 1),
+                     lastFragment   |-> Placed(25, 1),
+                     pad7           |-> Placed(26, 7) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Rbc Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderComp25 ==
+    \A at \in DOMAIN LaidRbcHeaderComp25 :
+        LET laid == LaidRbcHeaderComp25[at]
+            read == DecodeRbcHeaderComp25(laid.sent)
+        IN  /\ EncodeRbcHeaderComp25(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Srqs Quote Entry Grp Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidSrqsQuoteEntryGrpComp2 ==
+    << [ value |-> [ transactTime           |-> Placed(1, 8),
+                     expireTime             |-> Placed(9, 8),
+                     quoteId                |-> Placed(17, 8),
+                     secondaryQuoteId       |-> Placed(25, 8),
+                     bidPx                  |-> Placed(33, 8),
+                     bidSize                |-> Placed(41, 8),
+                     offerPx                |-> Placed(49, 8),
+                     offerSize              |-> Placed(57, 8),
+                     partyIdExecutingTrader |-> Placed(65, 4),
+                     negotiationId          |-> Placed(69, 4),
+                     quotingStatus          |-> Placed(73, 1),
+                     quotingFrequency       |-> Placed(74, 1),
+                     firmNegotiationId      |-> Placed(75, 20),
+                     partyExecutingFirm     |-> Placed(95, 5),
+                     partyExecutingTrader   |-> Placed(100, 6),
+                     partyEnteringTrader    |-> Placed(106, 6),
+                     pad1                   |-> Placed(112, 1) ],
+         sent  |-> Placed(1, 112) ] >>
+
+(* Srqs Quote Entry Grp Comp writes every byte where the model places it, and reads it from there *)
+LayoutSrqsQuoteEntryGrpComp2 ==
+    \A at \in DOMAIN LaidSrqsQuoteEntryGrpComp2 :
+        LET laid == LaidSrqsQuoteEntryGrpComp2[at]
+            read == DecodeSrqsQuoteEntryGrpComp2(laid.sent)
+        IN  /\ EncodeSrqsQuoteEntryGrpComp2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Xetra En Light Quote Snapshot Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidXetraEnLightQuoteSnapshotNotification ==
+    << [ value |-> [ pad2                  |-> Placed(1, 2),
+                     rbcHeaderComp         |-> LaidRbcHeaderComp25[1].value,
+                     messageEventSource    |-> Placed(36, 1),
+                     pad6                  |-> Placed(37, 6),
+                     srqsQuoteEntryGrpComp |-> <<LaidSrqsQuoteEntryGrpComp2[1].value, LaidSrqsQuoteEntryGrpComp2[1].value>> ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderComp25[1].sent \o <<2>> \o Placed(36, 7) \o LaidSrqsQuoteEntryGrpComp2[1].sent \o LaidSrqsQuoteEntryGrpComp2[1].sent ] >>
+
+(* Xetra En Light Quote Snapshot Notification writes every byte where the model places it, and reads it from there *)
+LayoutXetraEnLightQuoteSnapshotNotification ==
+    \A at \in DOMAIN LaidXetraEnLightQuoteSnapshotNotification :
+        LET laid == LaidXetraEnLightQuoteSnapshotNotification[at]
+            read == DecodeXetraEnLightQuoteSnapshotNotification(laid.sent)
+        IN  /\ EncodeXetraEnLightQuoteSnapshotNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Response Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidResponseHeaderComp15 ==
+    << [ value |-> [ requestTime |-> Placed(1, 8),
+                     sendingTime |-> Placed(9, 8),
+                     msgSeqNum   |-> Placed(17, 4),
+                     pad4        |-> Placed(21, 4) ],
+         sent  |-> Placed(1, 24) ] >>
+
+(* Response Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutResponseHeaderComp15 ==
+    \A at \in DOMAIN LaidResponseHeaderComp15 :
+        LET laid == LaidResponseHeaderComp15[at]
+            read == DecodeResponseHeaderComp15(laid.sent)
+        IN  /\ EncodeResponseHeaderComp15(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Xetra En Light Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidXetraEnLightResponse ==
+    << [ value |-> [ pad2               |-> Placed(1, 2),
+                     responseHeaderComp |-> LaidResponseHeaderComp15[1].value ],
+         sent  |-> Placed(1, 2) \o LaidResponseHeaderComp15[1].sent ] >>
+
+(* Xetra En Light Response writes every byte where the model places it, and reads it from there *)
+LayoutXetraEnLightResponse ==
+    \A at \in DOMAIN LaidXetraEnLightResponse :
+        LET laid == LaidXetraEnLightResponse[at]
+            read == DecodeXetraEnLightResponse(laid.sent)
+        IN  /\ EncodeXetraEnLightResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Rbc Header Comp laid out: what each field holds, and the bytes the model sends it as *)
+LaidRbcHeaderComp26 ==
+    << [ value |-> [ sendingTime    |-> Placed(1, 8),
+                     applSeqNum     |-> Placed(9, 8),
+                     applSubId      |-> Placed(17, 4),
+                     partitionId    |-> Placed(21, 2),
+                     applResendFlag |-> Placed(23, 1),
+                     applId         |-> Placed(24, 1),
+                     lastFragment   |-> Placed(25, 1),
+                     pad7           |-> Placed(26, 7) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Rbc Header Comp writes every byte where the model places it, and reads it from there *)
+LayoutRbcHeaderComp26 ==
+    \A at \in DOMAIN LaidRbcHeaderComp26 :
+        LET laid == LaidRbcHeaderComp26[at]
+            read == DecodeRbcHeaderComp26(laid.sent)
+        IN  /\ EncodeRbcHeaderComp26(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Xetra En Light Status Broadcast laid out: what each field holds, and the bytes the model sends it as *)
+LaidXetraEnLightStatusBroadcast ==
+    << [ value |-> [ pad2          |-> Placed(1, 2),
+                     rbcHeaderComp |-> LaidRbcHeaderComp26[1].value,
+                     tradeDate     |-> Placed(35, 4),
+                     tradSesEvent  |-> Placed(39, 1),
+                     pad3          |-> Placed(40, 3) ],
+         sent  |-> Placed(1, 2) \o LaidRbcHeaderComp26[1].sent \o Placed(35, 8) ] >>
+
+(* Xetra En Light Status Broadcast writes every byte where the model places it, and reads it from there *)
+LayoutXetraEnLightStatusBroadcast ==
+    \A at \in DOMAIN LaidXetraEnLightStatusBroadcast :
+        LET laid == LaidXetraEnLightStatusBroadcast[at]
+            read == DecodeXetraEnLightStatusBroadcast(laid.sent)
+        IN  /\ EncodeXetraEnLightStatusBroadcast(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerMessage ==
+    << [ value |-> [ serverPayload |-> [tag |-> BroadcastErrorNotificationCode, body |-> LaidBroadcastErrorNotification[1].value] ],
+         sent  |-> <<38, 0, 0, 0, 48, 39>> \o LaidBroadcastErrorNotification[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> CrossRequestResponseCode, body |-> LaidCrossRequestResponse[1].value] ],
+         sent  |-> <<64, 0, 0, 0, 135, 39>> \o LaidCrossRequestResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> DeleteAllOrderBroadcastCode, body |-> LaidDeleteAllOrderBroadcast[1].value] ],
+         sent  |-> <<200, 0, 0, 0, 138, 39>> \o LaidDeleteAllOrderBroadcast[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> DeleteAllOrderNrResponseCode, body |-> LaidDeleteAllOrderNrResponse[1].value] ],
+         sent  |-> <<64, 0, 0, 0, 140, 39>> \o LaidDeleteAllOrderNrResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> DeleteAllOrderQuoteEventBroadcastCode, body |-> LaidDeleteAllOrderQuoteEventBroadcast[1].value] ],
+         sent  |-> <<88, 0, 0, 0, 68, 40>> \o LaidDeleteAllOrderQuoteEventBroadcast[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> DeleteAllOrderResponseCode, body |-> LaidDeleteAllOrderResponse[1].value] ],
+         sent  |-> <<168, 0, 0, 0, 137, 39>> \o LaidDeleteAllOrderResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> DeleteAllQuoteBroadcastCode, body |-> LaidDeleteAllQuoteBroadcast[1].value] ],
+         sent  |-> <<120, 0, 0, 0, 170, 40>> \o LaidDeleteAllQuoteBroadcast[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> DeleteAllQuoteResponseCode, body |-> LaidDeleteAllQuoteResponse[1].value] ],
+         sent  |-> <<88, 0, 0, 0, 169, 40>> \o LaidDeleteAllQuoteResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> DeleteOrderBroadcastCode, body |-> LaidDeleteOrderBroadcast[1].value] ],
+         sent  |-> <<184, 0, 0, 0, 128, 39>> \o LaidDeleteOrderBroadcast[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> DeleteOrderNrResponseCode, body |-> LaidDeleteOrderNrResponse[1].value] ],
+         sent  |-> <<128, 0, 0, 0, 127, 39>> \o LaidDeleteOrderNrResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> DeleteOrderResponseCode, body |-> LaidDeleteOrderResponse[1].value] ],
+         sent  |-> <<144, 0, 0, 0, 126, 39>> \o LaidDeleteOrderResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> ExtendedDeletionReportCode, body |-> LaidExtendedDeletionReport[1].value] ],
+         sent  |-> <<88, 1, 0, 0, 144, 39>> \o LaidExtendedDeletionReport[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> ForcedLogoutNotificationCode, body |-> LaidForcedLogoutNotification[1].value] ],
+         sent  |-> <<30, 0, 0, 0, 28, 39>> \o LaidForcedLogoutNotification[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> ForcedUserLogoutNotificationCode, body |-> LaidForcedUserLogoutNotification[1].value] ],
+         sent  |-> <<30, 0, 0, 0, 59, 39>> \o LaidForcedUserLogoutNotification[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> HeartbeatNotificationCode, body |-> LaidHeartbeatNotification[1].value] ],
+         sent  |-> <<16, 0, 0, 0, 39, 39>> \o LaidHeartbeatNotification[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> InquireEnrichmentRuleIdListResponseCode, body |-> LaidInquireEnrichmentRuleIdListResponse[1].value] ],
+         sent  |-> <<152, 0, 0, 0, 57, 39>> \o LaidInquireEnrichmentRuleIdListResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> InquireSessionListResponseCode, body |-> LaidInquireSessionListResponse[1].value] ],
+         sent  |-> <<56, 0, 0, 0, 52, 39>> \o LaidInquireSessionListResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> InquireUserResponseCode, body |-> LaidInquireUserResponse[1].value] ],
+         sent  |-> <<88, 0, 0, 0, 55, 39>> \o LaidInquireUserResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> IssuerNotificationCode, body |-> LaidIssuerNotification[1].value] ],
+         sent  |-> <<128, 0, 0, 0, 76, 40>> \o LaidIssuerNotification[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> IssuerSecurityStateChangeResponseCode, body |-> LaidIssuerSecurityStateChangeResponse[1].value] ],
+         sent  |-> <<64, 0, 0, 0, 75, 40>> \o LaidIssuerSecurityStateChangeResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> LegalNotificationBroadcastCode, body |-> LaidLegalNotificationBroadcast[1].value] ],
+         sent  |-> <<62, 0, 0, 0, 53, 39>> \o LaidLegalNotificationBroadcast[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> LogonResponseCode, body |-> LaidLogonResponse[1].value] ],
+         sent  |-> <<109, 0, 0, 0, 17, 39>> \o LaidLogonResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> LogoutResponseCode, body |-> LaidLogoutResponse[1].value] ],
+         sent  |-> <<32, 0, 0, 0, 19, 39>> \o LaidLogoutResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> MassQuoteResponseCode, body |-> LaidMassQuoteResponse[1].value] ],
+         sent  |-> <<128, 0, 0, 0, 166, 40>> \o LaidMassQuoteResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> ModifyOrderNrResponseCode, body |-> LaidModifyOrderNrResponse[1].value] ],
+         sent  |-> <<200, 0, 0, 0, 124, 39>> \o LaidModifyOrderNrResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> ModifyOrderResponseCode, body |-> LaidModifyOrderResponse[1].value] ],
+         sent  |-> <<224, 0, 0, 0, 123, 39>> \o LaidModifyOrderResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> NewOrderNrResponseCode, body |-> LaidNewOrderNrResponse[1].value] ],
+         sent  |-> <<168, 0, 0, 0, 118, 39>> \o LaidNewOrderNrResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> NewOrderResponseCode, body |-> LaidNewOrderResponse[1].value] ],
+         sent  |-> <<200, 0, 0, 0, 117, 39>> \o LaidNewOrderResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> NewsBroadcastCode, body |-> LaidNewsBroadcast[1].value] ],
+         sent  |-> <<62, 1, 0, 0, 47, 39>> \o LaidNewsBroadcast[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> OrderExecNotificationCode, body |-> LaidOrderExecNotification[1].value] ],
+         sent  |-> <<32, 1, 0, 0, 120, 39>> \o LaidOrderExecNotification[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> OrderExecReportBroadcastCode, body |-> LaidOrderExecReportBroadcast[1].value] ],
+         sent  |-> <<216, 1, 0, 0, 133, 39>> \o LaidOrderExecReportBroadcast[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> OrderExecResponseCode, body |-> LaidOrderExecResponse[1].value] ],
+         sent  |-> <<40, 1, 0, 0, 119, 39>> \o LaidOrderExecResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> PartyActionReportCode, body |-> LaidPartyActionReport[1].value] ],
+         sent  |-> <<72, 0, 0, 0, 58, 39>> \o LaidPartyActionReport[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> PartyEntitlementsUpdateReportCode, body |-> LaidPartyEntitlementsUpdateReport[1].value] ],
+         sent  |-> <<88, 0, 0, 0, 50, 39>> \o LaidPartyEntitlementsUpdateReport[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> PingResponseCode, body |-> LaidPingResponse[1].value] ],
+         sent  |-> <<64, 0, 0, 0, 81, 40>> \o LaidPingResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> PreTradeRiskLimitResponseCode, body |-> LaidPreTradeRiskLimitResponse[1].value] ],
+         sent  |-> <<160, 0, 0, 0, 73, 40>> \o LaidPreTradeRiskLimitResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> QuoteActivationNotificationCode, body |-> LaidQuoteActivationNotification[1].value] ],
+         sent  |-> <<104, 0, 0, 0, 171, 40>> \o LaidQuoteActivationNotification[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> QuoteActivationResponseCode, body |-> LaidQuoteActivationResponse[1].value] ],
+         sent  |-> <<88, 0, 0, 0, 164, 40>> \o LaidQuoteActivationResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> QuoteExecutionReportCode, body |-> LaidQuoteExecutionReport[1].value] ],
+         sent  |-> <<176, 0, 0, 0, 167, 40>> \o LaidQuoteExecutionReport[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> RfqBroadcastCode, body |-> LaidRfqBroadcast[1].value] ],
+         sent  |-> <<104, 0, 0, 0, 175, 40>> \o LaidRfqBroadcast[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> RfqRejectNotificationCode, body |-> LaidRfqRejectNotification[1].value] ],
+         sent  |-> <<104, 0, 0, 0, 180, 40>> \o LaidRfqRejectNotification[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> RfqResponseCode, body |-> LaidRfqResponse[1].value] ],
+         sent  |-> <<64, 0, 0, 0, 162, 40>> \o LaidRfqResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> RfqSpecialistBroadcastCode, body |-> LaidRfqSpecialistBroadcast[1].value] ],
+         sent  |-> <<112, 0, 0, 0, 179, 40>> \o LaidRfqSpecialistBroadcast[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> RejectCode, body |-> LaidReject[1].value] ],
+         sent  |-> <<70, 0, 0, 0, 26, 39>> \o LaidReject[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> RetransmitMeMessageResponseCode, body |-> LaidRetransmitMeMessageResponse[1].value] ],
+         sent  |-> <<72, 0, 0, 0, 43, 39>> \o LaidRetransmitMeMessageResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> RetransmitResponseCode, body |-> LaidRetransmitResponse[1].value] ],
+         sent  |-> <<56, 0, 0, 0, 25, 39>> \o LaidRetransmitResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> ServiceAvailabilityBroadcastCode, body |-> LaidServiceAvailabilityBroadcast[1].value] ],
+         sent  |-> <<56, 0, 0, 0, 46, 39>> \o LaidServiceAvailabilityBroadcast[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> ServiceAvailabilityMarketBroadcastCode, body |-> LaidServiceAvailabilityMarketBroadcast[1].value] ],
+         sent  |-> <<32, 0, 0, 0, 60, 39>> \o LaidServiceAvailabilityMarketBroadcast[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> SpecialistDeleteAllOrderBroadcastCode, body |-> LaidSpecialistDeleteAllOrderBroadcast[1].value] ],
+         sent  |-> <<152, 0, 0, 0, 153, 39>> \o LaidSpecialistDeleteAllOrderBroadcast[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> SpecialistInstrumentEventNotificationCode, body |-> LaidSpecialistInstrumentEventNotification[1].value] ],
+         sent  |-> <<88, 0, 0, 0, 79, 40>> \o LaidSpecialistInstrumentEventNotification[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> SpecialistOrderBookNotificationCode, body |-> LaidSpecialistOrderBookNotification[1].value] ],
+         sent  |-> <<72, 1, 0, 0, 152, 39>> \o LaidSpecialistOrderBookNotification[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> SpecialistRfqReplyNotificationCode, body |-> LaidSpecialistRfqReplyNotification[1].value] ],
+         sent  |-> <<136, 0, 0, 0, 184, 40>> \o LaidSpecialistRfqReplyNotification[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> SpecialistRfqReplyResponseCode, body |-> LaidSpecialistRfqReplyResponse[1].value] ],
+         sent  |-> <<64, 0, 0, 0, 183, 40>> \o LaidSpecialistRfqReplyResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> SpecialistSecurityStateChangeResponseCode, body |-> LaidSpecialistSecurityStateChangeResponse[1].value] ],
+         sent  |-> <<64, 0, 0, 0, 78, 40>> \o LaidSpecialistSecurityStateChangeResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> StatusBroadcastCode, body |-> LaidStatusBroadcast[1].value] ],
+         sent  |-> <<48, 0, 0, 0, 61, 39>> \o LaidStatusBroadcast[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> SubscribeResponseCode, body |-> LaidSubscribeResponse[1].value] ],
+         sent  |-> <<40, 0, 0, 0, 21, 39>> \o LaidSubscribeResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> TesApproveBroadcastCode, body |-> LaidTesApproveBroadcast[1].value] ],
+         sent  |-> <<230, 0, 0, 0, 111, 41>> \o LaidTesApproveBroadcast[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> TesBroadcastCode, body |-> LaidTesBroadcast[1].value] ],
+         sent  |-> <<230, 0, 0, 0, 108, 41>> \o LaidTesBroadcast[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> TesDeleteBroadcastCode, body |-> LaidTesDeleteBroadcast[1].value] ],
+         sent  |-> <<88, 0, 0, 0, 110, 41>> \o LaidTesDeleteBroadcast[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> TesExecutionBroadcastCode, body |-> LaidTesExecutionBroadcast[1].value] ],
+         sent  |-> <<72, 0, 0, 0, 114, 41>> \o LaidTesExecutionBroadcast[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> TesResponseCode, body |-> LaidTesResponse[1].value] ],
+         sent  |-> <<56, 0, 0, 0, 115, 41>> \o LaidTesResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> TesTradeBroadcastCode, body |-> LaidTesTradeBroadcast[1].value] ],
+         sent  |-> <<184, 1, 0, 0, 118, 41>> \o LaidTesTradeBroadcast[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> TesTradingSessionStatusBroadcastCode, body |-> LaidTesTradingSessionStatusBroadcast[1].value] ],
+         sent  |-> <<48, 0, 0, 0, 119, 41>> \o LaidTesTradingSessionStatusBroadcast[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> TmTradingSessionStatusBroadcastCode, body |-> LaidTmTradingSessionStatusBroadcast[1].value] ],
+         sent  |-> <<48, 0, 0, 0, 5, 41>> \o LaidTmTradingSessionStatusBroadcast[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> ThrottleUpdateNotificationCode, body |-> LaidThrottleUpdateNotification[1].value] ],
+         sent  |-> <<32, 0, 0, 0, 44, 39>> \o LaidThrottleUpdateNotification[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> TradeBroadcastCode, body |-> LaidTradeBroadcast[1].value] ],
+         sent  |-> <<248, 1, 0, 0, 4, 41>> \o LaidTradeBroadcast[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> TradingSessionStatusBroadcastCode, body |-> LaidTradingSessionStatusBroadcast[1].value] ],
+         sent  |-> <<96, 0, 0, 0, 67, 40>> \o LaidTradingSessionStatusBroadcast[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> TrailingStopUpdateNotificationCode, body |-> LaidTrailingStopUpdateNotification[1].value] ],
+         sent  |-> <<160, 0, 0, 0, 143, 39>> \o LaidTrailingStopUpdateNotification[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> UnsubscribeResponseCode, body |-> LaidUnsubscribeResponse[1].value] ],
+         sent  |-> <<32, 0, 0, 0, 23, 39>> \o LaidUnsubscribeResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> UserLoginResponseCode, body |-> LaidUserLoginResponse[1].value] ],
+         sent  |-> <<32, 0, 0, 0, 35, 39>> \o LaidUserLoginResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> UserLogoutResponseCode, body |-> LaidUserLogoutResponse[1].value] ],
+         sent  |-> <<32, 0, 0, 0, 40, 39>> \o LaidUserLogoutResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> XetraEnLightApproveDealNotificationCode, body |-> LaidXetraEnLightApproveDealNotification[1].value] ],
+         sent  |-> <<128, 0, 0, 0, 66, 42>> \o LaidXetraEnLightApproveDealNotification[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> XetraEnLightCreateDealNotificationCode, body |-> LaidXetraEnLightCreateDealNotification[1].value] ],
+         sent  |-> <<64, 1, 0, 0, 56, 42>> \o LaidXetraEnLightCreateDealNotification[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> XetraEnLightDealResponseCode, body |-> LaidXetraEnLightDealResponse[1].value] ],
+         sent  |-> <<104, 0, 0, 0, 53, 42>> \o LaidXetraEnLightDealResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> XetraEnLightDealStatusNotificationCode, body |-> LaidXetraEnLightDealStatusNotification[1].value] ],
+         sent  |-> <<64, 0, 0, 0, 73, 42>> \o LaidXetraEnLightDealStatusNotification[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> XetraEnLightDeleteAllQuoteNotificationCode, body |-> LaidXetraEnLightDeleteAllQuoteNotification[1].value] ],
+         sent  |-> <<48, 0, 0, 0, 72, 42>> \o LaidXetraEnLightDeleteAllQuoteNotification[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> XetraEnLightNegotiationNotificationCode, body |-> LaidXetraEnLightNegotiationNotification[1].value] ],
+         sent  |-> <<16, 1, 0, 0, 61, 42>> \o LaidXetraEnLightNegotiationNotification[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> XetraEnLightNegotiationRequesterNotificationCode, body |-> LaidXetraEnLightNegotiationRequesterNotification[1].value] ],
+         sent  |-> <<48, 2, 0, 0, 60, 42>> \o LaidXetraEnLightNegotiationRequesterNotification[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> XetraEnLightNegotiationStatusNotificationCode, body |-> LaidXetraEnLightNegotiationStatusNotification[1].value] ],
+         sent  |-> <<80, 0, 0, 0, 63, 42>> \o LaidXetraEnLightNegotiationStatusNotification[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> XetraEnLightOpenNegotiationNotificationCode, body |-> LaidXetraEnLightOpenNegotiationNotification[1].value] ],
+         sent  |-> <<40, 1, 0, 0, 59, 42>> \o LaidXetraEnLightOpenNegotiationNotification[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> XetraEnLightOpenNegotiationRequesterNotificationCode, body |-> LaidXetraEnLightOpenNegotiationRequesterNotification[1].value] ],
+         sent  |-> <<176, 1, 0, 0, 58, 42>> \o LaidXetraEnLightOpenNegotiationRequesterNotification[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> XetraEnLightQuoteNotificationCode, body |-> LaidXetraEnLightQuoteNotification[1].value] ],
+         sent  |-> <<192, 0, 0, 0, 55, 42>> \o LaidXetraEnLightQuoteNotification[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> XetraEnLightQuoteRequesterNotificationCode, body |-> LaidXetraEnLightQuoteRequesterNotification[1].value] ],
+         sent  |-> <<48, 1, 0, 0, 64, 42>> \o LaidXetraEnLightQuoteRequesterNotification[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> XetraEnLightQuoteResponseCode, body |-> LaidXetraEnLightQuoteResponse[1].value] ],
+         sent  |-> <<64, 0, 0, 0, 51, 42>> \o LaidXetraEnLightQuoteResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> XetraEnLightQuoteSnapshotNotificationCode, body |-> LaidXetraEnLightQuoteSnapshotNotification[1].value] ],
+         sent  |-> <<16, 1, 0, 0, 71, 42>> \o LaidXetraEnLightQuoteSnapshotNotification[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> XetraEnLightResponseCode, body |-> LaidXetraEnLightResponse[1].value] ],
+         sent  |-> <<32, 0, 0, 0, 70, 42>> \o LaidXetraEnLightResponse[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> XetraEnLightStatusBroadcastCode, body |-> LaidXetraEnLightStatusBroadcast[1].value] ],
+         sent  |-> <<48, 0, 0, 0, 62, 42>> \o LaidXetraEnLightStatusBroadcast[1].sent ] >>
+
+(* Server Message writes every byte where the model places it, and reads it from there *)
+LayoutServerMessage ==
+    \A at \in DOMAIN LaidServerMessage :
+        LET laid == LaidServerMessage[at]
+            read == DecodeServerMessage(laid.sent)
+        IN  /\ EncodeServerMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerPacket ==
+    << [ value |-> [ serverMessage |-> <<LaidServerMessage[1].value, LaidServerMessage[2].value>> ],
+         sent  |-> LaidServerMessage[1].sent \o LaidServerMessage[2].sent ] >>
+
+(* Server Packet writes every byte where the model places it, and reads it from there *)
+LayoutServerPacket ==
+    \A at \in DOMAIN LaidServerPacket :
+        LET laid == LaidServerPacket[at]
+            read == DecodeServerPacket(laid.sent)
+        IN  /\ EncodeServerPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

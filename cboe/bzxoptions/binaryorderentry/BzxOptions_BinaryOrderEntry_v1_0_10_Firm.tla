@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -194,6 +195,40 @@ CheckedLoginRequestMessage ==
         \cup { [ZeroLoginRequestMessage EXCEPT !.unitSequence = one] : one \in SampleLists(OneUnitSequence) }
 
 (***************************************************************************)
+(* Routing Inst: 4 bytes                                                   *)
+(***************************************************************************)
+
+RoutingInst ==
+    [ routingType     : Sample(1),
+      routingModifier : Sample(1),
+      routingReserved : Sample(2) ]
+
+EncodeRoutingInst(message) ==
+    message.routingType
+        \o message.routingModifier
+        \o message.routingReserved
+
+DecodeRoutingInst(bytes) ==
+    LET routingType == ReadBytes(bytes, 1) IN IF ~routingType.ok THEN Fail ELSE
+    LET routingModifier == ReadBytes(routingType.rest, 1) IN IF ~routingModifier.ok THEN Fail ELSE
+    LET routingReserved == ReadBytes(routingModifier.rest, 2) IN IF ~routingReserved.ok THEN Fail ELSE
+    Ok([ routingType     |-> routingType.value,
+         routingModifier |-> routingModifier.value,
+         routingReserved |-> routingReserved.value ], routingReserved.rest)
+
+ZeroRoutingInst ==
+    [ routingType     |-> [i \in 1 .. 1 |-> 0],
+      routingModifier |-> [i \in 1 .. 1 |-> 0],
+      routingReserved |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Routing Inst at zero, then each field in turn at the values it is checked at *)
+CheckedRoutingInst ==
+    { ZeroRoutingInst }
+        \cup { [ZeroRoutingInst EXCEPT !.routingType = one] : one \in Sample(1) }
+        \cup { [ZeroRoutingInst EXCEPT !.routingModifier = one] : one \in Sample(1) }
+        \cup { [ZeroRoutingInst EXCEPT !.routingReserved = one] : one \in Sample(2) }
+
+(***************************************************************************)
 (* Prevent Match: 3 bytes                                                  *)
 (***************************************************************************)
 
@@ -245,7 +280,7 @@ NewOrderMessage ==
       maxFloor             : Sample(4),
       symbol               : Sample(8),
       capacity             : Sample(1),
-      routingInst          : Sample(4),
+      routingInst          : RoutingInst,
       account              : Sample(16),
       displayIndicator     : Sample(1),
       preventMatch         : PreventMatch,
@@ -292,7 +327,7 @@ EncodeNewOrderMessage(message) ==
         \o message.maxFloor
         \o message.symbol
         \o message.capacity
-        \o message.routingInst
+        \o EncodeRoutingInst(message.routingInst)
         \o message.account
         \o message.displayIndicator
         \o EncodePreventMatch(message.preventMatch)
@@ -339,7 +374,7 @@ DecodeNewOrderMessage(bytes) ==
     LET maxFloor == ReadBytes(minQty.rest, 4) IN IF ~maxFloor.ok THEN Fail ELSE
     LET symbol == ReadBytes(maxFloor.rest, 8) IN IF ~symbol.ok THEN Fail ELSE
     LET capacity == ReadBytes(symbol.rest, 1) IN IF ~capacity.ok THEN Fail ELSE
-    LET routingInst == ReadBytes(capacity.rest, 4) IN IF ~routingInst.ok THEN Fail ELSE
+    LET routingInst == DecodeRoutingInst(capacity.rest) IN IF ~routingInst.ok THEN Fail ELSE
     LET account == ReadBytes(routingInst.rest, 16) IN IF ~account.ok THEN Fail ELSE
     LET displayIndicator == ReadBytes(account.rest, 1) IN IF ~displayIndicator.ok THEN Fail ELSE
     LET preventMatch == DecodePreventMatch(displayIndicator.rest) IN IF ~preventMatch.ok THEN Fail ELSE
@@ -431,7 +466,7 @@ ZeroNewOrderMessage ==
       maxFloor             |-> [i \in 1 .. 4 |-> 0],
       symbol               |-> [i \in 1 .. 8 |-> 0],
       capacity             |-> [i \in 1 .. 1 |-> 0],
-      routingInst          |-> [i \in 1 .. 4 |-> 0],
+      routingInst          |-> ZeroRoutingInst,
       account              |-> [i \in 1 .. 16 |-> 0],
       displayIndicator     |-> [i \in 1 .. 1 |-> 0],
       preventMatch         |-> ZeroPreventMatch,
@@ -480,7 +515,7 @@ CheckedNewOrderMessage ==
         \cup { [ZeroNewOrderMessage EXCEPT !.maxFloor = one] : one \in Sample(4) }
         \cup { [ZeroNewOrderMessage EXCEPT !.symbol = one] : one \in Sample(8) }
         \cup { [ZeroNewOrderMessage EXCEPT !.capacity = one] : one \in Sample(1) }
-        \cup { [ZeroNewOrderMessage EXCEPT !.routingInst = one] : one \in Sample(4) }
+        \cup { [ZeroNewOrderMessage EXCEPT !.routingInst = one] : one \in CheckedRoutingInst }
         \cup { [ZeroNewOrderMessage EXCEPT !.account = one] : one \in Sample(16) }
         \cup { [ZeroNewOrderMessage EXCEPT !.displayIndicator = one] : one \in Sample(1) }
         \cup { [ZeroNewOrderMessage EXCEPT !.preventMatch = one] : one \in CheckedPreventMatch }
@@ -512,6 +547,40 @@ CheckedNewOrderMessage ==
         \cup { [ZeroNewOrderMessage EXCEPT !.priceType = one] : one \in Sample(1) }
         \cup { [ZeroNewOrderMessage EXCEPT !.held = one] : one \in Sample(1) }
         \cup { [ZeroNewOrderMessage EXCEPT !.scratchPad = one] : one \in Sample(2) }
+
+(***************************************************************************)
+(* Routing Inst: 4 bytes                                                   *)
+(***************************************************************************)
+
+RoutingInst2 ==
+    [ routingType     : Sample(1),
+      routingModifier : Sample(1),
+      routingReserved : Sample(2) ]
+
+EncodeRoutingInst2(message) ==
+    message.routingType
+        \o message.routingModifier
+        \o message.routingReserved
+
+DecodeRoutingInst2(bytes) ==
+    LET routingType == ReadBytes(bytes, 1) IN IF ~routingType.ok THEN Fail ELSE
+    LET routingModifier == ReadBytes(routingType.rest, 1) IN IF ~routingModifier.ok THEN Fail ELSE
+    LET routingReserved == ReadBytes(routingModifier.rest, 2) IN IF ~routingReserved.ok THEN Fail ELSE
+    Ok([ routingType     |-> routingType.value,
+         routingModifier |-> routingModifier.value,
+         routingReserved |-> routingReserved.value ], routingReserved.rest)
+
+ZeroRoutingInst2 ==
+    [ routingType     |-> [i \in 1 .. 1 |-> 0],
+      routingModifier |-> [i \in 1 .. 1 |-> 0],
+      routingReserved |-> [i \in 1 .. 2 |-> 0] ]
+
+(* Routing Inst at zero, then each field in turn at the values it is checked at *)
+CheckedRoutingInst2 ==
+    { ZeroRoutingInst2 }
+        \cup { [ZeroRoutingInst2 EXCEPT !.routingType = one] : one \in Sample(1) }
+        \cup { [ZeroRoutingInst2 EXCEPT !.routingModifier = one] : one \in Sample(1) }
+        \cup { [ZeroRoutingInst2 EXCEPT !.routingReserved = one] : one \in Sample(2) }
 
 (***************************************************************************)
 (* Prevent Match: 3 bytes                                                  *)
@@ -565,7 +634,7 @@ NewOrderShortMessage ==
       maxFloor           : Sample(4),
       symbol             : Sample(8),
       capacity           : Sample(1),
-      routingInst        : Sample(4),
+      routingInst        : RoutingInst2,
       account            : Sample(16),
       displayIndicator   : Sample(1),
       preventMatch       : PreventMatch2,
@@ -594,7 +663,7 @@ EncodeNewOrderShortMessage(message) ==
         \o message.maxFloor
         \o message.symbol
         \o message.capacity
-        \o message.routingInst
+        \o EncodeRoutingInst2(message.routingInst)
         \o message.account
         \o message.displayIndicator
         \o EncodePreventMatch2(message.preventMatch)
@@ -623,7 +692,7 @@ DecodeNewOrderShortMessage(bytes) ==
     LET maxFloor == ReadBytes(minQty.rest, 4) IN IF ~maxFloor.ok THEN Fail ELSE
     LET symbol == ReadBytes(maxFloor.rest, 8) IN IF ~symbol.ok THEN Fail ELSE
     LET capacity == ReadBytes(symbol.rest, 1) IN IF ~capacity.ok THEN Fail ELSE
-    LET routingInst == ReadBytes(capacity.rest, 4) IN IF ~routingInst.ok THEN Fail ELSE
+    LET routingInst == DecodeRoutingInst2(capacity.rest) IN IF ~routingInst.ok THEN Fail ELSE
     LET account == ReadBytes(routingInst.rest, 16) IN IF ~account.ok THEN Fail ELSE
     LET displayIndicator == ReadBytes(account.rest, 1) IN IF ~displayIndicator.ok THEN Fail ELSE
     LET preventMatch == DecodePreventMatch2(displayIndicator.rest) IN IF ~preventMatch.ok THEN Fail ELSE
@@ -679,7 +748,7 @@ ZeroNewOrderShortMessage ==
       maxFloor           |-> [i \in 1 .. 4 |-> 0],
       symbol             |-> [i \in 1 .. 8 |-> 0],
       capacity           |-> [i \in 1 .. 1 |-> 0],
-      routingInst        |-> [i \in 1 .. 4 |-> 0],
+      routingInst        |-> ZeroRoutingInst2,
       account            |-> [i \in 1 .. 16 |-> 0],
       displayIndicator   |-> [i \in 1 .. 1 |-> 0],
       preventMatch       |-> ZeroPreventMatch2,
@@ -710,7 +779,7 @@ CheckedNewOrderShortMessage ==
         \cup { [ZeroNewOrderShortMessage EXCEPT !.maxFloor = one] : one \in Sample(4) }
         \cup { [ZeroNewOrderShortMessage EXCEPT !.symbol = one] : one \in Sample(8) }
         \cup { [ZeroNewOrderShortMessage EXCEPT !.capacity = one] : one \in Sample(1) }
-        \cup { [ZeroNewOrderShortMessage EXCEPT !.routingInst = one] : one \in Sample(4) }
+        \cup { [ZeroNewOrderShortMessage EXCEPT !.routingInst = one] : one \in CheckedRoutingInst2 }
         \cup { [ZeroNewOrderShortMessage EXCEPT !.account = one] : one \in Sample(16) }
         \cup { [ZeroNewOrderShortMessage EXCEPT !.displayIndicator = one] : one \in Sample(1) }
         \cup { [ZeroNewOrderShortMessage EXCEPT !.preventMatch = one] : one \in CheckedPreventMatch2 }
@@ -1400,12 +1469,34 @@ CheckedPurgeOrdersMessage ==
         \cup { [ZeroPurgeOrdersMessage EXCEPT !.customGroupId = one] : one \in Sample(2) }
 
 (***************************************************************************)
-(* Reset Risk Message: 39 bytes                                            *)
+(* Risk Reset: 1 bytes                                                     *)
+(***************************************************************************)
+
+RiskReset ==
+    [ lockoutReset : Sample(1) ]
+
+EncodeRiskReset(message) ==
+    message.lockoutReset
+
+DecodeRiskReset(bytes) ==
+    LET lockoutReset == ReadBytes(bytes, 1) IN IF ~lockoutReset.ok THEN Fail ELSE
+    Ok([ lockoutReset |-> lockoutReset.value ], lockoutReset.rest)
+
+ZeroRiskReset ==
+    [ lockoutReset |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Risk Reset at zero, then each field in turn at the values it is checked at *)
+CheckedRiskReset ==
+    { ZeroRiskReset }
+        \cup { [ZeroRiskReset EXCEPT !.lockoutReset = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Reset Risk Message: 32 bytes                                            *)
 (***************************************************************************)
 
 ResetRiskMessage ==
     [ riskStatusId       : Sample(16),
-      riskReset          : Sample(8),
+      riskReset          : RiskReset,
       clearingFirm       : Sample(4),
       riskRoot           : Sample(6),
       targetMatchingUnit : Sample(1),
@@ -1414,7 +1505,7 @@ ResetRiskMessage ==
 
 EncodeResetRiskMessage(message) ==
     message.riskStatusId
-        \o message.riskReset
+        \o EncodeRiskReset(message.riskReset)
         \o message.clearingFirm
         \o message.riskRoot
         \o message.targetMatchingUnit
@@ -1423,7 +1514,7 @@ EncodeResetRiskMessage(message) ==
 
 DecodeResetRiskMessage(bytes) ==
     LET riskStatusId == ReadBytes(bytes, 16) IN IF ~riskStatusId.ok THEN Fail ELSE
-    LET riskReset == ReadBytes(riskStatusId.rest, 8) IN IF ~riskReset.ok THEN Fail ELSE
+    LET riskReset == DecodeRiskReset(riskStatusId.rest) IN IF ~riskReset.ok THEN Fail ELSE
     LET clearingFirm == ReadBytes(riskReset.rest, 4) IN IF ~clearingFirm.ok THEN Fail ELSE
     LET riskRoot == ReadBytes(clearingFirm.rest, 6) IN IF ~riskRoot.ok THEN Fail ELSE
     LET targetMatchingUnit == ReadBytes(riskRoot.rest, 1) IN IF ~targetMatchingUnit.ok THEN Fail ELSE
@@ -1439,7 +1530,7 @@ DecodeResetRiskMessage(bytes) ==
 
 ZeroResetRiskMessage ==
     [ riskStatusId       |-> [i \in 1 .. 16 |-> 0],
-      riskReset          |-> [i \in 1 .. 8 |-> 0],
+      riskReset          |-> ZeroRiskReset,
       clearingFirm       |-> [i \in 1 .. 4 |-> 0],
       riskRoot           |-> [i \in 1 .. 6 |-> 0],
       targetMatchingUnit |-> [i \in 1 .. 1 |-> 0],
@@ -1450,7 +1541,7 @@ ZeroResetRiskMessage ==
 CheckedResetRiskMessage ==
     { ZeroResetRiskMessage }
         \cup { [ZeroResetRiskMessage EXCEPT !.riskStatusId = one] : one \in Sample(16) }
-        \cup { [ZeroResetRiskMessage EXCEPT !.riskReset = one] : one \in Sample(8) }
+        \cup { [ZeroResetRiskMessage EXCEPT !.riskReset = one] : one \in CheckedRiskReset }
         \cup { [ZeroResetRiskMessage EXCEPT !.clearingFirm = one] : one \in Sample(4) }
         \cup { [ZeroResetRiskMessage EXCEPT !.riskRoot = one] : one \in Sample(6) }
         \cup { [ZeroResetRiskMessage EXCEPT !.targetMatchingUnit = one] : one \in Sample(1) }
@@ -1622,6 +1713,14 @@ RoundTripLoginRequestMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
+(* Every Routing Inst decodes back to what was encoded, and leaves nothing over *)
+RoundTripRoutingInst ==
+    \A message \in CheckedRoutingInst :
+        LET read == DecodeRoutingInst(EncodeRoutingInst(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
 (* Every Prevent Match decodes back to what was encoded, and leaves nothing over *)
 RoundTripPreventMatch ==
     \A message \in CheckedPreventMatch :
@@ -1634,6 +1733,14 @@ RoundTripPreventMatch ==
 RoundTripNewOrderMessage ==
     \A message \in CheckedNewOrderMessage :
         LET read == DecodeNewOrderMessage(EncodeNewOrderMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Routing Inst decodes back to what was encoded, and leaves nothing over *)
+RoundTripRoutingInst2 ==
+    \A message \in CheckedRoutingInst2 :
+        LET read == DecodeRoutingInst2(EncodeRoutingInst2(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
@@ -1734,6 +1841,14 @@ RoundTripPurgeOrdersMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
+(* Every Risk Reset decodes back to what was encoded, and leaves nothing over *)
+RoundTripRiskReset ==
+    \A message \in CheckedRiskReset :
+        LET read == DecodeRiskReset(EncodeRiskReset(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
 (* Every Reset Risk Message decodes back to what was encoded, and leaves nothing over *)
 RoundTripResetRiskMessage ==
     \A message \in CheckedResetRiskMessage :
@@ -1756,6 +1871,521 @@ SelectsFirmMessage ==
         LET sent == EncodeFirmMessage(message)
             read == DecodeFirmMessage(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Unit Sequence laid out: what each field holds, and the bytes the model sends it as *)
+LaidUnitSequence ==
+    << [ value |-> [ unitNumber     |-> Placed(1, 1),
+                     sequenceNumber |-> Placed(2, 4) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* Unit Sequence writes every byte where the model places it, and reads it from there *)
+LayoutUnitSequence ==
+    \A at \in DOMAIN LaidUnitSequence :
+        LET laid == LaidUnitSequence[at]
+            read == DecodeUnitSequence(laid.sent)
+        IN  /\ EncodeUnitSequence(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Login Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLoginRequestMessage ==
+    << [ value |-> [ sessionId         |-> Placed(1, 4),
+                     sessionSubId      |-> Placed(5, 4),
+                     password          |-> Placed(9, 10),
+                     replayInstruction |-> Placed(19, 1),
+                     unitSequence      |-> <<LaidUnitSequence[1].value, LaidUnitSequence[1].value>> ],
+         sent  |-> Placed(1, 19) \o <<2>> \o LaidUnitSequence[1].sent \o LaidUnitSequence[1].sent ] >>
+
+(* Login Request Message writes every byte where the model places it, and reads it from there *)
+LayoutLoginRequestMessage ==
+    \A at \in DOMAIN LaidLoginRequestMessage :
+        LET laid == LaidLoginRequestMessage[at]
+            read == DecodeLoginRequestMessage(laid.sent)
+        IN  /\ EncodeLoginRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Routing Inst laid out: what each field holds, and the bytes the model sends it as *)
+LaidRoutingInst ==
+    << [ value |-> [ routingType     |-> Placed(1, 1),
+                     routingModifier |-> Placed(2, 1),
+                     routingReserved |-> Placed(3, 2) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Routing Inst writes every byte where the model places it, and reads it from there *)
+LayoutRoutingInst ==
+    \A at \in DOMAIN LaidRoutingInst :
+        LET laid == LaidRoutingInst[at]
+            read == DecodeRoutingInst(laid.sent)
+        IN  /\ EncodeRoutingInst(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Prevent Match laid out: what each field holds, and the bytes the model sends it as *)
+LaidPreventMatch ==
+    << [ value |-> [ mtpModifier    |-> Placed(1, 1),
+                     uniqueIdLevel  |-> Placed(2, 1),
+                     tradingGroupId |-> Placed(3, 1) ],
+         sent  |-> Placed(1, 3) ] >>
+
+(* Prevent Match writes every byte where the model places it, and reads it from there *)
+LayoutPreventMatch ==
+    \A at \in DOMAIN LaidPreventMatch :
+        LET laid == LaidPreventMatch[at]
+            read == DecodePreventMatch(laid.sent)
+        IN  /\ EncodePreventMatch(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* New Order Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidNewOrderMessage ==
+    << [ value |-> [ clOrdId              |-> Placed(1, 20),
+                     side                 |-> Placed(21, 1),
+                     orderQty             |-> Placed(22, 4),
+                     clearingFirm         |-> Placed(26, 4),
+                     clearingAccount      |-> Placed(30, 4),
+                     price                |-> Placed(34, 8),
+                     execInst             |-> Placed(42, 1),
+                     ordType              |-> Placed(43, 1),
+                     timeInForce          |-> Placed(44, 1),
+                     minQty               |-> Placed(45, 4),
+                     maxFloor             |-> Placed(49, 4),
+                     symbol               |-> Placed(53, 8),
+                     capacity             |-> Placed(61, 1),
+                     routingInst          |-> LaidRoutingInst[1].value,
+                     account              |-> Placed(66, 16),
+                     displayIndicator     |-> Placed(82, 1),
+                     preventMatch         |-> LaidPreventMatch[1].value,
+                     expireTime           |-> Placed(86, 8),
+                     maturityDate         |-> Placed(94, 4),
+                     strikePrice          |-> Placed(98, 8),
+                     putOrCall            |-> Placed(106, 1),
+                     openClose            |-> Placed(107, 1),
+                     cmtaNumber           |-> Placed(108, 4),
+                     targetPartyId        |-> Placed(112, 4),
+                     sessionEligibility   |-> Placed(116, 1),
+                     attributedQuote      |-> Placed(117, 1),
+                     displayRange         |-> Placed(118, 4),
+                     stopPx               |-> Placed(122, 8),
+                     routStrategy         |-> Placed(130, 6),
+                     routeDeliveryMethod  |-> Placed(136, 3),
+                     exDestination        |-> Placed(139, 1),
+                     auctionId            |-> Placed(140, 8),
+                     routingFirmId        |-> Placed(148, 4),
+                     customGroupId        |-> Placed(152, 2),
+                     clearingOptionalData |-> Placed(154, 16),
+                     clientIdAttr         |-> Placed(170, 4),
+                     frequentTraderId     |-> Placed(174, 6),
+                     compression          |-> Placed(180, 1),
+                     floorDestination     |-> Placed(181, 4),
+                     floorRoutingInst     |-> Placed(185, 1),
+                     orderOrigin          |-> Placed(186, 3),
+                     orderRouterSubsidy   |-> Placed(189, 1),
+                     priceType            |-> Placed(190, 1),
+                     held                 |-> Placed(191, 1),
+                     scratchPad           |-> Placed(192, 2) ],
+         sent  |-> Placed(1, 61) \o LaidRoutingInst[1].sent \o Placed(66, 17) \o LaidPreventMatch[1].sent \o Placed(86, 108) ] >>
+
+(* New Order Message writes every byte where the model places it, and reads it from there *)
+LayoutNewOrderMessage ==
+    \A at \in DOMAIN LaidNewOrderMessage :
+        LET laid == LaidNewOrderMessage[at]
+            read == DecodeNewOrderMessage(laid.sent)
+        IN  /\ EncodeNewOrderMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Routing Inst laid out: what each field holds, and the bytes the model sends it as *)
+LaidRoutingInst2 ==
+    << [ value |-> [ routingType     |-> Placed(1, 1),
+                     routingModifier |-> Placed(2, 1),
+                     routingReserved |-> Placed(3, 2) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Routing Inst writes every byte where the model places it, and reads it from there *)
+LayoutRoutingInst2 ==
+    \A at \in DOMAIN LaidRoutingInst2 :
+        LET laid == LaidRoutingInst2[at]
+            read == DecodeRoutingInst2(laid.sent)
+        IN  /\ EncodeRoutingInst2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Prevent Match laid out: what each field holds, and the bytes the model sends it as *)
+LaidPreventMatch2 ==
+    << [ value |-> [ mtpModifier    |-> Placed(1, 1),
+                     uniqueIdLevel  |-> Placed(2, 1),
+                     tradingGroupId |-> Placed(3, 1) ],
+         sent  |-> Placed(1, 3) ] >>
+
+(* Prevent Match writes every byte where the model places it, and reads it from there *)
+LayoutPreventMatch2 ==
+    \A at \in DOMAIN LaidPreventMatch2 :
+        LET laid == LaidPreventMatch2[at]
+            read == DecodePreventMatch2(laid.sent)
+        IN  /\ EncodePreventMatch2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* New Order Short Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidNewOrderShortMessage ==
+    << [ value |-> [ clOrdId            |-> Placed(1, 20),
+                     side               |-> Placed(21, 1),
+                     orderQty           |-> Placed(22, 4),
+                     clearingFirm       |-> Placed(26, 4),
+                     clearingAccount    |-> Placed(30, 4),
+                     price              |-> Placed(34, 8),
+                     execInst           |-> Placed(42, 1),
+                     ordType            |-> Placed(43, 1),
+                     timeInForce        |-> Placed(44, 1),
+                     minQty             |-> Placed(45, 4),
+                     maxFloor           |-> Placed(49, 4),
+                     symbol             |-> Placed(53, 8),
+                     capacity           |-> Placed(61, 1),
+                     routingInst        |-> LaidRoutingInst2[1].value,
+                     account            |-> Placed(66, 16),
+                     displayIndicator   |-> Placed(82, 1),
+                     preventMatch       |-> LaidPreventMatch2[1].value,
+                     openClose          |-> Placed(86, 1),
+                     cmtaNumber         |-> Placed(87, 4),
+                     sessionEligibility |-> Placed(91, 1),
+                     attributedQuote    |-> Placed(92, 1),
+                     routStrategy       |-> Placed(93, 6),
+                     exDestination      |-> Placed(99, 1),
+                     auctionId          |-> Placed(100, 8),
+                     customGroupId      |-> Placed(108, 2),
+                     frequentTraderId   |-> Placed(110, 6),
+                     scratchPad         |-> Placed(116, 2) ],
+         sent  |-> Placed(1, 61) \o LaidRoutingInst2[1].sent \o Placed(66, 17) \o LaidPreventMatch2[1].sent \o Placed(86, 32) ] >>
+
+(* New Order Short Message writes every byte where the model places it, and reads it from there *)
+LayoutNewOrderShortMessage ==
+    \A at \in DOMAIN LaidNewOrderShortMessage :
+        LET laid == LaidNewOrderShortMessage[at]
+            read == DecodeNewOrderShortMessage(laid.sent)
+        IN  /\ EncodeNewOrderShortMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Cancel Order Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidCancelOrderMessage ==
+    << [ value |-> [ origClOrdId   |-> Placed(1, 20),
+                     clearingFirm  |-> Placed(21, 4),
+                     routingFirmId |-> Placed(25, 4),
+                     scratchPad    |-> Placed(29, 2) ],
+         sent  |-> Placed(1, 30) ] >>
+
+(* Cancel Order Message writes every byte where the model places it, and reads it from there *)
+LayoutCancelOrderMessage ==
+    \A at \in DOMAIN LaidCancelOrderMessage :
+        LET laid == LaidCancelOrderMessage[at]
+            read == DecodeCancelOrderMessage(laid.sent)
+        IN  /\ EncodeCancelOrderMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Mass Cancel Inst laid out: what each field holds, and the bytes the model sends it as *)
+LaidMassCancelInst ==
+    << [ value |-> [ clearingFirmFilter   |-> Placed(1, 1),
+                     acknowledgementStyle |-> Placed(2, 1),
+                     lockoutInstruction   |-> Placed(3, 1),
+                     instrumentTypeFilter |-> Placed(4, 1),
+                     gtcOrderFilter       |-> Placed(5, 1),
+                     instructionDetails   |-> Placed(6, 3) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Mass Cancel Inst writes every byte where the model places it, and reads it from there *)
+LayoutMassCancelInst ==
+    \A at \in DOMAIN LaidMassCancelInst :
+        LET laid == LaidMassCancelInst[at]
+            read == DecodeMassCancelInst(laid.sent)
+        IN  /\ EncodeMassCancelInst(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Mass Cancel Order Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMassCancelOrderMessage ==
+    << [ value |-> [ massCancelId   |-> Placed(1, 20),
+                     clearingFirm   |-> Placed(21, 4),
+                     routingFirmId  |-> Placed(25, 4),
+                     riskRoot       |-> Placed(29, 6),
+                     massCancelInst |-> LaidMassCancelInst[1].value,
+                     sendTime       |-> Placed(43, 8),
+                     scratchPad     |-> Placed(51, 2) ],
+         sent  |-> Placed(1, 34) \o LaidMassCancelInst[1].sent \o Placed(43, 10) ] >>
+
+(* Mass Cancel Order Message writes every byte where the model places it, and reads it from there *)
+LayoutMassCancelOrderMessage ==
+    \A at \in DOMAIN LaidMassCancelOrderMessage :
+        LET laid == LaidMassCancelOrderMessage[at]
+            read == DecodeMassCancelOrderMessage(laid.sent)
+        IN  /\ EncodeMassCancelOrderMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Modify Order Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidModifyOrderMessage ==
+    << [ value |-> [ clOrdId            |-> Placed(1, 20),
+                     origClOrdId        |-> Placed(21, 20),
+                     clearingFirm       |-> Placed(41, 4),
+                     routingFirmId      |-> Placed(45, 4),
+                     orderQty           |-> Placed(49, 4),
+                     price              |-> Placed(53, 8),
+                     ordType            |-> Placed(61, 1),
+                     maxFloor           |-> Placed(62, 4),
+                     stopPx             |-> Placed(66, 8),
+                     cancelOrigOnReject |-> Placed(74, 1),
+                     reserved           |-> Placed(75, 41),
+                     scratchPad         |-> Placed(116, 2) ],
+         sent  |-> Placed(1, 117) ] >>
+
+(* Modify Order Message writes every byte where the model places it, and reads it from there *)
+LayoutModifyOrderMessage ==
+    \A at \in DOMAIN LaidModifyOrderMessage :
+        LET laid == LaidModifyOrderMessage[at]
+            read == DecodeModifyOrderMessage(laid.sent)
+        IN  /\ EncodeModifyOrderMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuote ==
+    << [ value |-> [ quoteSymbol |-> Placed(1, 6),
+                     side        |-> Placed(7, 1),
+                     openClose   |-> Placed(8, 1),
+                     price       |-> Placed(9, 8),
+                     orderQty    |-> Placed(17, 4),
+                     scratchPad  |-> Placed(21, 2) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Quote writes every byte where the model places it, and reads it from there *)
+LayoutQuote ==
+    \A at \in DOMAIN LaidQuote :
+        LET laid == LaidQuote[at]
+            read == DecodeQuote(laid.sent)
+        IN  /\ EncodeQuote(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Update Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteUpdateMessage ==
+    << [ value |-> [ quoteUpdateId      |-> Placed(1, 16),
+                     clearingFirm       |-> Placed(17, 4),
+                     clearingAccount    |-> Placed(21, 4),
+                     cmtaNumber         |-> Placed(25, 4),
+                     account            |-> Placed(29, 16),
+                     customGroupId      |-> Placed(45, 2),
+                     sendTime           |-> Placed(47, 8),
+                     postingInstruction |-> Placed(55, 1),
+                     sessionEligibility |-> Placed(56, 1),
+                     sizeModifier       |-> Placed(57, 1),
+                     scratchPad         |-> Placed(58, 2),
+                     quote              |-> <<LaidQuote[1].value, LaidQuote[1].value>> ],
+         sent  |-> Placed(1, 59) \o <<2>> \o LaidQuote[1].sent \o LaidQuote[1].sent ] >>
+
+(* Quote Update Message writes every byte where the model places it, and reads it from there *)
+LayoutQuoteUpdateMessage ==
+    \A at \in DOMAIN LaidQuoteUpdateMessage :
+        LET laid == LaidQuoteUpdateMessage[at]
+            read == DecodeQuoteUpdateMessage(laid.sent)
+        IN  /\ EncodeQuoteUpdateMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Short laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteShort ==
+    << [ value |-> [ quoteSymbol   |-> Placed(1, 6),
+                     side          |-> Placed(7, 1),
+                     openClose     |-> Placed(8, 1),
+                     priceShort    |-> Placed(9, 4),
+                     orderQtyShort |-> Placed(13, 2),
+                     scratchPad    |-> Placed(15, 2) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Quote Short writes every byte where the model places it, and reads it from there *)
+LayoutQuoteShort ==
+    \A at \in DOMAIN LaidQuoteShort :
+        LET laid == LaidQuoteShort[at]
+            read == DecodeQuoteShort(laid.sent)
+        IN  /\ EncodeQuoteShort(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Update Short Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteUpdateShortMessage ==
+    << [ value |-> [ quoteUpdateId      |-> Placed(1, 16),
+                     clearingFirm       |-> Placed(17, 4),
+                     clearingAccount    |-> Placed(21, 4),
+                     customGroupId      |-> Placed(25, 2),
+                     sendTime           |-> Placed(27, 8),
+                     postingInstruction |-> Placed(35, 1),
+                     sessionEligibility |-> Placed(36, 1),
+                     sizeModifier       |-> Placed(37, 1),
+                     scratchPad         |-> Placed(38, 2),
+                     quoteShort         |-> <<LaidQuoteShort[1].value, LaidQuoteShort[1].value>> ],
+         sent  |-> Placed(1, 39) \o <<2>> \o LaidQuoteShort[1].sent \o LaidQuoteShort[1].sent ] >>
+
+(* Quote Update Short Message writes every byte where the model places it, and reads it from there *)
+LayoutQuoteUpdateShortMessage ==
+    \A at \in DOMAIN LaidQuoteUpdateShortMessage :
+        LET laid == LaidQuoteUpdateShortMessage[at]
+            read == DecodeQuoteUpdateShortMessage(laid.sent)
+        IN  /\ EncodeQuoteUpdateShortMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Mass Cancel Inst laid out: what each field holds, and the bytes the model sends it as *)
+LaidMassCancelInst2 ==
+    << [ value |-> [ clearingFirmFilter   |-> Placed(1, 1),
+                     acknowledgementStyle |-> Placed(2, 1),
+                     lockoutInstruction   |-> Placed(3, 1),
+                     instrumentTypeFilter |-> Placed(4, 1),
+                     gtcOrderFilter       |-> Placed(5, 1),
+                     instructionDetails   |-> Placed(6, 3) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Mass Cancel Inst writes every byte where the model places it, and reads it from there *)
+LayoutMassCancelInst2 ==
+    \A at \in DOMAIN LaidMassCancelInst2 :
+        LET laid == LaidMassCancelInst2[at]
+            read == DecodeMassCancelInst2(laid.sent)
+        IN  /\ EncodeMassCancelInst2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Purge Orders Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidPurgeOrdersMessage ==
+    << [ value |-> [ massCancelId     |-> Placed(1, 20),
+                     clearingFirm     |-> Placed(21, 4),
+                     routingFirmId    |-> Placed(25, 4),
+                     riskRoot         |-> Placed(29, 6),
+                     massCancelInst   |-> LaidMassCancelInst2[1].value,
+                     sendTime         |-> Placed(43, 8),
+                     scratchPad       |-> Placed(51, 2),
+                     customGroupIdCnt |-> 53,
+                     customGroupId    |-> Placed(54, 2) ],
+         sent  |-> Placed(1, 34) \o LaidMassCancelInst2[1].sent \o Placed(43, 10) \o <<53>> \o Placed(54, 2) ] >>
+
+(* Purge Orders Message writes every byte where the model places it, and reads it from there *)
+LayoutPurgeOrdersMessage ==
+    \A at \in DOMAIN LaidPurgeOrdersMessage :
+        LET laid == LaidPurgeOrdersMessage[at]
+            read == DecodePurgeOrdersMessage(laid.sent)
+        IN  /\ EncodePurgeOrdersMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Risk Reset laid out: what each field holds, and the bytes the model sends it as *)
+LaidRiskReset ==
+    << [ value |-> [ lockoutReset |-> Placed(1, 1) ],
+         sent  |-> Placed(1, 1) ] >>
+
+(* Risk Reset writes every byte where the model places it, and reads it from there *)
+LayoutRiskReset ==
+    \A at \in DOMAIN LaidRiskReset :
+        LET laid == LaidRiskReset[at]
+            read == DecodeRiskReset(laid.sent)
+        IN  /\ EncodeRiskReset(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Reset Risk Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidResetRiskMessage ==
+    << [ value |-> [ riskStatusId       |-> Placed(1, 16),
+                     riskReset          |-> LaidRiskReset[1].value,
+                     clearingFirm       |-> Placed(18, 4),
+                     riskRoot           |-> Placed(22, 6),
+                     targetMatchingUnit |-> Placed(28, 1),
+                     customGroupId      |-> Placed(29, 2),
+                     scratchPad         |-> Placed(31, 2) ],
+         sent  |-> Placed(1, 16) \o LaidRiskReset[1].sent \o Placed(18, 15) ] >>
+
+(* Reset Risk Message writes every byte where the model places it, and reads it from there *)
+LayoutResetRiskMessage ==
+    \A at \in DOMAIN LaidResetRiskMessage :
+        LET laid == LaidResetRiskMessage[at]
+            read == DecodeResetRiskMessage(laid.sent)
+        IN  /\ EncodeResetRiskMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Firm Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidFirmPacket ==
+    LET first ==
+            [ startOfMessage |-> Placed(1, 2),
+              messageLength  |-> Placed(3, 2),
+              matchingUnit   |-> Placed(7, 1),
+              reservedField  |-> Placed(8, 1),
+              sequenceNumber |-> Placed(9, 4),
+              firmMessage    |-> [tag |-> LoginRequestMessageCode, body |-> LaidLoginRequestMessage[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 4) \o <<1, 0>> \o Placed(7, 6) \o LaidLoginRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> LogoutRequestCode, body |-> [empty |-> 0]]],
+         sent  |-> Placed(1, 4) \o <<2, 0>> \o Placed(7, 6) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> ClientHeartbeatCode, body |-> [empty |-> 0]]],
+         sent  |-> Placed(1, 4) \o <<3, 0>> \o Placed(7, 6) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> NewOrderMessageCode, body |-> LaidNewOrderMessage[1].value]],
+         sent  |-> Placed(1, 4) \o <<209, 7>> \o Placed(7, 6) \o LaidNewOrderMessage[1].sent ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> NewOrderShortMessageCode, body |-> LaidNewOrderShortMessage[1].value]],
+         sent  |-> Placed(1, 4) \o <<210, 7>> \o Placed(7, 6) \o LaidNewOrderShortMessage[1].sent ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> CancelOrderMessageCode, body |-> LaidCancelOrderMessage[1].value]],
+         sent  |-> Placed(1, 4) \o <<218, 7>> \o Placed(7, 6) \o LaidCancelOrderMessage[1].sent ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> MassCancelOrderMessageCode, body |-> LaidMassCancelOrderMessage[1].value]],
+         sent  |-> Placed(1, 4) \o <<223, 7>> \o Placed(7, 6) \o LaidMassCancelOrderMessage[1].sent ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> ModifyOrderMessageCode, body |-> LaidModifyOrderMessage[1].value]],
+         sent  |-> Placed(1, 4) \o <<219, 7>> \o Placed(7, 6) \o LaidModifyOrderMessage[1].sent ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> QuoteUpdateMessageCode, body |-> LaidQuoteUpdateMessage[1].value]],
+         sent  |-> Placed(1, 4) \o <<220, 7>> \o Placed(7, 6) \o LaidQuoteUpdateMessage[1].sent ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> QuoteUpdateShortMessageCode, body |-> LaidQuoteUpdateShortMessage[1].value]],
+         sent  |-> Placed(1, 4) \o <<221, 7>> \o Placed(7, 6) \o LaidQuoteUpdateShortMessage[1].sent ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> PurgeOrdersMessageCode, body |-> LaidPurgeOrdersMessage[1].value]],
+         sent  |-> Placed(1, 4) \o <<224, 7>> \o Placed(7, 6) \o LaidPurgeOrdersMessage[1].sent ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> ResetRiskMessageCode, body |-> LaidResetRiskMessage[1].value]],
+         sent  |-> Placed(1, 4) \o <<222, 7>> \o Placed(7, 6) \o LaidResetRiskMessage[1].sent ] >>
+
+(* Firm Packet writes every byte where the model places it, and reads it from there *)
+LayoutFirmPacket ==
+    \A at \in DOMAIN LaidFirmPacket :
+        LET laid == LaidFirmPacket[at]
+            read == DecodeFirmPacket(laid.sent)
+        IN  /\ EncodeFirmPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

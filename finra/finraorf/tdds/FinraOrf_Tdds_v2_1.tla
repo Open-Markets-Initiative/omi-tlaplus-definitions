@@ -7,9 +7,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -4198,6 +4199,1395 @@ FramesMessage ==
     \A message \in CheckedMessage :
         LET bytes == EncodeMessage(message)
         IN  DecodeUIntBE(SubSeq(bytes, 1, 2)) = Len(bytes) - 2
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Datetime laid out: what each field holds, and the bytes the model sends it as *)
+LaidDatetime ==
+    << [ value |-> [ year             |-> Placed(1, 4),
+                     month            |-> Placed(5, 2),
+                     day              |-> Placed(7, 2),
+                     hour             |-> Placed(9, 2),
+                     minute           |-> Placed(11, 2),
+                     second           |-> Placed(13, 2),
+                     fractionalSecond |-> Placed(15, 9) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Datetime writes every byte where the model places it, and reads it from there *)
+LayoutDatetime ==
+    \A at \in DOMAIN LaidDatetime :
+        LET laid == LaidDatetime[at]
+            read == DecodeDatetime(laid.sent)
+        IN  /\ EncodeDatetime(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessageHeader ==
+    << [ value |-> [ tradeIdentifier          |-> Placed(1, 8),
+                     marketCenterOriginatorId |-> Placed(9, 2),
+                     datetime                 |-> LaidDatetime[1].value ],
+         sent  |-> Placed(1, 10) \o LaidDatetime[1].sent ] >>
+
+(* Message Header writes every byte where the model places it, and reads it from there *)
+LayoutMessageHeader ==
+    \A at \in DOMAIN LaidMessageHeader :
+        LET laid == LaidMessageHeader[at]
+            read == DecodeMessageHeader(laid.sent)
+        IN  /\ EncodeMessageHeader(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Report Short Form Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeReportShortFormMessage ==
+    << [ value |-> [ messageHeader         |-> LaidMessageHeader[1].value,
+                     securitySymbolShort   |-> Placed(34, 5),
+                     saleConditionLevel1   |-> Placed(39, 1),
+                     tradePriceDenominator |-> Placed(40, 1),
+                     tradePriceShort       |-> Placed(41, 6),
+                     reportVolumeShort     |-> Placed(47, 6),
+                     priceChangeIndicator  |-> Placed(53, 1) ],
+         sent  |-> LaidMessageHeader[1].sent \o Placed(34, 20) ] >>
+
+(* Trade Report Short Form Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeReportShortFormMessage ==
+    \A at \in DOMAIN LaidTradeReportShortFormMessage :
+        LET laid == LaidTradeReportShortFormMessage[at]
+            read == DecodeTradeReportShortFormMessage(laid.sent)
+        IN  /\ EncodeTradeReportShortFormMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Datetime laid out: what each field holds, and the bytes the model sends it as *)
+LaidDatetime2 ==
+    << [ value |-> [ year             |-> Placed(1, 4),
+                     month            |-> Placed(5, 2),
+                     day              |-> Placed(7, 2),
+                     hour             |-> Placed(9, 2),
+                     minute           |-> Placed(11, 2),
+                     second           |-> Placed(13, 2),
+                     fractionalSecond |-> Placed(15, 9) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Datetime writes every byte where the model places it, and reads it from there *)
+LayoutDatetime2 ==
+    \A at \in DOMAIN LaidDatetime2 :
+        LET laid == LaidDatetime2[at]
+            read == DecodeDatetime2(laid.sent)
+        IN  /\ EncodeDatetime2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessageHeader2 ==
+    << [ value |-> [ tradeIdentifier          |-> Placed(1, 8),
+                     marketCenterOriginatorId |-> Placed(9, 2),
+                     datetime                 |-> LaidDatetime2[1].value ],
+         sent  |-> Placed(1, 10) \o LaidDatetime2[1].sent ] >>
+
+(* Message Header writes every byte where the model places it, and reads it from there *)
+LayoutMessageHeader2 ==
+    \A at \in DOMAIN LaidMessageHeader2 :
+        LET laid == LaidMessageHeader2[at]
+            read == DecodeMessageHeader2(laid.sent)
+        IN  /\ EncodeMessageHeader2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Original Dissemination Date laid out: what each field holds, and the bytes the model sends it as *)
+LaidOriginalDisseminationDate ==
+    << [ value |-> [ year  |-> Placed(1, 4),
+                     month |-> Placed(5, 2),
+                     day   |-> Placed(7, 2) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Original Dissemination Date writes every byte where the model places it, and reads it from there *)
+LayoutOriginalDisseminationDate ==
+    \A at \in DOMAIN LaidOriginalDisseminationDate :
+        LET laid == LaidOriginalDisseminationDate[at]
+            read == DecodeOriginalDisseminationDate(laid.sent)
+        IN  /\ EncodeOriginalDisseminationDate(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Execution Datetime laid out: what each field holds, and the bytes the model sends it as *)
+LaidExecutionDatetime ==
+    << [ value |-> [ year             |-> Placed(1, 4),
+                     month            |-> Placed(5, 2),
+                     day              |-> Placed(7, 2),
+                     hour             |-> Placed(9, 2),
+                     minute           |-> Placed(11, 2),
+                     second           |-> Placed(13, 2),
+                     fractionalSecond |-> Placed(15, 9) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Execution Datetime writes every byte where the model places it, and reads it from there *)
+LayoutExecutionDatetime ==
+    \A at \in DOMAIN LaidExecutionDatetime :
+        LET laid == LaidExecutionDatetime[at]
+            read == DecodeExecutionDatetime(laid.sent)
+        IN  /\ EncodeExecutionDatetime(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Information laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeInformation ==
+    << [ value |-> [ reportVolume          |-> Placed(1, 8),
+                     tradePriceDenominator |-> Placed(9, 1),
+                     tradePrice            |-> Placed(10, 12),
+                     currency              |-> Placed(22, 3),
+                     asOfIndicator         |-> Placed(25, 1),
+                     executionDatetime     |-> LaidExecutionDatetime[1].value,
+                     saleConditionLevel1   |-> Placed(49, 1),
+                     saleConditionLevel2   |-> Placed(50, 1),
+                     saleConditionLevel3   |-> Placed(51, 1),
+                     saleConditionLevel4   |-> Placed(52, 1),
+                     sellersSaleDays       |-> Placed(53, 2),
+                     priceChangeIndicator  |-> Placed(55, 1) ],
+         sent  |-> Placed(1, 25) \o LaidExecutionDatetime[1].sent \o Placed(49, 7) ] >>
+
+(* Trade Information writes every byte where the model places it, and reads it from there *)
+LayoutTradeInformation ==
+    \A at \in DOMAIN LaidTradeInformation :
+        LET laid == LaidTradeInformation[at]
+            read == DecodeTradeInformation(laid.sent)
+        IN  /\ EncodeTradeInformation(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Report Long Form Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeReportLongFormMessage ==
+    << [ value |-> [ messageHeader             |-> LaidMessageHeader2[1].value,
+                     securitySymbol            |-> Placed(34, 14),
+                     originalDisseminationDate |-> LaidOriginalDisseminationDate[1].value,
+                     tradeInformation          |-> LaidTradeInformation[1].value ],
+         sent  |-> LaidMessageHeader2[1].sent \o Placed(34, 14) \o LaidOriginalDisseminationDate[1].sent \o LaidTradeInformation[1].sent ] >>
+
+(* Trade Report Long Form Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeReportLongFormMessage ==
+    \A at \in DOMAIN LaidTradeReportLongFormMessage :
+        LET laid == LaidTradeReportLongFormMessage[at]
+            read == DecodeTradeReportLongFormMessage(laid.sent)
+        IN  /\ EncodeTradeReportLongFormMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Datetime laid out: what each field holds, and the bytes the model sends it as *)
+LaidDatetime3 ==
+    << [ value |-> [ year             |-> Placed(1, 4),
+                     month            |-> Placed(5, 2),
+                     day              |-> Placed(7, 2),
+                     hour             |-> Placed(9, 2),
+                     minute           |-> Placed(11, 2),
+                     second           |-> Placed(13, 2),
+                     fractionalSecond |-> Placed(15, 9) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Datetime writes every byte where the model places it, and reads it from there *)
+LayoutDatetime3 ==
+    \A at \in DOMAIN LaidDatetime3 :
+        LET laid == LaidDatetime3[at]
+            read == DecodeDatetime3(laid.sent)
+        IN  /\ EncodeDatetime3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessageHeader3 ==
+    << [ value |-> [ tradeIdentifier          |-> Placed(1, 8),
+                     marketCenterOriginatorId |-> Placed(9, 2),
+                     datetime                 |-> LaidDatetime3[1].value ],
+         sent  |-> Placed(1, 10) \o LaidDatetime3[1].sent ] >>
+
+(* Message Header writes every byte where the model places it, and reads it from there *)
+LayoutMessageHeader3 ==
+    \A at \in DOMAIN LaidMessageHeader3 :
+        LET laid == LaidMessageHeader3[at]
+            read == DecodeMessageHeader3(laid.sent)
+        IN  /\ EncodeMessageHeader3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Original Dissemination Date laid out: what each field holds, and the bytes the model sends it as *)
+LaidOriginalDisseminationDate2 ==
+    << [ value |-> [ year  |-> Placed(1, 4),
+                     month |-> Placed(5, 2),
+                     day   |-> Placed(7, 2) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Original Dissemination Date writes every byte where the model places it, and reads it from there *)
+LayoutOriginalDisseminationDate2 ==
+    \A at \in DOMAIN LaidOriginalDisseminationDate2 :
+        LET laid == LaidOriginalDisseminationDate2[at]
+            read == DecodeOriginalDisseminationDate2(laid.sent)
+        IN  /\ EncodeOriginalDisseminationDate2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Execution Datetime laid out: what each field holds, and the bytes the model sends it as *)
+LaidExecutionDatetime2 ==
+    << [ value |-> [ year             |-> Placed(1, 4),
+                     month            |-> Placed(5, 2),
+                     day              |-> Placed(7, 2),
+                     hour             |-> Placed(9, 2),
+                     minute           |-> Placed(11, 2),
+                     second           |-> Placed(13, 2),
+                     fractionalSecond |-> Placed(15, 9) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Execution Datetime writes every byte where the model places it, and reads it from there *)
+LayoutExecutionDatetime2 ==
+    \A at \in DOMAIN LaidExecutionDatetime2 :
+        LET laid == LaidExecutionDatetime2[at]
+            read == DecodeExecutionDatetime2(laid.sent)
+        IN  /\ EncodeExecutionDatetime2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Original Trade Information laid out: what each field holds, and the bytes the model sends it as *)
+LaidOriginalTradeInformation ==
+    << [ value |-> [ reportVolume          |-> Placed(1, 8),
+                     tradePriceDenominator |-> Placed(9, 1),
+                     tradePrice            |-> Placed(10, 12),
+                     currency              |-> Placed(22, 3),
+                     asOfIndicator         |-> Placed(25, 1),
+                     executionDatetime     |-> LaidExecutionDatetime2[1].value,
+                     saleConditionLevel1   |-> Placed(49, 1),
+                     saleConditionLevel2   |-> Placed(50, 1),
+                     saleConditionLevel3   |-> Placed(51, 1),
+                     saleConditionLevel4   |-> Placed(52, 1),
+                     sellersSaleDays       |-> Placed(53, 2) ],
+         sent  |-> Placed(1, 25) \o LaidExecutionDatetime2[1].sent \o Placed(49, 6) ] >>
+
+(* Original Trade Information writes every byte where the model places it, and reads it from there *)
+LayoutOriginalTradeInformation ==
+    \A at \in DOMAIN LaidOriginalTradeInformation :
+        LET laid == LaidOriginalTradeInformation[at]
+            read == DecodeOriginalTradeInformation(laid.sent)
+        IN  /\ EncodeOriginalTradeInformation(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Summary Information laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeSummaryInformation ==
+    << [ value |-> [ highPriceDenominator      |-> Placed(1, 1),
+                     highPrice                 |-> Placed(2, 12),
+                     lowPriceDenominator       |-> Placed(14, 1),
+                     lowPrice                  |-> Placed(15, 12),
+                     lastSalePriceDenominator  |-> Placed(27, 1),
+                     lastSalePrice             |-> Placed(28, 12),
+                     lastSalePriceMarketCenter |-> Placed(40, 1),
+                     totalSecurityVolume       |-> Placed(41, 11),
+                     priceChangeIndicator      |-> Placed(52, 1) ],
+         sent  |-> Placed(1, 52) ] >>
+
+(* Trade Summary Information writes every byte where the model places it, and reads it from there *)
+LayoutTradeSummaryInformation ==
+    \A at \in DOMAIN LaidTradeSummaryInformation :
+        LET laid == LaidTradeSummaryInformation[at]
+            read == DecodeTradeSummaryInformation(laid.sent)
+        IN  /\ EncodeTradeSummaryInformation(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Cancel Error Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeCancelErrorMessage ==
+    << [ value |-> [ messageHeader             |-> LaidMessageHeader3[1].value,
+                     securitySymbol            |-> Placed(34, 14),
+                     originalDisseminationDate |-> LaidOriginalDisseminationDate2[1].value,
+                     reportFunction            |-> Placed(56, 1),
+                     originalTradeInformation  |-> LaidOriginalTradeInformation[1].value,
+                     tradeSummaryInformation   |-> LaidTradeSummaryInformation[1].value ],
+         sent  |-> LaidMessageHeader3[1].sent \o Placed(34, 14) \o LaidOriginalDisseminationDate2[1].sent \o Placed(56, 1) \o LaidOriginalTradeInformation[1].sent \o LaidTradeSummaryInformation[1].sent ] >>
+
+(* Trade Cancel Error Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeCancelErrorMessage ==
+    \A at \in DOMAIN LaidTradeCancelErrorMessage :
+        LET laid == LaidTradeCancelErrorMessage[at]
+            read == DecodeTradeCancelErrorMessage(laid.sent)
+        IN  /\ EncodeTradeCancelErrorMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Datetime laid out: what each field holds, and the bytes the model sends it as *)
+LaidDatetime4 ==
+    << [ value |-> [ year             |-> Placed(1, 4),
+                     month            |-> Placed(5, 2),
+                     day              |-> Placed(7, 2),
+                     hour             |-> Placed(9, 2),
+                     minute           |-> Placed(11, 2),
+                     second           |-> Placed(13, 2),
+                     fractionalSecond |-> Placed(15, 9) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Datetime writes every byte where the model places it, and reads it from there *)
+LayoutDatetime4 ==
+    \A at \in DOMAIN LaidDatetime4 :
+        LET laid == LaidDatetime4[at]
+            read == DecodeDatetime4(laid.sent)
+        IN  /\ EncodeDatetime4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessageHeader4 ==
+    << [ value |-> [ tradeIdentifier          |-> Placed(1, 8),
+                     marketCenterOriginatorId |-> Placed(9, 2),
+                     datetime                 |-> LaidDatetime4[1].value ],
+         sent  |-> Placed(1, 10) \o LaidDatetime4[1].sent ] >>
+
+(* Message Header writes every byte where the model places it, and reads it from there *)
+LayoutMessageHeader4 ==
+    \A at \in DOMAIN LaidMessageHeader4 :
+        LET laid == LaidMessageHeader4[at]
+            read == DecodeMessageHeader4(laid.sent)
+        IN  /\ EncodeMessageHeader4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Original Dissemination Date laid out: what each field holds, and the bytes the model sends it as *)
+LaidOriginalDisseminationDate3 ==
+    << [ value |-> [ year  |-> Placed(1, 4),
+                     month |-> Placed(5, 2),
+                     day   |-> Placed(7, 2) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Original Dissemination Date writes every byte where the model places it, and reads it from there *)
+LayoutOriginalDisseminationDate3 ==
+    \A at \in DOMAIN LaidOriginalDisseminationDate3 :
+        LET laid == LaidOriginalDisseminationDate3[at]
+            read == DecodeOriginalDisseminationDate3(laid.sent)
+        IN  /\ EncodeOriginalDisseminationDate3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Execution Datetime laid out: what each field holds, and the bytes the model sends it as *)
+LaidExecutionDatetime3 ==
+    << [ value |-> [ year             |-> Placed(1, 4),
+                     month            |-> Placed(5, 2),
+                     day              |-> Placed(7, 2),
+                     hour             |-> Placed(9, 2),
+                     minute           |-> Placed(11, 2),
+                     second           |-> Placed(13, 2),
+                     fractionalSecond |-> Placed(15, 9) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Execution Datetime writes every byte where the model places it, and reads it from there *)
+LayoutExecutionDatetime3 ==
+    \A at \in DOMAIN LaidExecutionDatetime3 :
+        LET laid == LaidExecutionDatetime3[at]
+            read == DecodeExecutionDatetime3(laid.sent)
+        IN  /\ EncodeExecutionDatetime3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Original Trade Information laid out: what each field holds, and the bytes the model sends it as *)
+LaidOriginalTradeInformation2 ==
+    << [ value |-> [ reportVolume          |-> Placed(1, 8),
+                     tradePriceDenominator |-> Placed(9, 1),
+                     tradePrice            |-> Placed(10, 12),
+                     currency              |-> Placed(22, 3),
+                     asOfIndicator         |-> Placed(25, 1),
+                     executionDatetime     |-> LaidExecutionDatetime3[1].value,
+                     saleConditionLevel1   |-> Placed(49, 1),
+                     saleConditionLevel2   |-> Placed(50, 1),
+                     saleConditionLevel3   |-> Placed(51, 1),
+                     saleConditionLevel4   |-> Placed(52, 1),
+                     sellersSaleDays       |-> Placed(53, 2) ],
+         sent  |-> Placed(1, 25) \o LaidExecutionDatetime3[1].sent \o Placed(49, 6) ] >>
+
+(* Original Trade Information writes every byte where the model places it, and reads it from there *)
+LayoutOriginalTradeInformation2 ==
+    \A at \in DOMAIN LaidOriginalTradeInformation2 :
+        LET laid == LaidOriginalTradeInformation2[at]
+            read == DecodeOriginalTradeInformation2(laid.sent)
+        IN  /\ EncodeOriginalTradeInformation2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Execution Datetime laid out: what each field holds, and the bytes the model sends it as *)
+LaidExecutionDatetime4 ==
+    << [ value |-> [ year             |-> Placed(1, 4),
+                     month            |-> Placed(5, 2),
+                     day              |-> Placed(7, 2),
+                     hour             |-> Placed(9, 2),
+                     minute           |-> Placed(11, 2),
+                     second           |-> Placed(13, 2),
+                     fractionalSecond |-> Placed(15, 9) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Execution Datetime writes every byte where the model places it, and reads it from there *)
+LayoutExecutionDatetime4 ==
+    \A at \in DOMAIN LaidExecutionDatetime4 :
+        LET laid == LaidExecutionDatetime4[at]
+            read == DecodeExecutionDatetime4(laid.sent)
+        IN  /\ EncodeExecutionDatetime4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Corrected Trade Information laid out: what each field holds, and the bytes the model sends it as *)
+LaidCorrectedTradeInformation ==
+    << [ value |-> [ reportVolume          |-> Placed(1, 8),
+                     tradePriceDenominator |-> Placed(9, 1),
+                     tradePrice            |-> Placed(10, 12),
+                     currency              |-> Placed(22, 3),
+                     asOfIndicator         |-> Placed(25, 1),
+                     executionDatetime     |-> LaidExecutionDatetime4[1].value,
+                     saleConditionLevel1   |-> Placed(49, 1),
+                     saleConditionLevel2   |-> Placed(50, 1),
+                     saleConditionLevel3   |-> Placed(51, 1),
+                     saleConditionLevel4   |-> Placed(52, 1),
+                     sellersSaleDays       |-> Placed(53, 2) ],
+         sent  |-> Placed(1, 25) \o LaidExecutionDatetime4[1].sent \o Placed(49, 6) ] >>
+
+(* Corrected Trade Information writes every byte where the model places it, and reads it from there *)
+LayoutCorrectedTradeInformation ==
+    \A at \in DOMAIN LaidCorrectedTradeInformation :
+        LET laid == LaidCorrectedTradeInformation[at]
+            read == DecodeCorrectedTradeInformation(laid.sent)
+        IN  /\ EncodeCorrectedTradeInformation(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Summary Information laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeSummaryInformation2 ==
+    << [ value |-> [ highPriceDenominator      |-> Placed(1, 1),
+                     highPrice                 |-> Placed(2, 12),
+                     lowPriceDenominator       |-> Placed(14, 1),
+                     lowPrice                  |-> Placed(15, 12),
+                     lastSalePriceDenominator  |-> Placed(27, 1),
+                     lastSalePrice             |-> Placed(28, 12),
+                     lastSalePriceMarketCenter |-> Placed(40, 1),
+                     totalSecurityVolume       |-> Placed(41, 11),
+                     priceChangeIndicator      |-> Placed(52, 1) ],
+         sent  |-> Placed(1, 52) ] >>
+
+(* Trade Summary Information writes every byte where the model places it, and reads it from there *)
+LayoutTradeSummaryInformation2 ==
+    \A at \in DOMAIN LaidTradeSummaryInformation2 :
+        LET laid == LaidTradeSummaryInformation2[at]
+            read == DecodeTradeSummaryInformation2(laid.sent)
+        IN  /\ EncodeTradeSummaryInformation2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Correction Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeCorrectionMessage ==
+    << [ value |-> [ messageHeader             |-> LaidMessageHeader4[1].value,
+                     securitySymbol            |-> Placed(34, 14),
+                     originalDisseminationDate |-> LaidOriginalDisseminationDate3[1].value,
+                     reportFunction            |-> Placed(56, 1),
+                     originalTradeInformation  |-> LaidOriginalTradeInformation2[1].value,
+                     correctedTradeInformation |-> LaidCorrectedTradeInformation[1].value,
+                     tradeSummaryInformation   |-> LaidTradeSummaryInformation2[1].value ],
+         sent  |-> LaidMessageHeader4[1].sent \o Placed(34, 14) \o LaidOriginalDisseminationDate3[1].sent \o Placed(56, 1) \o LaidOriginalTradeInformation2[1].sent \o LaidCorrectedTradeInformation[1].sent \o LaidTradeSummaryInformation2[1].sent ] >>
+
+(* Trade Correction Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeCorrectionMessage ==
+    \A at \in DOMAIN LaidTradeCorrectionMessage :
+        LET laid == LaidTradeCorrectionMessage[at]
+            read == DecodeTradeCorrectionMessage(laid.sent)
+        IN  /\ EncodeTradeCorrectionMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeMessage ==
+    << [ value |-> [ tradeMessagePayload |-> [tag |-> TradeReportShortFormMessageCode, body |-> LaidTradeReportShortFormMessage[1].value] ],
+         sent  |-> <<53>> \o LaidTradeReportShortFormMessage[1].sent ],
+       [ value |-> [ tradeMessagePayload |-> [tag |-> TradeReportLongFormMessageCode, body |-> LaidTradeReportLongFormMessage[1].value] ],
+         sent  |-> <<54>> \o LaidTradeReportLongFormMessage[1].sent ],
+       [ value |-> [ tradeMessagePayload |-> [tag |-> TradeCancelErrorMessageCode, body |-> LaidTradeCancelErrorMessage[1].value] ],
+         sent  |-> <<55>> \o LaidTradeCancelErrorMessage[1].sent ],
+       [ value |-> [ tradeMessagePayload |-> [tag |-> TradeCorrectionMessageCode, body |-> LaidTradeCorrectionMessage[1].value] ],
+         sent  |-> <<56>> \o LaidTradeCorrectionMessage[1].sent ] >>
+
+(* Trade Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeMessage ==
+    \A at \in DOMAIN LaidTradeMessage :
+        LET laid == LaidTradeMessage[at]
+            read == DecodeTradeMessage(laid.sent)
+        IN  /\ EncodeTradeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Datetime laid out: what each field holds, and the bytes the model sends it as *)
+LaidDatetime5 ==
+    << [ value |-> [ year             |-> Placed(1, 4),
+                     month            |-> Placed(5, 2),
+                     day              |-> Placed(7, 2),
+                     hour             |-> Placed(9, 2),
+                     minute           |-> Placed(11, 2),
+                     second           |-> Placed(13, 2),
+                     fractionalSecond |-> Placed(15, 9) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Datetime writes every byte where the model places it, and reads it from there *)
+LayoutDatetime5 ==
+    \A at \in DOMAIN LaidDatetime5 :
+        LET laid == LaidDatetime5[at]
+            read == DecodeDatetime5(laid.sent)
+        IN  /\ EncodeDatetime5(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessageHeader5 ==
+    << [ value |-> [ tradeIdentifier          |-> Placed(1, 8),
+                     marketCenterOriginatorId |-> Placed(9, 2),
+                     datetime                 |-> LaidDatetime5[1].value ],
+         sent  |-> Placed(1, 10) \o LaidDatetime5[1].sent ] >>
+
+(* Message Header writes every byte where the model places it, and reads it from there *)
+LayoutMessageHeader5 ==
+    \A at \in DOMAIN LaidMessageHeader5 :
+        LET laid == LaidMessageHeader5[at]
+            read == DecodeMessageHeader5(laid.sent)
+        IN  /\ EncodeMessageHeader5(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* General Administrative Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidGeneralAdministrativeMessage ==
+    << [ value |-> [ messageHeader |-> LaidMessageHeader5[1].value,
+                     text          |-> Placed(34, 3) ],
+         sent  |-> LaidMessageHeader5[1].sent \o Placed(34, 3) ] >>
+
+(* General Administrative Message writes every byte where the model places it, and reads it from there *)
+LayoutGeneralAdministrativeMessage ==
+    \A at \in DOMAIN LaidGeneralAdministrativeMessage :
+        LET laid == LaidGeneralAdministrativeMessage[at]
+            read == DecodeGeneralAdministrativeMessage(laid.sent)
+        IN  /\ EncodeGeneralAdministrativeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Datetime laid out: what each field holds, and the bytes the model sends it as *)
+LaidDatetime6 ==
+    << [ value |-> [ year             |-> Placed(1, 4),
+                     month            |-> Placed(5, 2),
+                     day              |-> Placed(7, 2),
+                     hour             |-> Placed(9, 2),
+                     minute           |-> Placed(11, 2),
+                     second           |-> Placed(13, 2),
+                     fractionalSecond |-> Placed(15, 9) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Datetime writes every byte where the model places it, and reads it from there *)
+LayoutDatetime6 ==
+    \A at \in DOMAIN LaidDatetime6 :
+        LET laid == LaidDatetime6[at]
+            read == DecodeDatetime6(laid.sent)
+        IN  /\ EncodeDatetime6(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessageHeader6 ==
+    << [ value |-> [ tradeIdentifier          |-> Placed(1, 8),
+                     marketCenterOriginatorId |-> Placed(9, 2),
+                     datetime                 |-> LaidDatetime6[1].value ],
+         sent  |-> Placed(1, 10) \o LaidDatetime6[1].sent ] >>
+
+(* Message Header writes every byte where the model places it, and reads it from there *)
+LayoutMessageHeader6 ==
+    \A at \in DOMAIN LaidMessageHeader6 :
+        LET laid == LaidMessageHeader6[at]
+            read == DecodeMessageHeader6(laid.sent)
+        IN  /\ EncodeMessageHeader6(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Closing Trade Summary Report Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidClosingTradeSummaryReportMessage ==
+    << [ value |-> [ messageHeader             |-> LaidMessageHeader6[1].value,
+                     securitySymbol            |-> Placed(34, 14),
+                     dailyHighPriceDenominator |-> Placed(48, 1),
+                     dailyHighPrice            |-> Placed(49, 12),
+                     dailyLowPriceDenominator  |-> Placed(61, 1),
+                     dailyLowPrice             |-> Placed(62, 12),
+                     closingPriceMarketCenter  |-> Placed(74, 1),
+                     closingPriceDenominator   |-> Placed(75, 1),
+                     closingPrice              |-> Placed(76, 12),
+                     reserved1                 |-> Placed(88, 1),
+                     netChangeDenominator      |-> Placed(89, 1),
+                     netChangeAmount           |-> Placed(90, 10),
+                     netChangeDirection        |-> Placed(100, 1),
+                     currency                  |-> Placed(101, 3),
+                     totalSecurityVolume       |-> Placed(104, 11) ],
+         sent  |-> LaidMessageHeader6[1].sent \o Placed(34, 81) ] >>
+
+(* Closing Trade Summary Report Message writes every byte where the model places it, and reads it from there *)
+LayoutClosingTradeSummaryReportMessage ==
+    \A at \in DOMAIN LaidClosingTradeSummaryReportMessage :
+        LET laid == LaidClosingTradeSummaryReportMessage[at]
+            read == DecodeClosingTradeSummaryReportMessage(laid.sent)
+        IN  /\ EncodeClosingTradeSummaryReportMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Datetime laid out: what each field holds, and the bytes the model sends it as *)
+LaidDatetime7 ==
+    << [ value |-> [ year             |-> Placed(1, 4),
+                     month            |-> Placed(5, 2),
+                     day              |-> Placed(7, 2),
+                     hour             |-> Placed(9, 2),
+                     minute           |-> Placed(11, 2),
+                     second           |-> Placed(13, 2),
+                     fractionalSecond |-> Placed(15, 9) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Datetime writes every byte where the model places it, and reads it from there *)
+LayoutDatetime7 ==
+    \A at \in DOMAIN LaidDatetime7 :
+        LET laid == LaidDatetime7[at]
+            read == DecodeDatetime7(laid.sent)
+        IN  /\ EncodeDatetime7(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessageHeader7 ==
+    << [ value |-> [ tradeIdentifier          |-> Placed(1, 8),
+                     marketCenterOriginatorId |-> Placed(9, 2),
+                     datetime                 |-> LaidDatetime7[1].value ],
+         sent  |-> Placed(1, 10) \o LaidDatetime7[1].sent ] >>
+
+(* Message Header writes every byte where the model places it, and reads it from there *)
+LayoutMessageHeader7 ==
+    \A at \in DOMAIN LaidMessageHeader7 :
+        LET laid == LaidMessageHeader7[at]
+            read == DecodeMessageHeader7(laid.sent)
+        IN  /\ EncodeMessageHeader7(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Action Datetime laid out: what each field holds, and the bytes the model sends it as *)
+LaidActionDatetime ==
+    << [ value |-> [ year             |-> Placed(1, 4),
+                     month            |-> Placed(5, 2),
+                     day              |-> Placed(7, 2),
+                     hour             |-> Placed(9, 2),
+                     minute           |-> Placed(11, 2),
+                     second           |-> Placed(13, 2),
+                     fractionalSecond |-> Placed(15, 9) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Action Datetime writes every byte where the model places it, and reads it from there *)
+LayoutActionDatetime ==
+    \A at \in DOMAIN LaidActionDatetime :
+        LET laid == LaidActionDatetime[at]
+            read == DecodeActionDatetime(laid.sent)
+        IN  /\ EncodeActionDatetime(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trading Action Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradingActionMessage ==
+    << [ value |-> [ messageHeader           |-> LaidMessageHeader7[1].value,
+                     securitySymbol          |-> Placed(34, 14),
+                     action                  |-> Placed(48, 1),
+                     actionDatetime          |-> LaidActionDatetime[1].value,
+                     tradingActionReasonCode |-> Placed(72, 6) ],
+         sent  |-> LaidMessageHeader7[1].sent \o Placed(34, 15) \o LaidActionDatetime[1].sent \o Placed(72, 6) ] >>
+
+(* Trading Action Message writes every byte where the model places it, and reads it from there *)
+LayoutTradingActionMessage ==
+    \A at \in DOMAIN LaidTradingActionMessage :
+        LET laid == LaidTradingActionMessage[at]
+            read == DecodeTradingActionMessage(laid.sent)
+        IN  /\ EncodeTradingActionMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Datetime laid out: what each field holds, and the bytes the model sends it as *)
+LaidDatetime8 ==
+    << [ value |-> [ year             |-> Placed(1, 4),
+                     month            |-> Placed(5, 2),
+                     day              |-> Placed(7, 2),
+                     hour             |-> Placed(9, 2),
+                     minute           |-> Placed(11, 2),
+                     second           |-> Placed(13, 2),
+                     fractionalSecond |-> Placed(15, 9) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Datetime writes every byte where the model places it, and reads it from there *)
+LayoutDatetime8 ==
+    \A at \in DOMAIN LaidDatetime8 :
+        LET laid == LaidDatetime8[at]
+            read == DecodeDatetime8(laid.sent)
+        IN  /\ EncodeDatetime8(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessageHeader8 ==
+    << [ value |-> [ tradeIdentifier          |-> Placed(1, 8),
+                     marketCenterOriginatorId |-> Placed(9, 2),
+                     datetime                 |-> LaidDatetime8[1].value ],
+         sent  |-> Placed(1, 10) \o LaidDatetime8[1].sent ] >>
+
+(* Message Header writes every byte where the model places it, and reads it from there *)
+LayoutMessageHeader8 ==
+    \A at \in DOMAIN LaidMessageHeader8 :
+        LET laid == LaidMessageHeader8[at]
+            read == DecodeMessageHeader8(laid.sent)
+        IN  /\ EncodeMessageHeader8(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Action Datetime laid out: what each field holds, and the bytes the model sends it as *)
+LaidActionDatetime2 ==
+    << [ value |-> [ year             |-> Placed(1, 4),
+                     month            |-> Placed(5, 2),
+                     day              |-> Placed(7, 2),
+                     hour             |-> Placed(9, 2),
+                     minute           |-> Placed(11, 2),
+                     second           |-> Placed(13, 2),
+                     fractionalSecond |-> Placed(15, 9) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Action Datetime writes every byte where the model places it, and reads it from there *)
+LayoutActionDatetime2 ==
+    \A at \in DOMAIN LaidActionDatetime2 :
+        LET laid == LaidActionDatetime2[at]
+            read == DecodeActionDatetime2(laid.sent)
+        IN  /\ EncodeActionDatetime2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market Wide Circuit Breaker Event Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketWideCircuitBreakerEventMessage ==
+    << [ value |-> [ messageHeader                      |-> LaidMessageHeader8[1].value,
+                     action                             |-> Placed(34, 1),
+                     actionDatetime                     |-> LaidActionDatetime2[1].value,
+                     marketWideCircuitBreakerReasonCode |-> Placed(58, 6) ],
+         sent  |-> LaidMessageHeader8[1].sent \o Placed(34, 1) \o LaidActionDatetime2[1].sent \o Placed(58, 6) ] >>
+
+(* Market Wide Circuit Breaker Event Message writes every byte where the model places it, and reads it from there *)
+LayoutMarketWideCircuitBreakerEventMessage ==
+    \A at \in DOMAIN LaidMarketWideCircuitBreakerEventMessage :
+        LET laid == LaidMarketWideCircuitBreakerEventMessage[at]
+            read == DecodeMarketWideCircuitBreakerEventMessage(laid.sent)
+        IN  /\ EncodeMarketWideCircuitBreakerEventMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Administrative Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidAdministrativeMessage ==
+    << [ value |-> [ administrativeMessagePayload |-> [tag |-> GeneralAdministrativeMessageCode, body |-> LaidGeneralAdministrativeMessage[1].value] ],
+         sent  |-> <<65>> \o LaidGeneralAdministrativeMessage[1].sent ],
+       [ value |-> [ administrativeMessagePayload |-> [tag |-> ClosingTradeSummaryReportMessageCode, body |-> LaidClosingTradeSummaryReportMessage[1].value] ],
+         sent  |-> <<50>> \o LaidClosingTradeSummaryReportMessage[1].sent ],
+       [ value |-> [ administrativeMessagePayload |-> [tag |-> TradingActionMessageCode, body |-> LaidTradingActionMessage[1].value] ],
+         sent  |-> <<72>> \o LaidTradingActionMessage[1].sent ],
+       [ value |-> [ administrativeMessagePayload |-> [tag |-> MarketWideCircuitBreakerEventMessageCode, body |-> LaidMarketWideCircuitBreakerEventMessage[1].value] ],
+         sent  |-> <<77>> \o LaidMarketWideCircuitBreakerEventMessage[1].sent ] >>
+
+(* Administrative Message writes every byte where the model places it, and reads it from there *)
+LayoutAdministrativeMessage ==
+    \A at \in DOMAIN LaidAdministrativeMessage :
+        LET laid == LaidAdministrativeMessage[at]
+            read == DecodeAdministrativeMessage(laid.sent)
+        IN  /\ EncodeAdministrativeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Datetime laid out: what each field holds, and the bytes the model sends it as *)
+LaidDatetime9 ==
+    << [ value |-> [ year             |-> Placed(1, 4),
+                     month            |-> Placed(5, 2),
+                     day              |-> Placed(7, 2),
+                     hour             |-> Placed(9, 2),
+                     minute           |-> Placed(11, 2),
+                     second           |-> Placed(13, 2),
+                     fractionalSecond |-> Placed(15, 9) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Datetime writes every byte where the model places it, and reads it from there *)
+LayoutDatetime9 ==
+    \A at \in DOMAIN LaidDatetime9 :
+        LET laid == LaidDatetime9[at]
+            read == DecodeDatetime9(laid.sent)
+        IN  /\ EncodeDatetime9(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessageHeader9 ==
+    << [ value |-> [ tradeIdentifier          |-> Placed(1, 8),
+                     marketCenterOriginatorId |-> Placed(9, 2),
+                     datetime                 |-> LaidDatetime9[1].value ],
+         sent  |-> Placed(1, 10) \o LaidDatetime9[1].sent ] >>
+
+(* Message Header writes every byte where the model places it, and reads it from there *)
+LayoutMessageHeader9 ==
+    \A at \in DOMAIN LaidMessageHeader9 :
+        LET laid == LaidMessageHeader9[at]
+            read == DecodeMessageHeader9(laid.sent)
+        IN  /\ EncodeMessageHeader9(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Start Of Day Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidStartOfDayMessage ==
+    << [ value |-> [ messageHeader |-> LaidMessageHeader9[1].value ],
+         sent  |-> LaidMessageHeader9[1].sent ] >>
+
+(* Start Of Day Message writes every byte where the model places it, and reads it from there *)
+LayoutStartOfDayMessage ==
+    \A at \in DOMAIN LaidStartOfDayMessage :
+        LET laid == LaidStartOfDayMessage[at]
+            read == DecodeStartOfDayMessage(laid.sent)
+        IN  /\ EncodeStartOfDayMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Datetime laid out: what each field holds, and the bytes the model sends it as *)
+LaidDatetime10 ==
+    << [ value |-> [ year             |-> Placed(1, 4),
+                     month            |-> Placed(5, 2),
+                     day              |-> Placed(7, 2),
+                     hour             |-> Placed(9, 2),
+                     minute           |-> Placed(11, 2),
+                     second           |-> Placed(13, 2),
+                     fractionalSecond |-> Placed(15, 9) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Datetime writes every byte where the model places it, and reads it from there *)
+LayoutDatetime10 ==
+    \A at \in DOMAIN LaidDatetime10 :
+        LET laid == LaidDatetime10[at]
+            read == DecodeDatetime10(laid.sent)
+        IN  /\ EncodeDatetime10(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessageHeader10 ==
+    << [ value |-> [ tradeIdentifier          |-> Placed(1, 8),
+                     marketCenterOriginatorId |-> Placed(9, 2),
+                     datetime                 |-> LaidDatetime10[1].value ],
+         sent  |-> Placed(1, 10) \o LaidDatetime10[1].sent ] >>
+
+(* Message Header writes every byte where the model places it, and reads it from there *)
+LayoutMessageHeader10 ==
+    \A at \in DOMAIN LaidMessageHeader10 :
+        LET laid == LaidMessageHeader10[at]
+            read == DecodeMessageHeader10(laid.sent)
+        IN  /\ EncodeMessageHeader10(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* End Of Day Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidEndOfDayMessage ==
+    << [ value |-> [ messageHeader |-> LaidMessageHeader10[1].value ],
+         sent  |-> LaidMessageHeader10[1].sent ] >>
+
+(* End Of Day Message writes every byte where the model places it, and reads it from there *)
+LayoutEndOfDayMessage ==
+    \A at \in DOMAIN LaidEndOfDayMessage :
+        LET laid == LaidEndOfDayMessage[at]
+            read == DecodeEndOfDayMessage(laid.sent)
+        IN  /\ EncodeEndOfDayMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Datetime laid out: what each field holds, and the bytes the model sends it as *)
+LaidDatetime11 ==
+    << [ value |-> [ year             |-> Placed(1, 4),
+                     month            |-> Placed(5, 2),
+                     day              |-> Placed(7, 2),
+                     hour             |-> Placed(9, 2),
+                     minute           |-> Placed(11, 2),
+                     second           |-> Placed(13, 2),
+                     fractionalSecond |-> Placed(15, 9) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Datetime writes every byte where the model places it, and reads it from there *)
+LayoutDatetime11 ==
+    \A at \in DOMAIN LaidDatetime11 :
+        LET laid == LaidDatetime11[at]
+            read == DecodeDatetime11(laid.sent)
+        IN  /\ EncodeDatetime11(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessageHeader11 ==
+    << [ value |-> [ tradeIdentifier          |-> Placed(1, 8),
+                     marketCenterOriginatorId |-> Placed(9, 2),
+                     datetime                 |-> LaidDatetime11[1].value ],
+         sent  |-> Placed(1, 10) \o LaidDatetime11[1].sent ] >>
+
+(* Message Header writes every byte where the model places it, and reads it from there *)
+LayoutMessageHeader11 ==
+    \A at \in DOMAIN LaidMessageHeader11 :
+        LET laid == LaidMessageHeader11[at]
+            read == DecodeMessageHeader11(laid.sent)
+        IN  /\ EncodeMessageHeader11(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market Session Open Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketSessionOpenMessage ==
+    << [ value |-> [ messageHeader |-> LaidMessageHeader11[1].value ],
+         sent  |-> LaidMessageHeader11[1].sent ] >>
+
+(* Market Session Open Message writes every byte where the model places it, and reads it from there *)
+LayoutMarketSessionOpenMessage ==
+    \A at \in DOMAIN LaidMarketSessionOpenMessage :
+        LET laid == LaidMarketSessionOpenMessage[at]
+            read == DecodeMarketSessionOpenMessage(laid.sent)
+        IN  /\ EncodeMarketSessionOpenMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Datetime laid out: what each field holds, and the bytes the model sends it as *)
+LaidDatetime12 ==
+    << [ value |-> [ year             |-> Placed(1, 4),
+                     month            |-> Placed(5, 2),
+                     day              |-> Placed(7, 2),
+                     hour             |-> Placed(9, 2),
+                     minute           |-> Placed(11, 2),
+                     second           |-> Placed(13, 2),
+                     fractionalSecond |-> Placed(15, 9) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Datetime writes every byte where the model places it, and reads it from there *)
+LayoutDatetime12 ==
+    \A at \in DOMAIN LaidDatetime12 :
+        LET laid == LaidDatetime12[at]
+            read == DecodeDatetime12(laid.sent)
+        IN  /\ EncodeDatetime12(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessageHeader12 ==
+    << [ value |-> [ tradeIdentifier          |-> Placed(1, 8),
+                     marketCenterOriginatorId |-> Placed(9, 2),
+                     datetime                 |-> LaidDatetime12[1].value ],
+         sent  |-> Placed(1, 10) \o LaidDatetime12[1].sent ] >>
+
+(* Message Header writes every byte where the model places it, and reads it from there *)
+LayoutMessageHeader12 ==
+    \A at \in DOMAIN LaidMessageHeader12 :
+        LET laid == LaidMessageHeader12[at]
+            read == DecodeMessageHeader12(laid.sent)
+        IN  /\ EncodeMessageHeader12(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market Session Close Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketSessionCloseMessage ==
+    << [ value |-> [ messageHeader |-> LaidMessageHeader12[1].value ],
+         sent  |-> LaidMessageHeader12[1].sent ] >>
+
+(* Market Session Close Message writes every byte where the model places it, and reads it from there *)
+LayoutMarketSessionCloseMessage ==
+    \A at \in DOMAIN LaidMarketSessionCloseMessage :
+        LET laid == LaidMarketSessionCloseMessage[at]
+            read == DecodeMarketSessionCloseMessage(laid.sent)
+        IN  /\ EncodeMarketSessionCloseMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Datetime laid out: what each field holds, and the bytes the model sends it as *)
+LaidDatetime13 ==
+    << [ value |-> [ year             |-> Placed(1, 4),
+                     month            |-> Placed(5, 2),
+                     day              |-> Placed(7, 2),
+                     hour             |-> Placed(9, 2),
+                     minute           |-> Placed(11, 2),
+                     second           |-> Placed(13, 2),
+                     fractionalSecond |-> Placed(15, 9) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Datetime writes every byte where the model places it, and reads it from there *)
+LayoutDatetime13 ==
+    \A at \in DOMAIN LaidDatetime13 :
+        LET laid == LaidDatetime13[at]
+            read == DecodeDatetime13(laid.sent)
+        IN  /\ EncodeDatetime13(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessageHeader13 ==
+    << [ value |-> [ tradeIdentifier          |-> Placed(1, 8),
+                     marketCenterOriginatorId |-> Placed(9, 2),
+                     datetime                 |-> LaidDatetime13[1].value ],
+         sent  |-> Placed(1, 10) \o LaidDatetime13[1].sent ] >>
+
+(* Message Header writes every byte where the model places it, and reads it from there *)
+LayoutMessageHeader13 ==
+    \A at \in DOMAIN LaidMessageHeader13 :
+        LET laid == LaidMessageHeader13[at]
+            read == DecodeMessageHeader13(laid.sent)
+        IN  /\ EncodeMessageHeader13(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* End Of Retransmission Requests Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidEndOfRetransmissionRequestsMessage ==
+    << [ value |-> [ messageHeader |-> LaidMessageHeader13[1].value ],
+         sent  |-> LaidMessageHeader13[1].sent ] >>
+
+(* End Of Retransmission Requests Message writes every byte where the model places it, and reads it from there *)
+LayoutEndOfRetransmissionRequestsMessage ==
+    \A at \in DOMAIN LaidEndOfRetransmissionRequestsMessage :
+        LET laid == LaidEndOfRetransmissionRequestsMessage[at]
+            read == DecodeEndOfRetransmissionRequestsMessage(laid.sent)
+        IN  /\ EncodeEndOfRetransmissionRequestsMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Datetime laid out: what each field holds, and the bytes the model sends it as *)
+LaidDatetime14 ==
+    << [ value |-> [ year             |-> Placed(1, 4),
+                     month            |-> Placed(5, 2),
+                     day              |-> Placed(7, 2),
+                     hour             |-> Placed(9, 2),
+                     minute           |-> Placed(11, 2),
+                     second           |-> Placed(13, 2),
+                     fractionalSecond |-> Placed(15, 9) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Datetime writes every byte where the model places it, and reads it from there *)
+LayoutDatetime14 ==
+    \A at \in DOMAIN LaidDatetime14 :
+        LET laid == LaidDatetime14[at]
+            read == DecodeDatetime14(laid.sent)
+        IN  /\ EncodeDatetime14(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessageHeader14 ==
+    << [ value |-> [ tradeIdentifier          |-> Placed(1, 8),
+                     marketCenterOriginatorId |-> Placed(9, 2),
+                     datetime                 |-> LaidDatetime14[1].value ],
+         sent  |-> Placed(1, 10) \o LaidDatetime14[1].sent ] >>
+
+(* Message Header writes every byte where the model places it, and reads it from there *)
+LayoutMessageHeader14 ==
+    \A at \in DOMAIN LaidMessageHeader14 :
+        LET laid == LaidMessageHeader14[at]
+            read == DecodeMessageHeader14(laid.sent)
+        IN  /\ EncodeMessageHeader14(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* End Of Transmissions Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidEndOfTransmissionsMessage ==
+    << [ value |-> [ messageHeader |-> LaidMessageHeader14[1].value ],
+         sent  |-> LaidMessageHeader14[1].sent ] >>
+
+(* End Of Transmissions Message writes every byte where the model places it, and reads it from there *)
+LayoutEndOfTransmissionsMessage ==
+    \A at \in DOMAIN LaidEndOfTransmissionsMessage :
+        LET laid == LaidEndOfTransmissionsMessage[at]
+            read == DecodeEndOfTransmissionsMessage(laid.sent)
+        IN  /\ EncodeEndOfTransmissionsMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Datetime laid out: what each field holds, and the bytes the model sends it as *)
+LaidDatetime15 ==
+    << [ value |-> [ year             |-> Placed(1, 4),
+                     month            |-> Placed(5, 2),
+                     day              |-> Placed(7, 2),
+                     hour             |-> Placed(9, 2),
+                     minute           |-> Placed(11, 2),
+                     second           |-> Placed(13, 2),
+                     fractionalSecond |-> Placed(15, 9) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Datetime writes every byte where the model places it, and reads it from there *)
+LayoutDatetime15 ==
+    \A at \in DOMAIN LaidDatetime15 :
+        LET laid == LaidDatetime15[at]
+            read == DecodeDatetime15(laid.sent)
+        IN  /\ EncodeDatetime15(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessageHeader15 ==
+    << [ value |-> [ tradeIdentifier          |-> Placed(1, 8),
+                     marketCenterOriginatorId |-> Placed(9, 2),
+                     datetime                 |-> LaidDatetime15[1].value ],
+         sent  |-> Placed(1, 10) \o LaidDatetime15[1].sent ] >>
+
+(* Message Header writes every byte where the model places it, and reads it from there *)
+LayoutMessageHeader15 ==
+    \A at \in DOMAIN LaidMessageHeader15 :
+        LET laid == LaidMessageHeader15[at]
+            read == DecodeMessageHeader15(laid.sent)
+        IN  /\ EncodeMessageHeader15(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Line Integrity Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLineIntegrityMessage ==
+    << [ value |-> [ messageHeader |-> LaidMessageHeader15[1].value ],
+         sent  |-> LaidMessageHeader15[1].sent ] >>
+
+(* Line Integrity Message writes every byte where the model places it, and reads it from there *)
+LayoutLineIntegrityMessage ==
+    \A at \in DOMAIN LaidLineIntegrityMessage :
+        LET laid == LaidLineIntegrityMessage[at]
+            read == DecodeLineIntegrityMessage(laid.sent)
+        IN  /\ EncodeLineIntegrityMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Datetime laid out: what each field holds, and the bytes the model sends it as *)
+LaidDatetime16 ==
+    << [ value |-> [ year             |-> Placed(1, 4),
+                     month            |-> Placed(5, 2),
+                     day              |-> Placed(7, 2),
+                     hour             |-> Placed(9, 2),
+                     minute           |-> Placed(11, 2),
+                     second           |-> Placed(13, 2),
+                     fractionalSecond |-> Placed(15, 9) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Datetime writes every byte where the model places it, and reads it from there *)
+LayoutDatetime16 ==
+    \A at \in DOMAIN LaidDatetime16 :
+        LET laid == LaidDatetime16[at]
+            read == DecodeDatetime16(laid.sent)
+        IN  /\ EncodeDatetime16(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessageHeader16 ==
+    << [ value |-> [ tradeIdentifier          |-> Placed(1, 8),
+                     marketCenterOriginatorId |-> Placed(9, 2),
+                     datetime                 |-> LaidDatetime16[1].value ],
+         sent  |-> Placed(1, 10) \o LaidDatetime16[1].sent ] >>
+
+(* Message Header writes every byte where the model places it, and reads it from there *)
+LayoutMessageHeader16 ==
+    \A at \in DOMAIN LaidMessageHeader16 :
+        LET laid == LaidMessageHeader16[at]
+            read == DecodeMessageHeader16(laid.sent)
+        IN  /\ EncodeMessageHeader16(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sequence Number Reset Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSequenceNumberResetMessage ==
+    << [ value |-> [ messageHeader |-> LaidMessageHeader16[1].value ],
+         sent  |-> LaidMessageHeader16[1].sent ] >>
+
+(* Sequence Number Reset Message writes every byte where the model places it, and reads it from there *)
+LayoutSequenceNumberResetMessage ==
+    \A at \in DOMAIN LaidSequenceNumberResetMessage :
+        LET laid == LaidSequenceNumberResetMessage[at]
+            read == DecodeSequenceNumberResetMessage(laid.sent)
+        IN  /\ EncodeSequenceNumberResetMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Datetime laid out: what each field holds, and the bytes the model sends it as *)
+LaidDatetime17 ==
+    << [ value |-> [ year             |-> Placed(1, 4),
+                     month            |-> Placed(5, 2),
+                     day              |-> Placed(7, 2),
+                     hour             |-> Placed(9, 2),
+                     minute           |-> Placed(11, 2),
+                     second           |-> Placed(13, 2),
+                     fractionalSecond |-> Placed(15, 9) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Datetime writes every byte where the model places it, and reads it from there *)
+LayoutDatetime17 ==
+    \A at \in DOMAIN LaidDatetime17 :
+        LET laid == LaidDatetime17[at]
+            read == DecodeDatetime17(laid.sent)
+        IN  /\ EncodeDatetime17(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessageHeader17 ==
+    << [ value |-> [ tradeIdentifier          |-> Placed(1, 8),
+                     marketCenterOriginatorId |-> Placed(9, 2),
+                     datetime                 |-> LaidDatetime17[1].value ],
+         sent  |-> Placed(1, 10) \o LaidDatetime17[1].sent ] >>
+
+(* Message Header writes every byte where the model places it, and reads it from there *)
+LayoutMessageHeader17 ==
+    \A at \in DOMAIN LaidMessageHeader17 :
+        LET laid == LaidMessageHeader17[at]
+            read == DecodeMessageHeader17(laid.sent)
+        IN  /\ EncodeMessageHeader17(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* End Of Trade Reporting Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidEndOfTradeReportingMessage ==
+    << [ value |-> [ messageHeader |-> LaidMessageHeader17[1].value ],
+         sent  |-> LaidMessageHeader17[1].sent ] >>
+
+(* End Of Trade Reporting Message writes every byte where the model places it, and reads it from there *)
+LayoutEndOfTradeReportingMessage ==
+    \A at \in DOMAIN LaidEndOfTradeReportingMessage :
+        LET laid == LaidEndOfTradeReportingMessage[at]
+            read == DecodeEndOfTradeReportingMessage(laid.sent)
+        IN  /\ EncodeEndOfTradeReportingMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Control Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidControlMessage ==
+    << [ value |-> [ controlMessagePayload |-> [tag |-> StartOfDayMessageCode, body |-> LaidStartOfDayMessage[1].value] ],
+         sent  |-> <<73>> \o LaidStartOfDayMessage[1].sent ],
+       [ value |-> [ controlMessagePayload |-> [tag |-> EndOfDayMessageCode, body |-> LaidEndOfDayMessage[1].value] ],
+         sent  |-> <<74>> \o LaidEndOfDayMessage[1].sent ],
+       [ value |-> [ controlMessagePayload |-> [tag |-> MarketSessionOpenMessageCode, body |-> LaidMarketSessionOpenMessage[1].value] ],
+         sent  |-> <<79>> \o LaidMarketSessionOpenMessage[1].sent ],
+       [ value |-> [ controlMessagePayload |-> [tag |-> MarketSessionCloseMessageCode, body |-> LaidMarketSessionCloseMessage[1].value] ],
+         sent  |-> <<67>> \o LaidMarketSessionCloseMessage[1].sent ],
+       [ value |-> [ controlMessagePayload |-> [tag |-> EndOfRetransmissionRequestsMessageCode, body |-> LaidEndOfRetransmissionRequestsMessage[1].value] ],
+         sent  |-> <<75>> \o LaidEndOfRetransmissionRequestsMessage[1].sent ],
+       [ value |-> [ controlMessagePayload |-> [tag |-> EndOfTransmissionsMessageCode, body |-> LaidEndOfTransmissionsMessage[1].value] ],
+         sent  |-> <<90>> \o LaidEndOfTransmissionsMessage[1].sent ],
+       [ value |-> [ controlMessagePayload |-> [tag |-> LineIntegrityMessageCode, body |-> LaidLineIntegrityMessage[1].value] ],
+         sent  |-> <<84>> \o LaidLineIntegrityMessage[1].sent ],
+       [ value |-> [ controlMessagePayload |-> [tag |-> SequenceNumberResetMessageCode, body |-> LaidSequenceNumberResetMessage[1].value] ],
+         sent  |-> <<76>> \o LaidSequenceNumberResetMessage[1].sent ],
+       [ value |-> [ controlMessagePayload |-> [tag |-> EndOfTradeReportingMessageCode, body |-> LaidEndOfTradeReportingMessage[1].value] ],
+         sent  |-> <<88>> \o LaidEndOfTradeReportingMessage[1].sent ] >>
+
+(* Control Message writes every byte where the model places it, and reads it from there *)
+LayoutControlMessage ==
+    \A at \in DOMAIN LaidControlMessage :
+        LET laid == LaidControlMessage[at]
+            read == DecodeControlMessage(laid.sent)
+        IN  /\ EncodeControlMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessage ==
+    << [ value |-> [ payload |-> [tag |-> TradeMessageCode, body |-> LaidTradeMessage[1].value] ],
+         sent  |-> <<0, 55, 84>> \o LaidTradeMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> AdministrativeMessageCode, body |-> LaidAdministrativeMessage[1].value] ],
+         sent  |-> <<0, 38, 65>> \o LaidAdministrativeMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> ControlMessageCode, body |-> LaidControlMessage[1].value] ],
+         sent  |-> <<0, 35, 67>> \o LaidControlMessage[1].sent ] >>
+
+(* Message writes every byte where the model places it, and reads it from there *)
+LayoutMessage ==
+    \A at \in DOMAIN LaidMessage :
+        LET laid == LaidMessage[at]
+            read == DecodeMessage(laid.sent)
+        IN  /\ EncodeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    << [ value |-> [ session  |-> Placed(1, 10),
+                     sequence |-> Placed(11, 8),
+                     message  |-> <<LaidMessage[1].value, LaidMessage[2].value>> ],
+         sent  |-> Placed(1, 18) \o <<0, 2>> \o LaidMessage[1].sent \o LaidMessage[2].sent ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

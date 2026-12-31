@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -4687,6 +4688,1569 @@ SelectsExchangeMessage ==
         LET sent == EncodeExchangeMessage(message)
             read == DecodeExchangeMessage(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Connection Acknowledgement laid out: what each field holds, and the bytes the model sends it as *)
+LaidConnectionAcknowledgement ==
+    << [ value |-> [ currentSessionId           |-> Placed(1, 4),
+                     lastUserSequenceIdReceived |-> Placed(5, 8) ],
+         sent  |-> Placed(1, 12) ] >>
+
+(* Connection Acknowledgement writes every byte where the model places it, and reads it from there *)
+LayoutConnectionAcknowledgement ==
+    \A at \in DOMAIN LaidConnectionAcknowledgement :
+        LET laid == LaidConnectionAcknowledgement[at]
+            read == DecodeConnectionAcknowledgement(laid.sent)
+        IN  /\ EncodeConnectionAcknowledgement(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Disconnection Instruction Acknowledgement laid out: what each field holds, and the bytes the model sends it as *)
+LaidDisconnectionInstructionAcknowledgement ==
+    << [ value |-> [ currentSessionId           |-> Placed(1, 4),
+                     lastUserSequenceIdReceived |-> Placed(5, 8) ],
+         sent  |-> Placed(1, 12) ] >>
+
+(* Disconnection Instruction Acknowledgement writes every byte where the model places it, and reads it from there *)
+LayoutDisconnectionInstructionAcknowledgement ==
+    \A at \in DOMAIN LaidDisconnectionInstructionAcknowledgement :
+        LET laid == LaidDisconnectionInstructionAcknowledgement[at]
+            read == DecodeDisconnectionInstructionAcknowledgement(laid.sent)
+        IN  /\ EncodeDisconnectionInstructionAcknowledgement(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Heartbeat Question laid out: what each field holds, and the bytes the model sends it as *)
+LaidHeartbeatQuestion ==
+    << [ value |-> [ userSequenceIdFirstUserSequenceIdForNextcurrentHeartbeatPeriod |-> Placed(1, 8),
+                     lastExchangeMessageIdSentToParticipant                         |-> Placed(9, 6),
+                     tradingEngineTimestampLocalHhmmss                              |-> Placed(15, 6) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Heartbeat Question writes every byte where the model places it, and reads it from there *)
+LayoutHeartbeatQuestion ==
+    \A at \in DOMAIN LaidHeartbeatQuestion :
+        LET laid == LaidHeartbeatQuestion[at]
+            read == DecodeHeartbeatQuestion(laid.sent)
+        IN  /\ EncodeHeartbeatQuestion(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Out Of Sequence laid out: what each field holds, and the bytes the model sends it as *)
+LaidOutOfSequence ==
+    << [ value |-> [ receivedUserSequenceId          |-> Placed(1, 8),
+                     expectedLastUserSequenceId      |-> Placed(9, 8),
+                     userMessageTimestampLocalHhmmss |-> Placed(17, 6) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Out Of Sequence writes every byte where the model places it, and reads it from there *)
+LayoutOutOfSequence ==
+    \A at \in DOMAIN LaidOutOfSequence :
+        LET laid == LaidOutOfSequence[at]
+            read == DecodeOutOfSequence(laid.sent)
+        IN  /\ EncodeOutOfSequence(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Technical Error Notice laid out: what each field holds, and the bytes the model sends it as *)
+LaidTechnicalErrorNotice ==
+    << [ value |-> [ receivedMessageType                         |-> Placed(1, 2),
+                     precedingUserSequenceIdReceivedZeroesIfNone |-> Placed(3, 8),
+                     errorCode                                   |-> Placed(11, 4),
+                     errorPosition                               |-> Placed(15, 4),
+                     errorMessage                                |-> Placed(19, 100),
+                     startOfMessageInError                       |-> Placed(119, 100) ],
+         sent  |-> Placed(1, 218) ] >>
+
+(* Technical Error Notice writes every byte where the model places it, and reads it from there *)
+LayoutTechnicalErrorNotice ==
+    \A at \in DOMAIN LaidTechnicalErrorNotice :
+        LET laid == LaidTechnicalErrorNotice[at]
+            read == DecodeTechnicalErrorNotice(laid.sent)
+        IN  /\ EncodeTechnicalErrorNotice(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Disconnection Acknowledgement laid out: what each field holds, and the bytes the model sends it as *)
+LaidDisconnectionAcknowledgement ==
+    << [ value |-> [ currentSessionId           |-> Placed(1, 4),
+                     lastUserSequenceIdReceived |-> Placed(5, 8) ],
+         sent  |-> Placed(1, 12) ] >>
+
+(* Disconnection Acknowledgement writes every byte where the model places it, and reads it from there *)
+LayoutDisconnectionAcknowledgement ==
+    \A at \in DOMAIN LaidDisconnectionAcknowledgement :
+        LET laid == LaidDisconnectionAcknowledgement[at]
+            read == DecodeDisconnectionAcknowledgement(laid.sent)
+        IN  /\ EncodeDisconnectionAcknowledgement(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* End Of Transmission laid out: what each field holds, and the bytes the model sends it as *)
+LaidEndOfTransmission ==
+    << [ value |-> [ endedSessionId                                                                                       |-> Placed(1, 4),
+                     lastUserSequenceIdReceivedIfNoBusinessMessageHasBeenReceivedOnThisConnectionThisFieldIsEqualToZeroes |-> Placed(5, 8),
+                     tradingEngineTimestampLocalHhmmss                                                                    |-> Placed(13, 6) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* End Of Transmission writes every byte where the model places it, and reads it from there *)
+LayoutEndOfTransmission ==
+    \A at \in DOMAIN LaidEndOfTransmission :
+        LET laid == LaidEndOfTransmission[at]
+            read == DecodeEndOfTransmission(laid.sent)
+        IN  /\ EncodeEndOfTransmission(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Outgoing Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidOutgoingMessagesHeader ==
+    << [ value |-> [ tradingEngineTimestampLocalHhmmss |-> Placed(1, 6),
+                     userSequenceId                    |-> Placed(7, 8),
+                     exchangeMessageId                 |-> Placed(15, 6),
+                     gapSequenceId                     |-> Placed(21, 2) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Outgoing Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutOutgoingMessagesHeader ==
+    \A at \in DOMAIN LaidOutgoingMessagesHeader :
+        LET laid == LaidOutgoingMessagesHeader[at]
+            read == DecodeOutgoingMessagesHeader(laid.sent)
+        IN  /\ EncodeOutgoingMessagesHeader(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Clearing Data laid out: what each field holds, and the bytes the model sends it as *)
+LaidClearingData ==
+    << [ value |-> [ clearingInstruction |-> Placed(1, 12),
+                     accountType         |-> Placed(13, 1),
+                     openClose           |-> Placed(14, 1),
+                     hedgeSpec           |-> Placed(15, 1),
+                     filler5             |-> Placed(16, 5) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Clearing Data writes every byte where the model places it, and reads it from there *)
+LayoutClearingData ==
+    \A at \in DOMAIN LaidClearingData :
+        LET laid == LaidClearingData[at]
+            read == DecodeClearingData(laid.sent)
+        IN  /\ EncodeClearingData(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Owner Data laid out: what each field holds, and the bytes the model sends it as *)
+LaidOwnerData ==
+    << [ value |-> [ memo |-> Placed(1, 50) ],
+         sent  |-> Placed(1, 50) ] >>
+
+(* Owner Data writes every byte where the model places it, and reads it from there *)
+LayoutOwnerData ==
+    \A at \in DOMAIN LaidOwnerData :
+        LET laid == LaidOwnerData[at]
+            read == DecodeOwnerData(laid.sent)
+        IN  /\ EncodeOwnerData(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Reply laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderReply ==
+    << [ value |-> [ outgoingMessagesHeader |-> LaidOutgoingMessagesHeader[1].value,
+                     group                  |-> Placed(23, 2),
+                     instrument             |-> Placed(25, 4),
+                     traderId               |-> Placed(29, 8),
+                     orderId                |-> Placed(37, 8),
+                     status                 |-> Placed(45, 1),
+                     verbSide               |-> Placed(46, 1),
+                     quantityRemaining      |-> Placed(47, 8),
+                     assignedPrice          |-> Placed(55, 10),
+                     clearingData           |-> LaidClearingData[1].value,
+                     ownerData              |-> LaidOwnerData[1].value ],
+         sent  |-> LaidOutgoingMessagesHeader[1].sent \o Placed(23, 42) \o LaidClearingData[1].sent \o LaidOwnerData[1].sent ] >>
+
+(* Order Reply writes every byte where the model places it, and reads it from there *)
+LayoutOrderReply ==
+    \A at \in DOMAIN LaidOrderReply :
+        LET laid == LaidOrderReply[at]
+            read == DecodeOrderReply(laid.sent)
+        IN  /\ EncodeOrderReply(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Outgoing Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidOutgoingMessagesHeader2 ==
+    << [ value |-> [ tradingEngineTimestampLocalHhmmss |-> Placed(1, 6),
+                     userSequenceId                    |-> Placed(7, 8),
+                     exchangeMessageId                 |-> Placed(15, 6),
+                     gapSequenceId                     |-> Placed(21, 2) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Outgoing Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutOutgoingMessagesHeader2 ==
+    \A at \in DOMAIN LaidOutgoingMessagesHeader2 :
+        LET laid == LaidOutgoingMessagesHeader2[at]
+            read == DecodeOutgoingMessagesHeader2(laid.sent)
+        IN  /\ EncodeOutgoingMessagesHeader2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Error Notice laid out: what each field holds, and the bytes the model sends it as *)
+LaidErrorNotice ==
+    << [ value |-> [ outgoingMessagesHeader |-> LaidOutgoingMessagesHeader2[1].value,
+                     errorCode              |-> Placed(23, 4),
+                     errorDescription       |-> Placed(27, 100) ],
+         sent  |-> LaidOutgoingMessagesHeader2[1].sent \o Placed(23, 104) ] >>
+
+(* Error Notice writes every byte where the model places it, and reads it from there *)
+LayoutErrorNotice ==
+    \A at \in DOMAIN LaidErrorNotice :
+        LET laid == LaidErrorNotice[at]
+            read == DecodeErrorNotice(laid.sent)
+        IN  /\ EncodeErrorNotice(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Outgoing Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidOutgoingMessagesHeader3 ==
+    << [ value |-> [ tradingEngineTimestampLocalHhmmss |-> Placed(1, 6),
+                     userSequenceId                    |-> Placed(7, 8),
+                     exchangeMessageId                 |-> Placed(15, 6),
+                     gapSequenceId                     |-> Placed(21, 2) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Outgoing Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutOutgoingMessagesHeader3 ==
+    \A at \in DOMAIN LaidOutgoingMessagesHeader3 :
+        LET laid == LaidOutgoingMessagesHeader3[at]
+            read == DecodeOutgoingMessagesHeader3(laid.sent)
+        IN  /\ EncodeOutgoingMessagesHeader3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Data Acknowledgement laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuoteDataAcknowledgement ==
+    << [ value |-> [ outgoingMessagesHeader                   |-> LaidOutgoingMessagesHeader3[1].value,
+                     group                                    |-> Placed(23, 2),
+                     traderId                                 |-> Placed(25, 8),
+                     quoteIdIdentifiesTradersQuoteOnThisGroup |-> Placed(33, 8) ],
+         sent  |-> LaidOutgoingMessagesHeader3[1].sent \o Placed(23, 18) ] >>
+
+(* Bulk Quote Data Acknowledgement writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuoteDataAcknowledgement ==
+    \A at \in DOMAIN LaidBulkQuoteDataAcknowledgement :
+        LET laid == LaidBulkQuoteDataAcknowledgement[at]
+            read == DecodeBulkQuoteDataAcknowledgement(laid.sent)
+        IN  /\ EncodeBulkQuoteDataAcknowledgement(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Outgoing Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidOutgoingMessagesHeader4 ==
+    << [ value |-> [ tradingEngineTimestampLocalHhmmss |-> Placed(1, 6),
+                     userSequenceId                    |-> Placed(7, 8),
+                     exchangeMessageId                 |-> Placed(15, 6),
+                     gapSequenceId                     |-> Placed(21, 2) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Outgoing Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutOutgoingMessagesHeader4 ==
+    \A at \in DOMAIN LaidOutgoingMessagesHeader4 :
+        LET laid == LaidOutgoingMessagesHeader4[at]
+            read == DecodeOutgoingMessagesHeader4(laid.sent)
+        IN  /\ EncodeOutgoingMessagesHeader4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Clearing Data laid out: what each field holds, and the bytes the model sends it as *)
+LaidClearingData2 ==
+    << [ value |-> [ clearingInstruction |-> Placed(1, 12),
+                     accountType         |-> Placed(13, 1),
+                     openClose           |-> Placed(14, 1),
+                     hedgeSpec           |-> Placed(15, 1),
+                     filler5             |-> Placed(16, 5) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Clearing Data writes every byte where the model places it, and reads it from there *)
+LayoutClearingData2 ==
+    \A at \in DOMAIN LaidClearingData2 :
+        LET laid == LaidClearingData2[at]
+            read == DecodeClearingData2(laid.sent)
+        IN  /\ EncodeClearingData2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Owner Data laid out: what each field holds, and the bytes the model sends it as *)
+LaidOwnerData2 ==
+    << [ value |-> [ memo |-> Placed(1, 50) ],
+         sent  |-> Placed(1, 50) ] >>
+
+(* Owner Data writes every byte where the model places it, and reads it from there *)
+LayoutOwnerData2 ==
+    \A at \in DOMAIN LaidOwnerData2 :
+        LET laid == LaidOwnerData2[at]
+            read == DecodeOwnerData2(laid.sent)
+        IN  /\ EncodeOwnerData2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Acknowledgement laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderAcknowledgement ==
+    << [ value |-> [ outgoingMessagesHeader |-> LaidOutgoingMessagesHeader4[1].value,
+                     group                  |-> Placed(23, 2),
+                     instrument             |-> Placed(25, 4),
+                     traderId               |-> Placed(29, 8),
+                     orderId                |-> Placed(37, 8),
+                     status                 |-> Placed(45, 1),
+                     verbSide               |-> Placed(46, 1),
+                     quantity               |-> Placed(47, 8),
+                     assignedPrice          |-> Placed(55, 10),
+                     clearingData           |-> LaidClearingData2[1].value,
+                     ownerData              |-> LaidOwnerData2[1].value,
+                     originalOrderId        |-> Placed(135, 8),
+                     filler6                |-> Placed(143, 6) ],
+         sent  |-> LaidOutgoingMessagesHeader4[1].sent \o Placed(23, 42) \o LaidClearingData2[1].sent \o LaidOwnerData2[1].sent \o Placed(135, 14) ] >>
+
+(* Order Acknowledgement writes every byte where the model places it, and reads it from there *)
+LayoutOrderAcknowledgement ==
+    \A at \in DOMAIN LaidOrderAcknowledgement :
+        LET laid == LaidOrderAcknowledgement[at]
+            read == DecodeOrderAcknowledgement(laid.sent)
+        IN  /\ EncodeOrderAcknowledgement(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Outgoing Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidOutgoingMessagesHeader5 ==
+    << [ value |-> [ tradingEngineTimestampLocalHhmmss |-> Placed(1, 6),
+                     userSequenceId                    |-> Placed(7, 8),
+                     exchangeMessageId                 |-> Placed(15, 6),
+                     gapSequenceId                     |-> Placed(21, 2) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Outgoing Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutOutgoingMessagesHeader5 ==
+    \A at \in DOMAIN LaidOutgoingMessagesHeader5 :
+        LET laid == LaidOutgoingMessagesHeader5[at]
+            read == DecodeOutgoingMessagesHeader5(laid.sent)
+        IN  /\ EncodeOutgoingMessagesHeader5(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Global Cancellation Confirmation laid out: what each field holds, and the bytes the model sends it as *)
+LaidGlobalCancellationConfirmation ==
+    << [ value |-> [ outgoingMessagesHeader                         |-> LaidOutgoingMessagesHeader5[1].value,
+                     group                                          |-> Placed(23, 2),
+                     traderId                                       |-> Placed(25, 8),
+                     typeOfCancellationOnlyQQuotesOnlyCanBeReturned |-> Placed(33, 1) ],
+         sent  |-> LaidOutgoingMessagesHeader5[1].sent \o Placed(23, 11) ] >>
+
+(* Global Cancellation Confirmation writes every byte where the model places it, and reads it from there *)
+LayoutGlobalCancellationConfirmation ==
+    \A at \in DOMAIN LaidGlobalCancellationConfirmation :
+        LET laid == LaidGlobalCancellationConfirmation[at]
+            read == DecodeGlobalCancellationConfirmation(laid.sent)
+        IN  /\ EncodeGlobalCancellationConfirmation(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Outgoing Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidOutgoingMessagesHeader6 ==
+    << [ value |-> [ tradingEngineTimestampLocalHhmmss |-> Placed(1, 6),
+                     userSequenceId                    |-> Placed(7, 8),
+                     exchangeMessageId                 |-> Placed(15, 6),
+                     gapSequenceId                     |-> Placed(21, 2) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Outgoing Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutOutgoingMessagesHeader6 ==
+    \A at \in DOMAIN LaidOutgoingMessagesHeader6 :
+        LET laid == LaidOutgoingMessagesHeader6[at]
+            read == DecodeOutgoingMessagesHeader6(laid.sent)
+        IN  /\ EncodeOutgoingMessagesHeader6(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Clearing Data laid out: what each field holds, and the bytes the model sends it as *)
+LaidClearingData3 ==
+    << [ value |-> [ clearingInstruction |-> Placed(1, 12),
+                     accountType         |-> Placed(13, 1),
+                     openClose           |-> Placed(14, 1),
+                     hedgeSpec           |-> Placed(15, 1),
+                     filler5             |-> Placed(16, 5) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Clearing Data writes every byte where the model places it, and reads it from there *)
+LayoutClearingData3 ==
+    \A at \in DOMAIN LaidClearingData3 :
+        LET laid == LaidClearingData3[at]
+            read == DecodeClearingData3(laid.sent)
+        IN  /\ EncodeClearingData3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Owner Data laid out: what each field holds, and the bytes the model sends it as *)
+LaidOwnerData3 ==
+    << [ value |-> [ memo |-> Placed(1, 50) ],
+         sent  |-> Placed(1, 50) ] >>
+
+(* Owner Data writes every byte where the model places it, and reads it from there *)
+LayoutOwnerData3 ==
+    \A at \in DOMAIN LaidOwnerData3 :
+        LET laid == LaidOwnerData3[at]
+            read == DecodeOwnerData3(laid.sent)
+        IN  /\ EncodeOwnerData3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Modification Acknowledgement laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderModificationAcknowledgement ==
+    << [ value |-> [ outgoingMessagesHeader |-> LaidOutgoingMessagesHeader6[1].value,
+                     group                  |-> Placed(23, 2),
+                     instrument             |-> Placed(25, 4),
+                     traderId               |-> Placed(29, 8),
+                     orderId                |-> Placed(37, 8),
+                     status                 |-> Placed(45, 1),
+                     verbSide               |-> Placed(46, 1),
+                     quantity               |-> Placed(47, 8),
+                     assignedPrice          |-> Placed(55, 10),
+                     clearingData           |-> LaidClearingData3[1].value,
+                     ownerData              |-> LaidOwnerData3[1].value,
+                     originalOrderId        |-> Placed(135, 8),
+                     filler6                |-> Placed(143, 6) ],
+         sent  |-> LaidOutgoingMessagesHeader6[1].sent \o Placed(23, 42) \o LaidClearingData3[1].sent \o LaidOwnerData3[1].sent \o Placed(135, 14) ] >>
+
+(* Order Modification Acknowledgement writes every byte where the model places it, and reads it from there *)
+LayoutOrderModificationAcknowledgement ==
+    \A at \in DOMAIN LaidOrderModificationAcknowledgement :
+        LET laid == LaidOrderModificationAcknowledgement[at]
+            read == DecodeOrderModificationAcknowledgement(laid.sent)
+        IN  /\ EncodeOrderModificationAcknowledgement(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Outgoing Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidOutgoingMessagesHeader7 ==
+    << [ value |-> [ tradingEngineTimestampLocalHhmmss |-> Placed(1, 6),
+                     userSequenceId                    |-> Placed(7, 8),
+                     exchangeMessageId                 |-> Placed(15, 6),
+                     gapSequenceId                     |-> Placed(21, 2) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Outgoing Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutOutgoingMessagesHeader7 ==
+    \A at \in DOMAIN LaidOutgoingMessagesHeader7 :
+        LET laid == LaidOutgoingMessagesHeader7[at]
+            read == DecodeOutgoingMessagesHeader7(laid.sent)
+        IN  /\ EncodeOutgoingMessagesHeader7(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* New Strategy Instrument Acknowledgement Leg Definition Repeating Block laid out: what each field holds, and the bytes the model sends it as *)
+LaidNewStrategyInstrumentAcknowledgementLegDefinitionRepeatingBlock ==
+    << [ value |-> [ legGroup         |-> Placed(1, 2),
+                     legInstrument    |-> Placed(3, 4),
+                     legVerb          |-> Placed(7, 1),
+                     filler1          |-> Placed(8, 1),
+                     legQuantityRatio |-> Placed(9, 8) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* New Strategy Instrument Acknowledgement Leg Definition Repeating Block writes every byte where the model places it, and reads it from there *)
+LayoutNewStrategyInstrumentAcknowledgementLegDefinitionRepeatingBlock ==
+    \A at \in DOMAIN LaidNewStrategyInstrumentAcknowledgementLegDefinitionRepeatingBlock :
+        LET laid == LaidNewStrategyInstrumentAcknowledgementLegDefinitionRepeatingBlock[at]
+            read == DecodeNewStrategyInstrumentAcknowledgementLegDefinitionRepeatingBlock(laid.sent)
+        IN  /\ EncodeNewStrategyInstrumentAcknowledgementLegDefinitionRepeatingBlock(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* New Strategy Instrument Acknowledgement laid out: what each field holds, and the bytes the model sends it as *)
+LaidNewStrategyInstrumentAcknowledgement ==
+    << [ value |-> [ outgoingMessagesHeader                                          |-> LaidOutgoingMessagesHeader7[1].value,
+                     strategyGroup                                                   |-> Placed(23, 2),
+                     strategyInstrument                                              |-> Placed(25, 4),
+                     creationStatus                                                  |-> Placed(29, 1),
+                     newStrategyInstrumentAcknowledgementLegDefinitionRepeatingBlock |-> <<LaidNewStrategyInstrumentAcknowledgementLegDefinitionRepeatingBlock[1].value, LaidNewStrategyInstrumentAcknowledgementLegDefinitionRepeatingBlock[1].value>> ],
+         sent  |-> LaidOutgoingMessagesHeader7[1].sent \o Placed(23, 7) \o <<48, 50>> \o LaidNewStrategyInstrumentAcknowledgementLegDefinitionRepeatingBlock[1].sent \o LaidNewStrategyInstrumentAcknowledgementLegDefinitionRepeatingBlock[1].sent ] >>
+
+(* New Strategy Instrument Acknowledgement writes every byte where the model places it, and reads it from there *)
+LayoutNewStrategyInstrumentAcknowledgement ==
+    \A at \in DOMAIN LaidNewStrategyInstrumentAcknowledgement :
+        LET laid == LaidNewStrategyInstrumentAcknowledgement[at]
+            read == DecodeNewStrategyInstrumentAcknowledgement(laid.sent)
+        IN  /\ EncodeNewStrategyInstrumentAcknowledgement(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Outgoing Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidOutgoingMessagesHeader8 ==
+    << [ value |-> [ tradingEngineTimestampLocalHhmmss |-> Placed(1, 6),
+                     userSequenceId                    |-> Placed(7, 8),
+                     exchangeMessageId                 |-> Placed(15, 6),
+                     gapSequenceId                     |-> Placed(21, 2) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Outgoing Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutOutgoingMessagesHeader8 ==
+    \A at \in DOMAIN LaidOutgoingMessagesHeader8 :
+        LET laid == LaidOutgoingMessagesHeader8[at]
+            read == DecodeOutgoingMessagesHeader8(laid.sent)
+        IN  /\ EncodeOutgoingMessagesHeader8(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Standard Acknowledgement laid out: what each field holds, and the bytes the model sends it as *)
+LaidStandardAcknowledgement ==
+    << [ value |-> [ outgoingMessagesHeader          |-> LaidOutgoingMessagesHeader8[1].value,
+                     traderId                        |-> Placed(23, 8),
+                     originalMessageTypeAfGzMlOxOrRq |-> Placed(31, 2) ],
+         sent  |-> LaidOutgoingMessagesHeader8[1].sent \o Placed(23, 10) ] >>
+
+(* Standard Acknowledgement writes every byte where the model places it, and reads it from there *)
+LayoutStandardAcknowledgement ==
+    \A at \in DOMAIN LaidStandardAcknowledgement :
+        LET laid == LaidStandardAcknowledgement[at]
+            read == DecodeStandardAcknowledgement(laid.sent)
+        IN  /\ EncodeStandardAcknowledgement(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Outgoing Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidOutgoingMessagesHeader9 ==
+    << [ value |-> [ tradingEngineTimestampLocalHhmmss |-> Placed(1, 6),
+                     userSequenceId                    |-> Placed(7, 8),
+                     exchangeMessageId                 |-> Placed(15, 6),
+                     gapSequenceId                     |-> Placed(21, 2) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Outgoing Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutOutgoingMessagesHeader9 ==
+    \A at \in DOMAIN LaidOutgoingMessagesHeader9 :
+        LET laid == LaidOutgoingMessagesHeader9[at]
+            read == DecodeOutgoingMessagesHeader9(laid.sent)
+        IN  /\ EncodeOutgoingMessagesHeader9(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Clearing Data laid out: what each field holds, and the bytes the model sends it as *)
+LaidClearingData4 ==
+    << [ value |-> [ clearingInstruction |-> Placed(1, 12),
+                     accountType         |-> Placed(13, 1),
+                     openClose           |-> Placed(14, 1),
+                     hedgeSpec           |-> Placed(15, 1),
+                     filler5             |-> Placed(16, 5) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Clearing Data writes every byte where the model places it, and reads it from there *)
+LayoutClearingData4 ==
+    \A at \in DOMAIN LaidClearingData4 :
+        LET laid == LaidClearingData4[at]
+            read == DecodeClearingData4(laid.sent)
+        IN  /\ EncodeClearingData4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Owner Data laid out: what each field holds, and the bytes the model sends it as *)
+LaidOwnerData4 ==
+    << [ value |-> [ memo |-> Placed(1, 50) ],
+         sent  |-> Placed(1, 50) ] >>
+
+(* Owner Data writes every byte where the model places it, and reads it from there *)
+LayoutOwnerData4 ==
+    \A at \in DOMAIN LaidOwnerData4 :
+        LET laid == LaidOwnerData4[at]
+            read == DecodeOwnerData4(laid.sent)
+        IN  /\ EncodeOwnerData4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Cancellation Acknowledgement laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderCancellationAcknowledgement ==
+    << [ value |-> [ outgoingMessagesHeader |-> LaidOutgoingMessagesHeader9[1].value,
+                     group                  |-> Placed(23, 2),
+                     instrument             |-> Placed(25, 4),
+                     traderId               |-> Placed(29, 8),
+                     orderId                |-> Placed(37, 8),
+                     status                 |-> Placed(45, 1),
+                     verbSide               |-> Placed(46, 1),
+                     quantity               |-> Placed(47, 8),
+                     assignedPrice          |-> Placed(55, 10),
+                     clearingData           |-> LaidClearingData4[1].value,
+                     ownerData              |-> LaidOwnerData4[1].value,
+                     originalOrderId        |-> Placed(135, 8),
+                     filler6                |-> Placed(143, 6) ],
+         sent  |-> LaidOutgoingMessagesHeader9[1].sent \o Placed(23, 42) \o LaidClearingData4[1].sent \o LaidOwnerData4[1].sent \o Placed(135, 14) ] >>
+
+(* Order Cancellation Acknowledgement writes every byte where the model places it, and reads it from there *)
+LayoutOrderCancellationAcknowledgement ==
+    \A at \in DOMAIN LaidOrderCancellationAcknowledgement :
+        LET laid == LaidOrderCancellationAcknowledgement[at]
+            read == DecodeOrderCancellationAcknowledgement(laid.sent)
+        IN  /\ EncodeOrderCancellationAcknowledgement(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Outgoing Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidOutgoingMessagesHeader10 ==
+    << [ value |-> [ tradingEngineTimestampLocalHhmmss |-> Placed(1, 6),
+                     userSequenceId                    |-> Placed(7, 8),
+                     exchangeMessageId                 |-> Placed(15, 6),
+                     gapSequenceId                     |-> Placed(21, 2) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Outgoing Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutOutgoingMessagesHeader10 ==
+    \A at \in DOMAIN LaidOutgoingMessagesHeader10 :
+        LET laid == LaidOutgoingMessagesHeader10[at]
+            read == DecodeOutgoingMessagesHeader10(laid.sent)
+        IN  /\ EncodeOutgoingMessagesHeader10(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Acknowledgement Occurrence laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuoteAcknowledgementOccurrence ==
+    << [ value |-> [ quoteNumber |-> Placed(1, 3),
+                     errorCode   |-> Placed(4, 4) ],
+         sent  |-> Placed(1, 7) ] >>
+
+(* Bulk Quote Acknowledgement Occurrence writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuoteAcknowledgementOccurrence ==
+    \A at \in DOMAIN LaidBulkQuoteAcknowledgementOccurrence :
+        LET laid == LaidBulkQuoteAcknowledgementOccurrence[at]
+            read == DecodeBulkQuoteAcknowledgementOccurrence(laid.sent)
+        IN  /\ EncodeBulkQuoteAcknowledgementOccurrence(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Acknowledgement laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuoteAcknowledgement ==
+    << [ value |-> [ outgoingMessagesHeader             |-> LaidOutgoingMessagesHeader10[1].value,
+                     group                              |-> Placed(23, 2),
+                     quoteIdentifierOnThisGroup         |-> Placed(25, 8),
+                     bulkQuoteAcknowledgementOccurrence |-> <<LaidBulkQuoteAcknowledgementOccurrence[1].value, LaidBulkQuoteAcknowledgementOccurrence[1].value>> ],
+         sent  |-> LaidOutgoingMessagesHeader10[1].sent \o Placed(23, 10) \o <<48, 48, 50>> \o LaidBulkQuoteAcknowledgementOccurrence[1].sent \o LaidBulkQuoteAcknowledgementOccurrence[1].sent ] >>
+
+(* Bulk Quote Acknowledgement writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuoteAcknowledgement ==
+    \A at \in DOMAIN LaidBulkQuoteAcknowledgement :
+        LET laid == LaidBulkQuoteAcknowledgement[at]
+            read == DecodeBulkQuoteAcknowledgement(laid.sent)
+        IN  /\ EncodeBulkQuoteAcknowledgement(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Outgoing Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidOutgoingMessagesHeader11 ==
+    << [ value |-> [ tradingEngineTimestampLocalHhmmss |-> Placed(1, 6),
+                     userSequenceId                    |-> Placed(7, 8),
+                     exchangeMessageId                 |-> Placed(15, 6),
+                     gapSequenceId                     |-> Placed(21, 2) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Outgoing Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutOutgoingMessagesHeader11 ==
+    \A at \in DOMAIN LaidOutgoingMessagesHeader11 :
+        LET laid == LaidOutgoingMessagesHeader11[at]
+            read == DecodeOutgoingMessagesHeader11(laid.sent)
+        IN  /\ EncodeOutgoingMessagesHeader11(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Command Acknowledgement Occurrence laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkCommandAcknowledgementOccurrence ==
+    << [ value |-> [ commandNumber |-> Placed(1, 4),
+                     errorCode     |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Bulk Command Acknowledgement Occurrence writes every byte where the model places it, and reads it from there *)
+LayoutBulkCommandAcknowledgementOccurrence ==
+    \A at \in DOMAIN LaidBulkCommandAcknowledgementOccurrence :
+        LET laid == LaidBulkCommandAcknowledgementOccurrence[at]
+            read == DecodeBulkCommandAcknowledgementOccurrence(laid.sent)
+        IN  /\ EncodeBulkCommandAcknowledgementOccurrence(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Command Acknowledgement laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkCommandAcknowledgement ==
+    << [ value |-> [ outgoingMessagesHeader               |-> LaidOutgoingMessagesHeader11[1].value,
+                     bulkCommandAcknowledgementOccurrence |-> <<LaidBulkCommandAcknowledgementOccurrence[1].value, LaidBulkCommandAcknowledgementOccurrence[1].value>> ],
+         sent  |-> LaidOutgoingMessagesHeader11[1].sent \o <<48, 48, 48, 50>> \o LaidBulkCommandAcknowledgementOccurrence[1].sent \o LaidBulkCommandAcknowledgementOccurrence[1].sent ] >>
+
+(* Bulk Command Acknowledgement writes every byte where the model places it, and reads it from there *)
+LayoutBulkCommandAcknowledgement ==
+    \A at \in DOMAIN LaidBulkCommandAcknowledgement :
+        LET laid == LaidBulkCommandAcknowledgement[at]
+            read == DecodeBulkCommandAcknowledgement(laid.sent)
+        IN  /\ EncodeBulkCommandAcknowledgement(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Outgoing Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidOutgoingMessagesHeader12 ==
+    << [ value |-> [ tradingEngineTimestampLocalHhmmss |-> Placed(1, 6),
+                     userSequenceId                    |-> Placed(7, 8),
+                     exchangeMessageId                 |-> Placed(15, 6),
+                     gapSequenceId                     |-> Placed(21, 2) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Outgoing Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutOutgoingMessagesHeader12 ==
+    \A at \in DOMAIN LaidOutgoingMessagesHeader12 :
+        LET laid == LaidOutgoingMessagesHeader12[at]
+            read == DecodeOutgoingMessagesHeader12(laid.sent)
+        IN  /\ EncodeOutgoingMessagesHeader12(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Risk Limits Usage Occurrence laid out: what each field holds, and the bytes the model sends it as *)
+LaidRiskLimitsUsageOccurrence ==
+    << [ value |-> [ usageTrader  |-> Placed(1, 4),
+                     usageGroup   |-> Placed(5, 2),
+                     usageStatus  |-> Placed(7, 1),
+                     limitType    |-> Placed(8, 1),
+                     currentUsage |-> Placed(9, 10),
+                     limitValue   |-> Placed(19, 10) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Risk Limits Usage Occurrence writes every byte where the model places it, and reads it from there *)
+LayoutRiskLimitsUsageOccurrence ==
+    \A at \in DOMAIN LaidRiskLimitsUsageOccurrence :
+        LET laid == LaidRiskLimitsUsageOccurrence[at]
+            read == DecodeRiskLimitsUsageOccurrence(laid.sent)
+        IN  /\ EncodeRiskLimitsUsageOccurrence(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Risk Limits Usage laid out: what each field holds, and the bytes the model sends it as *)
+LaidRiskLimitsUsage ==
+    << [ value |-> [ outgoingMessagesHeader    |-> LaidOutgoingMessagesHeader12[1].value,
+                     riskLimitsUsageOccurrence |-> <<LaidRiskLimitsUsageOccurrence[1].value, LaidRiskLimitsUsageOccurrence[1].value>> ],
+         sent  |-> LaidOutgoingMessagesHeader12[1].sent \o <<48, 48, 48, 50>> \o LaidRiskLimitsUsageOccurrence[1].sent \o LaidRiskLimitsUsageOccurrence[1].sent ] >>
+
+(* Risk Limits Usage writes every byte where the model places it, and reads it from there *)
+LayoutRiskLimitsUsage ==
+    \A at \in DOMAIN LaidRiskLimitsUsage :
+        LET laid == LaidRiskLimitsUsage[at]
+            read == DecodeRiskLimitsUsage(laid.sent)
+        IN  /\ EncodeRiskLimitsUsage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Outgoing Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidOutgoingMessagesHeader13 ==
+    << [ value |-> [ tradingEngineTimestampLocalHhmmss |-> Placed(1, 6),
+                     userSequenceId                    |-> Placed(7, 8),
+                     exchangeMessageId                 |-> Placed(15, 6),
+                     gapSequenceId                     |-> Placed(21, 2) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Outgoing Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutOutgoingMessagesHeader13 ==
+    \A at \in DOMAIN LaidOutgoingMessagesHeader13 :
+        LET laid == LaidOutgoingMessagesHeader13[at]
+            read == DecodeOutgoingMessagesHeader13(laid.sent)
+        IN  /\ EncodeOutgoingMessagesHeader13(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Excluded Instrument Notice Occurrence laid out: what each field holds, and the bytes the model sends it as *)
+LaidExcludedInstrumentNoticeOccurrence ==
+    << [ value |-> [ instrument |-> Placed(1, 4) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Excluded Instrument Notice Occurrence writes every byte where the model places it, and reads it from there *)
+LayoutExcludedInstrumentNoticeOccurrence ==
+    \A at \in DOMAIN LaidExcludedInstrumentNoticeOccurrence :
+        LET laid == LaidExcludedInstrumentNoticeOccurrence[at]
+            read == DecodeExcludedInstrumentNoticeOccurrence(laid.sent)
+        IN  /\ EncodeExcludedInstrumentNoticeOccurrence(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Excluded Instrument Notice laid out: what each field holds, and the bytes the model sends it as *)
+LaidExcludedInstrumentNotice ==
+    << [ value |-> [ outgoingMessagesHeader             |-> LaidOutgoingMessagesHeader13[1].value,
+                     group                              |-> Placed(23, 2),
+                     filler2                            |-> Placed(25, 2),
+                     traderId                           |-> Placed(27, 8),
+                     filler4                            |-> Placed(35, 4),
+                     excludedInstrumentNoticeOccurrence |-> <<LaidExcludedInstrumentNoticeOccurrence[1].value, LaidExcludedInstrumentNoticeOccurrence[1].value>> ],
+         sent  |-> LaidOutgoingMessagesHeader13[1].sent \o Placed(23, 16) \o <<48, 48, 48, 50>> \o LaidExcludedInstrumentNoticeOccurrence[1].sent \o LaidExcludedInstrumentNoticeOccurrence[1].sent ] >>
+
+(* Excluded Instrument Notice writes every byte where the model places it, and reads it from there *)
+LayoutExcludedInstrumentNotice ==
+    \A at \in DOMAIN LaidExcludedInstrumentNotice :
+        LET laid == LaidExcludedInstrumentNotice[at]
+            read == DecodeExcludedInstrumentNotice(laid.sent)
+        IN  /\ EncodeExcludedInstrumentNotice(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Outgoing Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidOutgoingMessagesHeader14 ==
+    << [ value |-> [ tradingEngineTimestampLocalHhmmss |-> Placed(1, 6),
+                     userSequenceId                    |-> Placed(7, 8),
+                     exchangeMessageId                 |-> Placed(15, 6),
+                     gapSequenceId                     |-> Placed(21, 2) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Outgoing Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutOutgoingMessagesHeader14 ==
+    \A at \in DOMAIN LaidOutgoingMessagesHeader14 :
+        LET laid == LaidOutgoingMessagesHeader14[at]
+            read == DecodeOutgoingMessagesHeader14(laid.sent)
+        IN  /\ EncodeOutgoingMessagesHeader14(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Group State Change laid out: what each field holds, and the bytes the model sends it as *)
+LaidGroupStateChange ==
+    << [ value |-> [ outgoingMessagesHeader |-> LaidOutgoingMessagesHeader14[1].value,
+                     group                  |-> Placed(23, 2),
+                     groupState             |-> Placed(25, 1) ],
+         sent  |-> LaidOutgoingMessagesHeader14[1].sent \o Placed(23, 3) ] >>
+
+(* Group State Change writes every byte where the model places it, and reads it from there *)
+LayoutGroupStateChange ==
+    \A at \in DOMAIN LaidGroupStateChange :
+        LET laid == LaidGroupStateChange[at]
+            read == DecodeGroupStateChange(laid.sent)
+        IN  /\ EncodeGroupStateChange(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Outgoing Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidOutgoingMessagesHeader15 ==
+    << [ value |-> [ tradingEngineTimestampLocalHhmmss |-> Placed(1, 6),
+                     userSequenceId                    |-> Placed(7, 8),
+                     exchangeMessageId                 |-> Placed(15, 6),
+                     gapSequenceId                     |-> Placed(21, 2) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Outgoing Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutOutgoingMessagesHeader15 ==
+    \A at \in DOMAIN LaidOutgoingMessagesHeader15 :
+        LET laid == LaidOutgoingMessagesHeader15[at]
+            read == DecodeOutgoingMessagesHeader15(laid.sent)
+        IN  /\ EncodeOutgoingMessagesHeader15(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Instrument State Change laid out: what each field holds, and the bytes the model sends it as *)
+LaidInstrumentStateChange ==
+    << [ value |-> [ outgoingMessagesHeader |-> LaidOutgoingMessagesHeader15[1].value,
+                     group                  |-> Placed(23, 2),
+                     instrument             |-> Placed(25, 4),
+                     instrumentState        |-> Placed(29, 1) ],
+         sent  |-> LaidOutgoingMessagesHeader15[1].sent \o Placed(23, 7) ] >>
+
+(* Instrument State Change writes every byte where the model places it, and reads it from there *)
+LayoutInstrumentStateChange ==
+    \A at \in DOMAIN LaidInstrumentStateChange :
+        LET laid == LaidInstrumentStateChange[at]
+            read == DecodeInstrumentStateChange(laid.sent)
+        IN  /\ EncodeInstrumentStateChange(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Outgoing Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidOutgoingMessagesHeader16 ==
+    << [ value |-> [ tradingEngineTimestampLocalHhmmss |-> Placed(1, 6),
+                     userSequenceId                    |-> Placed(7, 8),
+                     exchangeMessageId                 |-> Placed(15, 6),
+                     gapSequenceId                     |-> Placed(21, 2) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Outgoing Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutOutgoingMessagesHeader16 ==
+    \A at \in DOMAIN LaidOutgoingMessagesHeader16 :
+        LET laid == LaidOutgoingMessagesHeader16[at]
+            read == DecodeOutgoingMessagesHeader16(laid.sent)
+        IN  /\ EncodeOutgoingMessagesHeader16(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Clearing Data laid out: what each field holds, and the bytes the model sends it as *)
+LaidClearingData5 ==
+    << [ value |-> [ clearingInstruction |-> Placed(1, 12),
+                     accountType         |-> Placed(13, 1),
+                     openClose           |-> Placed(14, 1),
+                     hedgeSpec           |-> Placed(15, 1),
+                     filler5             |-> Placed(16, 5) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Clearing Data writes every byte where the model places it, and reads it from there *)
+LayoutClearingData5 ==
+    \A at \in DOMAIN LaidClearingData5 :
+        LET laid == LaidClearingData5[at]
+            read == DecodeClearingData5(laid.sent)
+        IN  /\ EncodeClearingData5(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Owner Data laid out: what each field holds, and the bytes the model sends it as *)
+LaidOwnerData5 ==
+    << [ value |-> [ memo |-> Placed(1, 50) ],
+         sent  |-> Placed(1, 50) ] >>
+
+(* Owner Data writes every byte where the model places it, and reads it from there *)
+LayoutOwnerData5 ==
+    \A at \in DOMAIN LaidOwnerData5 :
+        LET laid == LaidOwnerData5[at]
+            read == DecodeOwnerData5(laid.sent)
+        IN  /\ EncodeOwnerData5(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Leg Execution Notice laid out: what each field holds, and the bytes the model sends it as *)
+LaidLegExecutionNotice ==
+    << [ value |-> [ outgoingMessagesHeader                      |-> LaidOutgoingMessagesHeader16[1].value,
+                     group                                       |-> Placed(23, 2),
+                     instrument                                  |-> Placed(25, 4),
+                     traderId                                    |-> Placed(29, 8),
+                     referenceIdOrderIdOrQuoteId                 |-> Placed(37, 8),
+                     verbSide                                    |-> Placed(45, 1),
+                     quantityTraded                              |-> Placed(46, 8),
+                     tradePrice                                  |-> Placed(54, 10),
+                     tradingEngineTimestampOfTheTradeLocalHhmmss |-> Placed(64, 6),
+                     clearingData                                |-> LaidClearingData5[1].value,
+                     ownerData                                   |-> LaidOwnerData5[1].value,
+                     specialTradeIndicator                       |-> Placed(140, 1),
+                     priceType                                   |-> Placed(141, 1),
+                     tradeType                                   |-> Placed(142, 1),
+                     filler6                                     |-> Placed(143, 6),
+                     tradeNumber                                 |-> Placed(149, 8),
+                     tradeMemo                                   |-> Placed(157, 50),
+                     originalReferenceId                         |-> Placed(207, 8),
+                     idCodeForTheCounterpartParticipant          |-> Placed(215, 4),
+                     strategyGroup                               |-> Placed(219, 2),
+                     strategyInstrumentId                        |-> Placed(221, 4),
+                     strategyVerbSide                            |-> Placed(225, 1),
+                     strategyTradeNumber                         |-> Placed(226, 8),
+                     legNumber                                   |-> Placed(234, 2) ],
+         sent  |-> LaidOutgoingMessagesHeader16[1].sent \o Placed(23, 47) \o LaidClearingData5[1].sent \o LaidOwnerData5[1].sent \o Placed(140, 96) ] >>
+
+(* Leg Execution Notice writes every byte where the model places it, and reads it from there *)
+LayoutLegExecutionNotice ==
+    \A at \in DOMAIN LaidLegExecutionNotice :
+        LET laid == LaidLegExecutionNotice[at]
+            read == DecodeLegExecutionNotice(laid.sent)
+        IN  /\ EncodeLegExecutionNotice(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Outgoing Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidOutgoingMessagesHeader17 ==
+    << [ value |-> [ tradingEngineTimestampLocalHhmmss |-> Placed(1, 6),
+                     userSequenceId                    |-> Placed(7, 8),
+                     exchangeMessageId                 |-> Placed(15, 6),
+                     gapSequenceId                     |-> Placed(21, 2) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Outgoing Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutOutgoingMessagesHeader17 ==
+    \A at \in DOMAIN LaidOutgoingMessagesHeader17 :
+        LET laid == LaidOutgoingMessagesHeader17[at]
+            read == DecodeOutgoingMessagesHeader17(laid.sent)
+        IN  /\ EncodeOutgoingMessagesHeader17(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Counterpart Owner Data laid out: what each field holds, and the bytes the model sends it as *)
+LaidCounterpartOwnerData ==
+    << [ value |-> [ memo |-> Placed(1, 50) ],
+         sent  |-> Placed(1, 50) ] >>
+
+(* Counterpart Owner Data writes every byte where the model places it, and reads it from there *)
+LayoutCounterpartOwnerData ==
+    \A at \in DOMAIN LaidCounterpartOwnerData :
+        LET laid == LaidCounterpartOwnerData[at]
+            read == DecodeCounterpartOwnerData(laid.sent)
+        IN  /\ EncodeCounterpartOwnerData(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Overstepped Order Or Quote Notice laid out: what each field holds, and the bytes the model sends it as *)
+LaidOversteppedOrderOrQuoteNotice ==
+    << [ value |-> [ outgoingMessagesHeader |-> LaidOutgoingMessagesHeader17[1].value,
+                     group                  |-> Placed(23, 2),
+                     instrument             |-> Placed(25, 4),
+                     verb                   |-> Placed(29, 1),
+                     orderType              |-> Placed(30, 1),
+                     traderId               |-> Placed(31, 8),
+                     orderId                |-> Placed(39, 8),
+                     counterpartTraderId    |-> Placed(47, 8),
+                     counterpartOrderId     |-> Placed(55, 8),
+                     counterpartOwnerData   |-> LaidCounterpartOwnerData[1].value ],
+         sent  |-> LaidOutgoingMessagesHeader17[1].sent \o Placed(23, 40) \o LaidCounterpartOwnerData[1].sent ] >>
+
+(* Overstepped Order Or Quote Notice writes every byte where the model places it, and reads it from there *)
+LayoutOversteppedOrderOrQuoteNotice ==
+    \A at \in DOMAIN LaidOversteppedOrderOrQuoteNotice :
+        LET laid == LaidOversteppedOrderOrQuoteNotice[at]
+            read == DecodeOversteppedOrderOrQuoteNotice(laid.sent)
+        IN  /\ EncodeOversteppedOrderOrQuoteNotice(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Outgoing Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidOutgoingMessagesHeader18 ==
+    << [ value |-> [ tradingEngineTimestampLocalHhmmss |-> Placed(1, 6),
+                     userSequenceId                    |-> Placed(7, 8),
+                     exchangeMessageId                 |-> Placed(15, 6),
+                     gapSequenceId                     |-> Placed(21, 2) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Outgoing Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutOutgoingMessagesHeader18 ==
+    \A at \in DOMAIN LaidOutgoingMessagesHeader18 :
+        LET laid == LaidOutgoingMessagesHeader18[at]
+            read == DecodeOutgoingMessagesHeader18(laid.sent)
+        IN  /\ EncodeOutgoingMessagesHeader18(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Cancellation Of All Quotes Notice laid out: what each field holds, and the bytes the model sends it as *)
+LaidCancellationOfAllQuotesNotice ==
+    << [ value |-> [ outgoingMessagesHeader |-> LaidOutgoingMessagesHeader18[1].value,
+                     group                  |-> Placed(23, 2),
+                     instrument             |-> Placed(25, 4),
+                     traderId               |-> Placed(29, 8),
+                     cancelReason           |-> Placed(37, 1) ],
+         sent  |-> LaidOutgoingMessagesHeader18[1].sent \o Placed(23, 15) ] >>
+
+(* Cancellation Of All Quotes Notice writes every byte where the model places it, and reads it from there *)
+LayoutCancellationOfAllQuotesNotice ==
+    \A at \in DOMAIN LaidCancellationOfAllQuotesNotice :
+        LET laid == LaidCancellationOfAllQuotesNotice[at]
+            read == DecodeCancellationOfAllQuotesNotice(laid.sent)
+        IN  /\ EncodeCancellationOfAllQuotesNotice(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Outgoing Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidOutgoingMessagesHeader19 ==
+    << [ value |-> [ tradingEngineTimestampLocalHhmmss |-> Placed(1, 6),
+                     userSequenceId                    |-> Placed(7, 8),
+                     exchangeMessageId                 |-> Placed(15, 6),
+                     gapSequenceId                     |-> Placed(21, 2) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Outgoing Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutOutgoingMessagesHeader19 ==
+    \A at \in DOMAIN LaidOutgoingMessagesHeader19 :
+        LET laid == LaidOutgoingMessagesHeader19[at]
+            read == DecodeOutgoingMessagesHeader19(laid.sent)
+        IN  /\ EncodeOutgoingMessagesHeader19(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Clearing Data laid out: what each field holds, and the bytes the model sends it as *)
+LaidClearingData6 ==
+    << [ value |-> [ clearingInstruction |-> Placed(1, 12),
+                     accountType         |-> Placed(13, 1),
+                     openClose           |-> Placed(14, 1),
+                     hedgeSpec           |-> Placed(15, 1),
+                     filler5             |-> Placed(16, 5) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Clearing Data writes every byte where the model places it, and reads it from there *)
+LayoutClearingData6 ==
+    \A at \in DOMAIN LaidClearingData6 :
+        LET laid == LaidClearingData6[at]
+            read == DecodeClearingData6(laid.sent)
+        IN  /\ EncodeClearingData6(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Owner Data laid out: what each field holds, and the bytes the model sends it as *)
+LaidOwnerData6 ==
+    << [ value |-> [ memo |-> Placed(1, 50) ],
+         sent  |-> Placed(1, 50) ] >>
+
+(* Owner Data writes every byte where the model places it, and reads it from there *)
+LayoutOwnerData6 ==
+    \A at \in DOMAIN LaidOwnerData6 :
+        LET laid == LaidOwnerData6[at]
+            read == DecodeOwnerData6(laid.sent)
+        IN  /\ EncodeOwnerData6(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Execution Notice laid out: what each field holds, and the bytes the model sends it as *)
+LaidExecutionNotice ==
+    << [ value |-> [ outgoingMessagesHeader                      |-> LaidOutgoingMessagesHeader19[1].value,
+                     group                                       |-> Placed(23, 2),
+                     instrument                                  |-> Placed(25, 4),
+                     traderId                                    |-> Placed(29, 8),
+                     referenceIdOrderIdOrQuoteId                 |-> Placed(37, 8),
+                     verbSide                                    |-> Placed(45, 1),
+                     quantityTraded                              |-> Placed(46, 8),
+                     tradePrice                                  |-> Placed(54, 10),
+                     tradingEngineTimestampOfTheTradeLocalHhmmss |-> Placed(64, 6),
+                     clearingData                                |-> LaidClearingData6[1].value,
+                     ownerData                                   |-> LaidOwnerData6[1].value,
+                     specialTradeIndicator                       |-> Placed(140, 1),
+                     priceType                                   |-> Placed(141, 1),
+                     tradeType                                   |-> Placed(142, 1),
+                     filler6                                     |-> Placed(143, 6),
+                     tradeNumber                                 |-> Placed(149, 8),
+                     tradeMemo                                   |-> Placed(157, 50),
+                     originalReferenceId                         |-> Placed(207, 8),
+                     idCodeForTheCounterpartParticipant          |-> Placed(215, 4) ],
+         sent  |-> LaidOutgoingMessagesHeader19[1].sent \o Placed(23, 47) \o LaidClearingData6[1].sent \o LaidOwnerData6[1].sent \o Placed(140, 79) ] >>
+
+(* Execution Notice writes every byte where the model places it, and reads it from there *)
+LayoutExecutionNotice ==
+    \A at \in DOMAIN LaidExecutionNotice :
+        LET laid == LaidExecutionNotice[at]
+            read == DecodeExecutionNotice(laid.sent)
+        IN  /\ EncodeExecutionNotice(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Outgoing Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidOutgoingMessagesHeader20 ==
+    << [ value |-> [ tradingEngineTimestampLocalHhmmss |-> Placed(1, 6),
+                     userSequenceId                    |-> Placed(7, 8),
+                     exchangeMessageId                 |-> Placed(15, 6),
+                     gapSequenceId                     |-> Placed(21, 2) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Outgoing Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutOutgoingMessagesHeader20 ==
+    \A at \in DOMAIN LaidOutgoingMessagesHeader20 :
+        LET laid == LaidOutgoingMessagesHeader20[at]
+            read == DecodeOutgoingMessagesHeader20(laid.sent)
+        IN  /\ EncodeOutgoingMessagesHeader20(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Clearing Data laid out: what each field holds, and the bytes the model sends it as *)
+LaidClearingData7 ==
+    << [ value |-> [ clearingInstruction |-> Placed(1, 12),
+                     accountType         |-> Placed(13, 1),
+                     openClose           |-> Placed(14, 1),
+                     hedgeSpec           |-> Placed(15, 1),
+                     filler5             |-> Placed(16, 5) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Clearing Data writes every byte where the model places it, and reads it from there *)
+LayoutClearingData7 ==
+    \A at \in DOMAIN LaidClearingData7 :
+        LET laid == LaidClearingData7[at]
+            read == DecodeClearingData7(laid.sent)
+        IN  /\ EncodeClearingData7(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Owner Data laid out: what each field holds, and the bytes the model sends it as *)
+LaidOwnerData7 ==
+    << [ value |-> [ memo |-> Placed(1, 50) ],
+         sent  |-> Placed(1, 50) ] >>
+
+(* Owner Data writes every byte where the model places it, and reads it from there *)
+LayoutOwnerData7 ==
+    \A at \in DOMAIN LaidOwnerData7 :
+        LET laid == LaidOwnerData7[at]
+            read == DecodeOwnerData7(laid.sent)
+        IN  /\ EncodeOwnerData7(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Execution Cancellation Notice laid out: what each field holds, and the bytes the model sends it as *)
+LaidExecutionCancellationNotice ==
+    << [ value |-> [ outgoingMessagesHeader                      |-> LaidOutgoingMessagesHeader20[1].value,
+                     group                                       |-> Placed(23, 2),
+                     instrument                                  |-> Placed(25, 4),
+                     traderId                                    |-> Placed(29, 8),
+                     referenceIdOrderIdOrQuoteId                 |-> Placed(37, 8),
+                     verbSide                                    |-> Placed(45, 1),
+                     quantityTraded                              |-> Placed(46, 8),
+                     tradePrice                                  |-> Placed(54, 10),
+                     tradingEngineTimestampOfTheTradeLocalHhmmss |-> Placed(64, 6),
+                     clearingData                                |-> LaidClearingData7[1].value,
+                     ownerData                                   |-> LaidOwnerData7[1].value,
+                     specialTradeIndicator                       |-> Placed(140, 1),
+                     priceType                                   |-> Placed(141, 1),
+                     tradeType                                   |-> Placed(142, 1),
+                     filler6                                     |-> Placed(143, 6),
+                     tradeNumber                                 |-> Placed(149, 8),
+                     tradeMemo                                   |-> Placed(157, 50),
+                     originalReferenceId                         |-> Placed(207, 8),
+                     idCodeForTheCounterpartParticipant          |-> Placed(215, 4) ],
+         sent  |-> LaidOutgoingMessagesHeader20[1].sent \o Placed(23, 47) \o LaidClearingData7[1].sent \o LaidOwnerData7[1].sent \o Placed(140, 79) ] >>
+
+(* Execution Cancellation Notice writes every byte where the model places it, and reads it from there *)
+LayoutExecutionCancellationNotice ==
+    \A at \in DOMAIN LaidExecutionCancellationNotice :
+        LET laid == LaidExecutionCancellationNotice[at]
+            read == DecodeExecutionCancellationNotice(laid.sent)
+        IN  /\ EncodeExecutionCancellationNotice(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Outgoing Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidOutgoingMessagesHeader21 ==
+    << [ value |-> [ tradingEngineTimestampLocalHhmmss |-> Placed(1, 6),
+                     userSequenceId                    |-> Placed(7, 8),
+                     exchangeMessageId                 |-> Placed(15, 6),
+                     gapSequenceId                     |-> Placed(21, 2) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Outgoing Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutOutgoingMessagesHeader21 ==
+    \A at \in DOMAIN LaidOutgoingMessagesHeader21 :
+        LET laid == LaidOutgoingMessagesHeader21[at]
+            read == DecodeOutgoingMessagesHeader21(laid.sent)
+        IN  /\ EncodeOutgoingMessagesHeader21(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Clearing Data laid out: what each field holds, and the bytes the model sends it as *)
+LaidClearingData8 ==
+    << [ value |-> [ clearingInstruction |-> Placed(1, 12),
+                     accountType         |-> Placed(13, 1),
+                     openClose           |-> Placed(14, 1),
+                     hedgeSpec           |-> Placed(15, 1),
+                     filler5             |-> Placed(16, 5) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Clearing Data writes every byte where the model places it, and reads it from there *)
+LayoutClearingData8 ==
+    \A at \in DOMAIN LaidClearingData8 :
+        LET laid == LaidClearingData8[at]
+            read == DecodeClearingData8(laid.sent)
+        IN  /\ EncodeClearingData8(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Owner Data laid out: what each field holds, and the bytes the model sends it as *)
+LaidOwnerData8 ==
+    << [ value |-> [ memo |-> Placed(1, 50) ],
+         sent  |-> Placed(1, 50) ] >>
+
+(* Owner Data writes every byte where the model places it, and reads it from there *)
+LayoutOwnerData8 ==
+    \A at \in DOMAIN LaidOwnerData8 :
+        LET laid == LaidOwnerData8[at]
+            read == DecodeOwnerData8(laid.sent)
+        IN  /\ EncodeOwnerData8(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Leg Execution Cancellation Notice laid out: what each field holds, and the bytes the model sends it as *)
+LaidLegExecutionCancellationNotice ==
+    << [ value |-> [ outgoingMessagesHeader                      |-> LaidOutgoingMessagesHeader21[1].value,
+                     group                                       |-> Placed(23, 2),
+                     instrument                                  |-> Placed(25, 4),
+                     traderId                                    |-> Placed(29, 8),
+                     referenceIdOrderIdOrQuoteId                 |-> Placed(37, 8),
+                     verbSide                                    |-> Placed(45, 1),
+                     quantityTraded                              |-> Placed(46, 8),
+                     tradePrice                                  |-> Placed(54, 10),
+                     tradingEngineTimestampOfTheTradeLocalHhmmss |-> Placed(64, 6),
+                     clearingData                                |-> LaidClearingData8[1].value,
+                     ownerData                                   |-> LaidOwnerData8[1].value,
+                     specialTradeIndicator                       |-> Placed(140, 1),
+                     priceType                                   |-> Placed(141, 1),
+                     tradeType                                   |-> Placed(142, 1),
+                     filler6                                     |-> Placed(143, 6),
+                     tradeNumber                                 |-> Placed(149, 8),
+                     tradeMemo                                   |-> Placed(157, 50),
+                     originalReferenceId                         |-> Placed(207, 8),
+                     idCodeForTheCounterpartParticipant          |-> Placed(215, 4),
+                     strategyGroup                               |-> Placed(219, 2),
+                     strategyInstrumentId                        |-> Placed(221, 4),
+                     strategyVerbSide                            |-> Placed(225, 1),
+                     strategyTradeNumber                         |-> Placed(226, 8),
+                     legNumber                                   |-> Placed(234, 2) ],
+         sent  |-> LaidOutgoingMessagesHeader21[1].sent \o Placed(23, 47) \o LaidClearingData8[1].sent \o LaidOwnerData8[1].sent \o Placed(140, 96) ] >>
+
+(* Leg Execution Cancellation Notice writes every byte where the model places it, and reads it from there *)
+LayoutLegExecutionCancellationNotice ==
+    \A at \in DOMAIN LaidLegExecutionCancellationNotice :
+        LET laid == LaidLegExecutionCancellationNotice[at]
+            read == DecodeLegExecutionCancellationNotice(laid.sent)
+        IN  /\ EncodeLegExecutionCancellationNotice(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Outgoing Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidOutgoingMessagesHeader22 ==
+    << [ value |-> [ tradingEngineTimestampLocalHhmmss |-> Placed(1, 6),
+                     userSequenceId                    |-> Placed(7, 8),
+                     exchangeMessageId                 |-> Placed(15, 6),
+                     gapSequenceId                     |-> Placed(21, 2) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Outgoing Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutOutgoingMessagesHeader22 ==
+    \A at \in DOMAIN LaidOutgoingMessagesHeader22 :
+        LET laid == LaidOutgoingMessagesHeader22[at]
+            read == DecodeOutgoingMessagesHeader22(laid.sent)
+        IN  /\ EncodeOutgoingMessagesHeader22(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Clearing Data laid out: what each field holds, and the bytes the model sends it as *)
+LaidClearingData9 ==
+    << [ value |-> [ clearingInstruction |-> Placed(1, 12),
+                     accountType         |-> Placed(13, 1),
+                     openClose           |-> Placed(14, 1),
+                     hedgeSpec           |-> Placed(15, 1),
+                     filler5             |-> Placed(16, 5) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Clearing Data writes every byte where the model places it, and reads it from there *)
+LayoutClearingData9 ==
+    \A at \in DOMAIN LaidClearingData9 :
+        LET laid == LaidClearingData9[at]
+            read == DecodeClearingData9(laid.sent)
+        IN  /\ EncodeClearingData9(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Owner Data laid out: what each field holds, and the bytes the model sends it as *)
+LaidOwnerData9 ==
+    << [ value |-> [ memo |-> Placed(1, 50) ],
+         sent  |-> Placed(1, 50) ] >>
+
+(* Owner Data writes every byte where the model places it, and reads it from there *)
+LayoutOwnerData9 ==
+    \A at \in DOMAIN LaidOwnerData9 :
+        LET laid == LaidOwnerData9[at]
+            read == DecodeOwnerData9(laid.sent)
+        IN  /\ EncodeOwnerData9(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Cancellation Notice By Mod Or System laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderCancellationNoticeByModOrSystem ==
+    << [ value |-> [ outgoingMessagesHeader |-> LaidOutgoingMessagesHeader22[1].value,
+                     group                  |-> Placed(23, 2),
+                     instrument             |-> Placed(25, 4),
+                     traderId               |-> Placed(29, 8),
+                     orderId                |-> Placed(37, 8),
+                     status                 |-> Placed(45, 1),
+                     verbSide               |-> Placed(46, 1),
+                     quantity               |-> Placed(47, 8),
+                     assignedPrice          |-> Placed(55, 10),
+                     clearingData           |-> LaidClearingData9[1].value,
+                     ownerData              |-> LaidOwnerData9[1].value,
+                     originalOrderId        |-> Placed(135, 8),
+                     filler6                |-> Placed(143, 6) ],
+         sent  |-> LaidOutgoingMessagesHeader22[1].sent \o Placed(23, 42) \o LaidClearingData9[1].sent \o LaidOwnerData9[1].sent \o Placed(135, 14) ] >>
+
+(* Order Cancellation Notice By Mod Or System writes every byte where the model places it, and reads it from there *)
+LayoutOrderCancellationNoticeByModOrSystem ==
+    \A at \in DOMAIN LaidOrderCancellationNoticeByModOrSystem :
+        LET laid == LaidOrderCancellationNoticeByModOrSystem[at]
+            read == DecodeOrderCancellationNoticeByModOrSystem(laid.sent)
+        IN  /\ EncodeOrderCancellationNoticeByModOrSystem(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Outgoing Messages Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidOutgoingMessagesHeader23 ==
+    << [ value |-> [ tradingEngineTimestampLocalHhmmss |-> Placed(1, 6),
+                     userSequenceId                    |-> Placed(7, 8),
+                     exchangeMessageId                 |-> Placed(15, 6),
+                     gapSequenceId                     |-> Placed(21, 2) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Outgoing Messages Header writes every byte where the model places it, and reads it from there *)
+LayoutOutgoingMessagesHeader23 ==
+    \A at \in DOMAIN LaidOutgoingMessagesHeader23 :
+        LET laid == LaidOutgoingMessagesHeader23[at]
+            read == DecodeOutgoingMessagesHeader23(laid.sent)
+        IN  /\ EncodeOutgoingMessagesHeader23(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Request For Quote With Side Acknowledgement laid out: what each field holds, and the bytes the model sends it as *)
+LaidRequestForQuoteWithSideAcknowledgement ==
+    << [ value |-> [ outgoingMessagesHeader |-> LaidOutgoingMessagesHeader23[1].value,
+                     group                  |-> Placed(23, 2),
+                     instrument             |-> Placed(25, 4),
+                     quantity               |-> Placed(29, 8),
+                     marketSide             |-> Placed(37, 1) ],
+         sent  |-> LaidOutgoingMessagesHeader23[1].sent \o Placed(23, 15) ] >>
+
+(* Request For Quote With Side Acknowledgement writes every byte where the model places it, and reads it from there *)
+LayoutRequestForQuoteWithSideAcknowledgement ==
+    \A at \in DOMAIN LaidRequestForQuoteWithSideAcknowledgement :
+        LET laid == LaidRequestForQuoteWithSideAcknowledgement[at]
+            read == DecodeRequestForQuoteWithSideAcknowledgement(laid.sent)
+        IN  /\ EncodeRequestForQuoteWithSideAcknowledgement(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Exchange Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidExchangePacket ==
+    LET first ==
+            [ messageLength    |-> 67305985,
+              exchangeMessage  |-> [tag |-> ConnectionAcknowledgementCode, body |-> LaidConnectionAcknowledgement[1].value],
+              endOfText        |-> Placed(19, 1),
+              alignmentPadding |-> Placed(20, 3) ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<1, 2, 3, 4, 84, 75>> \o LaidConnectionAcknowledgement[1].sent \o Placed(19, 4) ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> DisconnectionInstructionAcknowledgementCode, body |-> LaidDisconnectionInstructionAcknowledgement[1].value]],
+         sent  |-> <<1, 2, 3, 4, 84, 77>> \o LaidDisconnectionInstructionAcknowledgement[1].sent \o Placed(19, 4) ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> HeartbeatQuestionCode, body |-> LaidHeartbeatQuestion[1].value], !.endOfText = Placed(27, 1), !.alignmentPadding = Placed(28, 3)],
+         sent  |-> <<1, 2, 3, 4, 84, 72>> \o LaidHeartbeatQuestion[1].sent \o Placed(27, 4) ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> OutOfSequenceCode, body |-> LaidOutOfSequence[1].value], !.endOfText = Placed(29, 1), !.alignmentPadding = Placed(30, 3)],
+         sent  |-> <<1, 2, 3, 4, 84, 79>> \o LaidOutOfSequence[1].sent \o Placed(29, 4) ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> TechnicalErrorNoticeCode, body |-> LaidTechnicalErrorNotice[1].value], !.endOfText = Placed(225, 1), !.alignmentPadding = Placed(226, 3)],
+         sent  |-> <<1, 2, 3, 4, 84, 69>> \o LaidTechnicalErrorNotice[1].sent \o Placed(225, 4) ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> DisconnectionAcknowledgementCode, body |-> LaidDisconnectionAcknowledgement[1].value]],
+         sent  |-> <<1, 2, 3, 4, 84, 76>> \o LaidDisconnectionAcknowledgement[1].sent \o Placed(19, 4) ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> EndOfTransmissionCode, body |-> LaidEndOfTransmission[1].value], !.endOfText = Placed(25, 1), !.alignmentPadding = Placed(26, 3)],
+         sent  |-> <<1, 2, 3, 4, 84, 84>> \o LaidEndOfTransmission[1].sent \o Placed(25, 4) ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> OrderReplyCode, body |-> LaidOrderReply[1].value], !.endOfText = Placed(141, 1), !.alignmentPadding = Placed(142, 3)],
+         sent  |-> <<1, 2, 3, 4, 65, 69>> \o LaidOrderReply[1].sent \o Placed(141, 4) ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> ErrorNoticeCode, body |-> LaidErrorNotice[1].value], !.endOfText = Placed(133, 1), !.alignmentPadding = Placed(134, 3)],
+         sent  |-> <<1, 2, 3, 4, 69, 82>> \o LaidErrorNotice[1].sent \o Placed(133, 4) ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> BulkQuoteDataAcknowledgementCode, body |-> LaidBulkQuoteDataAcknowledgement[1].value], !.endOfText = Placed(47, 1), !.alignmentPadding = Placed(48, 3)],
+         sent  |-> <<1, 2, 3, 4, 75, 68>> \o LaidBulkQuoteDataAcknowledgement[1].sent \o Placed(47, 4) ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> OrderAcknowledgementCode, body |-> LaidOrderAcknowledgement[1].value], !.endOfText = Placed(155, 1), !.alignmentPadding = Placed(156, 3)],
+         sent  |-> <<1, 2, 3, 4, 75, 69>> \o LaidOrderAcknowledgement[1].sent \o Placed(155, 4) ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> GlobalCancellationConfirmationCode, body |-> LaidGlobalCancellationConfirmation[1].value], !.endOfText = Placed(40, 1), !.alignmentPadding = Placed(41, 3)],
+         sent  |-> <<1, 2, 3, 4, 75, 71>> \o LaidGlobalCancellationConfirmation[1].sent \o Placed(40, 4) ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> OrderModificationAcknowledgementCode, body |-> LaidOrderModificationAcknowledgement[1].value], !.endOfText = Placed(155, 1), !.alignmentPadding = Placed(156, 3)],
+         sent  |-> <<1, 2, 3, 4, 75, 77>> \o LaidOrderModificationAcknowledgement[1].sent \o Placed(155, 4) ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> NewStrategyInstrumentAcknowledgementCode, body |-> LaidNewStrategyInstrumentAcknowledgement[1].value], !.endOfText = Placed(70, 1), !.alignmentPadding = Placed(71, 3)],
+         sent  |-> <<1, 2, 3, 4, 75, 78>> \o LaidNewStrategyInstrumentAcknowledgement[1].sent \o Placed(70, 4) ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> StandardAcknowledgementCode, body |-> LaidStandardAcknowledgement[1].value], !.endOfText = Placed(39, 1), !.alignmentPadding = Placed(40, 3)],
+         sent  |-> <<1, 2, 3, 4, 75, 79>> \o LaidStandardAcknowledgement[1].sent \o Placed(39, 4) ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> OrderCancellationAcknowledgementCode, body |-> LaidOrderCancellationAcknowledgement[1].value], !.endOfText = Placed(155, 1), !.alignmentPadding = Placed(156, 3)],
+         sent  |-> <<1, 2, 3, 4, 75, 90>> \o LaidOrderCancellationAcknowledgement[1].sent \o Placed(155, 4) ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> BulkQuoteAcknowledgementCode, body |-> LaidBulkQuoteAcknowledgement[1].value], !.endOfText = Placed(56, 1), !.alignmentPadding = Placed(57, 3)],
+         sent  |-> <<1, 2, 3, 4, 76, 65>> \o LaidBulkQuoteAcknowledgement[1].sent \o Placed(56, 4) ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> BulkCommandAcknowledgementCode, body |-> LaidBulkCommandAcknowledgement[1].value], !.endOfText = Placed(49, 1), !.alignmentPadding = Placed(50, 3)],
+         sent  |-> <<1, 2, 3, 4, 76, 66>> \o LaidBulkCommandAcknowledgement[1].sent \o Placed(49, 4) ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> RiskLimitsUsageCode, body |-> LaidRiskLimitsUsage[1].value], !.endOfText = Placed(89, 1), !.alignmentPadding = Placed(90, 3)],
+         sent  |-> <<1, 2, 3, 4, 77, 78>> \o LaidRiskLimitsUsage[1].sent \o Placed(89, 4) ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> ExcludedInstrumentNoticeCode, body |-> LaidExcludedInstrumentNotice[1].value], !.endOfText = Placed(57, 1), !.alignmentPadding = Placed(58, 3)],
+         sent  |-> <<1, 2, 3, 4, 78, 69>> \o LaidExcludedInstrumentNotice[1].sent \o Placed(57, 4) ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> GroupStateChangeCode, body |-> LaidGroupStateChange[1].value], !.endOfText = Placed(32, 1), !.alignmentPadding = Placed(33, 3)],
+         sent  |-> <<1, 2, 3, 4, 78, 71>> \o LaidGroupStateChange[1].sent \o Placed(32, 4) ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> InstrumentStateChangeCode, body |-> LaidInstrumentStateChange[1].value], !.endOfText = Placed(36, 1), !.alignmentPadding = Placed(37, 3)],
+         sent  |-> <<1, 2, 3, 4, 78, 73>> \o LaidInstrumentStateChange[1].sent \o Placed(36, 4) ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> LegExecutionNoticeCode, body |-> LaidLegExecutionNotice[1].value], !.endOfText = Placed(242, 1), !.alignmentPadding = Placed(243, 3)],
+         sent  |-> <<1, 2, 3, 4, 78, 76>> \o LaidLegExecutionNotice[1].sent \o Placed(242, 4) ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> OversteppedOrderOrQuoteNoticeCode, body |-> LaidOversteppedOrderOrQuoteNotice[1].value], !.endOfText = Placed(119, 1), !.alignmentPadding = Placed(120, 3)],
+         sent  |-> <<1, 2, 3, 4, 78, 79>> \o LaidOversteppedOrderOrQuoteNotice[1].sent \o Placed(119, 4) ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> CancellationOfAllQuotesNoticeCode, body |-> LaidCancellationOfAllQuotesNotice[1].value], !.endOfText = Placed(44, 1), !.alignmentPadding = Placed(45, 3)],
+         sent  |-> <<1, 2, 3, 4, 78, 80>> \o LaidCancellationOfAllQuotesNotice[1].sent \o Placed(44, 4) ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> ExecutionNoticeCode, body |-> LaidExecutionNotice[1].value], !.endOfText = Placed(225, 1), !.alignmentPadding = Placed(226, 3)],
+         sent  |-> <<1, 2, 3, 4, 78, 84>> \o LaidExecutionNotice[1].sent \o Placed(225, 4) ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> ExecutionCancellationNoticeCode, body |-> LaidExecutionCancellationNotice[1].value], !.endOfText = Placed(225, 1), !.alignmentPadding = Placed(226, 3)],
+         sent  |-> <<1, 2, 3, 4, 78, 88>> \o LaidExecutionCancellationNotice[1].sent \o Placed(225, 4) ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> LegExecutionCancellationNoticeCode, body |-> LaidLegExecutionCancellationNotice[1].value], !.endOfText = Placed(242, 1), !.alignmentPadding = Placed(243, 3)],
+         sent  |-> <<1, 2, 3, 4, 78, 89>> \o LaidLegExecutionCancellationNotice[1].sent \o Placed(242, 4) ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> OrderCancellationNoticeByModOrSystemCode, body |-> LaidOrderCancellationNoticeByModOrSystem[1].value], !.endOfText = Placed(155, 1), !.alignmentPadding = Placed(156, 3)],
+         sent  |-> <<1, 2, 3, 4, 78, 90>> \o LaidOrderCancellationNoticeByModOrSystem[1].sent \o Placed(155, 4) ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> RequestForQuoteWithSideAcknowledgementCode, body |-> LaidRequestForQuoteWithSideAcknowledgement[1].value], !.endOfText = Placed(44, 1), !.alignmentPadding = Placed(45, 3)],
+         sent  |-> <<1, 2, 3, 4, 81, 87>> \o LaidRequestForQuoteWithSideAcknowledgement[1].sent \o Placed(44, 4) ] >>
+
+(* Exchange Packet writes every byte where the model places it, and reads it from there *)
+LayoutExchangePacket ==
+    \A at \in DOMAIN LaidExchangePacket :
+        LET laid == LaidExchangePacket[at]
+            read == DecodeExchangePacket(laid.sent)
+        IN  /\ EncodeExchangePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

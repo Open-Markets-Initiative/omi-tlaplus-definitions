@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -2244,6 +2245,705 @@ EndsSessionLastSesmTcpPacket ==
     \A last \in { one \in OneSesmTcpPacket : EndsSessionSesmTcpPacket(one) } :
         \A after \in OneSesmTcpPacket :
             ~ReadSesmTcpPacketAll(EncodeSesmTcpPacketList(<<last, after>>)).ok
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Series Update laid out: what each field holds, and the bytes the model sends it as *)
+LaidSeriesUpdate ==
+    << [ value |-> [ productAddUpdateTime              |-> Placed(1, 8),
+                     productId                         |-> Placed(9, 4),
+                     underlyingSymbol                  |-> Placed(13, 11),
+                     securitySymbol                    |-> Placed(24, 6),
+                     expirationDate                    |-> Placed(30, 8),
+                     strikePrice                       |-> Placed(38, 4),
+                     callOrPut                         |-> Placed(42, 1),
+                     openingTime                       |-> Placed(43, 8),
+                     closingTime                       |-> Placed(51, 8),
+                     restrictedOption                  |-> Placed(59, 1),
+                     longTermOption                    |-> Placed(60, 1),
+                     activeOnMiax                      |-> Placed(61, 1),
+                     miaxBboPostingIncrementIndicator  |-> Placed(62, 1),
+                     quoteAcceptanceIncrementIndicator |-> Placed(63, 1),
+                     openingUnderlyingMarketCode       |-> Placed(64, 1),
+                     priorityQuoteWidth                |-> Placed(65, 4),
+                     reserved8                         |-> Placed(69, 8) ],
+         sent  |-> Placed(1, 76) ] >>
+
+(* Series Update writes every byte where the model places it, and reads it from there *)
+LayoutSeriesUpdate ==
+    \A at \in DOMAIN LaidSeriesUpdate :
+        LET laid == LaidSeriesUpdate[at]
+            read == DecodeSeriesUpdate(laid.sent)
+        IN  /\ EncodeSeriesUpdate(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Valid Quote Width For Opening laid out: what each field holds, and the bytes the model sends it as *)
+LaidValidQuoteWidthForOpening ==
+    << [ value |-> [ notificationTime         |-> Placed(1, 8),
+                     mpvClass                 |-> Placed(9, 1),
+                     lowEndOfApplicableRange  |-> Placed(10, 4),
+                     maximumQuoteWidth        |-> Placed(14, 4),
+                     longTermOptionMultiplier |-> Placed(18, 4) ],
+         sent  |-> Placed(1, 21) ] >>
+
+(* Valid Quote Width For Opening writes every byte where the model places it, and reads it from there *)
+LayoutValidQuoteWidthForOpening ==
+    \A at \in DOMAIN LaidValidQuoteWidthForOpening :
+        LET laid == LaidValidQuoteWidthForOpening[at]
+            read == DecodeValidQuoteWidthForOpening(laid.sent)
+        IN  /\ EncodeValidQuoteWidthForOpening(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Enhanced Quote E Quote Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidEnhancedQuoteEQuoteResponse ==
+    << [ value |-> [ clientMessageId     |-> Placed(1, 4),
+                     mpid                |-> Placed(5, 4),
+                     eQuoteId            |-> Placed(9, 8),
+                     eQuoteRequestStatus |-> Placed(17, 1) ],
+         sent  |-> Placed(1, 17) ] >>
+
+(* Enhanced Quote E Quote Response writes every byte where the model places it, and reads it from there *)
+LayoutEnhancedQuoteEQuoteResponse ==
+    \A at \in DOMAIN LaidEnhancedQuoteEQuoteResponse :
+        LET laid == LaidEnhancedQuoteEQuoteResponse[at]
+            read == DecodeEnhancedQuoteEQuoteResponse(laid.sent)
+        IN  /\ EncodeEnhancedQuoteEQuoteResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* System State Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidSystemStateNotification ==
+    << [ value |-> [ notificationTime |-> Placed(1, 8),
+                     meiVersion       |-> Placed(9, 8),
+                     sessionId        |-> Placed(17, 1),
+                     systemStatus     |-> Placed(18, 1) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* System State Notification writes every byte where the model places it, and reads it from there *)
+LayoutSystemStateNotification ==
+    \A at \in DOMAIN LaidSystemStateNotification :
+        LET laid == LaidSystemStateNotification[at]
+            read == DecodeSystemStateNotification(laid.sent)
+        IN  /\ EncodeSystemStateNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trading Status Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradingStatusNotification ==
+    << [ value |-> [ notificationTime  |-> Placed(1, 8),
+                     productId         |-> Placed(9, 4),
+                     tradingStatus     |-> Placed(13, 1),
+                     expectedEventTime |-> Placed(14, 8) ],
+         sent  |-> Placed(1, 21) ] >>
+
+(* Trading Status Notification writes every byte where the model places it, and reads it from there *)
+LayoutTradingStatusNotification ==
+    \A at \in DOMAIN LaidTradingStatusNotification :
+        LET laid == LaidTradingStatusNotification[at]
+            read == DecodeTradingStatusNotification(laid.sent)
+        IN  /\ EncodeTradingStatusNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Width Relief Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteWidthReliefNotification ==
+    << [ value |-> [ notificationTime |-> Placed(1, 8),
+                     underlyingSymbol |-> Placed(9, 11),
+                     reliefMultiplier |-> Placed(20, 4) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Quote Width Relief Notification writes every byte where the model places it, and reads it from there *)
+LayoutQuoteWidthReliefNotification ==
+    \A at \in DOMAIN LaidQuoteWidthReliefNotification :
+        LET laid == LaidQuoteWidthReliefNotification[at]
+            read == DecodeQuoteWidthReliefNotification(laid.sent)
+        IN  /\ EncodeQuoteWidthReliefNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Arm Protection Settings Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidArmProtectionSettingsNotification ==
+    << [ value |-> [ notificationTime              |-> Placed(1, 8),
+                     mpid                          |-> Placed(9, 4),
+                     underlyingSymbol              |-> Placed(13, 11),
+                     allowableEngagementPercentage |-> Placed(24, 4),
+                     countingPeriod                |-> Placed(28, 2),
+                     action                        |-> Placed(30, 1),
+                     source                        |-> Placed(31, 1) ],
+         sent  |-> Placed(1, 31) ] >>
+
+(* Arm Protection Settings Notification writes every byte where the model places it, and reads it from there *)
+LayoutArmProtectionSettingsNotification ==
+    \A at \in DOMAIN LaidArmProtectionSettingsNotification :
+        LET laid == LaidArmProtectionSettingsNotification[at]
+            read == DecodeArmProtectionSettingsNotification(laid.sent)
+        IN  /\ EncodeArmProtectionSettingsNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Cancel Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidCancelNotification ==
+    << [ value |-> [ notificationTime     |-> Placed(1, 8),
+                     mpid                 |-> Placed(9, 4),
+                     productId            |-> Placed(13, 4),
+                     liquidityType        |-> Placed(17, 1),
+                     clientMessageId      |-> Placed(18, 4),
+                     bulkQuoteIndex       |-> Placed(22, 1),
+                     quoteeQuoteSide      |-> Placed(23, 1),
+                     size                 |-> Placed(24, 4),
+                     engineSequenceNumber |-> Placed(28, 8),
+                     cancelReason         |-> Placed(36, 1) ],
+         sent  |-> Placed(1, 36) ] >>
+
+(* Cancel Notification writes every byte where the model places it, and reads it from there *)
+LayoutCancelNotification ==
+    \A at \in DOMAIN LaidCancelNotification :
+        LET laid == LaidCancelNotification[at]
+            read == DecodeCancelNotification(laid.sent)
+        IN  /\ EncodeCancelNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Execution Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidExecutionNotification ==
+    << [ value |-> [ notificationTime |-> Placed(1, 8),
+                     mpid             |-> Placed(9, 4),
+                     productId        |-> Placed(13, 4),
+                     liquidityType    |-> Placed(17, 1),
+                     clientMessageId  |-> Placed(18, 4),
+                     bulkQuoteIndex   |-> Placed(22, 1),
+                     eventId          |-> Placed(23, 4),
+                     tradeId          |-> Placed(27, 4),
+                     executionId      |-> Placed(31, 8),
+                     reserved1        |-> Placed(39, 1),
+                     tradeStatus      |-> Placed(40, 1),
+                     lastPrice        |-> Placed(41, 4),
+                     side             |-> Placed(45, 1),
+                     lastSize         |-> Placed(46, 4) ],
+         sent  |-> Placed(1, 49) ] >>
+
+(* Execution Notification writes every byte where the model places it, and reads it from there *)
+LayoutExecutionNotification ==
+    \A at \in DOMAIN LaidExecutionNotification :
+        LET laid == LaidExecutionNotification[at]
+            read == DecodeExecutionNotification(laid.sent)
+        IN  /\ EncodeExecutionNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sequenced Data Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidSequencedDataPacket ==
+    LET first ==
+            [ sequenceNumber   |-> Placed(1, 8),
+              sequencedMessage |-> [tag |-> SeriesUpdateCode, body |-> LaidSeriesUpdate[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 8) \o <<83, 85>> \o LaidSeriesUpdate[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> ValidQuoteWidthForOpeningCode, body |-> LaidValidQuoteWidthForOpening[1].value]],
+         sent  |-> Placed(1, 8) \o <<81, 87>> \o LaidValidQuoteWidthForOpening[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> EnhancedQuoteEQuoteResponseCode, body |-> LaidEnhancedQuoteEQuoteResponse[1].value]],
+         sent  |-> Placed(1, 8) \o <<69, 82>> \o LaidEnhancedQuoteEQuoteResponse[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> SystemStateNotificationCode, body |-> LaidSystemStateNotification[1].value]],
+         sent  |-> Placed(1, 8) \o <<83, 78>> \o LaidSystemStateNotification[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> TradingStatusNotificationCode, body |-> LaidTradingStatusNotification[1].value]],
+         sent  |-> Placed(1, 8) \o <<84, 78>> \o LaidTradingStatusNotification[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> QuoteWidthReliefNotificationCode, body |-> LaidQuoteWidthReliefNotification[1].value]],
+         sent  |-> Placed(1, 8) \o <<81, 78>> \o LaidQuoteWidthReliefNotification[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> ArmProtectionSettingsNotificationCode, body |-> LaidArmProtectionSettingsNotification[1].value]],
+         sent  |-> Placed(1, 8) \o <<65, 78>> \o LaidArmProtectionSettingsNotification[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> CancelNotificationCode, body |-> LaidCancelNotification[1].value]],
+         sent  |-> Placed(1, 8) \o <<88, 78>> \o LaidCancelNotification[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> ExecutionNotificationCode, body |-> LaidExecutionNotification[1].value]],
+         sent  |-> Placed(1, 8) \o <<69, 78>> \o LaidExecutionNotification[1].sent ] >>
+
+(* Sequenced Data Packet writes every byte where the model places it, and reads it from there *)
+LayoutSequencedDataPacket ==
+    \A at \in DOMAIN LaidSequencedDataPacket :
+        LET laid == LaidSequencedDataPacket[at]
+            read == DecodeSequencedDataPacket(laid.sent)
+        IN  /\ EncodeSequencedDataPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Arm Settings Update Request laid out: what each field holds, and the bytes the model sends it as *)
+LaidArmSettingsUpdateRequest ==
+    << [ value |-> [ clientMessageId               |-> Placed(1, 4),
+                     mpid                          |-> Placed(5, 4),
+                     action                        |-> Placed(9, 1),
+                     underlyingSymbol              |-> Placed(10, 11),
+                     allowableEngagementPercentage |-> Placed(21, 4),
+                     countingPeriod                |-> Placed(25, 2) ],
+         sent  |-> Placed(1, 26) ] >>
+
+(* Arm Settings Update Request writes every byte where the model places it, and reads it from there *)
+LayoutArmSettingsUpdateRequest ==
+    \A at \in DOMAIN LaidArmSettingsUpdateRequest :
+        LET laid == LaidArmSettingsUpdateRequest[at]
+            read == DecodeArmSettingsUpdateRequest(laid.sent)
+        IN  /\ EncodeArmSettingsUpdateRequest(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Arm Settings Update Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidArmSettingsUpdateResponse ==
+    << [ value |-> [ clientMessageId         |-> Placed(1, 4),
+                     mpid                    |-> Placed(5, 4),
+                     underlyingSymbol        |-> Placed(9, 11),
+                     armSettingsUpdateStatus |-> Placed(20, 1) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Arm Settings Update Response writes every byte where the model places it, and reads it from there *)
+LayoutArmSettingsUpdateResponse ==
+    \A at \in DOMAIN LaidArmSettingsUpdateResponse :
+        LET laid == LaidArmSettingsUpdateResponse[at]
+            read == DecodeArmSettingsUpdateResponse(laid.sent)
+        IN  /\ EncodeArmSettingsUpdateResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Single Side Quote laid out: what each field holds, and the bytes the model sends it as *)
+LaidSingleSideQuote ==
+    << [ value |-> [ productId |-> Placed(1, 4),
+                     price     |-> Placed(5, 4),
+                     size      |-> Placed(9, 4),
+                     side      |-> Placed(13, 1) ],
+         sent  |-> Placed(1, 13) ] >>
+
+(* Single Side Quote writes every byte where the model places it, and reads it from there *)
+LayoutSingleSideQuote ==
+    \A at \in DOMAIN LaidSingleSideQuote :
+        LET laid == LaidSingleSideQuote[at]
+            read == DecodeSingleSideQuote(laid.sent)
+        IN  /\ EncodeSingleSideQuote(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuoteMessage ==
+    << [ value |-> [ clientMessageId |-> Placed(1, 4),
+                     mpid            |-> Placed(5, 4),
+                     singleSideQuote |-> <<LaidSingleSideQuote[1].value, LaidSingleSideQuote[1].value>> ],
+         sent  |-> Placed(1, 8) \o <<2>> \o LaidSingleSideQuote[1].sent \o LaidSingleSideQuote[1].sent ] >>
+
+(* Bulk Quote Message writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuoteMessage ==
+    \A at \in DOMAIN LaidBulkQuoteMessage :
+        LET laid == LaidBulkQuoteMessage[at]
+            read == DecodeBulkQuoteMessage(laid.sent)
+        IN  /\ EncodeBulkQuoteMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Single Side Quote Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidSingleSideQuoteResponse ==
+    << [ value |-> [ quoteStatus          |-> Placed(1, 1),
+                     engineSequenceNumber |-> Placed(2, 8) ],
+         sent  |-> Placed(1, 9) ] >>
+
+(* Single Side Quote Response writes every byte where the model places it, and reads it from there *)
+LayoutSingleSideQuoteResponse ==
+    \A at \in DOMAIN LaidSingleSideQuoteResponse :
+        LET laid == LaidSingleSideQuoteResponse[at]
+            read == DecodeSingleSideQuoteResponse(laid.sent)
+        IN  /\ EncodeSingleSideQuoteResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bulk Quote Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidBulkQuoteResponse ==
+    << [ value |-> [ clientMessageId         |-> Placed(1, 4),
+                     mpid                    |-> Placed(5, 4),
+                     bulkQuoteStatus         |-> Placed(9, 1),
+                     invalidQuoteCount       |-> Placed(11, 1),
+                     quoteAckTime            |-> Placed(12, 8),
+                     singleSideQuoteResponse |-> <<LaidSingleSideQuoteResponse[1].value, LaidSingleSideQuoteResponse[1].value>> ],
+         sent  |-> Placed(1, 9) \o <<2>> \o Placed(11, 9) \o LaidSingleSideQuoteResponse[1].sent \o LaidSingleSideQuoteResponse[1].sent ] >>
+
+(* Bulk Quote Response writes every byte where the model places it, and reads it from there *)
+LayoutBulkQuoteResponse ==
+    \A at \in DOMAIN LaidBulkQuoteResponse :
+        LET laid == LaidBulkQuoteResponse[at]
+            read == DecodeBulkQuoteResponse(laid.sent)
+        IN  /\ EncodeBulkQuoteResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Enhanced Quote E Quote Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidEnhancedQuoteEQuoteMessage ==
+    << [ value |-> [ clientMessageId |-> Placed(1, 4),
+                     mpid            |-> Placed(5, 4),
+                     productId       |-> Placed(9, 4),
+                     eQuoteAction    |-> Placed(13, 1),
+                     eQuoteType      |-> Placed(14, 1),
+                     eventId         |-> Placed(15, 4),
+                     targetMessageId |-> Placed(19, 4),
+                     price           |-> Placed(23, 4),
+                     size            |-> Placed(27, 4),
+                     side            |-> Placed(31, 1) ],
+         sent  |-> Placed(1, 31) ] >>
+
+(* Enhanced Quote E Quote Message writes every byte where the model places it, and reads it from there *)
+LayoutEnhancedQuoteEQuoteMessage ==
+    \A at \in DOMAIN LaidEnhancedQuoteEQuoteMessage :
+        LET laid == LaidEnhancedQuoteEQuoteMessage[at]
+            read == DecodeEnhancedQuoteEQuoteMessage(laid.sent)
+        IN  /\ EncodeEnhancedQuoteEQuoteMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Mass Quote Cancel Request laid out: what each field holds, and the bytes the model sends it as *)
+LaidMassQuoteCancelRequest ==
+    << [ value |-> [ clientMessageId  |-> Placed(1, 4),
+                     mpid             |-> Placed(5, 4),
+                     underlyingSymbol |-> Placed(9, 11) ],
+         sent  |-> Placed(1, 19) ] >>
+
+(* Mass Quote Cancel Request writes every byte where the model places it, and reads it from there *)
+LayoutMassQuoteCancelRequest ==
+    \A at \in DOMAIN LaidMassQuoteCancelRequest :
+        LET laid == LaidMassQuoteCancelRequest[at]
+            read == DecodeMassQuoteCancelRequest(laid.sent)
+        IN  /\ EncodeMassQuoteCancelRequest(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Mass Quote Cancel Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidMassQuoteCancelResponse ==
+    << [ value |-> [ clientMessageId       |-> Placed(1, 4),
+                     mpid                  |-> Placed(5, 4),
+                     massQuoteCancelStatus |-> Placed(9, 1) ],
+         sent  |-> Placed(1, 9) ] >>
+
+(* Mass Quote Cancel Response writes every byte where the model places it, and reads it from there *)
+LayoutMassQuoteCancelResponse ==
+    \A at \in DOMAIN LaidMassQuoteCancelResponse :
+        LET laid == LaidMassQuoteCancelResponse[at]
+            read == DecodeMassQuoteCancelResponse(laid.sent)
+        IN  /\ EncodeMassQuoteCancelResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Protection Reset Request laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteProtectionResetRequest ==
+    << [ value |-> [ clientMessageId  |-> Placed(1, 4),
+                     mpid             |-> Placed(5, 4),
+                     underlyingSymbol |-> Placed(9, 11) ],
+         sent  |-> Placed(1, 19) ] >>
+
+(* Quote Protection Reset Request writes every byte where the model places it, and reads it from there *)
+LayoutQuoteProtectionResetRequest ==
+    \A at \in DOMAIN LaidQuoteProtectionResetRequest :
+        LET laid == LaidQuoteProtectionResetRequest[at]
+            read == DecodeQuoteProtectionResetRequest(laid.sent)
+        IN  /\ EncodeQuoteProtectionResetRequest(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Protection Reset Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteProtectionResetResponse ==
+    << [ value |-> [ clientMessageId            |-> Placed(1, 4),
+                     mpid                       |-> Placed(5, 4),
+                     quoteProtectionResetStatus |-> Placed(9, 1) ],
+         sent  |-> Placed(1, 9) ] >>
+
+(* Quote Protection Reset Response writes every byte where the model places it, and reads it from there *)
+LayoutQuoteProtectionResetResponse ==
+    \A at \in DOMAIN LaidQuoteProtectionResetResponse :
+        LET laid == LaidQuoteProtectionResetResponse[at]
+            read == DecodeQuoteProtectionResetResponse(laid.sent)
+        IN  /\ EncodeQuoteProtectionResetResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Protection Trigger Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteProtectionTriggerNotification ==
+    << [ value |-> [ notificationTime |-> Placed(1, 8),
+                     mpid             |-> Placed(9, 4),
+                     underlyingSymbol |-> Placed(13, 11),
+                     triggerReason    |-> Placed(24, 1) ],
+         sent  |-> Placed(1, 24) ] >>
+
+(* Quote Protection Trigger Notification writes every byte where the model places it, and reads it from there *)
+LayoutQuoteProtectionTriggerNotification ==
+    \A at \in DOMAIN LaidQuoteProtectionTriggerNotification :
+        LET laid == LaidQuoteProtectionTriggerNotification[at]
+            read == DecodeQuoteProtectionTriggerNotification(laid.sent)
+        IN  /\ EncodeQuoteProtectionTriggerNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Liquidity Seeking Event Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidLiquiditySeekingEventNotification ==
+    << [ value |-> [ notificationTime |-> Placed(1, 8),
+                     productId        |-> Placed(9, 4),
+                     eventType        |-> Placed(13, 1),
+                     eventId          |-> Placed(14, 4),
+                     price            |-> Placed(18, 4),
+                     imbalanceSide    |-> Placed(22, 1),
+                     quantity1        |-> Placed(23, 4),
+                     quantity2        |-> Placed(27, 4),
+                     quantity3        |-> Placed(31, 4),
+                     quantity4        |-> Placed(35, 4),
+                     reserved12       |-> Placed(39, 12) ],
+         sent  |-> Placed(1, 50) ] >>
+
+(* Liquidity Seeking Event Notification writes every byte where the model places it, and reads it from there *)
+LayoutLiquiditySeekingEventNotification ==
+    \A at \in DOMAIN LaidLiquiditySeekingEventNotification :
+        LET laid == LaidLiquiditySeekingEventNotification[at]
+            read == DecodeLiquiditySeekingEventNotification(laid.sent)
+        IN  /\ EncodeLiquiditySeekingEventNotification(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Cancel Notification laid out: what each field holds, and the bytes the model sends it as *)
+LaidCancelNotification2 ==
+    << [ value |-> [ notificationTime     |-> Placed(1, 8),
+                     mpid                 |-> Placed(9, 4),
+                     productId            |-> Placed(13, 4),
+                     liquidityType        |-> Placed(17, 1),
+                     clientMessageId      |-> Placed(18, 4),
+                     bulkQuoteIndex       |-> Placed(22, 1),
+                     quoteeQuoteSide      |-> Placed(23, 1),
+                     size                 |-> Placed(24, 4),
+                     engineSequenceNumber |-> Placed(28, 8),
+                     cancelReason         |-> Placed(36, 1) ],
+         sent  |-> Placed(1, 36) ] >>
+
+(* Cancel Notification writes every byte where the model places it, and reads it from there *)
+LayoutCancelNotification2 ==
+    \A at \in DOMAIN LaidCancelNotification2 :
+        LET laid == LaidCancelNotification2[at]
+            read == DecodeCancelNotification2(laid.sent)
+        IN  /\ EncodeCancelNotification2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Unsequenced Data Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidUnsequencedDataPacket ==
+    << [ value |-> [ unsequencedMessage |-> [tag |-> ArmSettingsUpdateRequestCode, body |-> LaidArmSettingsUpdateRequest[1].value] ],
+         sent  |-> <<65, 83>> \o LaidArmSettingsUpdateRequest[1].sent ],
+       [ value |-> [ unsequencedMessage |-> [tag |-> ArmSettingsUpdateResponseCode, body |-> LaidArmSettingsUpdateResponse[1].value] ],
+         sent  |-> <<65, 65>> \o LaidArmSettingsUpdateResponse[1].sent ],
+       [ value |-> [ unsequencedMessage |-> [tag |-> BulkQuoteMessageCode, body |-> LaidBulkQuoteMessage[1].value] ],
+         sent  |-> <<81, 77>> \o LaidBulkQuoteMessage[1].sent ],
+       [ value |-> [ unsequencedMessage |-> [tag |-> BulkQuoteResponseCode, body |-> LaidBulkQuoteResponse[1].value] ],
+         sent  |-> <<81, 82>> \o LaidBulkQuoteResponse[1].sent ],
+       [ value |-> [ unsequencedMessage |-> [tag |-> EnhancedQuoteEQuoteMessageCode, body |-> LaidEnhancedQuoteEQuoteMessage[1].value] ],
+         sent  |-> <<69, 81>> \o LaidEnhancedQuoteEQuoteMessage[1].sent ],
+       [ value |-> [ unsequencedMessage |-> [tag |-> MassQuoteCancelRequestCode, body |-> LaidMassQuoteCancelRequest[1].value] ],
+         sent  |-> <<88, 81>> \o LaidMassQuoteCancelRequest[1].sent ],
+       [ value |-> [ unsequencedMessage |-> [tag |-> MassQuoteCancelResponseCode, body |-> LaidMassQuoteCancelResponse[1].value] ],
+         sent  |-> <<88, 82>> \o LaidMassQuoteCancelResponse[1].sent ],
+       [ value |-> [ unsequencedMessage |-> [tag |-> QuoteProtectionResetRequestCode, body |-> LaidQuoteProtectionResetRequest[1].value] ],
+         sent  |-> <<80, 88>> \o LaidQuoteProtectionResetRequest[1].sent ],
+       [ value |-> [ unsequencedMessage |-> [tag |-> QuoteProtectionResetResponseCode, body |-> LaidQuoteProtectionResetResponse[1].value] ],
+         sent  |-> <<80, 82>> \o LaidQuoteProtectionResetResponse[1].sent ],
+       [ value |-> [ unsequencedMessage |-> [tag |-> QuoteProtectionTriggerNotificationCode, body |-> LaidQuoteProtectionTriggerNotification[1].value] ],
+         sent  |-> <<81, 80>> \o LaidQuoteProtectionTriggerNotification[1].sent ],
+       [ value |-> [ unsequencedMessage |-> [tag |-> LiquiditySeekingEventNotificationCode, body |-> LaidLiquiditySeekingEventNotification[1].value] ],
+         sent  |-> <<76, 78>> \o LaidLiquiditySeekingEventNotification[1].sent ],
+       [ value |-> [ unsequencedMessage |-> [tag |-> CancelNotificationCode2, body |-> LaidCancelNotification2[1].value] ],
+         sent  |-> <<88, 78>> \o LaidCancelNotification2[1].sent ] >>
+
+(* Unsequenced Data Packet writes every byte where the model places it, and reads it from there *)
+LayoutUnsequencedDataPacket ==
+    \A at \in DOMAIN LaidUnsequencedDataPacket :
+        LET laid == LaidUnsequencedDataPacket[at]
+            read == DecodeUnsequencedDataPacket(laid.sent)
+        IN  /\ EncodeUnsequencedDataPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Login Request laid out: what each field holds, and the bytes the model sends it as *)
+LaidLoginRequest ==
+    << [ value |-> [ sesmVersion             |-> Placed(1, 5),
+                     username                |-> Placed(6, 5),
+                     computerId              |-> Placed(11, 8),
+                     applicationProtocol     |-> Placed(19, 8),
+                     requestedSession        |-> Placed(27, 1),
+                     requestedSequenceNumber |-> Placed(28, 8) ],
+         sent  |-> Placed(1, 35) ] >>
+
+(* Login Request writes every byte where the model places it, and reads it from there *)
+LayoutLoginRequest ==
+    \A at \in DOMAIN LaidLoginRequest :
+        LET laid == LaidLoginRequest[at]
+            read == DecodeLoginRequest(laid.sent)
+        IN  /\ EncodeLoginRequest(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Login Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidLoginResponse ==
+    << [ value |-> [ loginStatus           |-> Placed(1, 1),
+                     sessionId             |-> Placed(2, 1),
+                     highestSequenceNumber |-> Placed(3, 8) ],
+         sent  |-> Placed(1, 10) ] >>
+
+(* Login Response writes every byte where the model places it, and reads it from there *)
+LayoutLoginResponse ==
+    \A at \in DOMAIN LaidLoginResponse :
+        LET laid == LaidLoginResponse[at]
+            read == DecodeLoginResponse(laid.sent)
+        IN  /\ EncodeLoginResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Retransmission Request laid out: what each field holds, and the bytes the model sends it as *)
+LaidRetransmissionRequest ==
+    << [ value |-> [ startSequenceNumber |-> Placed(1, 8),
+                     endSequenceNumber   |-> Placed(9, 8) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Retransmission Request writes every byte where the model places it, and reads it from there *)
+LayoutRetransmissionRequest ==
+    \A at \in DOMAIN LaidRetransmissionRequest :
+        LET laid == LaidRetransmissionRequest[at]
+            read == DecodeRetransmissionRequest(laid.sent)
+        IN  /\ EncodeRetransmissionRequest(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Logout Request laid out: what each field holds, and the bytes the model sends it as *)
+LaidLogoutRequest ==
+    << [ value |-> [ logoutReason |-> Placed(1, 1),
+                     logoutText   |-> Placed(2, 3) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Logout Request writes every byte where the model places it, and reads it from there *)
+LayoutLogoutRequest ==
+    \A at \in DOMAIN LaidLogoutRequest :
+        LET laid == LaidLogoutRequest[at]
+            read == DecodeLogoutRequest(laid.sent)
+        IN  /\ EncodeLogoutRequest(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Goodbye Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidGoodbyePacket ==
+    << [ value |-> [ goodbyeReason |-> Placed(1, 1),
+                     logoutText    |-> Placed(2, 3) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Goodbye Packet writes every byte where the model places it, and reads it from there *)
+LayoutGoodbyePacket ==
+    \A at \in DOMAIN LaidGoodbyePacket :
+        LET laid == LaidGoodbyePacket[at]
+            read == DecodeGoodbyePacket(laid.sent)
+        IN  /\ EncodeGoodbyePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Test Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidTestPacket ==
+    << [ value |-> [ testText |-> Placed(1, 3) ],
+         sent  |-> Placed(1, 3) ] >>
+
+(* Test Packet writes every byte where the model places it, and reads it from there *)
+LayoutTestPacket ==
+    \A at \in DOMAIN LaidTestPacket :
+        LET laid == LaidTestPacket[at]
+            read == DecodeTestPacket(laid.sent)
+        IN  /\ EncodeTestPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sesm Tcp Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidSesmTcpPacket ==
+    << [ value |-> [ sesmPayload |-> [tag |-> SequencedDataPacketCode, body |-> LaidSequencedDataPacket[1].value] ],
+         sent  |-> <<87, 0, 83>> \o LaidSequencedDataPacket[1].sent ],
+       [ value |-> [ sesmPayload |-> [tag |-> UnsequencedDataPacketCode, body |-> LaidUnsequencedDataPacket[1].value] ],
+         sent  |-> <<29, 0, 85>> \o LaidUnsequencedDataPacket[1].sent ],
+       [ value |-> [ sesmPayload |-> [tag |-> LoginRequestCode, body |-> LaidLoginRequest[1].value] ],
+         sent  |-> <<36, 0, 76>> \o LaidLoginRequest[1].sent ],
+       [ value |-> [ sesmPayload |-> [tag |-> LoginResponseCode, body |-> LaidLoginResponse[1].value] ],
+         sent  |-> <<11, 0, 82>> \o LaidLoginResponse[1].sent ],
+       [ value |-> [ sesmPayload |-> [tag |-> SynchronizationCompleteCode, body |-> [empty |-> 0]] ],
+         sent  |-> <<1, 0, 67>> ],
+       [ value |-> [ sesmPayload |-> [tag |-> RetransmissionRequestCode, body |-> LaidRetransmissionRequest[1].value] ],
+         sent  |-> <<17, 0, 65>> \o LaidRetransmissionRequest[1].sent ],
+       [ value |-> [ sesmPayload |-> [tag |-> LogoutRequestCode, body |-> LaidLogoutRequest[1].value] ],
+         sent  |-> <<5, 0, 88>> \o LaidLogoutRequest[1].sent ],
+       [ value |-> [ sesmPayload |-> [tag |-> GoodbyePacketCode, body |-> LaidGoodbyePacket[1].value] ],
+         sent  |-> <<5, 0, 71>> \o LaidGoodbyePacket[1].sent ],
+       [ value |-> [ sesmPayload |-> [tag |-> EndOfSessionCode, body |-> [empty |-> 0]] ],
+         sent  |-> <<1, 0, 69>> ],
+       [ value |-> [ sesmPayload |-> [tag |-> ServerHeartbeatCode, body |-> [empty |-> 0]] ],
+         sent  |-> <<1, 0, 48>> ],
+       [ value |-> [ sesmPayload |-> [tag |-> ClientHeartbeatCode, body |-> [empty |-> 0]] ],
+         sent  |-> <<1, 0, 49>> ],
+       [ value |-> [ sesmPayload |-> [tag |-> TestPacketCode, body |-> LaidTestPacket[1].value] ],
+         sent  |-> <<4, 0, 84>> \o LaidTestPacket[1].sent ] >>
+
+(* Sesm Tcp Packet writes every byte where the model places it, and reads it from there *)
+LayoutSesmTcpPacket ==
+    \A at \in DOMAIN LaidSesmTcpPacket :
+        LET laid == LaidSesmTcpPacket[at]
+            read == DecodeSesmTcpPacket(laid.sent)
+        IN  /\ EncodeSesmTcpPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    << [ value |-> [ sesmTcpPacket |-> <<LaidSesmTcpPacket[1].value, LaidSesmTcpPacket[2].value>> ],
+         sent  |-> LaidSesmTcpPacket[1].sent \o LaidSesmTcpPacket[2].sent ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

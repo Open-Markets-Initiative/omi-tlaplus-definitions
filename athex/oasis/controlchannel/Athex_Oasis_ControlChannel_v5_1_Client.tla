@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -428,6 +429,131 @@ SelectsClientPayload ==
         LET sent == EncodeClientPayload(message)
             read == DecodeClientPayload(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Client Login Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidClientLoginMessage ==
+    << [ value |-> [ snum             |-> Placed(1, 4),
+                     usernamehash     |-> Placed(5, 21),
+                     userpasswordhash |-> Placed(26, 21),
+                     randomnum        |-> Placed(47, 4) ],
+         sent  |-> Placed(1, 50) ] >>
+
+(* Client Login Message writes every byte where the model places it, and reads it from there *)
+LayoutClientLoginMessage ==
+    \A at \in DOMAIN LaidClientLoginMessage :
+        LET laid == LaidClientLoginMessage[at]
+            read == DecodeClientLoginMessage(laid.sent)
+        IN  /\ EncodeClientLoginMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Client Close Connection Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidClientCloseConnectionMessage ==
+    << [ value |-> [ snum    |-> Placed(1, 4),
+                     channel |-> Placed(5, 1) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* Client Close Connection Message writes every byte where the model places it, and reads it from there *)
+LayoutClientCloseConnectionMessage ==
+    \A at \in DOMAIN LaidClientCloseConnectionMessage :
+        LET laid == LaidClientCloseConnectionMessage[at]
+            read == DecodeClientCloseConnectionMessage(laid.sent)
+        IN  /\ EncodeClientCloseConnectionMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Client Channel Status Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidClientChannelStatusMessage ==
+    << [ value |-> [ snum    |-> Placed(1, 4),
+                     channel |-> Placed(5, 1) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* Client Channel Status Message writes every byte where the model places it, and reads it from there *)
+LayoutClientChannelStatusMessage ==
+    \A at \in DOMAIN LaidClientChannelStatusMessage :
+        LET laid == LaidClientChannelStatusMessage[at]
+            read == DecodeClientChannelStatusMessage(laid.sent)
+        IN  /\ EncodeClientChannelStatusMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Client Transmission Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidClientTransmissionMessage ==
+    << [ value |-> [ snum        |-> Placed(1, 4),
+                     state       |-> Placed(5, 1),
+                     dtype       |-> Placed(6, 1),
+                     lstpacksent |-> Placed(7, 4) ],
+         sent  |-> Placed(1, 10) ] >>
+
+(* Client Transmission Message writes every byte where the model places it, and reads it from there *)
+LayoutClientTransmissionMessage ==
+    \A at \in DOMAIN LaidClientTransmissionMessage :
+        LET laid == LaidClientTransmissionMessage[at]
+            read == DecodeClientTransmissionMessage(laid.sent)
+        IN  /\ EncodeClientTransmissionMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Client Retransmission Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidClientRetransmissionMessage ==
+    << [ value |-> [ snum    |-> Placed(1, 4),
+                     state   |-> Placed(5, 1),
+                     rid     |-> Placed(6, 4),
+                     itype   |-> Placed(10, 1),
+                     rcateg  |-> Placed(11, 1),
+                     rrangeb |-> Placed(12, 4),
+                     rrangee |-> Placed(16, 4) ],
+         sent  |-> Placed(1, 19) ] >>
+
+(* Client Retransmission Message writes every byte where the model places it, and reads it from there *)
+LayoutClientRetransmissionMessage ==
+    \A at \in DOMAIN LaidClientRetransmissionMessage :
+        LET laid == LaidClientRetransmissionMessage[at]
+            read == DecodeClientRetransmissionMessage(laid.sent)
+        IN  /\ EncodeClientRetransmissionMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Client Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidClientPacket ==
+    << [ value |-> [ clientPayload |-> [tag |-> ClientLoginMessageCode, body |-> LaidClientLoginMessage[1].value] ],
+         sent  |-> <<67, 76>> \o LaidClientLoginMessage[1].sent ],
+       [ value |-> [ clientPayload |-> [tag |-> ClientCloseConnectionMessageCode, body |-> LaidClientCloseConnectionMessage[1].value] ],
+         sent  |-> <<67, 67>> \o LaidClientCloseConnectionMessage[1].sent ],
+       [ value |-> [ clientPayload |-> [tag |-> ClientChannelStatusMessageCode, body |-> LaidClientChannelStatusMessage[1].value] ],
+         sent  |-> <<67, 83>> \o LaidClientChannelStatusMessage[1].sent ],
+       [ value |-> [ clientPayload |-> [tag |-> ClientTransmissionMessageCode, body |-> LaidClientTransmissionMessage[1].value] ],
+         sent  |-> <<67, 84>> \o LaidClientTransmissionMessage[1].sent ],
+       [ value |-> [ clientPayload |-> [tag |-> ClientRetransmissionMessageCode, body |-> LaidClientRetransmissionMessage[1].value] ],
+         sent  |-> <<67, 82>> \o LaidClientRetransmissionMessage[1].sent ] >>
+
+(* Client Packet writes every byte where the model places it, and reads it from there *)
+LayoutClientPacket ==
+    \A at \in DOMAIN LaidClientPacket :
+        LET laid == LaidClientPacket[at]
+            read == DecodeClientPacket(laid.sent)
+        IN  /\ EncodeClientPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

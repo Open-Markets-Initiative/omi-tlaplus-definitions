@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -1251,6 +1252,380 @@ FramesBinaryMessage ==
     \A message \in CheckedBinaryMessage :
         LET bytes == EncodeBinaryMessage(message)
         IN  DecodeUIntBE(SubSeq(bytes, 21, 24)) = Len(bytes) - 28
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* The same bytes, each holding which 256 its position is in *)
+Paged(first, width) == [index \in 1 .. width |-> (first + index - 2) \div 256]
+
+(* Logon Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLogonMessage ==
+    << [ value |-> [ sendercompid |-> Placed(1, 32),
+                     targetcompid |-> Placed(33, 32),
+                     heartbtint   |-> Placed(65, 2),
+                     applverid    |-> Placed(67, 8) ],
+         sent  |-> Placed(1, 74) ] >>
+
+(* Logon Message writes every byte where the model places it, and reads it from there *)
+LayoutLogonMessage ==
+    \A at \in DOMAIN LaidLogonMessage :
+        LET laid == LaidLogonMessage[at]
+            read == DecodeLogonMessage(laid.sent)
+        IN  /\ EncodeLogonMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Logout Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLogoutMessage ==
+    LET first ==
+            [ sessionstatus |-> Placed(1, 4),
+              text          |-> Placed(5, 256) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 260) ],
+       [ value |-> [first EXCEPT !.sessionstatus = Paged(1, 4), !.text = Paged(5, 256)],
+         sent  |-> Paged(1, 260) ] >>
+
+(* Logout Message writes every byte where the model places it, and reads it from there *)
+LayoutLogoutMessage ==
+    \A at \in DOMAIN LaidLogoutMessage :
+        LET laid == LaidLogoutMessage[at]
+            read == DecodeLogoutMessage(laid.sent)
+        IN  /\ EncodeLogoutMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Channel Heartbeat laid out: what each field holds, and the bytes the model sends it as *)
+LaidChannelHeartbeat ==
+    << [ value |-> [ channelHeartbeatSecuritytype |-> Placed(1, 1),
+                     channelHeartbeatChannelno    |-> Placed(2, 2),
+                     appllastseqnum               |-> Placed(4, 8),
+                     endofchannel                 |-> Placed(12, 1) ],
+         sent  |-> Placed(1, 12) ] >>
+
+(* Channel Heartbeat writes every byte where the model places it, and reads it from there *)
+LayoutChannelHeartbeat ==
+    \A at \in DOMAIN LaidChannelHeartbeat :
+        LET laid == LaidChannelHeartbeat[at]
+            read == DecodeChannelHeartbeat(laid.sent)
+        IN  /\ EncodeChannelHeartbeat(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Retransmission Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRetransmissionMessage ==
+    << [ value |-> [ retransmissionMessageChannelno |-> Placed(1, 2),
+                     resendtype                     |-> Placed(3, 1),
+                     applbegseqnum                  |-> Placed(4, 8),
+                     applendseqnum                  |-> Placed(12, 8),
+                     resendstatus                   |-> Placed(20, 1),
+                     rejecttext                     |-> Placed(21, 32) ],
+         sent  |-> Placed(1, 52) ] >>
+
+(* Retransmission Message writes every byte where the model places it, and reads it from there *)
+LayoutRetransmissionMessage ==
+    \A at \in DOMAIN LaidRetransmissionMessage :
+        LET laid == LaidRetransmissionMessage[at]
+            read == DecodeRetransmissionMessage(laid.sent)
+        IN  /\ EncodeRetransmissionMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market Status Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketStatusMessage ==
+    << [ value |-> [ marketStatusMessageSecuritytype |-> Placed(1, 1),
+                     tradsesmode                     |-> Placed(2, 1),
+                     tradingsessionid                |-> Placed(3, 8),
+                     totnorelatedsym                 |-> Placed(11, 4) ],
+         sent  |-> Placed(1, 14) ] >>
+
+(* Market Status Message writes every byte where the model places it, and reads it from there *)
+LayoutMarketStatusMessage ==
+    \A at \in DOMAIN LaidMarketStatusMessage :
+        LET laid == LaidMarketStatusMessage[at]
+            read == DecodeMarketStatusMessage(laid.sent)
+        IN  /\ EncodeMarketStatusMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Index Market Data Snapshot Entries laid out: what each field holds, and the bytes the model sends it as *)
+LaidIndexMarketDataSnapshotEntries ==
+    << [ value |-> [ indexMarketDataSnapshotEntriesMdentrytype |-> Placed(1, 2),
+                     indexMarketDataSnapshotEntriesMdentrypx   |-> Placed(3, 8) ],
+         sent  |-> Placed(1, 10) ] >>
+
+(* Index Market Data Snapshot Entries writes every byte where the model places it, and reads it from there *)
+LayoutIndexMarketDataSnapshotEntries ==
+    \A at \in DOMAIN LaidIndexMarketDataSnapshotEntries :
+        LET laid == LaidIndexMarketDataSnapshotEntries[at]
+            read == DecodeIndexMarketDataSnapshotEntries(laid.sent)
+        IN  /\ EncodeIndexMarketDataSnapshotEntries(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Index Market Data Snapshot Extension Fields laid out: what each field holds, and the bytes the model sends it as *)
+LaidIndexMarketDataSnapshotExtensionFields ==
+    << [ value |-> [ indexMarketDataSnapshotEntries |-> <<LaidIndexMarketDataSnapshotEntries[1].value, LaidIndexMarketDataSnapshotEntries[1].value>> ],
+         sent  |-> <<0, 2>> \o LaidIndexMarketDataSnapshotEntries[1].sent \o LaidIndexMarketDataSnapshotEntries[1].sent ] >>
+
+(* Index Market Data Snapshot Extension Fields writes every byte where the model places it, and reads it from there *)
+LayoutIndexMarketDataSnapshotExtensionFields ==
+    \A at \in DOMAIN LaidIndexMarketDataSnapshotExtensionFields :
+        LET laid == LaidIndexMarketDataSnapshotExtensionFields[at]
+            read == DecodeIndexMarketDataSnapshotExtensionFields(laid.sent)
+        IN  /\ EncodeIndexMarketDataSnapshotExtensionFields(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market Data Snapshot Entries laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketDataSnapshotEntries ==
+    << [ value |-> [ marketDataSnapshotEntriesMdentrytype |-> Placed(1, 2),
+                     marketDataSnapshotEntriesMdentrypx   |-> Placed(3, 8),
+                     mdentrysize                          |-> Placed(11, 8),
+                     mdentrypositionno                    |-> Placed(19, 1) ],
+         sent  |-> Placed(1, 19) ] >>
+
+(* Market Data Snapshot Entries writes every byte where the model places it, and reads it from there *)
+LayoutMarketDataSnapshotEntries ==
+    \A at \in DOMAIN LaidMarketDataSnapshotEntries :
+        LET laid == LaidMarketDataSnapshotEntries[at]
+            read == DecodeMarketDataSnapshotEntries(laid.sent)
+        IN  /\ EncodeMarketDataSnapshotEntries(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market Data Snapshot Extension Fields laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketDataSnapshotExtensionFields ==
+    << [ value |-> [ marketDataSnapshotEntries |-> <<LaidMarketDataSnapshotEntries[1].value, LaidMarketDataSnapshotEntries[1].value>> ],
+         sent  |-> <<0, 2>> \o LaidMarketDataSnapshotEntries[1].sent \o LaidMarketDataSnapshotEntries[1].sent ] >>
+
+(* Market Data Snapshot Extension Fields writes every byte where the model places it, and reads it from there *)
+LayoutMarketDataSnapshotExtensionFields ==
+    \A at \in DOMAIN LaidMarketDataSnapshotExtensionFields :
+        LET laid == LaidMarketDataSnapshotExtensionFields[at]
+            read == DecodeMarketDataSnapshotExtensionFields(laid.sent)
+        IN  /\ EncodeMarketDataSnapshotExtensionFields(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market Data Snapshot Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketDataSnapshotMessage ==
+    LET first ==
+            [ marketDataSnapshotMessageSecuritytype     |-> Placed(1, 1),
+              tradsesmode                               |-> Placed(2, 1),
+              tradedate                                 |-> Placed(3, 4),
+              lastupdatetime                            |-> Placed(7, 4),
+              securityid                                |-> Placed(16, 8),
+              symbol                                    |-> Placed(24, 8),
+              preclosepx                                |-> Placed(32, 8),
+              totalvolumetraded                         |-> Placed(40, 8),
+              numtrades                                 |-> Placed(48, 8),
+              marketDataSnapshotMessageTotalvaluetraded |-> Placed(56, 8),
+              tradingphasecode                          |-> Placed(64, 8),
+              marketDataSnapshotMessageExtendfields     |-> [tag |-> IndexMarketDataSnapshotExtensionFieldsCode, body |-> LaidIndexMarketDataSnapshotExtensionFields[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 10) \o <<77, 68, 48, 48, 49>> \o Placed(16, 56) \o LaidIndexMarketDataSnapshotExtensionFields[1].sent ],
+       [ value |-> [first EXCEPT !.marketDataSnapshotMessageExtendfields = [tag |-> MarketDataSnapshotExtensionFieldsCode, body |-> LaidMarketDataSnapshotExtensionFields[1].value]],
+         sent  |-> Placed(1, 10) \o <<77, 68, 48, 48, 50>> \o Placed(16, 56) \o LaidMarketDataSnapshotExtensionFields[1].sent ],
+       [ value |-> [first EXCEPT !.marketDataSnapshotMessageExtendfields = [tag |-> MarketDataSnapshotExtensionFieldsCode2, body |-> LaidMarketDataSnapshotExtensionFields[1].value]],
+         sent  |-> Placed(1, 10) \o <<77, 68, 48, 48, 51>> \o Placed(16, 56) \o LaidMarketDataSnapshotExtensionFields[1].sent ],
+       [ value |-> [first EXCEPT !.marketDataSnapshotMessageExtendfields = [tag |-> MarketDataSnapshotExtensionFieldsCode3, body |-> LaidMarketDataSnapshotExtensionFields[1].value]],
+         sent  |-> Placed(1, 10) \o <<77, 68, 48, 48, 52>> \o Placed(16, 56) \o LaidMarketDataSnapshotExtensionFields[1].sent ],
+       [ value |-> [first EXCEPT !.marketDataSnapshotMessageExtendfields = [tag |-> MarketDataSnapshotExtensionFieldsCode4, body |-> LaidMarketDataSnapshotExtensionFields[1].value]],
+         sent  |-> Placed(1, 10) \o <<77, 68, 49, 48, 49>> \o Placed(16, 56) \o LaidMarketDataSnapshotExtensionFields[1].sent ],
+       [ value |-> [first EXCEPT !.marketDataSnapshotMessageExtendfields = [tag |-> MarketDataSnapshotExtensionFieldsCode5, body |-> LaidMarketDataSnapshotExtensionFields[1].value]],
+         sent  |-> Placed(1, 10) \o <<77, 68, 49, 48, 50>> \o Placed(16, 56) \o LaidMarketDataSnapshotExtensionFields[1].sent ],
+       [ value |-> [first EXCEPT !.marketDataSnapshotMessageExtendfields = [tag |-> MarketDataSnapshotExtensionFieldsCode6, body |-> LaidMarketDataSnapshotExtensionFields[1].value]],
+         sent  |-> Placed(1, 10) \o <<77, 68, 51, 48, 49>> \o Placed(16, 56) \o LaidMarketDataSnapshotExtensionFields[1].sent ],
+       [ value |-> [first EXCEPT !.marketDataSnapshotMessageExtendfields = [tag |-> MarketDataSnapshotExtensionFieldsCode7, body |-> LaidMarketDataSnapshotExtensionFields[1].value]],
+         sent  |-> Placed(1, 10) \o <<77, 68, 50, 48, 49>> \o Placed(16, 56) \o LaidMarketDataSnapshotExtensionFields[1].sent ],
+       [ value |-> [first EXCEPT !.marketDataSnapshotMessageExtendfields = [tag |-> MarketDataSnapshotExtensionFieldsCode8, body |-> LaidMarketDataSnapshotExtensionFields[1].value]],
+         sent  |-> Placed(1, 10) \o <<77, 68, 69, 48, 49>> \o Placed(16, 56) \o LaidMarketDataSnapshotExtensionFields[1].sent ],
+       [ value |-> [first EXCEPT !.marketDataSnapshotMessageExtendfields = [tag |-> MarketDataSnapshotExtensionFieldsCode9, body |-> LaidMarketDataSnapshotExtensionFields[1].value]],
+         sent  |-> Placed(1, 10) \o <<77, 68, 50, 49, 48>> \o Placed(16, 56) \o LaidMarketDataSnapshotExtensionFields[1].sent ] >>
+
+(* Market Data Snapshot Message writes every byte where the model places it, and reads it from there *)
+LayoutMarketDataSnapshotMessage ==
+    \A at \in DOMAIN LaidMarketDataSnapshotMessage :
+        LET laid == LaidMarketDataSnapshotMessage[at]
+            read == DecodeMarketDataSnapshotMessage(laid.sent)
+        IN  /\ EncodeMarketDataSnapshotMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Tick-by-Tick Order Market Data Extension Fields laid out: what each field holds, and the bytes the model sends it as *)
+LaidTickbytickOrderMarketDataExtensionFields ==
+    << [ value |-> [ side                                                     |-> Placed(1, 1),
+                     quoteid                                                  |-> Placed(2, 18),
+                     memberid                                                 |-> Placed(20, 12),
+                     tradercode                                               |-> Placed(32, 12),
+                     fullamounttrade                                          |-> Placed(44, 1),
+                     settltype                                                |-> Placed(45, 1),
+                     contractmultiplier                                       |-> Placed(46, 4),
+                     expirationdays                                           |-> Placed(50, 2),
+                     tickbytickOrderMarketDataExtensionFieldsTotalvaluetraded |-> Placed(52, 8),
+                     basketid                                                 |-> Placed(60, 16),
+                     investorname                                             |-> Placed(76, 32),
+                     bidtranstype                                             |-> Placed(108, 1),
+                     bidexecinsttype                                          |-> Placed(109, 1),
+                     expiredate                                               |-> Placed(110, 4),
+                     secondaryorderid                                         |-> Placed(114, 18),
+                     minqty                                                   |-> Placed(132, 8) ],
+         sent  |-> Placed(1, 139) ] >>
+
+(* Tick-by-Tick Order Market Data Extension Fields writes every byte where the model places it, and reads it from there *)
+LayoutTickbytickOrderMarketDataExtensionFields ==
+    \A at \in DOMAIN LaidTickbytickOrderMarketDataExtensionFields :
+        LET laid == LaidTickbytickOrderMarketDataExtensionFields[at]
+            read == DecodeTickbytickOrderMarketDataExtensionFields(laid.sent)
+        IN  /\ EncodeTickbytickOrderMarketDataExtensionFields(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Tick-by-Tick Trade Market Data Extension Fields laid out: what each field holds, and the bytes the model sends it as *)
+LaidTickbytickTradeMarketDataExtensionFields ==
+    << [ value |-> [ bidapplseqnum                                            |-> Placed(1, 18),
+                     offerapplseqnum                                          |-> Placed(19, 18),
+                     tickbytickTradeMarketDataExtensionFieldsTotalvaluetraded |-> Placed(37, 8),
+                     trademethod                                              |-> Placed(45, 1),
+                     marginprice                                              |-> Placed(46, 8) ],
+         sent  |-> Placed(1, 53) ] >>
+
+(* Tick-by-Tick Trade Market Data Extension Fields writes every byte where the model places it, and reads it from there *)
+LayoutTickbytickTradeMarketDataExtensionFields ==
+    \A at \in DOMAIN LaidTickbytickTradeMarketDataExtensionFields :
+        LET laid == LaidTickbytickTradeMarketDataExtensionFields[at]
+            read == DecodeTickbytickTradeMarketDataExtensionFields(laid.sent)
+        IN  /\ EncodeTickbytickTradeMarketDataExtensionFields(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Tick-by-Tick Market Data Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTickbytickMarketDataMessage ==
+    LET first ==
+            [ tickbytickMarketDataMessageSecuritytype |-> Placed(1, 1),
+              tickbytickMarketDataMessageChannelno    |-> Placed(2, 2),
+              applseqnum                              |-> Placed(4, 8),
+              securityid                              |-> Placed(17, 8),
+              transacttime                            |-> Placed(25, 4),
+              exectype                                |-> Placed(29, 1),
+              price                                   |-> Placed(30, 8),
+              orderqty                                |-> Placed(38, 8),
+              tickbytickMarketDataMessageExtendfields |-> [tag |-> TickbytickOrderMarketDataExtensionFieldsCode, body |-> LaidTickbytickOrderMarketDataExtensionFields[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 11) \o <<77, 68, 50, 49, 49>> \o Placed(17, 29) \o LaidTickbytickOrderMarketDataExtensionFields[1].sent ],
+       [ value |-> [first EXCEPT !.tickbytickMarketDataMessageExtendfields = [tag |-> TickbytickOrderMarketDataExtensionFieldsCode2, body |-> LaidTickbytickOrderMarketDataExtensionFields[1].value]],
+         sent  |-> Placed(1, 11) \o <<77, 68, 50, 49, 50>> \o Placed(17, 29) \o LaidTickbytickOrderMarketDataExtensionFields[1].sent ],
+       [ value |-> [first EXCEPT !.tickbytickMarketDataMessageExtendfields = [tag |-> TickbytickOrderMarketDataExtensionFieldsCode3, body |-> LaidTickbytickOrderMarketDataExtensionFields[1].value]],
+         sent  |-> Placed(1, 11) \o <<77, 68, 50, 49, 51>> \o Placed(17, 29) \o LaidTickbytickOrderMarketDataExtensionFields[1].sent ],
+       [ value |-> [first EXCEPT !.tickbytickMarketDataMessageExtendfields = [tag |-> TickbytickOrderMarketDataExtensionFieldsCode4, body |-> LaidTickbytickOrderMarketDataExtensionFields[1].value]],
+         sent  |-> Placed(1, 11) \o <<77, 68, 50, 49, 52>> \o Placed(17, 29) \o LaidTickbytickOrderMarketDataExtensionFields[1].sent ],
+       [ value |-> [first EXCEPT !.tickbytickMarketDataMessageExtendfields = [tag |-> TickbytickOrderMarketDataExtensionFieldsCode5, body |-> LaidTickbytickOrderMarketDataExtensionFields[1].value]],
+         sent  |-> Placed(1, 11) \o <<77, 68, 50, 49, 53>> \o Placed(17, 29) \o LaidTickbytickOrderMarketDataExtensionFields[1].sent ],
+       [ value |-> [first EXCEPT !.tickbytickMarketDataMessageExtendfields = [tag |-> TickbytickOrderMarketDataExtensionFieldsCode6, body |-> LaidTickbytickOrderMarketDataExtensionFields[1].value]],
+         sent  |-> Placed(1, 11) \o <<77, 68, 50, 49, 54>> \o Placed(17, 29) \o LaidTickbytickOrderMarketDataExtensionFields[1].sent ],
+       [ value |-> [first EXCEPT !.tickbytickMarketDataMessageExtendfields = [tag |-> TickbytickTradeMarketDataExtensionFieldsCode, body |-> LaidTickbytickTradeMarketDataExtensionFields[1].value]],
+         sent  |-> Placed(1, 11) \o <<77, 68, 50, 49, 55>> \o Placed(17, 29) \o LaidTickbytickTradeMarketDataExtensionFields[1].sent ] >>
+
+(* Tick-by-Tick Market Data Message writes every byte where the model places it, and reads it from there *)
+LayoutTickbytickMarketDataMessage ==
+    \A at \in DOMAIN LaidTickbytickMarketDataMessage :
+        LET laid == LaidTickbytickMarketDataMessage[at]
+            read == DecodeTickbytickMarketDataMessage(laid.sent)
+        IN  /\ EncodeTickbytickMarketDataMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Standard Trailer laid out: what each field holds, and the bytes the model sends it as *)
+LaidStandardTrailer ==
+    << [ value |-> [ checksum |-> Placed(1, 4) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Standard Trailer writes every byte where the model places it, and reads it from there *)
+LayoutStandardTrailer ==
+    \A at \in DOMAIN LaidStandardTrailer :
+        LET laid == LaidStandardTrailer[at]
+            read == DecodeStandardTrailer(laid.sent)
+        IN  /\ EncodeStandardTrailer(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Binary Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidBinaryMessage ==
+    LET first ==
+            [ sendingtime     |-> Placed(5, 8),
+              msgseqnum       |-> Placed(13, 8),
+              messageBody     |-> [tag |-> LogonMessageCode, body |-> LaidLogonMessage[1].value],
+              standardTrailer |-> LaidStandardTrailer[1].value ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<83, 48, 48, 49>> \o Placed(5, 16) \o <<0, 0, 0, 74>> \o LaidLogonMessage[1].sent \o LaidStandardTrailer[1].sent ],
+       [ value |-> [first EXCEPT !.messageBody = [tag |-> LogoutMessageCode, body |-> LaidLogoutMessage[1].value]],
+         sent  |-> <<83, 48, 48, 50>> \o Placed(5, 16) \o <<0, 0, 1, 4>> \o LaidLogoutMessage[1].sent \o LaidStandardTrailer[1].sent ],
+       [ value |-> [first EXCEPT !.messageBody = [tag |-> HeartbeatMessageCode, body |-> [empty |-> 0]]],
+         sent  |-> <<83, 48, 48, 51>> \o Placed(5, 16) \o <<0, 0, 0, 0>> \o LaidStandardTrailer[1].sent ],
+       [ value |-> [first EXCEPT !.messageBody = [tag |-> ChannelHeartbeatCode, body |-> LaidChannelHeartbeat[1].value]],
+         sent  |-> <<80, 48, 48, 49>> \o Placed(5, 16) \o <<0, 0, 0, 12>> \o LaidChannelHeartbeat[1].sent \o LaidStandardTrailer[1].sent ],
+       [ value |-> [first EXCEPT !.messageBody = [tag |-> RetransmissionMessageCode, body |-> LaidRetransmissionMessage[1].value]],
+         sent  |-> <<80, 48, 48, 50>> \o Placed(5, 16) \o <<0, 0, 0, 52>> \o LaidRetransmissionMessage[1].sent \o LaidStandardTrailer[1].sent ],
+       [ value |-> [first EXCEPT !.messageBody = [tag |-> MarketStatusMessageCode, body |-> LaidMarketStatusMessage[1].value]],
+         sent  |-> <<77, 49, 48, 49>> \o Placed(5, 16) \o <<0, 0, 0, 14>> \o LaidMarketStatusMessage[1].sent \o LaidStandardTrailer[1].sent ],
+       [ value |-> [first EXCEPT !.messageBody = [tag |-> MarketDataSnapshotMessageCode, body |-> LaidMarketDataSnapshotMessage[1].value]],
+         sent  |-> <<77, 49, 48, 50>> \o Placed(5, 16) \o <<0, 0, 0, 93>> \o LaidMarketDataSnapshotMessage[1].sent \o LaidStandardTrailer[1].sent ],
+       [ value |-> [first EXCEPT !.messageBody = [tag |-> TickbytickMarketDataMessageCode, body |-> LaidTickbytickMarketDataMessage[1].value]],
+         sent  |-> <<77, 50, 48, 49>> \o Placed(5, 16) \o <<0, 0, 0, 184>> \o LaidTickbytickMarketDataMessage[1].sent \o LaidStandardTrailer[1].sent ] >>
+
+(* Binary Message writes every byte where the model places it, and reads it from there *)
+LayoutBinaryMessage ==
+    \A at \in DOMAIN LaidBinaryMessage :
+        LET laid == LaidBinaryMessage[at]
+            read == DecodeBinaryMessage(laid.sent)
+        IN  /\ EncodeBinaryMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    << [ value |-> [ binaryMessage |-> <<LaidBinaryMessage[1].value, LaidBinaryMessage[2].value>> ],
+         sent  |-> LaidBinaryMessage[1].sent \o LaidBinaryMessage[2].sent ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

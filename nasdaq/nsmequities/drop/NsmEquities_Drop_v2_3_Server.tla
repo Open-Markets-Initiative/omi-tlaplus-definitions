@@ -7,9 +7,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -2446,6 +2447,539 @@ ClosesServerFrame ==
     \A message \in CheckedServerFrame :
         LET body == EncodeServerFrameBody(message)
         IN  \A i \in 1 .. Len(body) : body[i] # 10
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+(* A byte of 10 would end what holds it, so it is written 128 further round *)
+Placed(first, width) ==
+    [index \in 1 .. width |->
+        LET held == (first + index - 1) % 256
+        IN  IF held \in {10} THEN (held + 128) % 256 ELSE held]
+
+(* Debug Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidDebugPacket ==
+    << [ value |-> [ text |-> Placed(1, 3) ],
+         sent  |-> Placed(1, 3) ] >>
+
+(* Debug Packet writes every byte where the model places it, and reads it from there *)
+LayoutDebugPacket ==
+    \A at \in DOMAIN LaidDebugPacket :
+        LET laid == LaidDebugPacket[at]
+            read == DecodeDebugPacket(laid.sent)
+        IN  /\ EncodeDebugPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Login Accepted Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidLoginAcceptedPacket ==
+    << [ value |-> [ acceptedSession        |-> Placed(1, 10),
+                     acceptedSequenceNumber |-> Placed(11, 20) ],
+         sent  |-> Placed(1, 30) ] >>
+
+(* Login Accepted Packet writes every byte where the model places it, and reads it from there *)
+LayoutLoginAcceptedPacket ==
+    \A at \in DOMAIN LaidLoginAcceptedPacket :
+        LET laid == LaidLoginAcceptedPacket[at]
+            read == DecodeLoginAcceptedPacket(laid.sent)
+        IN  /\ EncodeLoginAcceptedPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Login Rejected Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidLoginRejectedPacket ==
+    << [ value |-> [ rejectReasonCode |-> Placed(1, 1) ],
+         sent  |-> Placed(1, 1) ] >>
+
+(* Login Rejected Packet writes every byte where the model places it, and reads it from there *)
+LayoutLoginRejectedPacket ==
+    \A at \in DOMAIN LaidLoginRejectedPacket :
+        LET laid == LaidLoginRejectedPacket[at]
+            read == DecodeLoginRejectedPacket(laid.sent)
+        IN  /\ EncodeLoginRejectedPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* New Order Accepted Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidNewOrderAcceptedMessage ==
+    << [ value |-> [ separator1            |-> Placed(1, 1),
+                     source                |-> Placed(2, 6),
+                     separator2            |-> Placed(8, 1),
+                     orderToken            |-> Placed(9, 15),
+                     separator3            |-> Placed(24, 1),
+                     replacedToken         |-> Placed(25, 10),
+                     separator4            |-> Placed(35, 1),
+                     buySell               |-> Placed(36, 1),
+                     separator5            |-> Placed(37, 1),
+                     shares                |-> Placed(38, 6),
+                     separator6            |-> Placed(44, 1),
+                     stock                 |-> Placed(45, 8),
+                     separator7            |-> Placed(53, 1),
+                     price                 |-> Placed(54, 11),
+                     separator8            |-> Placed(65, 1),
+                     firm                  |-> Placed(66, 4),
+                     separator9            |-> Placed(70, 1),
+                     reference             |-> Placed(71, 12),
+                     separator10           |-> Placed(83, 1),
+                     timeInForce           |-> Placed(84, 12),
+                     separator11           |-> Placed(96, 1),
+                     capacity              |-> Placed(97, 1),
+                     separator12           |-> Placed(98, 1),
+                     liquidityCode         |-> Placed(99, 1),
+                     separator13           |-> Placed(100, 1),
+                     clearingCode          |-> Placed(101, 1),
+                     separator14           |-> Placed(102, 1),
+                     isoFlag               |-> Placed(103, 1),
+                     separator15           |-> Placed(104, 1),
+                     display               |-> Placed(105, 1),
+                     separator16           |-> Placed(106, 1),
+                     bboWeightingIndicator |-> Placed(107, 1),
+                     separator17           |-> Placed(108, 1),
+                     referencePrice        |-> Placed(109, 11),
+                     separator18           |-> Placed(120, 1),
+                     referencePriceType    |-> Placed(121, 1) ],
+         sent  |-> Placed(1, 121) ] >>
+
+(* New Order Accepted Message writes every byte where the model places it, and reads it from there *)
+LayoutNewOrderAcceptedMessage ==
+    \A at \in DOMAIN LaidNewOrderAcceptedMessage :
+        LET laid == LaidNewOrderAcceptedMessage[at]
+            read == DecodeNewOrderAcceptedMessage(laid.sent)
+        IN  /\ EncodeNewOrderAcceptedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Existing Order Executed Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidExistingOrderExecutedMessage ==
+    << [ value |-> [ separator1            |-> Placed(1, 1),
+                     source                |-> Placed(2, 6),
+                     separator2            |-> Placed(8, 1),
+                     orderToken            |-> Placed(9, 15),
+                     separator3            |-> Placed(24, 1),
+                     replacedToken         |-> Placed(25, 10),
+                     separator4            |-> Placed(35, 1),
+                     buySell               |-> Placed(36, 1),
+                     separator5            |-> Placed(37, 1),
+                     shares                |-> Placed(38, 6),
+                     separator6            |-> Placed(44, 1),
+                     stock                 |-> Placed(45, 8),
+                     separator7            |-> Placed(53, 1),
+                     price                 |-> Placed(54, 11),
+                     separator8            |-> Placed(65, 1),
+                     firm                  |-> Placed(66, 4),
+                     separator9            |-> Placed(70, 1),
+                     reference             |-> Placed(71, 12),
+                     separator10           |-> Placed(83, 1),
+                     matchNumber           |-> Placed(84, 12),
+                     separator11           |-> Placed(96, 1),
+                     capacity              |-> Placed(97, 1),
+                     separator12           |-> Placed(98, 1),
+                     liquidityCode         |-> Placed(99, 1),
+                     separator13           |-> Placed(100, 1),
+                     clearingCode          |-> Placed(101, 1),
+                     separator14           |-> Placed(102, 1),
+                     isoFlag               |-> Placed(103, 1),
+                     separator15           |-> Placed(104, 1),
+                     display               |-> Placed(105, 1),
+                     separator16           |-> Placed(106, 1),
+                     bboWeightingIndicator |-> Placed(107, 1),
+                     separator17           |-> Placed(108, 1),
+                     referencePrice        |-> Placed(109, 11),
+                     separator18           |-> Placed(120, 1),
+                     referencePriceType    |-> Placed(121, 1) ],
+         sent  |-> Placed(1, 121) ] >>
+
+(* Existing Order Executed Message writes every byte where the model places it, and reads it from there *)
+LayoutExistingOrderExecutedMessage ==
+    \A at \in DOMAIN LaidExistingOrderExecutedMessage :
+        LET laid == LaidExistingOrderExecutedMessage[at]
+            read == DecodeExistingOrderExecutedMessage(laid.sent)
+        IN  /\ EncodeExistingOrderExecutedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Existing Order Canceled Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidExistingOrderCanceledMessage ==
+    << [ value |-> [ separator1            |-> Placed(1, 1),
+                     source                |-> Placed(2, 6),
+                     separator2            |-> Placed(8, 1),
+                     orderToken            |-> Placed(9, 15),
+                     separator3            |-> Placed(24, 1),
+                     replacedToken         |-> Placed(25, 10),
+                     separator4            |-> Placed(35, 1),
+                     buySell               |-> Placed(36, 1),
+                     separator5            |-> Placed(37, 1),
+                     shares                |-> Placed(38, 6),
+                     separator6            |-> Placed(44, 1),
+                     stock                 |-> Placed(45, 8),
+                     separator7            |-> Placed(53, 1),
+                     price                 |-> Placed(54, 11),
+                     separator8            |-> Placed(65, 1),
+                     firm                  |-> Placed(66, 4),
+                     separator9            |-> Placed(70, 1),
+                     reference             |-> Placed(71, 12),
+                     separator10           |-> Placed(83, 1),
+                     timeInForce           |-> Placed(84, 12),
+                     separator11           |-> Placed(96, 1),
+                     capacity              |-> Placed(97, 1),
+                     separator12           |-> Placed(98, 1),
+                     cancelReason          |-> Placed(99, 1),
+                     separator13           |-> Placed(100, 1),
+                     clearingCode          |-> Placed(101, 1),
+                     separator14           |-> Placed(102, 1),
+                     isoFlag               |-> Placed(103, 1),
+                     separator15           |-> Placed(104, 1),
+                     display               |-> Placed(105, 1),
+                     separator16           |-> Placed(106, 1),
+                     bboWeightingIndicator |-> Placed(107, 1),
+                     separator17           |-> Placed(108, 1),
+                     referencePrice        |-> Placed(109, 11),
+                     separator18           |-> Placed(120, 1),
+                     referencePriceType    |-> Placed(121, 1) ],
+         sent  |-> Placed(1, 121) ] >>
+
+(* Existing Order Canceled Message writes every byte where the model places it, and reads it from there *)
+LayoutExistingOrderCanceledMessage ==
+    \A at \in DOMAIN LaidExistingOrderCanceledMessage :
+        LET laid == LaidExistingOrderCanceledMessage[at]
+            read == DecodeExistingOrderCanceledMessage(laid.sent)
+        IN  /\ EncodeExistingOrderCanceledMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Previous Execution Broken Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidPreviousExecutionBrokenMessage ==
+    << [ value |-> [ separator1            |-> Placed(1, 1),
+                     source                |-> Placed(2, 6),
+                     separator2            |-> Placed(8, 1),
+                     orderToken            |-> Placed(9, 15),
+                     separator3            |-> Placed(24, 1),
+                     replacedToken         |-> Placed(25, 10),
+                     separator4            |-> Placed(35, 1),
+                     buySell               |-> Placed(36, 1),
+                     separator5            |-> Placed(37, 1),
+                     shares                |-> Placed(38, 6),
+                     separator6            |-> Placed(44, 1),
+                     stock                 |-> Placed(45, 8),
+                     separator7            |-> Placed(53, 1),
+                     price                 |-> Placed(54, 11),
+                     separator8            |-> Placed(65, 1),
+                     firm                  |-> Placed(66, 4),
+                     separator9            |-> Placed(70, 1),
+                     reference             |-> Placed(71, 12),
+                     separator10           |-> Placed(83, 1),
+                     matchNumber           |-> Placed(84, 12),
+                     separator11           |-> Placed(96, 1),
+                     capacity              |-> Placed(97, 1),
+                     separator12           |-> Placed(98, 1),
+                     liquidityCode         |-> Placed(99, 1),
+                     separator13           |-> Placed(100, 1),
+                     clearingCode          |-> Placed(101, 1),
+                     separator14           |-> Placed(102, 1),
+                     isoFlag               |-> Placed(103, 1),
+                     separator15           |-> Placed(104, 1),
+                     display               |-> Placed(105, 1),
+                     separator16           |-> Placed(106, 1),
+                     bboWeightingIndicator |-> Placed(107, 1),
+                     separator17           |-> Placed(108, 1),
+                     referencePrice        |-> Placed(109, 11),
+                     separator18           |-> Placed(120, 1),
+                     referencePriceType    |-> Placed(121, 1) ],
+         sent  |-> Placed(1, 121) ] >>
+
+(* Previous Execution Broken Message writes every byte where the model places it, and reads it from there *)
+LayoutPreviousExecutionBrokenMessage ==
+    \A at \in DOMAIN LaidPreviousExecutionBrokenMessage :
+        LET laid == LaidPreviousExecutionBrokenMessage[at]
+            read == DecodePreviousExecutionBrokenMessage(laid.sent)
+        IN  /\ EncodePreviousExecutionBrokenMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Existing Order Replaced Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidExistingOrderReplacedMessage ==
+    << [ value |-> [ separator1            |-> Placed(1, 1),
+                     source                |-> Placed(2, 6),
+                     separator2            |-> Placed(8, 1),
+                     orderToken            |-> Placed(9, 15),
+                     separator3            |-> Placed(24, 1),
+                     replacedToken         |-> Placed(25, 10),
+                     separator4            |-> Placed(35, 1),
+                     buySell               |-> Placed(36, 1),
+                     separator5            |-> Placed(37, 1),
+                     shares                |-> Placed(38, 6),
+                     separator6            |-> Placed(44, 1),
+                     stock                 |-> Placed(45, 8),
+                     separator7            |-> Placed(53, 1),
+                     price                 |-> Placed(54, 11),
+                     separator8            |-> Placed(65, 1),
+                     firm                  |-> Placed(66, 4),
+                     separator9            |-> Placed(70, 1),
+                     reference             |-> Placed(71, 12),
+                     separator10           |-> Placed(83, 1),
+                     timeInForce           |-> Placed(84, 12),
+                     separator11           |-> Placed(96, 1),
+                     capacity              |-> Placed(97, 1),
+                     separator12           |-> Placed(98, 1),
+                     liquidityCode         |-> Placed(99, 1),
+                     separator13           |-> Placed(100, 1),
+                     clearingCode          |-> Placed(101, 1),
+                     separator14           |-> Placed(102, 1),
+                     isoFlag               |-> Placed(103, 1),
+                     separator15           |-> Placed(104, 1),
+                     display               |-> Placed(105, 1),
+                     separator16           |-> Placed(106, 1),
+                     bboWeightingIndicator |-> Placed(107, 1),
+                     separator17           |-> Placed(108, 1),
+                     referencePrice        |-> Placed(109, 11),
+                     separator18           |-> Placed(120, 1),
+                     referencePriceType    |-> Placed(121, 1) ],
+         sent  |-> Placed(1, 121) ] >>
+
+(* Existing Order Replaced Message writes every byte where the model places it, and reads it from there *)
+LayoutExistingOrderReplacedMessage ==
+    \A at \in DOMAIN LaidExistingOrderReplacedMessage :
+        LET laid == LaidExistingOrderReplacedMessage[at]
+            read == DecodeExistingOrderReplacedMessage(laid.sent)
+        IN  /\ EncodeExistingOrderReplacedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Existing Order Modified Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidExistingOrderModifiedMessage ==
+    << [ value |-> [ separator1            |-> Placed(1, 1),
+                     source                |-> Placed(2, 6),
+                     separator2            |-> Placed(8, 1),
+                     orderToken            |-> Placed(9, 15),
+                     separator3            |-> Placed(24, 1),
+                     replacedToken         |-> Placed(25, 10),
+                     separator4            |-> Placed(35, 1),
+                     buySell               |-> Placed(36, 1),
+                     separator5            |-> Placed(37, 1),
+                     shares                |-> Placed(38, 6),
+                     separator6            |-> Placed(44, 1),
+                     stock                 |-> Placed(45, 8),
+                     separator7            |-> Placed(53, 1),
+                     price                 |-> Placed(54, 11),
+                     separator8            |-> Placed(65, 1),
+                     firm                  |-> Placed(66, 4),
+                     separator9            |-> Placed(70, 1),
+                     reference             |-> Placed(71, 12),
+                     separator10           |-> Placed(83, 1),
+                     timeInForce           |-> Placed(84, 12),
+                     separator11           |-> Placed(96, 1),
+                     capacity              |-> Placed(97, 1),
+                     separator12           |-> Placed(98, 1),
+                     liquidityCode         |-> Placed(99, 1),
+                     separator13           |-> Placed(100, 1),
+                     clearingCode          |-> Placed(101, 1),
+                     separator14           |-> Placed(102, 1),
+                     isoFlag               |-> Placed(103, 1),
+                     separator15           |-> Placed(104, 1),
+                     display               |-> Placed(105, 1),
+                     separator16           |-> Placed(106, 1),
+                     bboWeightingIndicator |-> Placed(107, 1),
+                     separator17           |-> Placed(108, 1),
+                     referencePrice        |-> Placed(109, 11),
+                     separator18           |-> Placed(120, 1),
+                     referencePriceType    |-> Placed(121, 1) ],
+         sent  |-> Placed(1, 121) ] >>
+
+(* Existing Order Modified Message writes every byte where the model places it, and reads it from there *)
+LayoutExistingOrderModifiedMessage ==
+    \A at \in DOMAIN LaidExistingOrderModifiedMessage :
+        LET laid == LaidExistingOrderModifiedMessage[at]
+            read == DecodeExistingOrderModifiedMessage(laid.sent)
+        IN  /\ EncodeExistingOrderModifiedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Existing Order Cancelled Aiq Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidExistingOrderCancelledAiqMessage ==
+    << [ value |-> [ separator1            |-> Placed(1, 1),
+                     source                |-> Placed(2, 6),
+                     separator2            |-> Placed(8, 1),
+                     orderToken            |-> Placed(9, 15),
+                     separator3            |-> Placed(24, 1),
+                     replacedToken         |-> Placed(25, 10),
+                     separator4            |-> Placed(35, 1),
+                     buySell               |-> Placed(36, 1),
+                     separator5            |-> Placed(37, 1),
+                     shares                |-> Placed(38, 6),
+                     separator6            |-> Placed(44, 1),
+                     stock                 |-> Placed(45, 8),
+                     separator7            |-> Placed(53, 1),
+                     price                 |-> Placed(54, 11),
+                     separator8            |-> Placed(65, 1),
+                     firm                  |-> Placed(66, 4),
+                     separator9            |-> Placed(70, 1),
+                     reference             |-> Placed(71, 12),
+                     separator10           |-> Placed(83, 1),
+                     timeInForce           |-> Placed(84, 12),
+                     separator11           |-> Placed(96, 1),
+                     capacity              |-> Placed(97, 1),
+                     separator12           |-> Placed(98, 1),
+                     cancelReason          |-> Placed(99, 1),
+                     separator13           |-> Placed(100, 1),
+                     clearingCode          |-> Placed(101, 1),
+                     separator14           |-> Placed(102, 1),
+                     isoFlag               |-> Placed(103, 1),
+                     separator15           |-> Placed(104, 1),
+                     display               |-> Placed(105, 1),
+                     separator16           |-> Placed(106, 1),
+                     bboWeightingIndicator |-> Placed(107, 1),
+                     separator17           |-> Placed(108, 1),
+                     referencePrice        |-> Placed(109, 11),
+                     separator18           |-> Placed(120, 1),
+                     referencePriceType    |-> Placed(121, 1) ],
+         sent  |-> Placed(1, 121) ] >>
+
+(* Existing Order Cancelled Aiq Message writes every byte where the model places it, and reads it from there *)
+LayoutExistingOrderCancelledAiqMessage ==
+    \A at \in DOMAIN LaidExistingOrderCancelledAiqMessage :
+        LET laid == LaidExistingOrderCancelledAiqMessage[at]
+            read == DecodeExistingOrderCancelledAiqMessage(laid.sent)
+        IN  /\ EncodeExistingOrderCancelledAiqMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Correction Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeCorrectionMessage ==
+    << [ value |-> [ separator1            |-> Placed(1, 1),
+                     source                |-> Placed(2, 6),
+                     separator2            |-> Placed(8, 1),
+                     orderToken            |-> Placed(9, 15),
+                     separator3            |-> Placed(24, 1),
+                     replacedToken         |-> Placed(25, 10),
+                     separator4            |-> Placed(35, 1),
+                     buySell               |-> Placed(36, 1),
+                     separator5            |-> Placed(37, 1),
+                     shares                |-> Placed(38, 6),
+                     separator6            |-> Placed(44, 1),
+                     stock                 |-> Placed(45, 8),
+                     separator7            |-> Placed(53, 1),
+                     price                 |-> Placed(54, 11),
+                     separator8            |-> Placed(65, 1),
+                     firm                  |-> Placed(66, 4),
+                     separator9            |-> Placed(70, 1),
+                     reference             |-> Placed(71, 12),
+                     separator10           |-> Placed(83, 1),
+                     matchNumber           |-> Placed(84, 12),
+                     separator11           |-> Placed(96, 1),
+                     capacity              |-> Placed(97, 1),
+                     separator12           |-> Placed(98, 1),
+                     liquidityCode         |-> Placed(99, 1),
+                     separator13           |-> Placed(100, 1),
+                     clearingCode          |-> Placed(101, 1),
+                     separator14           |-> Placed(102, 1),
+                     isoFlag               |-> Placed(103, 1),
+                     separator15           |-> Placed(104, 1),
+                     display               |-> Placed(105, 1),
+                     separator16           |-> Placed(106, 1),
+                     bboWeightingIndicator |-> Placed(107, 1),
+                     separator17           |-> Placed(108, 1),
+                     referencePrice        |-> Placed(109, 11),
+                     separator18           |-> Placed(120, 1),
+                     referencePriceType    |-> Placed(121, 1) ],
+         sent  |-> Placed(1, 121) ] >>
+
+(* Trade Correction Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeCorrectionMessage ==
+    \A at \in DOMAIN LaidTradeCorrectionMessage :
+        LET laid == LaidTradeCorrectionMessage[at]
+            read == DecodeTradeCorrectionMessage(laid.sent)
+        IN  /\ EncodeTradeCorrectionMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sequenced Data Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidSequencedDataPacket ==
+    LET first ==
+            [ timeStamp        |-> Placed(1, 9),
+              comma            |-> Placed(10, 1),
+              sequencedMessage |-> [tag |-> NewOrderAcceptedMessageCode, body |-> LaidNewOrderAcceptedMessage[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 10) \o <<65>> \o LaidNewOrderAcceptedMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> ExistingOrderExecutedMessageCode, body |-> LaidExistingOrderExecutedMessage[1].value]],
+         sent  |-> Placed(1, 10) \o <<69>> \o LaidExistingOrderExecutedMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> ExistingOrderCanceledMessageCode, body |-> LaidExistingOrderCanceledMessage[1].value]],
+         sent  |-> Placed(1, 10) \o <<88>> \o LaidExistingOrderCanceledMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> PreviousExecutionBrokenMessageCode, body |-> LaidPreviousExecutionBrokenMessage[1].value]],
+         sent  |-> Placed(1, 10) \o <<66>> \o LaidPreviousExecutionBrokenMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> ExistingOrderReplacedMessageCode, body |-> LaidExistingOrderReplacedMessage[1].value]],
+         sent  |-> Placed(1, 10) \o <<85>> \o LaidExistingOrderReplacedMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> ExistingOrderModifiedMessageCode, body |-> LaidExistingOrderModifiedMessage[1].value]],
+         sent  |-> Placed(1, 10) \o <<77>> \o LaidExistingOrderModifiedMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> ExistingOrderCancelledAiqMessageCode, body |-> LaidExistingOrderCancelledAiqMessage[1].value]],
+         sent  |-> Placed(1, 10) \o <<89>> \o LaidExistingOrderCancelledAiqMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> TradeCorrectionMessageCode, body |-> LaidTradeCorrectionMessage[1].value]],
+         sent  |-> Placed(1, 10) \o <<67>> \o LaidTradeCorrectionMessage[1].sent ] >>
+
+(* Sequenced Data Packet writes every byte where the model places it, and reads it from there *)
+LayoutSequencedDataPacket ==
+    \A at \in DOMAIN LaidSequencedDataPacket :
+        LET laid == LaidSequencedDataPacket[at]
+            read == DecodeSequencedDataPacket(laid.sent)
+        IN  /\ EncodeSequencedDataPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Frame laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerFrame ==
+    << [ value |-> [ serverPayload |-> [tag |-> DebugPacketCode, body |-> LaidDebugPacket[1].value] ],
+         sent  |-> <<43>> \o LaidDebugPacket[1].sent \o <<10>> ],
+       [ value |-> [ serverPayload |-> [tag |-> LoginAcceptedPacketCode, body |-> LaidLoginAcceptedPacket[1].value] ],
+         sent  |-> <<65>> \o LaidLoginAcceptedPacket[1].sent \o <<10>> ],
+       [ value |-> [ serverPayload |-> [tag |-> LoginRejectedPacketCode, body |-> LaidLoginRejectedPacket[1].value] ],
+         sent  |-> <<74>> \o LaidLoginRejectedPacket[1].sent \o <<10>> ],
+       [ value |-> [ serverPayload |-> [tag |-> SequencedDataPacketCode, body |-> LaidSequencedDataPacket[1].value] ],
+         sent  |-> <<83>> \o LaidSequencedDataPacket[1].sent \o <<10>> ] >>
+
+(* Server Frame writes every byte where the model places it, and reads it from there *)
+LayoutServerFrame ==
+    \A at \in DOMAIN LaidServerFrame :
+        LET laid == LaidServerFrame[at]
+            read == DecodeServerFrame(laid.sent)
+        IN  /\ EncodeServerFrame(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerPacket ==
+    << [ value |-> [ serverFrame |-> <<LaidServerFrame[1].value, LaidServerFrame[2].value>> ],
+         sent  |-> LaidServerFrame[1].sent \o LaidServerFrame[2].sent ] >>
+
+(* Server Packet writes every byte where the model places it, and reads it from there *)
+LayoutServerPacket ==
+    \A at \in DOMAIN LaidServerPacket :
+        LET laid == LaidServerPacket[at]
+            read == DecodeServerPacket(laid.sent)
+        IN  /\ EncodeServerPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

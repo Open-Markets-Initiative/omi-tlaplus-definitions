@@ -5,8 +5,8 @@
 
 | Division | [Protocol][Omi.Eex.Protocol.Definitions] | [Encoding][Omi.Encoding.Definitions] | Version | Date | Size | [Deployment][Omi.Glossary.Deployment] | [Testing][Omi.Glossary.Testing] | [Documentation][Omi.Eex.Specifications] |
 | --- | --- | --- | --- | ---: | ---: | --- | --- | --- |
-| [EexDerivatives][EexDerivatives.Exchange] | [Eobi][Eex.EexDerivatives.Eobi] | [Fbe][Omi.Encoding.Fbe] | [13.0][Eex.EexDerivatives.Eobi.Fbe.v13.0.Definition] | 8/27/2024 | 3,322 | [Deprecated][Omi.Glossary.Deployment.Deprecated] | [Untested][Omi.Glossary.Testing.Untested] | [url][Eex.EexDerivatives.Eobi.Fbe.v13.0.Url] - [pdf][Eex.EexDerivatives.Eobi.Fbe.v13.0.Pdf] - [xml][Eex.EexDerivatives.Eobi.Fbe.v13.0.Xml] |
-| [EexDerivatives][EexDerivatives.Exchange] | [Eobi][Eex.EexDerivatives.Eobi] | [Fbe][Omi.Encoding.Fbe] | [14.1][Eex.EexDerivatives.Eobi.Fbe.v14.1.Definition] | 3/20/2026 | 3,334 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Eex.EexDerivatives.Eobi.Fbe.v14.1.Url] - [pdf][Eex.EexDerivatives.Eobi.Fbe.v14.1.Pdf] - [xml][Eex.EexDerivatives.Eobi.Fbe.v14.1.Xml] |
+| [EexDerivatives][EexDerivatives.Exchange] | [Eobi][Eex.EexDerivatives.Eobi] | [Fbe][Omi.Encoding.Fbe] | [13.0][Eex.EexDerivatives.Eobi.Fbe.v13.0.Definition] | 8/27/2024 | 4,276 | [Deprecated][Omi.Glossary.Deployment.Deprecated] | [Untested][Omi.Glossary.Testing.Untested] | [url][Eex.EexDerivatives.Eobi.Fbe.v13.0.Url] - [pdf][Eex.EexDerivatives.Eobi.Fbe.v13.0.Pdf] - [xml][Eex.EexDerivatives.Eobi.Fbe.v13.0.Xml] |
+| [EexDerivatives][EexDerivatives.Exchange] | [Eobi][Eex.EexDerivatives.Eobi] | [Fbe][Omi.Encoding.Fbe] | [14.1][Eex.EexDerivatives.Eobi.Fbe.v14.1.Definition] | 3/20/2026 | 4,290 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Eex.EexDerivatives.Eobi.Fbe.v14.1.Url] - [pdf][Eex.EexDerivatives.Eobi.Fbe.v14.1.Pdf] - [xml][Eex.EexDerivatives.Eobi.Fbe.v14.1.Xml] |
 
 
 <p align="center"><a href="https://www.eex.com" title="European Energy Exchange Website"><img src="https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/raw/main/About/Icons/Website.png" alt="Website" width="32" height="32"></a>&nbsp;&nbsp;<a href="https://en.wikipedia.org/wiki/European_Energy_Exchange" title="European Energy Exchange on Wikipedia"><img src="https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/raw/main/About/Icons/Wikipedia.png" alt="Wikipedia" width="32" height="32"></a></p>
@@ -25,7 +25,7 @@
 [Omi.Glossary.Testing.Beta]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol has not been tested and structure is speculative"
 [Omi.Glossary.Testing.Untested]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol has not been tested on live data"
 [Omi.Glossary.Testing.Unavailable]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol does not state a testing status"
-[Omi.Encoding.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Protocols/ReadMe.md "Encoding Directory"
+[Omi.Encoding.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Protocols/README.md "Encoding Directory"
 [Omi.Eex.Protocol.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Eex/Protocols "Eex Protocol Directory"
 [Omi.Eex.Specifications]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Eex/Specifications "Eex Specifications Directory"
 [Omi.Encoding.Fbe]: https://github.com/Open-Markets-Initiative/Directory/blob/main/Protocols/Fbe.md "Fbe Encoding"

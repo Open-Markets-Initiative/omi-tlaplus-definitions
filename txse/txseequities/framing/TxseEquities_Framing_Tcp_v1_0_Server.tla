@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -400,6 +401,107 @@ FramesServerRakeTcpMessage ==
     \A message \in CheckedServerRakeTcpMessage :
         LET bytes == EncodeServerRakeTcpMessage(message)
         IN  DecodeUIntLE(SubSeq(bytes, 1, 2)) = Len(bytes) - 2
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Debug Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDebugMessage ==
+    << [ value |-> [ text |-> Placed(1, 3) ],
+         sent  |-> Placed(1, 3) ] >>
+
+(* Debug Message writes every byte where the model places it, and reads it from there *)
+LayoutDebugMessage ==
+    \A at \in DOMAIN LaidDebugMessage :
+        LET laid == LaidDebugMessage[at]
+            read == DecodeDebugMessage(laid.sent)
+        IN  /\ EncodeDebugMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Logon Response Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLogonResponseMessage ==
+    << [ value |-> [ session                    |-> Placed(1, 8),
+                     nextSequenceNumber         |-> Placed(9, 8),
+                     highestKnownSequenceNumber |-> Placed(17, 8),
+                     logonResponseCode          |-> Placed(25, 1),
+                     numberStreamIds            |-> Placed(26, 1),
+                     instance                   |-> Placed(27, 4) ],
+         sent  |-> Placed(1, 30) ] >>
+
+(* Logon Response Message writes every byte where the model places it, and reads it from there *)
+LayoutLogonResponseMessage ==
+    \A at \in DOMAIN LaidLogonResponseMessage :
+        LET laid == LaidLogonResponseMessage[at]
+            read == DecodeLogonResponseMessage(laid.sent)
+        IN  /\ EncodeLogonResponseMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Tcp Sequenced Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTcpSequencedMessage ==
+    << [ value |-> [ streamId         |-> Placed(1, 1),
+                     messageType      |-> Placed(2, 1),
+                     sequencedMessage |-> Placed(3, 3) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* Tcp Sequenced Message writes every byte where the model places it, and reads it from there *)
+LayoutTcpSequencedMessage ==
+    \A at \in DOMAIN LaidTcpSequencedMessage :
+        LET laid == LaidTcpSequencedMessage[at]
+            read == DecodeTcpSequencedMessage(laid.sent)
+        IN  /\ EncodeTcpSequencedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Rake Tcp Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerRakeTcpMessage ==
+    << [ value |-> [ serverPayload |-> [tag |-> DebugMessageCode, body |-> LaidDebugMessage[1].value] ],
+         sent  |-> <<4, 0, 48>> \o LaidDebugMessage[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> EndOfSessionMessageCode, body |-> [empty |-> 0]] ],
+         sent  |-> <<1, 0, 52>> ],
+       [ value |-> [ serverPayload |-> [tag |-> LogonResponseMessageCode, body |-> LaidLogonResponseMessage[1].value] ],
+         sent  |-> <<31, 0, 49>> \o LaidLogonResponseMessage[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> TcpSequencedMessageCode, body |-> LaidTcpSequencedMessage[1].value] ],
+         sent  |-> <<6, 0, 50>> \o LaidTcpSequencedMessage[1].sent ] >>
+
+(* Server Rake Tcp Message writes every byte where the model places it, and reads it from there *)
+LayoutServerRakeTcpMessage ==
+    \A at \in DOMAIN LaidServerRakeTcpMessage :
+        LET laid == LaidServerRakeTcpMessage[at]
+            read == DecodeServerRakeTcpMessage(laid.sent)
+        IN  /\ EncodeServerRakeTcpMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerPacket ==
+    << [ value |-> [ serverRakeTcpMessage |-> <<LaidServerRakeTcpMessage[1].value, LaidServerRakeTcpMessage[2].value>> ],
+         sent  |-> LaidServerRakeTcpMessage[1].sent \o LaidServerRakeTcpMessage[2].sent ] >>
+
+(* Server Packet writes every byte where the model places it, and reads it from there *)
+LayoutServerPacket ==
+    \A at \in DOMAIN LaidServerPacket :
+        LET laid == LaidServerPacket[at]
+            read == DecodeServerPacket(laid.sent)
+        IN  /\ EncodeServerPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

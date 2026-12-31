@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -3284,10 +3285,7 @@ BondKtbIndexTermStructureMessageCode == <<75, 56, 48, 48, 48>>  \* "K8000"
 BondIndexKrxMessageCode == <<73, 71, 48, 48, 48>>  \* "IG000"
 EquityDerivativesUnderlyingSnapshotKospiMessageCode == <<66, 50, 48, 49, 83>>  \* "B201S"
 EquityDerivativesUnderlyingSnapshotKosdaqMessageCode == <<66, 50, 48, 49, 81>>  \* "B201Q"
-EquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessageCode == <<66, 50, 48, 50, 83>>  \* "B202S"
-EquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessageCode2 == <<66, 50, 48, 51, 83>>  \* "B203S"
-EquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessageCode3 == <<66, 50, 48, 52, 83>>  \* "B204S"
-EquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessageCode4 == <<66, 50, 48, 53, 83>>  \* "B205S"
+EquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessageCode == <<66, 50, 48, 51, 83>>  \* "B203S"
 SecuritiesEquitiesBatchDataMessageCode == <<65, 48, 48, 49, 83>>  \* "A001S"
 SecuritiesEquitiesBatchDataMessageCode2 == <<65, 48, 48, 50, 83>>  \* "A002S"
 SecuritiesEquitiesBatchDataMessageCode3 == <<65, 48, 48, 51, 83>>  \* "A003S"
@@ -3350,9 +3348,6 @@ Payload ==
         \cup [ tag : {EquityDerivativesUnderlyingSnapshotKospiMessageCode}, body : EquityDerivativesUnderlyingSnapshotKospiMessage ]
         \cup [ tag : {EquityDerivativesUnderlyingSnapshotKosdaqMessageCode}, body : EquityDerivativesUnderlyingSnapshotKosdaqMessage ]
         \cup [ tag : {EquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessageCode}, body : EquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessage ]
-        \cup [ tag : {EquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessageCode2}, body : EquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessage ]
-        \cup [ tag : {EquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessageCode3}, body : EquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessage ]
-        \cup [ tag : {EquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessageCode4}, body : EquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessage ]
         \cup [ tag : {SecuritiesEquitiesBatchDataMessageCode}, body : SecuritiesEquitiesBatchDataMessage ]
         \cup [ tag : {SecuritiesEquitiesBatchDataMessageCode2}, body : SecuritiesEquitiesBatchDataMessage ]
         \cup [ tag : {SecuritiesEquitiesBatchDataMessageCode3}, body : SecuritiesEquitiesBatchDataMessage ]
@@ -3415,9 +3410,6 @@ EncodePayload(message) ==
       [] message.tag = EquityDerivativesUnderlyingSnapshotKospiMessageCode -> EncodeEquityDerivativesUnderlyingSnapshotKospiMessage(message.body)
       [] message.tag = EquityDerivativesUnderlyingSnapshotKosdaqMessageCode -> EncodeEquityDerivativesUnderlyingSnapshotKosdaqMessage(message.body)
       [] message.tag = EquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessageCode -> EncodeEquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessage(message.body)
-      [] message.tag = EquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessageCode2 -> EncodeEquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessage(message.body)
-      [] message.tag = EquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessageCode3 -> EncodeEquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessage(message.body)
-      [] message.tag = EquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessageCode4 -> EncodeEquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessage(message.body)
       [] message.tag = SecuritiesEquitiesBatchDataMessageCode -> EncodeSecuritiesEquitiesBatchDataMessage(message.body)
       [] message.tag = SecuritiesEquitiesBatchDataMessageCode2 -> EncodeSecuritiesEquitiesBatchDataMessage(message.body)
       [] message.tag = SecuritiesEquitiesBatchDataMessageCode3 -> EncodeSecuritiesEquitiesBatchDataMessage(message.body)
@@ -3481,9 +3473,6 @@ DecodePayload(tag, bytes) ==
               [] tag = EquityDerivativesUnderlyingSnapshotKospiMessageCode -> DecodeEquityDerivativesUnderlyingSnapshotKospiMessage(bytes)
               [] tag = EquityDerivativesUnderlyingSnapshotKosdaqMessageCode -> DecodeEquityDerivativesUnderlyingSnapshotKosdaqMessage(bytes)
               [] tag = EquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessageCode -> DecodeEquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessage(bytes)
-              [] tag = EquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessageCode2 -> DecodeEquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessage(bytes)
-              [] tag = EquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessageCode3 -> DecodeEquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessage(bytes)
-              [] tag = EquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessageCode4 -> DecodeEquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessage(bytes)
               [] tag = SecuritiesEquitiesBatchDataMessageCode -> DecodeSecuritiesEquitiesBatchDataMessage(bytes)
               [] tag = SecuritiesEquitiesBatchDataMessageCode2 -> DecodeSecuritiesEquitiesBatchDataMessage(bytes)
               [] tag = SecuritiesEquitiesBatchDataMessageCode3 -> DecodeSecuritiesEquitiesBatchDataMessage(bytes)
@@ -3551,9 +3540,6 @@ CheckedPayload ==
         \cup { [tag |-> EquityDerivativesUnderlyingSnapshotKospiMessageCode, body |-> one] : one \in CheckedEquityDerivativesUnderlyingSnapshotKospiMessage }
         \cup { [tag |-> EquityDerivativesUnderlyingSnapshotKosdaqMessageCode, body |-> one] : one \in CheckedEquityDerivativesUnderlyingSnapshotKosdaqMessage }
         \cup { [tag |-> EquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessageCode, body |-> one] : one \in CheckedEquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessage }
-        \cup { [tag |-> EquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessageCode2, body |-> one] : one \in CheckedEquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessage }
-        \cup { [tag |-> EquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessageCode3, body |-> one] : one \in CheckedEquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessage }
-        \cup { [tag |-> EquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessageCode4, body |-> one] : one \in CheckedEquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessage }
         \cup { [tag |-> SecuritiesEquitiesBatchDataMessageCode, body |-> one] : one \in CheckedSecuritiesEquitiesBatchDataMessage }
         \cup { [tag |-> SecuritiesEquitiesBatchDataMessageCode2, body |-> one] : one \in CheckedSecuritiesEquitiesBatchDataMessage }
         \cup { [tag |-> SecuritiesEquitiesBatchDataMessageCode3, body |-> one] : one \in CheckedSecuritiesEquitiesBatchDataMessage }
@@ -3660,9 +3646,6 @@ OnePacket ==
       [ZeroPacket EXCEPT !.payload = [tag |-> EquityDerivativesUnderlyingSnapshotKospiMessageCode, body |-> ZeroEquityDerivativesUnderlyingSnapshotKospiMessage]],
       [ZeroPacket EXCEPT !.payload = [tag |-> EquityDerivativesUnderlyingSnapshotKosdaqMessageCode, body |-> ZeroEquityDerivativesUnderlyingSnapshotKosdaqMessage]],
       [ZeroPacket EXCEPT !.payload = [tag |-> EquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessageCode, body |-> ZeroEquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessage]],
-      [ZeroPacket EXCEPT !.payload = [tag |-> EquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessageCode2, body |-> ZeroEquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessage]],
-      [ZeroPacket EXCEPT !.payload = [tag |-> EquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessageCode3, body |-> ZeroEquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessage]],
-      [ZeroPacket EXCEPT !.payload = [tag |-> EquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessageCode4, body |-> ZeroEquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessage]],
       [ZeroPacket EXCEPT !.payload = [tag |-> SecuritiesEquitiesBatchDataMessageCode, body |-> ZeroSecuritiesEquitiesBatchDataMessage]],
       [ZeroPacket EXCEPT !.payload = [tag |-> SecuritiesEquitiesBatchDataMessageCode2, body |-> ZeroSecuritiesEquitiesBatchDataMessage]],
       [ZeroPacket EXCEPT !.payload = [tag |-> SecuritiesEquitiesBatchDataMessageCode3, body |-> ZeroSecuritiesEquitiesBatchDataMessage]],
@@ -3951,6 +3934,989 @@ SelectsPayload ==
         LET sent == EncodePayload(message)
             read == DecodePayload(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* The same bytes, each holding which 256 its position is in *)
+Paged(first, width) == [index \in 1 .. width |-> (first + index - 2) \div 256]
+
+(* Polling Data Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidPollingDataMessage ==
+    << [ value |-> [ currentTime |-> Placed(1, 4),
+                     endKeyword  |-> Placed(5, 1) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* Polling Data Message writes every byte where the model places it, and reads it from there *)
+LayoutPollingDataMessage ==
+    \A at \in DOMAIN LaidPollingDataMessage :
+        LET laid == LaidPollingDataMessage[at]
+            read == DecodePollingDataMessage(laid.sent)
+        IN  /\ EncodePollingDataMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Krx Index Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidKrxIndexMessage ==
+    << [ value |-> [ indexId                              |-> Placed(1, 6),
+                     isinCode                             |-> Placed(7, 12),
+                     calculationTime                      |-> Placed(19, 6),
+                     index                                |-> Placed(25, 9),
+                     indexChangeSignAgainstThePreviousDay |-> Placed(34, 1),
+                     indexChangeAgainstThePreviousDay     |-> Placed(35, 9),
+                     accumulatedTradingVolume             |-> Placed(44, 12),
+                     indexAccumulatedTradingValue         |-> Placed(56, 12),
+                     filler4                              |-> Placed(68, 4),
+                     endKeyword                           |-> Placed(72, 1) ],
+         sent  |-> Placed(1, 72) ] >>
+
+(* Krx Index Message writes every byte where the model places it, and reads it from there *)
+LayoutKrxIndexMessage ==
+    \A at \in DOMAIN LaidKrxIndexMessage :
+        LET laid == LaidKrxIndexMessage[at]
+            read == DecodeKrxIndexMessage(laid.sent)
+        IN  /\ EncodeKrxIndexMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Krx Estimated Index Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidKrxEstimatedIndexMessage ==
+    << [ value |-> [ indexId                              |-> Placed(1, 6),
+                     isinCode                             |-> Placed(7, 12),
+                     calculationTime                      |-> Placed(19, 6),
+                     index                                |-> Placed(25, 9),
+                     indexChangeSignAgainstThePreviousDay |-> Placed(34, 1),
+                     indexChangeAgainstThePreviousDay     |-> Placed(35, 9),
+                     accumulatedTradingVolume             |-> Placed(44, 12),
+                     indexAccumulatedTradingValue         |-> Placed(56, 12),
+                     filler4                              |-> Placed(68, 4),
+                     endKeyword                           |-> Placed(72, 1) ],
+         sent  |-> Placed(1, 72) ] >>
+
+(* Krx Estimated Index Message writes every byte where the model places it, and reads it from there *)
+LayoutKrxEstimatedIndexMessage ==
+    \A at \in DOMAIN LaidKrxEstimatedIndexMessage :
+        LET laid == LaidKrxEstimatedIndexMessage[at]
+            read == DecodeKrxEstimatedIndexMessage(laid.sent)
+        IN  /\ EncodeKrxEstimatedIndexMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Global Index Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidGlobalIndexMessage ==
+    << [ value |-> [ indexId                              |-> Placed(1, 6),
+                     isinCode                             |-> Placed(7, 12),
+                     businessDate                         |-> Placed(19, 8),
+                     calculationTime                      |-> Placed(27, 6),
+                     index                                |-> Placed(33, 9),
+                     indexChangeSignAgainstThePreviousDay |-> Placed(42, 1),
+                     indexChangeAgainstThePreviousDay     |-> Placed(43, 9),
+                     currencyCode                         |-> Placed(52, 3),
+                     filler4                              |-> Placed(55, 4),
+                     endKeyword                           |-> Placed(59, 1) ],
+         sent  |-> Placed(1, 59) ] >>
+
+(* Global Index Message writes every byte where the model places it, and reads it from there *)
+LayoutGlobalIndexMessage ==
+    \A at \in DOMAIN LaidGlobalIndexMessage :
+        LET laid == LaidGlobalIndexMessage[at]
+            read == DecodeGlobalIndexMessage(laid.sent)
+        IN  /\ EncodeGlobalIndexMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bond Prime Index Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidBondPrimeIndexMessage ==
+    << [ value |-> [ calculatingDate                                |-> Placed(1, 8),
+                     calculatingTime                                |-> Placed(9, 8),
+                     groupCode                                      |-> Placed(17, 5),
+                     maturityCode                                   |-> Placed(22, 3),
+                     cleanPriceIndexKrx                             |-> Placed(25, 16),
+                     totalEarningsIndex                             |-> Placed(41, 16),
+                     cleanPriceIndexWeight                          |-> Placed(57, 16),
+                     totalEarningsIndexWeight                       |-> Placed(73, 16),
+                     weightOfCleanIndexValueForIntegrityIndexWeight |-> Placed(89, 16),
+                     weightOfSumIndexValueForIntegrityIndexWeight   |-> Placed(105, 16),
+                     averageDuration                                |-> Placed(121, 16),
+                     averageConvexity                               |-> Placed(137, 16),
+                     averageYld                                     |-> Placed(153, 16),
+                     transmissionTime                               |-> Placed(169, 8),
+                     endKeyword                                     |-> Placed(177, 1) ],
+         sent  |-> Placed(1, 177) ] >>
+
+(* Bond Prime Index Message writes every byte where the model places it, and reads it from there *)
+LayoutBondPrimeIndexMessage ==
+    \A at \in DOMAIN LaidBondPrimeIndexMessage :
+        LET laid == LaidBondPrimeIndexMessage[at]
+            read == DecodeBondPrimeIndexMessage(laid.sent)
+        IN  /\ EncodeBondPrimeIndexMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bond Ktb Index Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidBondKtbIndexMessage ==
+    << [ value |-> [ bondIndexId              |-> Placed(1, 6),
+                     baseDate                 |-> Placed(7, 8),
+                     baseTime                 |-> Placed(15, 6),
+                     totalProfitIndex         |-> Placed(21, 11),
+                     cleanPriceIndexKtb       |-> Placed(32, 11),
+                     marketPriceIndexKtb      |-> Placed(43, 11),
+                     callReinvestmentIndexKtb |-> Placed(54, 11),
+                     zeroReinvestmentIndexKtb |-> Placed(65, 11),
+                     futuresBasisPrice        |-> Placed(76, 10),
+                     duration                 |-> Placed(86, 7),
+                     convexity                |-> Placed(93, 7),
+                     averageYtm               |-> Placed(100, 7),
+                     averageForwardYtm        |-> Placed(107, 7),
+                     endKeyword               |-> Placed(114, 1) ],
+         sent  |-> Placed(1, 114) ] >>
+
+(* Bond Ktb Index Message writes every byte where the model places it, and reads it from there *)
+LayoutBondKtbIndexMessage ==
+    \A at \in DOMAIN LaidBondKtbIndexMessage :
+        LET laid == LaidBondKtbIndexMessage[at]
+            read == DecodeBondKtbIndexMessage(laid.sent)
+        IN  /\ EncodeBondKtbIndexMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bond Ktb Index Term Structure Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidBondKtbIndexTermStructureMessage ==
+    << [ value |-> [ bondIndexId      |-> Placed(1, 6),
+                     baseDate         |-> Placed(7, 8),
+                     baseTime         |-> Placed(15, 6),
+                     isinCode         |-> Placed(21, 12),
+                     basisPrice       |-> Placed(33, 10),
+                     cleanPrice       |-> Placed(43, 10),
+                     averageYtm       |-> Placed(53, 7),
+                     indexConstituent |-> Placed(60, 1),
+                     endKeyword       |-> Placed(61, 1) ],
+         sent  |-> Placed(1, 61) ] >>
+
+(* Bond Ktb Index Term Structure Message writes every byte where the model places it, and reads it from there *)
+LayoutBondKtbIndexTermStructureMessage ==
+    \A at \in DOMAIN LaidBondKtbIndexTermStructureMessage :
+        LET laid == LaidBondKtbIndexTermStructureMessage[at]
+            read == DecodeBondKtbIndexTermStructureMessage(laid.sent)
+        IN  /\ EncodeBondKtbIndexTermStructureMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bond Index Krx Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidBondIndexKrxMessage ==
+    LET first ==
+            [ messageSequenceNumber                                     |-> Placed(1, 8),
+              calculatingDate                                           |-> Placed(9, 8),
+              indexId                                                   |-> Placed(17, 6),
+              cleanPriceIndexKrx                                        |-> Placed(23, 16),
+              totalEarningsIndex                                        |-> Placed(39, 16),
+              marketPriceIndexKrx                                       |-> Placed(55, 16),
+              zeroReinvestmentIndexKrx                                  |-> Placed(71, 16),
+              callReinvestmentIndexKrx                                  |-> Placed(87, 16),
+              cleanPriceIndexWeight                                     |-> Placed(103, 16),
+              totalEarningsIndexWeight                                  |-> Placed(119, 16),
+              marketPriceIndexWeight                                    |-> Placed(135, 16),
+              zeroReInvestmentIndexWeight                               |-> Placed(151, 16),
+              callReInvestmentIndexWeight                               |-> Placed(167, 16),
+              weightOfCleanIndexValueForIntegrityIndexWeight            |-> Placed(183, 16),
+              weightOfSumIndexValueForIntegrityIndexWeight              |-> Placed(199, 16),
+              weightOfZeroReInvestmentIndexValueForIntegrityIndexWeight |-> Placed(215, 16),
+              weightOfCallReInvestmentIndexValueForIntegrityIndexWeight |-> Placed(231, 16),
+              averageDuration                                           |-> Placed(247, 16),
+              averageConvexity                                          |-> Placed(263, 16),
+              averageYld                                                |-> Placed(279, 16),
+              averageCouponPrice                                        |-> Placed(295, 16),
+              averageRemainingMaturityPrice                             |-> Placed(311, 16),
+              averageCurrentYield                                       |-> Placed(327, 16),
+              averageSpreadSign                                         |-> Placed(343, 1),
+              averageSpread                                             |-> Placed(344, 16),
+              indexNumberOfSecurities                                   |-> Placed(360, 8),
+              issuedAmount                                              |-> Placed(368, 20),
+              issuedAmountWeight                                        |-> Placed(388, 16),
+              indexMarketCapitalization                                 |-> Placed(404, 20),
+              marketCapitalizationWeight                                |-> Placed(424, 16),
+              accumulatedCash                                           |-> Placed(440, 26),
+              cashInflow                                                |-> Placed(466, 26),
+              reinvestCallCash                                          |-> Placed(492, 26),
+              endKeyword                                                |-> Placed(518, 1) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 518) ],
+       [ value |-> [first EXCEPT !.messageSequenceNumber = Paged(1, 8), !.calculatingDate = Paged(9, 8), !.indexId = Paged(17, 6), !.cleanPriceIndexKrx = Paged(23, 16), !.totalEarningsIndex = Paged(39, 16), !.marketPriceIndexKrx = Paged(55, 16), !.zeroReinvestmentIndexKrx = Paged(71, 16), !.callReinvestmentIndexKrx = Paged(87, 16), !.cleanPriceIndexWeight = Paged(103, 16), !.totalEarningsIndexWeight = Paged(119, 16), !.marketPriceIndexWeight = Paged(135, 16), !.zeroReInvestmentIndexWeight = Paged(151, 16), !.callReInvestmentIndexWeight = Paged(167, 16), !.weightOfCleanIndexValueForIntegrityIndexWeight = Paged(183, 16), !.weightOfSumIndexValueForIntegrityIndexWeight = Paged(199, 16), !.weightOfZeroReInvestmentIndexValueForIntegrityIndexWeight = Paged(215, 16), !.weightOfCallReInvestmentIndexValueForIntegrityIndexWeight = Paged(231, 16), !.averageDuration = Paged(247, 16), !.averageConvexity = Paged(263, 16), !.averageYld = Paged(279, 16), !.averageCouponPrice = Paged(295, 16), !.averageRemainingMaturityPrice = Paged(311, 16), !.averageCurrentYield = Paged(327, 16), !.averageSpreadSign = Paged(343, 1), !.averageSpread = Paged(344, 16), !.indexNumberOfSecurities = Paged(360, 8), !.issuedAmount = Paged(368, 20), !.issuedAmountWeight = Paged(388, 16), !.indexMarketCapitalization = Paged(404, 20), !.marketCapitalizationWeight = Paged(424, 16), !.accumulatedCash = Paged(440, 26), !.cashInflow = Paged(466, 26), !.reinvestCallCash = Paged(492, 26), !.endKeyword = Paged(518, 1)],
+         sent  |-> Paged(1, 518) ] >>
+
+(* Bond Index Krx Message writes every byte where the model places it, and reads it from there *)
+LayoutBondIndexKrxMessage ==
+    \A at \in DOMAIN LaidBondIndexKrxMessage :
+        LET laid == LaidBondIndexKrxMessage[at]
+            read == DecodeBondIndexKrxMessage(laid.sent)
+        IN  /\ EncodeBondIndexKrxMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Equity Derivatives Underlying Snapshot Kospi Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidEquityDerivativesUnderlyingSnapshotKospiMessage ==
+    << [ value |-> [ boardId                           |-> Placed(1, 2),
+                     sessionId                         |-> Placed(3, 2),
+                     isinCode                          |-> Placed(5, 12),
+                     priceChangeAgainstPreviousDay     |-> Placed(17, 1),
+                     aPriceChangeAgainstThePreviousDay |-> Placed(18, 11),
+                     tradingPrice                      |-> Placed(29, 11),
+                     openingPrice                      |-> Placed(40, 11),
+                     todaysHigh                        |-> Placed(51, 11),
+                     todaysLow                         |-> Placed(62, 11),
+                     closingPriceTypeCode              |-> Placed(73, 1),
+                     accumulatedTradingVolume          |-> Placed(74, 12),
+                     accumulatedTradingValue           |-> Placed(86, 22),
+                     tradingHalt                       |-> Placed(108, 1),
+                     theBestAsk                        |-> Placed(109, 11),
+                     theBestBid                        |-> Placed(120, 11),
+                     endKeyword                        |-> Placed(131, 1) ],
+         sent  |-> Placed(1, 131) ] >>
+
+(* Equity Derivatives Underlying Snapshot Kospi Message writes every byte where the model places it, and reads it from there *)
+LayoutEquityDerivativesUnderlyingSnapshotKospiMessage ==
+    \A at \in DOMAIN LaidEquityDerivativesUnderlyingSnapshotKospiMessage :
+        LET laid == LaidEquityDerivativesUnderlyingSnapshotKospiMessage[at]
+            read == DecodeEquityDerivativesUnderlyingSnapshotKospiMessage(laid.sent)
+        IN  /\ EncodeEquityDerivativesUnderlyingSnapshotKospiMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Equity Derivatives Underlying Snapshot Kosdaq Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidEquityDerivativesUnderlyingSnapshotKosdaqMessage ==
+    << [ value |-> [ boardId                           |-> Placed(1, 2),
+                     sessionId                         |-> Placed(3, 2),
+                     isinCode                          |-> Placed(5, 12),
+                     priceChangeAgainstPreviousDay     |-> Placed(17, 1),
+                     aPriceChangeAgainstThePreviousDay |-> Placed(18, 11),
+                     tradingPrice                      |-> Placed(29, 11),
+                     openingPrice                      |-> Placed(40, 11),
+                     todaysHigh                        |-> Placed(51, 11),
+                     todaysLow                         |-> Placed(62, 11),
+                     closingPriceTypeCode              |-> Placed(73, 1),
+                     accumulatedTradingVolume          |-> Placed(74, 12),
+                     accumulatedTradingValue           |-> Placed(86, 22),
+                     tradingHalt                       |-> Placed(108, 1),
+                     theBestAsk                        |-> Placed(109, 11),
+                     theBestBid                        |-> Placed(120, 11),
+                     endKeyword                        |-> Placed(131, 1) ],
+         sent  |-> Placed(1, 131) ] >>
+
+(* Equity Derivatives Underlying Snapshot Kosdaq Message writes every byte where the model places it, and reads it from there *)
+LayoutEquityDerivativesUnderlyingSnapshotKosdaqMessage ==
+    \A at \in DOMAIN LaidEquityDerivativesUnderlyingSnapshotKosdaqMessage :
+        LET laid == LaidEquityDerivativesUnderlyingSnapshotKosdaqMessage[at]
+            read == DecodeEquityDerivativesUnderlyingSnapshotKosdaqMessage(laid.sent)
+        IN  /\ EncodeEquityDerivativesUnderlyingSnapshotKosdaqMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Equity Derivatives Underlying Snapshot Kospi Mm Lp Included Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidEquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessage ==
+    << [ value |-> [ boardId                           |-> Placed(1, 2),
+                     sessionId                         |-> Placed(3, 2),
+                     isinCode                          |-> Placed(5, 12),
+                     priceChangeAgainstPreviousDay     |-> Placed(17, 1),
+                     aPriceChangeAgainstThePreviousDay |-> Placed(18, 11),
+                     tradingPrice                      |-> Placed(29, 11),
+                     openingPrice                      |-> Placed(40, 11),
+                     todaysHigh                        |-> Placed(51, 11),
+                     todaysLow                         |-> Placed(62, 11),
+                     closingPriceTypeCode              |-> Placed(73, 1),
+                     accumulatedTradingVolume          |-> Placed(74, 12),
+                     accumulatedTradingValue           |-> Placed(86, 22),
+                     tradingHalt                       |-> Placed(108, 1),
+                     theBestAsk                        |-> Placed(109, 11),
+                     theBestBid                        |-> Placed(120, 11),
+                     endKeyword                        |-> Placed(131, 1) ],
+         sent  |-> Placed(1, 131) ] >>
+
+(* Equity Derivatives Underlying Snapshot Kospi Mm Lp Included Message writes every byte where the model places it, and reads it from there *)
+LayoutEquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessage ==
+    \A at \in DOMAIN LaidEquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessage :
+        LET laid == LaidEquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessage[at]
+            read == DecodeEquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessage(laid.sent)
+        IN  /\ EncodeEquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Securities Equities Batch Data Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSecuritiesEquitiesBatchDataMessage ==
+    LET first ==
+            [ messageSequenceNumber                                  |-> Placed(1, 8),
+              totalNumberOfInstrumentsOfTheContract                  |-> Placed(9, 6),
+              businessDate                                           |-> Placed(15, 8),
+              isinCode                                               |-> Placed(23, 12),
+              aDesignatedNumberForAnIssue                            |-> Placed(35, 6),
+              abbreviatedIssueCode                                   |-> Placed(41, 9),
+              abbreviatedIssueName                                   |-> Placed(50, 40),
+              abbreviatedIssueNameInEn                               |-> Placed(90, 40),
+              groupNumber                                            |-> Placed(130, 5),
+              marketOperationProductId                               |-> Placed(135, 3),
+              securityGroupId                                        |-> Placed(138, 2),
+              discreteTimeTrading                                    |-> Placed(140, 1),
+              rightsTypeCode                                         |-> Placed(141, 2),
+              parValueTypeCode                                       |-> Placed(143, 2),
+              anIssueOfWhichBasePriceIsSettledWithATodaysSinglePrice |-> Placed(145, 1),
+              reevaluationReasonCode                                 |-> Placed(146, 2),
+              basePriceChange                                        |-> Placed(148, 1),
+              randomEndTriggerCode                                   |-> Placed(149, 1),
+              marketAlert                                            |-> Placed(150, 1),
+              marketAlertTypeCode                                    |-> Placed(151, 2),
+              koreaCorporateGovernanceStockPriceIndexKogi            |-> Placed(153, 1),
+              issueForAdministration                                 |-> Placed(154, 1),
+              unfaithfulDisclosure                                   |-> Placed(155, 1),
+              backDoorListing                                        |-> Placed(156, 1),
+              tradingHalt                                            |-> Placed(157, 1),
+              industryId                                             |-> Placed(158, 10),
+              smallMediumSizedBusiness                               |-> Placed(168, 1),
+              sectionTypeCode                                        |-> Placed(169, 1),
+              investmentInstitutionTypeCode                          |-> Placed(170, 1),
+              basePrice                                              |-> Placed(171, 11),
+              yesterdaysClosingPriceTypeCode                         |-> Placed(182, 1),
+              yesterdaysClosingPrice                                 |-> Placed(183, 11),
+              yesterdaysAccumulatedTradingAmount                     |-> Placed(194, 12),
+              yesterdaysAccumulatedTradingValue                      |-> Placed(206, 22),
+              upperLimitPrice                                        |-> Placed(228, 11),
+              lowerLimitPrice                                        |-> Placed(239, 11),
+              substitutePriceOfSecurities                            |-> Placed(250, 11),
+              parValue                                               |-> Placed(261, 11),
+              issuingPrice                                           |-> Placed(272, 11),
+              listingDate                                            |-> Placed(283, 8),
+              numberOfListedShares                                   |-> Placed(291, 16),
+              liquidationTrade                                       |-> Placed(307, 1),
+              theEstablishmentDate                                   |-> Placed(308, 8),
+              maturityDate                                           |-> Placed(316, 8),
+              exercisingPeriod                                       |-> Placed(324, 8),
+              expirationDateForRight                                 |-> Placed(332, 8),
+              exercisePriceOfElwOrBw                                 |-> Placed(340, 13),
+              capital                                                |-> Placed(353, 22),
+              creditOrderPossibillity                                |-> Placed(375, 1),
+              limitOrderPermissionTypeCode                           |-> Placed(376, 5),
+              marketPriceOrderPermissionTypeCode                     |-> Placed(381, 5),
+              conditionedOrderPermissionTypeCode                     |-> Placed(386, 5),
+              bestFavorableOrderPermissionTypeCode                   |-> Placed(391, 5),
+              firstBestOrderPermissionTypeCode                       |-> Placed(396, 5),
+              midPriceOrderPermissionTypeCode                        |-> Placed(401, 5),
+              stopLimitPriceOrderPermissionTypeCode                  |-> Placed(406, 5),
+              capitalIncreaseTypeCode                                |-> Placed(411, 2),
+              otherStockTypeCode                                     |-> Placed(413, 1),
+              nationalStock                                          |-> Placed(414, 1),
+              appraisedPrice                                         |-> Placed(415, 11),
+              lowestOrderPrice                                       |-> Placed(426, 11),
+              highestOrderPrice                                      |-> Placed(437, 11),
+              unitOfVolumeInMainBoard                                |-> Placed(448, 11),
+              lotSizeAfterHoursTrading                               |-> Placed(459, 11),
+              reiTsTypeCode                                          |-> Placed(470, 1),
+              targetStockIsinCode                                    |-> Placed(471, 12),
+              currencyIsoCode                                        |-> Placed(483, 3),
+              countryCode                                            |-> Placed(486, 3),
+              marketMakingPossibility                                |-> Placed(489, 1),
+              closingPriceTradingPossibilityInTheAfterHours          |-> Placed(490, 1),
+              closingPriceTradingInThePreOpeningMarket               |-> Placed(491, 1),
+              blockTradingInThePreOpeningMarket                      |-> Placed(492, 1),
+              basketTradingInThePreOpeningMarket                     |-> Placed(493, 1),
+              announcementOfEstimatedTradingPrice                    |-> Placed(494, 1),
+              shortSelling                                           |-> Placed(495, 1),
+              etfTrackingDifference                                  |-> Placed(496, 13),
+              regs                                                   |-> Placed(509, 1),
+              spac                                                   |-> Placed(510, 1),
+              taxTypeCode                                            |-> Placed(511, 1),
+              appraisalRatioOfSubstitutePrice                        |-> Placed(512, 13),
+              investmentCautionIssue                                 |-> Placed(525, 1),
+              delistingDate                                          |-> Placed(526, 8),
+              shortTermOverheatIssueTypeCode                         |-> Placed(534, 1),
+              etfReplicationMethodsTypeCode                          |-> Placed(535, 1),
+              expirationDate                                         |-> Placed(536, 8),
+              distributionTypeCode                                   |-> Placed(544, 2),
+              calculationOfRedemptionPriceStartDate                  |-> Placed(546, 8),
+              calculationOfRedemptionPriceEndDate                    |-> Placed(554, 8),
+              etpProductTypeCode                                     |-> Placed(562, 1),
+              indexCalculationInstitutionTypeCode                    |-> Placed(563, 2),
+              indexMarketClassificationId                            |-> Placed(565, 6),
+              indexSequenceNumber                                    |-> Placed(571, 3),
+              trackingIndexLeverageInverseTypeCode                   |-> Placed(574, 2),
+              referenceIndexLeverageInverseTypeCode                  |-> Placed(576, 2),
+              indexAssetClassificationId1                            |-> Placed(578, 6),
+              indexAssetClassificationId2                            |-> Placed(584, 6),
+              ipoUnderwriterMemberNumber                             |-> Placed(590, 5),
+              lpOrder                                                |-> Placed(595, 1),
+              lowLiquidity                                           |-> Placed(596, 1),
+              abnormalRise                                           |-> Placed(597, 1),
+              upperLimitQuantity                                     |-> Placed(598, 23),
+              investmentPrecautionIssue                              |-> Placed(621, 1),
+              preferredStocksWithLesserShares                        |-> Placed(622, 1),
+              spacMerger                                             |-> Placed(623, 1),
+              segmentTypeCode                                        |-> Placed(624, 1),
+              afterMarketPossibility                                 |-> Placed(625, 1),
+              preMarketPossibility                                   |-> Placed(626, 1),
+              endKeyword                                             |-> Placed(627, 1) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 627) ],
+       [ value |-> [first EXCEPT !.messageSequenceNumber = Paged(1, 8), !.totalNumberOfInstrumentsOfTheContract = Paged(9, 6), !.businessDate = Paged(15, 8), !.isinCode = Paged(23, 12), !.aDesignatedNumberForAnIssue = Paged(35, 6), !.abbreviatedIssueCode = Paged(41, 9), !.abbreviatedIssueName = Paged(50, 40), !.abbreviatedIssueNameInEn = Paged(90, 40), !.groupNumber = Paged(130, 5), !.marketOperationProductId = Paged(135, 3), !.securityGroupId = Paged(138, 2), !.discreteTimeTrading = Paged(140, 1), !.rightsTypeCode = Paged(141, 2), !.parValueTypeCode = Paged(143, 2), !.anIssueOfWhichBasePriceIsSettledWithATodaysSinglePrice = Paged(145, 1), !.reevaluationReasonCode = Paged(146, 2), !.basePriceChange = Paged(148, 1), !.randomEndTriggerCode = Paged(149, 1), !.marketAlert = Paged(150, 1), !.marketAlertTypeCode = Paged(151, 2), !.koreaCorporateGovernanceStockPriceIndexKogi = Paged(153, 1), !.issueForAdministration = Paged(154, 1), !.unfaithfulDisclosure = Paged(155, 1), !.backDoorListing = Paged(156, 1), !.tradingHalt = Paged(157, 1), !.industryId = Paged(158, 10), !.smallMediumSizedBusiness = Paged(168, 1), !.sectionTypeCode = Paged(169, 1), !.investmentInstitutionTypeCode = Paged(170, 1), !.basePrice = Paged(171, 11), !.yesterdaysClosingPriceTypeCode = Paged(182, 1), !.yesterdaysClosingPrice = Paged(183, 11), !.yesterdaysAccumulatedTradingAmount = Paged(194, 12), !.yesterdaysAccumulatedTradingValue = Paged(206, 22), !.upperLimitPrice = Paged(228, 11), !.lowerLimitPrice = Paged(239, 11), !.substitutePriceOfSecurities = Paged(250, 11), !.parValue = Paged(261, 11), !.issuingPrice = Paged(272, 11), !.listingDate = Paged(283, 8), !.numberOfListedShares = Paged(291, 16), !.liquidationTrade = Paged(307, 1), !.theEstablishmentDate = Paged(308, 8), !.maturityDate = Paged(316, 8), !.exercisingPeriod = Paged(324, 8), !.expirationDateForRight = Paged(332, 8), !.exercisePriceOfElwOrBw = Paged(340, 13), !.capital = Paged(353, 22), !.creditOrderPossibillity = Paged(375, 1), !.limitOrderPermissionTypeCode = Paged(376, 5), !.marketPriceOrderPermissionTypeCode = Paged(381, 5), !.conditionedOrderPermissionTypeCode = Paged(386, 5), !.bestFavorableOrderPermissionTypeCode = Paged(391, 5), !.firstBestOrderPermissionTypeCode = Paged(396, 5), !.midPriceOrderPermissionTypeCode = Paged(401, 5), !.stopLimitPriceOrderPermissionTypeCode = Paged(406, 5), !.capitalIncreaseTypeCode = Paged(411, 2), !.otherStockTypeCode = Paged(413, 1), !.nationalStock = Paged(414, 1), !.appraisedPrice = Paged(415, 11), !.lowestOrderPrice = Paged(426, 11), !.highestOrderPrice = Paged(437, 11), !.unitOfVolumeInMainBoard = Paged(448, 11), !.lotSizeAfterHoursTrading = Paged(459, 11), !.reiTsTypeCode = Paged(470, 1), !.targetStockIsinCode = Paged(471, 12), !.currencyIsoCode = Paged(483, 3), !.countryCode = Paged(486, 3), !.marketMakingPossibility = Paged(489, 1), !.closingPriceTradingPossibilityInTheAfterHours = Paged(490, 1), !.closingPriceTradingInThePreOpeningMarket = Paged(491, 1), !.blockTradingInThePreOpeningMarket = Paged(492, 1), !.basketTradingInThePreOpeningMarket = Paged(493, 1), !.announcementOfEstimatedTradingPrice = Paged(494, 1), !.shortSelling = Paged(495, 1), !.etfTrackingDifference = Paged(496, 13), !.regs = Paged(509, 1), !.spac = Paged(510, 1), !.taxTypeCode = Paged(511, 1), !.appraisalRatioOfSubstitutePrice = Paged(512, 13), !.investmentCautionIssue = Paged(525, 1), !.delistingDate = Paged(526, 8), !.shortTermOverheatIssueTypeCode = Paged(534, 1), !.etfReplicationMethodsTypeCode = Paged(535, 1), !.expirationDate = Paged(536, 8), !.distributionTypeCode = Paged(544, 2), !.calculationOfRedemptionPriceStartDate = Paged(546, 8), !.calculationOfRedemptionPriceEndDate = Paged(554, 8), !.etpProductTypeCode = Paged(562, 1), !.indexCalculationInstitutionTypeCode = Paged(563, 2), !.indexMarketClassificationId = Paged(565, 6), !.indexSequenceNumber = Paged(571, 3), !.trackingIndexLeverageInverseTypeCode = Paged(574, 2), !.referenceIndexLeverageInverseTypeCode = Paged(576, 2), !.indexAssetClassificationId1 = Paged(578, 6), !.indexAssetClassificationId2 = Paged(584, 6), !.ipoUnderwriterMemberNumber = Paged(590, 5), !.lpOrder = Paged(595, 1), !.lowLiquidity = Paged(596, 1), !.abnormalRise = Paged(597, 1), !.upperLimitQuantity = Paged(598, 23), !.investmentPrecautionIssue = Paged(621, 1), !.preferredStocksWithLesserShares = Paged(622, 1), !.spacMerger = Paged(623, 1), !.segmentTypeCode = Paged(624, 1), !.afterMarketPossibility = Paged(625, 1), !.preMarketPossibility = Paged(626, 1), !.endKeyword = Paged(627, 1)],
+         sent  |-> Paged(1, 627) ] >>
+
+(* Securities Equities Batch Data Message writes every byte where the model places it, and reads it from there *)
+LayoutSecuritiesEquitiesBatchDataMessage ==
+    \A at \in DOMAIN LaidSecuritiesEquitiesBatchDataMessage :
+        LET laid == LaidSecuritiesEquitiesBatchDataMessage[at]
+            read == DecodeSecuritiesEquitiesBatchDataMessage(laid.sent)
+        IN  /\ EncodeSecuritiesEquitiesBatchDataMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Securities Closing Date Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSecuritiesClosingDateMessage ==
+    << [ value |-> [ messageSequenceNumber |-> Placed(1, 8),
+                     isinCode              |-> Placed(9, 12),
+                     closingDate           |-> Placed(21, 4),
+                     endKeyword            |-> Placed(25, 1) ],
+         sent  |-> Placed(1, 25) ] >>
+
+(* Securities Closing Date Message writes every byte where the model places it, and reads it from there *)
+LayoutSecuritiesClosingDateMessage ==
+    \A at \in DOMAIN LaidSecuritiesClosingDateMessage :
+        LET laid == LaidSecuritiesClosingDateMessage[at]
+            read == DecodeSecuritiesClosingDateMessage(laid.sent)
+        IN  /\ EncodeSecuritiesClosingDateMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Securities Mm Lp Information Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSecuritiesMmLpInformationMessage ==
+    << [ value |-> [ messageSequenceNumber                  |-> Placed(1, 8),
+                     isinCode                               |-> Placed(9, 12),
+                     marketParticipantNumber                |-> Placed(21, 5),
+                     boardId                                |-> Placed(26, 2),
+                     marketMakingLpTypeCode                 |-> Placed(28, 1),
+                     lpStartDate                            |-> Placed(29, 8),
+                     lpEndDate                              |-> Placed(37, 8),
+                     minimumOrderVolume                     |-> Placed(45, 11),
+                     maximumVolumeOfMultipleOrder           |-> Placed(56, 11),
+                     bidAskSpreadUnitCode                   |-> Placed(67, 1),
+                     upperLimitOfBidAskSpread               |-> Placed(68, 22),
+                     spreadMultipleForMarketHolidays        |-> Placed(90, 11),
+                     anObligatoryTimeIntervalToPlaceAnOrder |-> Placed(101, 6),
+                     minimumAskPrice                        |-> Placed(107, 22),
+                     maximumBidPrice                        |-> Placed(129, 22),
+                     minimumOrderPrice                      |-> Placed(151, 22),
+                     maximumOrderPrice                      |-> Placed(173, 22),
+                     endKeyword                             |-> Placed(195, 1) ],
+         sent  |-> Placed(1, 195) ] >>
+
+(* Securities Mm Lp Information Message writes every byte where the model places it, and reads it from there *)
+LayoutSecuritiesMmLpInformationMessage ==
+    \A at \in DOMAIN LaidSecuritiesMmLpInformationMessage :
+        LET laid == LaidSecuritiesMmLpInformationMessage[at]
+            read == DecodeSecuritiesMmLpInformationMessage(laid.sent)
+        IN  /\ EncodeSecuritiesMmLpInformationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Securities Member Information Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSecuritiesMemberInformationMessage ==
+    << [ value |-> [ messageSequenceNumber                     |-> Placed(1, 8),
+                     businessDate                              |-> Placed(9, 8),
+                     marketParticipantNumber                   |-> Placed(17, 5),
+                     nameOfAMarketParticipantInKr              |-> Placed(22, 80),
+                     nameOfAMarketParticipantInEn              |-> Placed(102, 80),
+                     anAbbreviatedNameOfAMarketParticipantInKr |-> Placed(182, 20),
+                     endKeyword                                |-> Placed(202, 1) ],
+         sent  |-> Placed(1, 202) ] >>
+
+(* Securities Member Information Message writes every byte where the model places it, and reads it from there *)
+LayoutSecuritiesMemberInformationMessage ==
+    \A at \in DOMAIN LaidSecuritiesMemberInformationMessage :
+        LET laid == LaidSecuritiesMemberInformationMessage[at]
+            read == DecodeSecuritiesMemberInformationMessage(laid.sent)
+        IN  /\ EncodeSecuritiesMemberInformationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Securities Treasury Stocks Batch Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSecuritiesTreasuryStocksBatchMessage ==
+    << [ value |-> [ messageSequenceNumber                     |-> Placed(1, 8),
+                     isinCode                                  |-> Placed(9, 12),
+                     treasuryStockReportId                     |-> Placed(21, 5),
+                     treasuryStockAskBidTypeCode               |-> Placed(26, 1),
+                     treasuryStockApplicationDate              |-> Placed(27, 8),
+                     treasuryStockTradingStartDate             |-> Placed(35, 8),
+                     treasuryStockTradingEndDate               |-> Placed(43, 8),
+                     trearsuryStockTradingMethodTypeCode       |-> Placed(51, 1),
+                     marketParticipantNumber                   |-> Placed(52, 5),
+                     buyingVolumeOpenSinglePriceSession        |-> Placed(57, 12),
+                     buyingVolumeRegularSession                |-> Placed(69, 12),
+                     buyingVolumeBlockTradingInOffHoursSession |-> Placed(81, 12),
+                     accumulatedTradingQuantity                |-> Placed(93, 15),
+                     accumulatedTradingValue                   |-> Placed(108, 22),
+                     endKeyword                                |-> Placed(130, 1) ],
+         sent  |-> Placed(1, 130) ] >>
+
+(* Securities Treasury Stocks Batch Message writes every byte where the model places it, and reads it from there *)
+LayoutSecuritiesTreasuryStocksBatchMessage ==
+    \A at \in DOMAIN LaidSecuritiesTreasuryStocksBatchMessage :
+        LET laid == LaidSecuritiesTreasuryStocksBatchMessage[at]
+            read == DecodeSecuritiesTreasuryStocksBatchMessage(laid.sent)
+        IN  /\ EncodeSecuritiesTreasuryStocksBatchMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Securities Equity Index Indicator Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSecuritiesEquityIndexIndicatorMessage ==
+    << [ value |-> [ messageSequenceNumber          |-> Placed(1, 8),
+                     isinCode                       |-> Placed(9, 12),
+                     aDesignatedNumberForAnIssue    |-> Placed(21, 6),
+                     securityGroupId                |-> Placed(27, 2),
+                     epsCalculation                 |-> Placed(29, 1),
+                     eps                            |-> Placed(30, 22),
+                     lossCategory                   |-> Placed(52, 1),
+                     per                            |-> Placed(53, 13),
+                     bpsCalculation                 |-> Placed(66, 1),
+                     bps                            |-> Placed(67, 22),
+                     pbr                            |-> Placed(89, 13),
+                     dpsCalculation                 |-> Placed(102, 1),
+                     dps                            |-> Placed(103, 22),
+                     dividendYield                  |-> Placed(125, 13),
+                     marketCapitalizationTypeCode   |-> Placed(138, 1),
+                     filler1                        |-> Placed(139, 1),
+                     indexClassificationLevel1      |-> Placed(140, 6),
+                     indexClassificationLevel2      |-> Placed(146, 6),
+                     indexClassificationLevel3      |-> Placed(152, 6),
+                     kospi200SectorCode1            |-> Placed(158, 1),
+                     kospi200SectorCode2            |-> Placed(159, 1),
+                     kospi                          |-> Placed(160, 1),
+                     kosdaq                         |-> Placed(161, 1),
+                     kospi100                       |-> Placed(162, 1),
+                     kospi50                        |-> Placed(163, 1),
+                     kosdaq150                      |-> Placed(164, 1),
+                     krx100                         |-> Placed(165, 1),
+                     krx300                         |-> Placed(166, 1),
+                     kospi200HighDividendYieldIndex |-> Placed(167, 1),
+                     krxBbigIndex                   |-> Placed(168, 1),
+                     krxSecondaryBatteryTop10Index  |-> Placed(169, 1),
+                     krxBioTop10Index               |-> Placed(170, 1),
+                     koreaValueUpIndex              |-> Placed(171, 1),
+                     filler8                        |-> Placed(172, 8),
+                     endKeyword                     |-> Placed(180, 1) ],
+         sent  |-> Placed(1, 180) ] >>
+
+(* Securities Equity Index Indicator Message writes every byte where the model places it, and reads it from there *)
+LayoutSecuritiesEquityIndexIndicatorMessage ==
+    \A at \in DOMAIN LaidSecuritiesEquityIndexIndicatorMessage :
+        LET laid == LaidSecuritiesEquityIndexIndicatorMessage[at]
+            read == DecodeSecuritiesEquityIndexIndicatorMessage(laid.sent)
+        IN  /\ EncodeSecuritiesEquityIndexIndicatorMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Securities Dividend Yield Per Industry Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSecuritiesDividendYieldPerIndustryMessage ==
+    << [ value |-> [ messageSequenceNumber |-> Placed(1, 8),
+                     indexId               |-> Placed(9, 6),
+                     dividendYield         |-> Placed(15, 13),
+                     filler3               |-> Placed(28, 3),
+                     endKeyword            |-> Placed(31, 1) ],
+         sent  |-> Placed(1, 31) ] >>
+
+(* Securities Dividend Yield Per Industry Message writes every byte where the model places it, and reads it from there *)
+LayoutSecuritiesDividendYieldPerIndustryMessage ==
+    \A at \in DOMAIN LaidSecuritiesDividendYieldPerIndustryMessage :
+        LET laid == LaidSecuritiesDividendYieldPerIndustryMessage[at]
+            read == DecodeSecuritiesDividendYieldPerIndustryMessage(laid.sent)
+        IN  /\ EncodeSecuritiesDividendYieldPerIndustryMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bonds Batch Data Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidBondsBatchDataMessage ==
+    LET first ==
+            [ messageSequenceNumber                 |-> Placed(1, 8),
+              totalNumberOfInstrumentsOfTheContract |-> Placed(9, 6),
+              businessDate                          |-> Placed(15, 8),
+              isinCode                              |-> Placed(23, 12),
+              aDesignatedNumberForAnIssue           |-> Placed(35, 6),
+              retailBondTypeCode                    |-> Placed(41, 2),
+              abbreviatedIssueName                  |-> Placed(43, 40),
+              abbreviatedIssueNameInEn              |-> Placed(83, 40),
+              marketOperationProductId              |-> Placed(123, 3),
+              bondListingTypeCode                   |-> Placed(126, 1),
+              bondCategoryCode                      |-> Placed(127, 6),
+              bondGuaranteedTypeCode                |-> Placed(133, 1),
+              couponPaymentTypeCode                 |-> Placed(134, 2),
+              listingDate                           |-> Placed(136, 8),
+              issueDate                             |-> Placed(144, 8),
+              redemptionDate                        |-> Placed(152, 8),
+              saleDate                              |-> Placed(160, 8),
+              bondIssuanceRate                      |-> Placed(168, 13),
+              couponRate                            |-> Placed(181, 14),
+              monthlyCycleOfCouponPayment           |-> Placed(195, 4),
+              couponPaymentTimingCode               |-> Placed(199, 1),
+              interestPayment                       |-> Placed(200, 1),
+              couponPaymentDateTypeCode             |-> Placed(201, 1),
+              decimalPointOfCouponTypeCode          |-> Placed(202, 1),
+              preIssueSaleCouponPaymentTypeCode     |-> Placed(203, 1),
+              issuingAmount                         |-> Placed(204, 22),
+              listedAmount                          |-> Placed(226, 22),
+              redemptionRatioAtMaturity             |-> Placed(248, 13),
+              amortizationTypeCode                  |-> Placed(261, 1),
+              numberOfMonthsForGrace                |-> Placed(262, 4),
+              numberOfAmortization                  |-> Placed(266, 5),
+              tradingHalt                           |-> Placed(271, 1),
+              priorCouponPaymentDate                |-> Placed(272, 8),
+              nextCouponPaymentDate                 |-> Placed(280, 8),
+              perpetualBondMaturityStructureStatus  |-> Placed(288, 1),
+              stripBondTypeCode                     |-> Placed(289, 1),
+              basePrice                             |-> Placed(290, 11),
+              liquidationTrade                      |-> Placed(301, 1),
+              investmentCautionBondTypeCode         |-> Placed(302, 1),
+              endKeyword                            |-> Placed(303, 1) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 303) ],
+       [ value |-> [first EXCEPT !.messageSequenceNumber = Paged(1, 8), !.totalNumberOfInstrumentsOfTheContract = Paged(9, 6), !.businessDate = Paged(15, 8), !.isinCode = Paged(23, 12), !.aDesignatedNumberForAnIssue = Paged(35, 6), !.retailBondTypeCode = Paged(41, 2), !.abbreviatedIssueName = Paged(43, 40), !.abbreviatedIssueNameInEn = Paged(83, 40), !.marketOperationProductId = Paged(123, 3), !.bondListingTypeCode = Paged(126, 1), !.bondCategoryCode = Paged(127, 6), !.bondGuaranteedTypeCode = Paged(133, 1), !.couponPaymentTypeCode = Paged(134, 2), !.listingDate = Paged(136, 8), !.issueDate = Paged(144, 8), !.redemptionDate = Paged(152, 8), !.saleDate = Paged(160, 8), !.bondIssuanceRate = Paged(168, 13), !.couponRate = Paged(181, 14), !.monthlyCycleOfCouponPayment = Paged(195, 4), !.couponPaymentTimingCode = Paged(199, 1), !.interestPayment = Paged(200, 1), !.couponPaymentDateTypeCode = Paged(201, 1), !.decimalPointOfCouponTypeCode = Paged(202, 1), !.preIssueSaleCouponPaymentTypeCode = Paged(203, 1), !.issuingAmount = Paged(204, 22), !.listedAmount = Paged(226, 22), !.redemptionRatioAtMaturity = Paged(248, 13), !.amortizationTypeCode = Paged(261, 1), !.numberOfMonthsForGrace = Paged(262, 4), !.numberOfAmortization = Paged(266, 5), !.tradingHalt = Paged(271, 1), !.priorCouponPaymentDate = Paged(272, 8), !.nextCouponPaymentDate = Paged(280, 8), !.perpetualBondMaturityStructureStatus = Paged(288, 1), !.stripBondTypeCode = Paged(289, 1), !.basePrice = Paged(290, 11), !.liquidationTrade = Paged(301, 1), !.investmentCautionBondTypeCode = Paged(302, 1), !.endKeyword = Paged(303, 1)],
+         sent  |-> Paged(1, 303) ] >>
+
+(* Bonds Batch Data Message writes every byte where the model places it, and reads it from there *)
+LayoutBondsBatchDataMessage ==
+    \A at \in DOMAIN LaidBondsBatchDataMessage :
+        LET laid == LaidBondsBatchDataMessage[at]
+            read == DecodeBondsBatchDataMessage(laid.sent)
+        IN  /\ EncodeBondsBatchDataMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Repo Batch Data Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRepoBatchDataMessage ==
+    << [ value |-> [ messageSequenceNumber                 |-> Placed(1, 8),
+                     totalNumberOfInstrumentsOfTheContract |-> Placed(9, 6),
+                     businessDate                          |-> Placed(15, 8),
+                     isinCode                              |-> Placed(23, 12),
+                     aDesignatedNumberForAnIssue           |-> Placed(35, 6),
+                     marketOperationProductId              |-> Placed(41, 3),
+                     abbreviatedIssueName                  |-> Placed(44, 40),
+                     marketValue                           |-> Placed(84, 11),
+                     endKeyword                            |-> Placed(95, 1) ],
+         sent  |-> Placed(1, 95) ] >>
+
+(* Repo Batch Data Message writes every byte where the model places it, and reads it from there *)
+LayoutRepoBatchDataMessage ==
+    \A at \in DOMAIN LaidRepoBatchDataMessage :
+        LET laid == LaidRepoBatchDataMessage[at]
+            read == DecodeRepoBatchDataMessage(laid.sent)
+        IN  /\ EncodeRepoBatchDataMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Issue Event Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidIssueEventMessage ==
+    << [ value |-> [ messageSequenceNumber |-> Placed(1, 8),
+                     isinCode              |-> Placed(9, 12),
+                     eventTypeCode         |-> Placed(21, 2),
+                     eventReasonCode       |-> Placed(23, 4),
+                     eventStartDate        |-> Placed(27, 8),
+                     eventEndDate          |-> Placed(35, 8),
+                     endKeyword            |-> Placed(43, 1) ],
+         sent  |-> Placed(1, 43) ] >>
+
+(* Issue Event Message writes every byte where the model places it, and reads it from there *)
+LayoutIssueEventMessage ==
+    \A at \in DOMAIN LaidIssueEventMessage :
+        LET laid == LaidIssueEventMessage[at]
+            read == DecodeIssueEventMessage(laid.sent)
+        IN  /\ EncodeIssueEventMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Corporate Bonds Reference Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidCorporateBondsReferenceMessage ==
+    << [ value |-> [ messageSequenceNumber                          |-> Placed(1, 8),
+                     isinCode                                       |-> Placed(9, 12),
+                     abbreviatedIssueName                           |-> Placed(21, 40),
+                     issueDate                                      |-> Placed(61, 8),
+                     redemptionDate                                 |-> Placed(69, 8),
+                     listingDate                                    |-> Placed(77, 8),
+                     couponPaymentTypeCode                          |-> Placed(85, 2),
+                     issuingAmount                                  |-> Placed(87, 22),
+                     listedAmount                                   |-> Placed(109, 22),
+                     couponPaymentTimingCode                        |-> Placed(131, 1),
+                     numberOfMonthsForGrace                         |-> Placed(132, 4),
+                     numberOfAmortization                           |-> Placed(136, 5),
+                     interestPayment                                |-> Placed(141, 1),
+                     couponPaymentDateTypeCode                      |-> Placed(142, 1),
+                     couponRate                                     |-> Placed(143, 14),
+                     substitutePriceOfSecurities                    |-> Placed(157, 11),
+                     isin                                           |-> Placed(168, 12),
+                     dateToStartExercising                          |-> Placed(180, 8),
+                     dateToEndExercising                            |-> Placed(188, 8),
+                     recordDateOfDividendPayout                     |-> Placed(196, 1),
+                     exerciseRatio                                  |-> Placed(197, 7),
+                     yieldToMaturity                                |-> Placed(204, 13),
+                     corporateBondsRelatedToSecuritiesExercisePrice |-> Placed(217, 11),
+                     abbreviatedIssueCode                           |-> Placed(228, 9),
+                     babyBondsTypeCode                              |-> Placed(237, 3),
+                     endKeyword                                     |-> Placed(240, 1) ],
+         sent  |-> Placed(1, 240) ] >>
+
+(* Corporate Bonds Reference Message writes every byte where the model places it, and reads it from there *)
+LayoutCorporateBondsReferenceMessage ==
+    \A at \in DOMAIN LaidCorporateBondsReferenceMessage :
+        LET laid == LaidCorporateBondsReferenceMessage[at]
+            read == DecodeCorporateBondsReferenceMessage(laid.sent)
+        IN  /\ EncodeCorporateBondsReferenceMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Regular Bonds Installment Repayment Date Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRegularBondsInstallmentRepaymentDateMessage ==
+    << [ value |-> [ messageSequenceNumber    |-> Placed(1, 8),
+                     isinCode                 |-> Placed(9, 12),
+                     installmentRepaymentDate |-> Placed(21, 8),
+                     endKeyword               |-> Placed(29, 1) ],
+         sent  |-> Placed(1, 29) ] >>
+
+(* Regular Bonds Installment Repayment Date Message writes every byte where the model places it, and reads it from there *)
+LayoutRegularBondsInstallmentRepaymentDateMessage ==
+    \A at \in DOMAIN LaidRegularBondsInstallmentRepaymentDateMessage :
+        LET laid == LaidRegularBondsInstallmentRepaymentDateMessage[at]
+            read == DecodeRegularBondsInstallmentRepaymentDateMessage(laid.sent)
+        IN  /\ EncodeRegularBondsInstallmentRepaymentDateMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Repo Classification Data Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRepoClassificationDataMessage ==
+    << [ value |-> [ messageSequenceNumber  |-> Placed(1, 8),
+                     businessDate           |-> Placed(9, 8),
+                     repoClassificationCode |-> Placed(17, 2),
+                     repoClassificationName |-> Placed(19, 20),
+                     endKeyword             |-> Placed(39, 1) ],
+         sent  |-> Placed(1, 39) ] >>
+
+(* Repo Classification Data Message writes every byte where the model places it, and reads it from there *)
+LayoutRepoClassificationDataMessage ==
+    \A at \in DOMAIN LaidRepoClassificationDataMessage :
+        LET laid == LaidRepoClassificationDataMessage[at]
+            read == DecodeRepoClassificationDataMessage(laid.sent)
+        IN  /\ EncodeRepoClassificationDataMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Repo Trade Availability Per Term Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRepoTradeAvailabilityPerTermMessage ==
+    << [ value |-> [ messageSequenceNumber    |-> Placed(1, 8),
+                     isinCode                 |-> Placed(9, 12),
+                     numberOfRepoTradePeriods |-> Placed(21, 3),
+                     repoTradePeriod1         |-> Placed(24, 3),
+                     repoTradePeriod2         |-> Placed(27, 3),
+                     repoTradePeriod3         |-> Placed(30, 3),
+                     repoTradePeriod4         |-> Placed(33, 3),
+                     repoTradePeriod5         |-> Placed(36, 3),
+                     repoTradePeriod6         |-> Placed(39, 3),
+                     repoTradePeriod7         |-> Placed(42, 3),
+                     repoTradePeriod8         |-> Placed(45, 3),
+                     repoTradePeriod9         |-> Placed(48, 3),
+                     repoTradePeriod10        |-> Placed(51, 3),
+                     endKeyword               |-> Placed(54, 1) ],
+         sent  |-> Placed(1, 54) ] >>
+
+(* Repo Trade Availability Per Term Message writes every byte where the model places it, and reads it from there *)
+LayoutRepoTradeAvailabilityPerTermMessage ==
+    \A at \in DOMAIN LaidRepoTradeAvailabilityPerTermMessage :
+        LET laid == LaidRepoTradeAvailabilityPerTermMessage[at]
+            read == DecodeRepoTradeAvailabilityPerTermMessage(laid.sent)
+        IN  /\ EncodeRepoTradeAvailabilityPerTermMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Retail Bonds Type Code Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRetailBondsTypeCodeMessage ==
+    << [ value |-> [ messageSequenceNumber      |-> Placed(1, 8),
+                     retailBondTypeCode         |-> Placed(9, 2),
+                     retailBondCategoryName     |-> Placed(11, 20),
+                     retailBondCategoryNameInEn |-> Placed(31, 20),
+                     retailBondGeneratedQuotes  |-> Placed(51, 1),
+                     endKeyword                 |-> Placed(52, 1) ],
+         sent  |-> Placed(1, 52) ] >>
+
+(* Retail Bonds Type Code Message writes every byte where the model places it, and reads it from there *)
+LayoutRetailBondsTypeCodeMessage ==
+    \A at \in DOMAIN LaidRetailBondsTypeCodeMessage :
+        LET laid == LaidRetailBondsTypeCodeMessage[at]
+            read == DecodeRetailBondsTypeCodeMessage(laid.sent)
+        IN  /\ EncodeRetailBondsTypeCodeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    << [ value |-> [ payload |-> [tag |-> PollingDataMessageCode, body |-> LaidPollingDataMessage[1].value] ],
+         sent  |-> <<73, 50, 48, 48, 48>> \o LaidPollingDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> KrxIndexMessageCode, body |-> LaidKrxIndexMessage[1].value] ],
+         sent  |-> <<73, 65, 48, 48, 48>> \o LaidKrxIndexMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> KrxEstimatedIndexMessageCode, body |-> LaidKrxEstimatedIndexMessage[1].value] ],
+         sent  |-> <<73, 66, 48, 48, 48>> \o LaidKrxEstimatedIndexMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> GlobalIndexMessageCode, body |-> LaidGlobalIndexMessage[1].value] ],
+         sent  |-> <<74, 50, 48, 48, 48>> \o LaidGlobalIndexMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> BondPrimeIndexMessageCode, body |-> LaidBondPrimeIndexMessage[1].value] ],
+         sent  |-> <<74, 52, 48, 48, 48>> \o LaidBondPrimeIndexMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> BondKtbIndexMessageCode, body |-> LaidBondKtbIndexMessage[1].value] ],
+         sent  |-> <<75, 49, 48, 48, 48>> \o LaidBondKtbIndexMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> BondKtbIndexTermStructureMessageCode, body |-> LaidBondKtbIndexTermStructureMessage[1].value] ],
+         sent  |-> <<75, 56, 48, 48, 48>> \o LaidBondKtbIndexTermStructureMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> BondIndexKrxMessageCode, body |-> LaidBondIndexKrxMessage[1].value] ],
+         sent  |-> <<73, 71, 48, 48, 48>> \o LaidBondIndexKrxMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> EquityDerivativesUnderlyingSnapshotKospiMessageCode, body |-> LaidEquityDerivativesUnderlyingSnapshotKospiMessage[1].value] ],
+         sent  |-> <<66, 50, 48, 49, 83>> \o LaidEquityDerivativesUnderlyingSnapshotKospiMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> EquityDerivativesUnderlyingSnapshotKosdaqMessageCode, body |-> LaidEquityDerivativesUnderlyingSnapshotKosdaqMessage[1].value] ],
+         sent  |-> <<66, 50, 48, 49, 81>> \o LaidEquityDerivativesUnderlyingSnapshotKosdaqMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> EquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessageCode, body |-> LaidEquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessage[1].value] ],
+         sent  |-> <<66, 50, 48, 51, 83>> \o LaidEquityDerivativesUnderlyingSnapshotKospiMmLpIncludedMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesEquitiesBatchDataMessageCode, body |-> LaidSecuritiesEquitiesBatchDataMessage[1].value] ],
+         sent  |-> <<65, 48, 48, 49, 83>> \o LaidSecuritiesEquitiesBatchDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesEquitiesBatchDataMessageCode2, body |-> LaidSecuritiesEquitiesBatchDataMessage[1].value] ],
+         sent  |-> <<65, 48, 48, 50, 83>> \o LaidSecuritiesEquitiesBatchDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesEquitiesBatchDataMessageCode3, body |-> LaidSecuritiesEquitiesBatchDataMessage[1].value] ],
+         sent  |-> <<65, 48, 48, 51, 83>> \o LaidSecuritiesEquitiesBatchDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesEquitiesBatchDataMessageCode4, body |-> LaidSecuritiesEquitiesBatchDataMessage[1].value] ],
+         sent  |-> <<65, 48, 48, 52, 83>> \o LaidSecuritiesEquitiesBatchDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesEquitiesBatchDataMessageCode5, body |-> LaidSecuritiesEquitiesBatchDataMessage[1].value] ],
+         sent  |-> <<65, 48, 48, 53, 83>> \o LaidSecuritiesEquitiesBatchDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesEquitiesBatchDataMessageCode6, body |-> LaidSecuritiesEquitiesBatchDataMessage[1].value] ],
+         sent  |-> <<65, 48, 48, 49, 81>> \o LaidSecuritiesEquitiesBatchDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesEquitiesBatchDataMessageCode7, body |-> LaidSecuritiesEquitiesBatchDataMessage[1].value] ],
+         sent  |-> <<65, 48, 48, 49, 88>> \o LaidSecuritiesEquitiesBatchDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesClosingDateMessageCode, body |-> LaidSecuritiesClosingDateMessage[1].value] ],
+         sent  |-> <<73, 53, 48, 49, 83>> \o LaidSecuritiesClosingDateMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesClosingDateMessageCode2, body |-> LaidSecuritiesClosingDateMessage[1].value] ],
+         sent  |-> <<73, 53, 48, 51, 83>> \o LaidSecuritiesClosingDateMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesClosingDateMessageCode3, body |-> LaidSecuritiesClosingDateMessage[1].value] ],
+         sent  |-> <<73, 53, 48, 52, 83>> \o LaidSecuritiesClosingDateMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesClosingDateMessageCode4, body |-> LaidSecuritiesClosingDateMessage[1].value] ],
+         sent  |-> <<73, 53, 48, 53, 83>> \o LaidSecuritiesClosingDateMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesClosingDateMessageCode5, body |-> LaidSecuritiesClosingDateMessage[1].value] ],
+         sent  |-> <<73, 53, 48, 49, 81>> \o LaidSecuritiesClosingDateMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesClosingDateMessageCode6, body |-> LaidSecuritiesClosingDateMessage[1].value] ],
+         sent  |-> <<73, 53, 48, 49, 88>> \o LaidSecuritiesClosingDateMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesMmLpInformationMessageCode, body |-> LaidSecuritiesMmLpInformationMessage[1].value] ],
+         sent  |-> <<73, 55, 48, 49, 83>> \o LaidSecuritiesMmLpInformationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesMmLpInformationMessageCode2, body |-> LaidSecuritiesMmLpInformationMessage[1].value] ],
+         sent  |-> <<73, 55, 48, 50, 83>> \o LaidSecuritiesMmLpInformationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesMmLpInformationMessageCode3, body |-> LaidSecuritiesMmLpInformationMessage[1].value] ],
+         sent  |-> <<73, 55, 48, 51, 83>> \o LaidSecuritiesMmLpInformationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesMmLpInformationMessageCode4, body |-> LaidSecuritiesMmLpInformationMessage[1].value] ],
+         sent  |-> <<73, 55, 48, 52, 83>> \o LaidSecuritiesMmLpInformationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesMmLpInformationMessageCode5, body |-> LaidSecuritiesMmLpInformationMessage[1].value] ],
+         sent  |-> <<73, 55, 48, 53, 83>> \o LaidSecuritiesMmLpInformationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesMmLpInformationMessageCode6, body |-> LaidSecuritiesMmLpInformationMessage[1].value] ],
+         sent  |-> <<73, 55, 48, 49, 81>> \o LaidSecuritiesMmLpInformationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesMmLpInformationMessageCode7, body |-> LaidSecuritiesMmLpInformationMessage[1].value] ],
+         sent  |-> <<73, 55, 48, 49, 88>> \o LaidSecuritiesMmLpInformationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesMemberInformationMessageCode, body |-> LaidSecuritiesMemberInformationMessage[1].value] ],
+         sent  |-> <<77, 57, 48, 48, 83>> \o LaidSecuritiesMemberInformationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesMemberInformationMessageCode2, body |-> LaidSecuritiesMemberInformationMessage[1].value] ],
+         sent  |-> <<77, 57, 48, 48, 81>> \o LaidSecuritiesMemberInformationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesMemberInformationMessageCode3, body |-> LaidSecuritiesMemberInformationMessage[1].value] ],
+         sent  |-> <<77, 57, 48, 48, 88>> \o LaidSecuritiesMemberInformationMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesTreasuryStocksBatchMessageCode, body |-> LaidSecuritiesTreasuryStocksBatchMessage[1].value] ],
+         sent  |-> <<65, 57, 48, 49, 83>> \o LaidSecuritiesTreasuryStocksBatchMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesTreasuryStocksBatchMessageCode2, body |-> LaidSecuritiesTreasuryStocksBatchMessage[1].value] ],
+         sent  |-> <<65, 57, 48, 49, 81>> \o LaidSecuritiesTreasuryStocksBatchMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesTreasuryStocksBatchMessageCode3, body |-> LaidSecuritiesTreasuryStocksBatchMessage[1].value] ],
+         sent  |-> <<65, 57, 48, 49, 88>> \o LaidSecuritiesTreasuryStocksBatchMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesEquityIndexIndicatorMessageCode, body |-> LaidSecuritiesEquityIndexIndicatorMessage[1].value] ],
+         sent  |-> <<67, 65, 48, 49, 83>> \o LaidSecuritiesEquityIndexIndicatorMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesEquityIndexIndicatorMessageCode2, body |-> LaidSecuritiesEquityIndexIndicatorMessage[1].value] ],
+         sent  |-> <<67, 65, 48, 49, 81>> \o LaidSecuritiesEquityIndexIndicatorMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesDividendYieldPerIndustryMessageCode, body |-> LaidSecuritiesDividendYieldPerIndustryMessage[1].value] ],
+         sent  |-> <<80, 50, 48, 48, 83>> \o LaidSecuritiesDividendYieldPerIndustryMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesDividendYieldPerIndustryMessageCode2, body |-> LaidSecuritiesDividendYieldPerIndustryMessage[1].value] ],
+         sent  |-> <<80, 50, 48, 48, 81>> \o LaidSecuritiesDividendYieldPerIndustryMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> BondsBatchDataMessageCode, body |-> LaidBondsBatchDataMessage[1].value] ],
+         sent  |-> <<65, 48, 48, 49, 66>> \o LaidBondsBatchDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> RepoBatchDataMessageCode, body |-> LaidRepoBatchDataMessage[1].value] ],
+         sent  |-> <<65, 48, 48, 49, 82>> \o LaidRepoBatchDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> IssueEventMessageCode, body |-> LaidIssueEventMessage[1].value] ],
+         sent  |-> <<73, 54, 48, 49, 83>> \o LaidIssueEventMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> IssueEventMessageCode2, body |-> LaidIssueEventMessage[1].value] ],
+         sent  |-> <<73, 54, 48, 50, 83>> \o LaidIssueEventMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> IssueEventMessageCode3, body |-> LaidIssueEventMessage[1].value] ],
+         sent  |-> <<73, 54, 48, 51, 83>> \o LaidIssueEventMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> IssueEventMessageCode4, body |-> LaidIssueEventMessage[1].value] ],
+         sent  |-> <<73, 54, 48, 52, 83>> \o LaidIssueEventMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> IssueEventMessageCode5, body |-> LaidIssueEventMessage[1].value] ],
+         sent  |-> <<73, 54, 48, 53, 83>> \o LaidIssueEventMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> IssueEventMessageCode6, body |-> LaidIssueEventMessage[1].value] ],
+         sent  |-> <<73, 54, 48, 49, 81>> \o LaidIssueEventMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> IssueEventMessageCode7, body |-> LaidIssueEventMessage[1].value] ],
+         sent  |-> <<73, 54, 48, 49, 88>> \o LaidIssueEventMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> IssueEventMessageCode8, body |-> LaidIssueEventMessage[1].value] ],
+         sent  |-> <<73, 54, 48, 49, 66>> \o LaidIssueEventMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> IssueEventMessageCode9, body |-> LaidIssueEventMessage[1].value] ],
+         sent  |-> <<73, 54, 48, 49, 77>> \o LaidIssueEventMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> IssueEventMessageCode10, body |-> LaidIssueEventMessage[1].value] ],
+         sent  |-> <<73, 54, 48, 49, 75>> \o LaidIssueEventMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> IssueEventMessageCode11, body |-> LaidIssueEventMessage[1].value] ],
+         sent  |-> <<73, 54, 48, 49, 82>> \o LaidIssueEventMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> CorporateBondsReferenceMessageCode, body |-> LaidCorporateBondsReferenceMessage[1].value] ],
+         sent  |-> <<70, 57, 48, 49, 66>> \o LaidCorporateBondsReferenceMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> CorporateBondsReferenceMessageCode2, body |-> LaidCorporateBondsReferenceMessage[1].value] ],
+         sent  |-> <<70, 57, 48, 49, 77>> \o LaidCorporateBondsReferenceMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> RegularBondsInstallmentRepaymentDateMessageCode, body |-> LaidRegularBondsInstallmentRepaymentDateMessage[1].value] ],
+         sent  |-> <<66, 78, 48, 49, 66>> \o LaidRegularBondsInstallmentRepaymentDateMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> RepoClassificationDataMessageCode, body |-> LaidRepoClassificationDataMessage[1].value] ],
+         sent  |-> <<67, 66, 48, 49, 82>> \o LaidRepoClassificationDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> RepoTradeAvailabilityPerTermMessageCode, body |-> LaidRepoTradeAvailabilityPerTermMessage[1].value] ],
+         sent  |-> <<83, 48, 48, 49, 82>> \o LaidRepoTradeAvailabilityPerTermMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> RetailBondsTypeCodeMessageCode, body |-> LaidRetailBondsTypeCodeMessage[1].value] ],
+         sent  |-> <<71, 51, 48, 48, 66>> \o LaidRetailBondsTypeCodeMessage[1].sent ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

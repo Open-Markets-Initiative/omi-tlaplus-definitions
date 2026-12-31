@@ -1,0 +1,1015 @@
+------------- MODULE BlueEquities_MemoirLastSaleSequenced_v1_3 -------------
+(***************************************************************************)
+(* Blue Ocean Technologies MemoirLastSaleSequenced v1.3                    *)
+(*                                                                         *)
+(* Generated from the binary model. A field is the bytes it occupies; an   *)
+(* integer is read only where a rule depends on one - a length, a count, a *)
+(* message type - which are the dependencies the parse rules run on.       *)
+(*                                                                         *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
+(*                                                                         *)
+(* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
+(* no range it can enumerate; every field is checked as its bytes, which   *)
+(* is exact at any width.                                                  *)
+(*                                                                         *)
+(* License: MIT No Attribution                                             *)
+(***************************************************************************)
+EXTENDS Integers, Sequences
+
+(***************************************************************************)
+(* Wire primitives                                                         *)
+(***************************************************************************)
+
+Byte == 0 .. 255
+
+(* An unsigned integer, least significant byte first. Read only where a rule *)
+(* depends on the value: a length, a count, a message type. *)
+RECURSIVE DecodeUIntLE(_)
+DecodeUIntLE(bytes) ==
+    IF bytes = << >>
+    THEN 0
+    ELSE Head(bytes) + 256 * DecodeUIntLE(Tail(bytes))
+
+RECURSIVE EncodeUIntLE(_, _)
+EncodeUIntLE(value, width) ==
+    IF width = 0
+    THEN << >>
+    ELSE <<value % 256>> \o EncodeUIntLE(value \div 256, width - 1)
+
+(* The same, most significant byte first, which is how a big endian protocol writes it *)
+RECURSIVE DecodeUIntBE(_)
+DecodeUIntBE(bytes) ==
+    IF bytes = << >>
+    THEN 0
+    ELSE DecodeUIntBE(SubSeq(bytes, 1, Len(bytes) - 1)) * 256 + bytes[Len(bytes)]
+
+RECURSIVE EncodeUIntBE(_, _)
+EncodeUIntBE(value, width) ==
+    IF width = 0
+    THEN << >>
+    ELSE EncodeUIntBE(value \div 256, width - 1) \o <<value % 256>>
+
+(***************************************************************************)
+(* A decoder yields the value it read and the bytes left, or fails         *)
+(***************************************************************************)
+
+Fail == [ok |-> FALSE]
+Ok(value, rest) == [ok |-> TRUE, value |-> value, rest |-> rest]
+
+(* The bytes a field of this width occupies, kept as they lie *)
+ReadBytes(bytes, width) ==
+    IF Len(bytes) < width
+    THEN Fail
+    ELSE Ok(SubSeq(bytes, 1, width), SubSeq(bytes, width + 1, Len(bytes)))
+
+(* The integer a rule depends on, in the byte order the field states *)
+ReadUIntLE(bytes, width) ==
+    IF Len(bytes) < width
+    THEN Fail
+    ELSE Ok(DecodeUIntLE(SubSeq(bytes, 1, width)), SubSeq(bytes, width + 1, Len(bytes)))
+
+ReadUIntBE(bytes, width) ==
+    IF Len(bytes) < width
+    THEN Fail
+    ELSE Ok(DecodeUIntBE(SubSeq(bytes, 1, width)), SubSeq(bytes, width + 1, Len(bytes)))
+
+(***************************************************************************)
+(* The values a field is checked at: zero, the spaces a text field is      *)
+(* padded with, and                                                        *)
+(* every bit set, which is where an encoding goes wrong if it goes wrong   *)
+(***************************************************************************)
+
+Sample(width) ==
+    { [i \in 1 .. width |-> 0],
+      [i \in 1 .. width |-> 32],
+      [i \in 1 .. width |-> 255] }
+
+(* The bytes a field of no width of its own is checked at: none, one, and a short run *)
+SampleBytes == { << >>, <<0>>, <<32, 255>> }
+
+(* The lists a record is checked over: none, one, and a run of two. What a run has *)
+(* to get right is reading one entry after another, which two of a kind already say. *)
+SampleLists(entries) ==
+    { << >> }
+        \cup { <<one>> : one \in entries }
+        \cup { <<one, one>> : one \in entries }
+
+(***************************************************************************)
+(* Instrument Directory Message: 35 bytes                                  *)
+(***************************************************************************)
+
+InstrumentDirectoryMessage ==
+    [ timestamp    : Sample(8),
+      securityId   : Sample(2),
+      symbol       : Sample(6),
+      symbolSfx    : Sample(6),
+      roundLot     : Sample(4),
+      isTestSymbol : Sample(1),
+      mpv          : Sample(8) ]
+
+EncodeInstrumentDirectoryMessage(message) ==
+    message.timestamp
+        \o message.securityId
+        \o message.symbol
+        \o message.symbolSfx
+        \o message.roundLot
+        \o message.isTestSymbol
+        \o message.mpv
+
+DecodeInstrumentDirectoryMessage(bytes) ==
+    LET timestamp == ReadBytes(bytes, 8) IN IF ~timestamp.ok THEN Fail ELSE
+    LET securityId == ReadBytes(timestamp.rest, 2) IN IF ~securityId.ok THEN Fail ELSE
+    LET symbol == ReadBytes(securityId.rest, 6) IN IF ~symbol.ok THEN Fail ELSE
+    LET symbolSfx == ReadBytes(symbol.rest, 6) IN IF ~symbolSfx.ok THEN Fail ELSE
+    LET roundLot == ReadBytes(symbolSfx.rest, 4) IN IF ~roundLot.ok THEN Fail ELSE
+    LET isTestSymbol == ReadBytes(roundLot.rest, 1) IN IF ~isTestSymbol.ok THEN Fail ELSE
+    LET mpv == ReadBytes(isTestSymbol.rest, 8) IN IF ~mpv.ok THEN Fail ELSE
+    Ok([ timestamp    |-> timestamp.value,
+         securityId   |-> securityId.value,
+         symbol       |-> symbol.value,
+         symbolSfx    |-> symbolSfx.value,
+         roundLot     |-> roundLot.value,
+         isTestSymbol |-> isTestSymbol.value,
+         mpv          |-> mpv.value ], mpv.rest)
+
+ZeroInstrumentDirectoryMessage ==
+    [ timestamp    |-> [i \in 1 .. 8 |-> 0],
+      securityId   |-> [i \in 1 .. 2 |-> 0],
+      symbol       |-> [i \in 1 .. 6 |-> 0],
+      symbolSfx    |-> [i \in 1 .. 6 |-> 0],
+      roundLot     |-> [i \in 1 .. 4 |-> 0],
+      isTestSymbol |-> [i \in 1 .. 1 |-> 0],
+      mpv          |-> [i \in 1 .. 8 |-> 0] ]
+
+(* Instrument Directory Message at zero, then each field in turn at the values it is checked at *)
+CheckedInstrumentDirectoryMessage ==
+    { ZeroInstrumentDirectoryMessage }
+        \cup { [ZeroInstrumentDirectoryMessage EXCEPT !.timestamp = one] : one \in Sample(8) }
+        \cup { [ZeroInstrumentDirectoryMessage EXCEPT !.securityId = one] : one \in Sample(2) }
+        \cup { [ZeroInstrumentDirectoryMessage EXCEPT !.symbol = one] : one \in Sample(6) }
+        \cup { [ZeroInstrumentDirectoryMessage EXCEPT !.symbolSfx = one] : one \in Sample(6) }
+        \cup { [ZeroInstrumentDirectoryMessage EXCEPT !.roundLot = one] : one \in Sample(4) }
+        \cup { [ZeroInstrumentDirectoryMessage EXCEPT !.isTestSymbol = one] : one \in Sample(1) }
+        \cup { [ZeroInstrumentDirectoryMessage EXCEPT !.mpv = one] : one \in Sample(8) }
+
+(***************************************************************************)
+(* Reg Sho Restriction Message: 11 bytes                                   *)
+(***************************************************************************)
+
+RegShoRestrictionMessage ==
+    [ timestamp            : Sample(8),
+      securityId           : Sample(2),
+      shortSaleRestriction : Sample(1) ]
+
+EncodeRegShoRestrictionMessage(message) ==
+    message.timestamp
+        \o message.securityId
+        \o message.shortSaleRestriction
+
+DecodeRegShoRestrictionMessage(bytes) ==
+    LET timestamp == ReadBytes(bytes, 8) IN IF ~timestamp.ok THEN Fail ELSE
+    LET securityId == ReadBytes(timestamp.rest, 2) IN IF ~securityId.ok THEN Fail ELSE
+    LET shortSaleRestriction == ReadBytes(securityId.rest, 1) IN IF ~shortSaleRestriction.ok THEN Fail ELSE
+    Ok([ timestamp            |-> timestamp.value,
+         securityId           |-> securityId.value,
+         shortSaleRestriction |-> shortSaleRestriction.value ], shortSaleRestriction.rest)
+
+ZeroRegShoRestrictionMessage ==
+    [ timestamp            |-> [i \in 1 .. 8 |-> 0],
+      securityId           |-> [i \in 1 .. 2 |-> 0],
+      shortSaleRestriction |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Reg Sho Restriction Message at zero, then each field in turn at the values it is checked at *)
+CheckedRegShoRestrictionMessage ==
+    { ZeroRegShoRestrictionMessage }
+        \cup { [ZeroRegShoRestrictionMessage EXCEPT !.timestamp = one] : one \in Sample(8) }
+        \cup { [ZeroRegShoRestrictionMessage EXCEPT !.securityId = one] : one \in Sample(2) }
+        \cup { [ZeroRegShoRestrictionMessage EXCEPT !.shortSaleRestriction = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Security Trading Status Message: 12 bytes                               *)
+(***************************************************************************)
+
+SecurityTradingStatusMessage ==
+    [ timestamp                   : Sample(8),
+      securityId                  : Sample(2),
+      securityTradingStatus       : Sample(1),
+      securityTradingStatusReason : Sample(1) ]
+
+EncodeSecurityTradingStatusMessage(message) ==
+    message.timestamp
+        \o message.securityId
+        \o message.securityTradingStatus
+        \o message.securityTradingStatusReason
+
+DecodeSecurityTradingStatusMessage(bytes) ==
+    LET timestamp == ReadBytes(bytes, 8) IN IF ~timestamp.ok THEN Fail ELSE
+    LET securityId == ReadBytes(timestamp.rest, 2) IN IF ~securityId.ok THEN Fail ELSE
+    LET securityTradingStatus == ReadBytes(securityId.rest, 1) IN IF ~securityTradingStatus.ok THEN Fail ELSE
+    LET securityTradingStatusReason == ReadBytes(securityTradingStatus.rest, 1) IN IF ~securityTradingStatusReason.ok THEN Fail ELSE
+    Ok([ timestamp                   |-> timestamp.value,
+         securityId                  |-> securityId.value,
+         securityTradingStatus       |-> securityTradingStatus.value,
+         securityTradingStatusReason |-> securityTradingStatusReason.value ], securityTradingStatusReason.rest)
+
+ZeroSecurityTradingStatusMessage ==
+    [ timestamp                   |-> [i \in 1 .. 8 |-> 0],
+      securityId                  |-> [i \in 1 .. 2 |-> 0],
+      securityTradingStatus       |-> [i \in 1 .. 1 |-> 0],
+      securityTradingStatusReason |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Security Trading Status Message at zero, then each field in turn at the values it is checked at *)
+CheckedSecurityTradingStatusMessage ==
+    { ZeroSecurityTradingStatusMessage }
+        \cup { [ZeroSecurityTradingStatusMessage EXCEPT !.timestamp = one] : one \in Sample(8) }
+        \cup { [ZeroSecurityTradingStatusMessage EXCEPT !.securityId = one] : one \in Sample(2) }
+        \cup { [ZeroSecurityTradingStatusMessage EXCEPT !.securityTradingStatus = one] : one \in Sample(1) }
+        \cup { [ZeroSecurityTradingStatusMessage EXCEPT !.securityTradingStatusReason = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Trading Session Status Message: 9 bytes                                 *)
+(***************************************************************************)
+
+TradingSessionStatusMessage ==
+    [ timestamp      : Sample(8),
+      tradingSession : Sample(1) ]
+
+EncodeTradingSessionStatusMessage(message) ==
+    message.timestamp
+        \o message.tradingSession
+
+DecodeTradingSessionStatusMessage(bytes) ==
+    LET timestamp == ReadBytes(bytes, 8) IN IF ~timestamp.ok THEN Fail ELSE
+    LET tradingSession == ReadBytes(timestamp.rest, 1) IN IF ~tradingSession.ok THEN Fail ELSE
+    Ok([ timestamp      |-> timestamp.value,
+         tradingSession |-> tradingSession.value ], tradingSession.rest)
+
+ZeroTradingSessionStatusMessage ==
+    [ timestamp      |-> [i \in 1 .. 8 |-> 0],
+      tradingSession |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Trading Session Status Message at zero, then each field in turn at the values it is checked at *)
+CheckedTradingSessionStatusMessage ==
+    { ZeroTradingSessionStatusMessage }
+        \cup { [ZeroTradingSessionStatusMessage EXCEPT !.timestamp = one] : one \in Sample(8) }
+        \cup { [ZeroTradingSessionStatusMessage EXCEPT !.tradingSession = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Trade Report Message: 34 bytes                                          *)
+(***************************************************************************)
+
+TradeReportMessage ==
+    [ timestamp      : Sample(8),
+      securityId     : Sample(2),
+      tradeId        : Sample(8),
+      tradeQty       : Sample(4),
+      tradePrice     : Sample(8),
+      saleCondition1 : Sample(1),
+      saleCondition2 : Sample(1),
+      saleCondition3 : Sample(1),
+      saleCondition4 : Sample(1) ]
+
+EncodeTradeReportMessage(message) ==
+    message.timestamp
+        \o message.securityId
+        \o message.tradeId
+        \o message.tradeQty
+        \o message.tradePrice
+        \o message.saleCondition1
+        \o message.saleCondition2
+        \o message.saleCondition3
+        \o message.saleCondition4
+
+DecodeTradeReportMessage(bytes) ==
+    LET timestamp == ReadBytes(bytes, 8) IN IF ~timestamp.ok THEN Fail ELSE
+    LET securityId == ReadBytes(timestamp.rest, 2) IN IF ~securityId.ok THEN Fail ELSE
+    LET tradeId == ReadBytes(securityId.rest, 8) IN IF ~tradeId.ok THEN Fail ELSE
+    LET tradeQty == ReadBytes(tradeId.rest, 4) IN IF ~tradeQty.ok THEN Fail ELSE
+    LET tradePrice == ReadBytes(tradeQty.rest, 8) IN IF ~tradePrice.ok THEN Fail ELSE
+    LET saleCondition1 == ReadBytes(tradePrice.rest, 1) IN IF ~saleCondition1.ok THEN Fail ELSE
+    LET saleCondition2 == ReadBytes(saleCondition1.rest, 1) IN IF ~saleCondition2.ok THEN Fail ELSE
+    LET saleCondition3 == ReadBytes(saleCondition2.rest, 1) IN IF ~saleCondition3.ok THEN Fail ELSE
+    LET saleCondition4 == ReadBytes(saleCondition3.rest, 1) IN IF ~saleCondition4.ok THEN Fail ELSE
+    Ok([ timestamp      |-> timestamp.value,
+         securityId     |-> securityId.value,
+         tradeId        |-> tradeId.value,
+         tradeQty       |-> tradeQty.value,
+         tradePrice     |-> tradePrice.value,
+         saleCondition1 |-> saleCondition1.value,
+         saleCondition2 |-> saleCondition2.value,
+         saleCondition3 |-> saleCondition3.value,
+         saleCondition4 |-> saleCondition4.value ], saleCondition4.rest)
+
+ZeroTradeReportMessage ==
+    [ timestamp      |-> [i \in 1 .. 8 |-> 0],
+      securityId     |-> [i \in 1 .. 2 |-> 0],
+      tradeId        |-> [i \in 1 .. 8 |-> 0],
+      tradeQty       |-> [i \in 1 .. 4 |-> 0],
+      tradePrice     |-> [i \in 1 .. 8 |-> 0],
+      saleCondition1 |-> [i \in 1 .. 1 |-> 0],
+      saleCondition2 |-> [i \in 1 .. 1 |-> 0],
+      saleCondition3 |-> [i \in 1 .. 1 |-> 0],
+      saleCondition4 |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Trade Report Message at zero, then each field in turn at the values it is checked at *)
+CheckedTradeReportMessage ==
+    { ZeroTradeReportMessage }
+        \cup { [ZeroTradeReportMessage EXCEPT !.timestamp = one] : one \in Sample(8) }
+        \cup { [ZeroTradeReportMessage EXCEPT !.securityId = one] : one \in Sample(2) }
+        \cup { [ZeroTradeReportMessage EXCEPT !.tradeId = one] : one \in Sample(8) }
+        \cup { [ZeroTradeReportMessage EXCEPT !.tradeQty = one] : one \in Sample(4) }
+        \cup { [ZeroTradeReportMessage EXCEPT !.tradePrice = one] : one \in Sample(8) }
+        \cup { [ZeroTradeReportMessage EXCEPT !.saleCondition1 = one] : one \in Sample(1) }
+        \cup { [ZeroTradeReportMessage EXCEPT !.saleCondition2 = one] : one \in Sample(1) }
+        \cup { [ZeroTradeReportMessage EXCEPT !.saleCondition3 = one] : one \in Sample(1) }
+        \cup { [ZeroTradeReportMessage EXCEPT !.saleCondition4 = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Trade Cancel Message: 34 bytes                                          *)
+(***************************************************************************)
+
+TradeCancelMessage ==
+    [ timestamp      : Sample(8),
+      securityId     : Sample(2),
+      tradeId        : Sample(8),
+      tradeQty       : Sample(4),
+      lastPrice      : Sample(8),
+      saleCondition1 : Sample(1),
+      saleCondition2 : Sample(1),
+      saleCondition3 : Sample(1),
+      saleCondition4 : Sample(1) ]
+
+EncodeTradeCancelMessage(message) ==
+    message.timestamp
+        \o message.securityId
+        \o message.tradeId
+        \o message.tradeQty
+        \o message.lastPrice
+        \o message.saleCondition1
+        \o message.saleCondition2
+        \o message.saleCondition3
+        \o message.saleCondition4
+
+DecodeTradeCancelMessage(bytes) ==
+    LET timestamp == ReadBytes(bytes, 8) IN IF ~timestamp.ok THEN Fail ELSE
+    LET securityId == ReadBytes(timestamp.rest, 2) IN IF ~securityId.ok THEN Fail ELSE
+    LET tradeId == ReadBytes(securityId.rest, 8) IN IF ~tradeId.ok THEN Fail ELSE
+    LET tradeQty == ReadBytes(tradeId.rest, 4) IN IF ~tradeQty.ok THEN Fail ELSE
+    LET lastPrice == ReadBytes(tradeQty.rest, 8) IN IF ~lastPrice.ok THEN Fail ELSE
+    LET saleCondition1 == ReadBytes(lastPrice.rest, 1) IN IF ~saleCondition1.ok THEN Fail ELSE
+    LET saleCondition2 == ReadBytes(saleCondition1.rest, 1) IN IF ~saleCondition2.ok THEN Fail ELSE
+    LET saleCondition3 == ReadBytes(saleCondition2.rest, 1) IN IF ~saleCondition3.ok THEN Fail ELSE
+    LET saleCondition4 == ReadBytes(saleCondition3.rest, 1) IN IF ~saleCondition4.ok THEN Fail ELSE
+    Ok([ timestamp      |-> timestamp.value,
+         securityId     |-> securityId.value,
+         tradeId        |-> tradeId.value,
+         tradeQty       |-> tradeQty.value,
+         lastPrice      |-> lastPrice.value,
+         saleCondition1 |-> saleCondition1.value,
+         saleCondition2 |-> saleCondition2.value,
+         saleCondition3 |-> saleCondition3.value,
+         saleCondition4 |-> saleCondition4.value ], saleCondition4.rest)
+
+ZeroTradeCancelMessage ==
+    [ timestamp      |-> [i \in 1 .. 8 |-> 0],
+      securityId     |-> [i \in 1 .. 2 |-> 0],
+      tradeId        |-> [i \in 1 .. 8 |-> 0],
+      tradeQty       |-> [i \in 1 .. 4 |-> 0],
+      lastPrice      |-> [i \in 1 .. 8 |-> 0],
+      saleCondition1 |-> [i \in 1 .. 1 |-> 0],
+      saleCondition2 |-> [i \in 1 .. 1 |-> 0],
+      saleCondition3 |-> [i \in 1 .. 1 |-> 0],
+      saleCondition4 |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Trade Cancel Message at zero, then each field in turn at the values it is checked at *)
+CheckedTradeCancelMessage ==
+    { ZeroTradeCancelMessage }
+        \cup { [ZeroTradeCancelMessage EXCEPT !.timestamp = one] : one \in Sample(8) }
+        \cup { [ZeroTradeCancelMessage EXCEPT !.securityId = one] : one \in Sample(2) }
+        \cup { [ZeroTradeCancelMessage EXCEPT !.tradeId = one] : one \in Sample(8) }
+        \cup { [ZeroTradeCancelMessage EXCEPT !.tradeQty = one] : one \in Sample(4) }
+        \cup { [ZeroTradeCancelMessage EXCEPT !.lastPrice = one] : one \in Sample(8) }
+        \cup { [ZeroTradeCancelMessage EXCEPT !.saleCondition1 = one] : one \in Sample(1) }
+        \cup { [ZeroTradeCancelMessage EXCEPT !.saleCondition2 = one] : one \in Sample(1) }
+        \cup { [ZeroTradeCancelMessage EXCEPT !.saleCondition3 = one] : one \in Sample(1) }
+        \cup { [ZeroTradeCancelMessage EXCEPT !.saleCondition4 = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Trade Correct Message: 50 bytes                                         *)
+(***************************************************************************)
+
+TradeCorrectMessage ==
+    [ timestamp               : Sample(8),
+      securityId              : Sample(2),
+      tradeId                 : Sample(8),
+      originalTradeQty        : Sample(4),
+      originalTradePrice      : Sample(8),
+      originalSaleCondition1  : Sample(1),
+      originalSaleCondition2  : Sample(1),
+      originalSaleCondition3  : Sample(1),
+      originalSaleCondition4  : Sample(1),
+      correctedTradeQty       : Sample(4),
+      correctedTradePrice     : Sample(8),
+      correctedSaleCondition1 : Sample(1),
+      correctedSaleCondition2 : Sample(1),
+      correctedSaleCondition3 : Sample(1),
+      correctedSaleCondition4 : Sample(1) ]
+
+EncodeTradeCorrectMessage(message) ==
+    message.timestamp
+        \o message.securityId
+        \o message.tradeId
+        \o message.originalTradeQty
+        \o message.originalTradePrice
+        \o message.originalSaleCondition1
+        \o message.originalSaleCondition2
+        \o message.originalSaleCondition3
+        \o message.originalSaleCondition4
+        \o message.correctedTradeQty
+        \o message.correctedTradePrice
+        \o message.correctedSaleCondition1
+        \o message.correctedSaleCondition2
+        \o message.correctedSaleCondition3
+        \o message.correctedSaleCondition4
+
+DecodeTradeCorrectMessage(bytes) ==
+    LET timestamp == ReadBytes(bytes, 8) IN IF ~timestamp.ok THEN Fail ELSE
+    LET securityId == ReadBytes(timestamp.rest, 2) IN IF ~securityId.ok THEN Fail ELSE
+    LET tradeId == ReadBytes(securityId.rest, 8) IN IF ~tradeId.ok THEN Fail ELSE
+    LET originalTradeQty == ReadBytes(tradeId.rest, 4) IN IF ~originalTradeQty.ok THEN Fail ELSE
+    LET originalTradePrice == ReadBytes(originalTradeQty.rest, 8) IN IF ~originalTradePrice.ok THEN Fail ELSE
+    LET originalSaleCondition1 == ReadBytes(originalTradePrice.rest, 1) IN IF ~originalSaleCondition1.ok THEN Fail ELSE
+    LET originalSaleCondition2 == ReadBytes(originalSaleCondition1.rest, 1) IN IF ~originalSaleCondition2.ok THEN Fail ELSE
+    LET originalSaleCondition3 == ReadBytes(originalSaleCondition2.rest, 1) IN IF ~originalSaleCondition3.ok THEN Fail ELSE
+    LET originalSaleCondition4 == ReadBytes(originalSaleCondition3.rest, 1) IN IF ~originalSaleCondition4.ok THEN Fail ELSE
+    LET correctedTradeQty == ReadBytes(originalSaleCondition4.rest, 4) IN IF ~correctedTradeQty.ok THEN Fail ELSE
+    LET correctedTradePrice == ReadBytes(correctedTradeQty.rest, 8) IN IF ~correctedTradePrice.ok THEN Fail ELSE
+    LET correctedSaleCondition1 == ReadBytes(correctedTradePrice.rest, 1) IN IF ~correctedSaleCondition1.ok THEN Fail ELSE
+    LET correctedSaleCondition2 == ReadBytes(correctedSaleCondition1.rest, 1) IN IF ~correctedSaleCondition2.ok THEN Fail ELSE
+    LET correctedSaleCondition3 == ReadBytes(correctedSaleCondition2.rest, 1) IN IF ~correctedSaleCondition3.ok THEN Fail ELSE
+    LET correctedSaleCondition4 == ReadBytes(correctedSaleCondition3.rest, 1) IN IF ~correctedSaleCondition4.ok THEN Fail ELSE
+    Ok([ timestamp               |-> timestamp.value,
+         securityId              |-> securityId.value,
+         tradeId                 |-> tradeId.value,
+         originalTradeQty        |-> originalTradeQty.value,
+         originalTradePrice      |-> originalTradePrice.value,
+         originalSaleCondition1  |-> originalSaleCondition1.value,
+         originalSaleCondition2  |-> originalSaleCondition2.value,
+         originalSaleCondition3  |-> originalSaleCondition3.value,
+         originalSaleCondition4  |-> originalSaleCondition4.value,
+         correctedTradeQty       |-> correctedTradeQty.value,
+         correctedTradePrice     |-> correctedTradePrice.value,
+         correctedSaleCondition1 |-> correctedSaleCondition1.value,
+         correctedSaleCondition2 |-> correctedSaleCondition2.value,
+         correctedSaleCondition3 |-> correctedSaleCondition3.value,
+         correctedSaleCondition4 |-> correctedSaleCondition4.value ], correctedSaleCondition4.rest)
+
+ZeroTradeCorrectMessage ==
+    [ timestamp               |-> [i \in 1 .. 8 |-> 0],
+      securityId              |-> [i \in 1 .. 2 |-> 0],
+      tradeId                 |-> [i \in 1 .. 8 |-> 0],
+      originalTradeQty        |-> [i \in 1 .. 4 |-> 0],
+      originalTradePrice      |-> [i \in 1 .. 8 |-> 0],
+      originalSaleCondition1  |-> [i \in 1 .. 1 |-> 0],
+      originalSaleCondition2  |-> [i \in 1 .. 1 |-> 0],
+      originalSaleCondition3  |-> [i \in 1 .. 1 |-> 0],
+      originalSaleCondition4  |-> [i \in 1 .. 1 |-> 0],
+      correctedTradeQty       |-> [i \in 1 .. 4 |-> 0],
+      correctedTradePrice     |-> [i \in 1 .. 8 |-> 0],
+      correctedSaleCondition1 |-> [i \in 1 .. 1 |-> 0],
+      correctedSaleCondition2 |-> [i \in 1 .. 1 |-> 0],
+      correctedSaleCondition3 |-> [i \in 1 .. 1 |-> 0],
+      correctedSaleCondition4 |-> [i \in 1 .. 1 |-> 0] ]
+
+(* Trade Correct Message at zero, then each field in turn at the values it is checked at *)
+CheckedTradeCorrectMessage ==
+    { ZeroTradeCorrectMessage }
+        \cup { [ZeroTradeCorrectMessage EXCEPT !.timestamp = one] : one \in Sample(8) }
+        \cup { [ZeroTradeCorrectMessage EXCEPT !.securityId = one] : one \in Sample(2) }
+        \cup { [ZeroTradeCorrectMessage EXCEPT !.tradeId = one] : one \in Sample(8) }
+        \cup { [ZeroTradeCorrectMessage EXCEPT !.originalTradeQty = one] : one \in Sample(4) }
+        \cup { [ZeroTradeCorrectMessage EXCEPT !.originalTradePrice = one] : one \in Sample(8) }
+        \cup { [ZeroTradeCorrectMessage EXCEPT !.originalSaleCondition1 = one] : one \in Sample(1) }
+        \cup { [ZeroTradeCorrectMessage EXCEPT !.originalSaleCondition2 = one] : one \in Sample(1) }
+        \cup { [ZeroTradeCorrectMessage EXCEPT !.originalSaleCondition3 = one] : one \in Sample(1) }
+        \cup { [ZeroTradeCorrectMessage EXCEPT !.originalSaleCondition4 = one] : one \in Sample(1) }
+        \cup { [ZeroTradeCorrectMessage EXCEPT !.correctedTradeQty = one] : one \in Sample(4) }
+        \cup { [ZeroTradeCorrectMessage EXCEPT !.correctedTradePrice = one] : one \in Sample(8) }
+        \cup { [ZeroTradeCorrectMessage EXCEPT !.correctedSaleCondition1 = one] : one \in Sample(1) }
+        \cup { [ZeroTradeCorrectMessage EXCEPT !.correctedSaleCondition2 = one] : one \in Sample(1) }
+        \cup { [ZeroTradeCorrectMessage EXCEPT !.correctedSaleCondition3 = one] : one \in Sample(1) }
+        \cup { [ZeroTradeCorrectMessage EXCEPT !.correctedSaleCondition4 = one] : one \in Sample(1) }
+
+(***************************************************************************)
+(* Payload, selected by Template Id                                        *)
+(***************************************************************************)
+
+InstrumentDirectoryMessageCode == 1  \* 0x01
+RegShoRestrictionMessageCode == 2  \* 0x02
+SecurityTradingStatusMessageCode == 3  \* 0x03
+TradingSessionStatusMessageCode == 5  \* 0x05
+TradeReportMessageCode == 10  \* 0x0a
+TradeCancelMessageCode == 11  \* 0x0b
+TradeCorrectMessageCode == 12  \* 0x0c
+
+Payload ==
+    [ tag : {InstrumentDirectoryMessageCode}, body : InstrumentDirectoryMessage ]
+        \cup [ tag : {RegShoRestrictionMessageCode}, body : RegShoRestrictionMessage ]
+        \cup [ tag : {SecurityTradingStatusMessageCode}, body : SecurityTradingStatusMessage ]
+        \cup [ tag : {TradingSessionStatusMessageCode}, body : TradingSessionStatusMessage ]
+        \cup [ tag : {TradeReportMessageCode}, body : TradeReportMessage ]
+        \cup [ tag : {TradeCancelMessageCode}, body : TradeCancelMessage ]
+        \cup [ tag : {TradeCorrectMessageCode}, body : TradeCorrectMessage ]
+
+EncodePayload(message) ==
+    CASE message.tag = InstrumentDirectoryMessageCode -> EncodeInstrumentDirectoryMessage(message.body)
+      [] message.tag = RegShoRestrictionMessageCode -> EncodeRegShoRestrictionMessage(message.body)
+      [] message.tag = SecurityTradingStatusMessageCode -> EncodeSecurityTradingStatusMessage(message.body)
+      [] message.tag = TradingSessionStatusMessageCode -> EncodeTradingSessionStatusMessage(message.body)
+      [] message.tag = TradeReportMessageCode -> EncodeTradeReportMessage(message.body)
+      [] message.tag = TradeCancelMessageCode -> EncodeTradeCancelMessage(message.body)
+      [] message.tag = TradeCorrectMessageCode -> EncodeTradeCorrectMessage(message.body)
+
+DecodePayload(tag, bytes) ==
+    LET read ==
+            CASE tag = InstrumentDirectoryMessageCode -> DecodeInstrumentDirectoryMessage(bytes)
+              [] tag = RegShoRestrictionMessageCode -> DecodeRegShoRestrictionMessage(bytes)
+              [] tag = SecurityTradingStatusMessageCode -> DecodeSecurityTradingStatusMessage(bytes)
+              [] tag = TradingSessionStatusMessageCode -> DecodeTradingSessionStatusMessage(bytes)
+              [] tag = TradeReportMessageCode -> DecodeTradeReportMessage(bytes)
+              [] tag = TradeCancelMessageCode -> DecodeTradeCancelMessage(bytes)
+              [] tag = TradeCorrectMessageCode -> DecodeTradeCorrectMessage(bytes)
+              [] OTHER -> Fail
+    IN  IF ~read.ok THEN Fail ELSE Ok([tag |-> tag, body |-> read.value], read.rest)
+
+ZeroPayload == [tag |-> InstrumentDirectoryMessageCode, body |-> ZeroInstrumentDirectoryMessage]
+
+(* Each Payload in turn, at the values the message it names is checked at *)
+CheckedPayload ==
+    { [tag |-> InstrumentDirectoryMessageCode, body |-> one] : one \in CheckedInstrumentDirectoryMessage }
+        \cup { [tag |-> RegShoRestrictionMessageCode, body |-> one] : one \in CheckedRegShoRestrictionMessage }
+        \cup { [tag |-> SecurityTradingStatusMessageCode, body |-> one] : one \in CheckedSecurityTradingStatusMessage }
+        \cup { [tag |-> TradingSessionStatusMessageCode, body |-> one] : one \in CheckedTradingSessionStatusMessage }
+        \cup { [tag |-> TradeReportMessageCode, body |-> one] : one \in CheckedTradeReportMessage }
+        \cup { [tag |-> TradeCancelMessageCode, body |-> one] : one \in CheckedTradeCancelMessage }
+        \cup { [tag |-> TradeCorrectMessageCode, body |-> one] : one \in CheckedTradeCorrectMessage }
+
+(***************************************************************************)
+(* Message, framed by Message Length                                       *)
+(***************************************************************************)
+
+Message ==
+    [ blockLength : 0 .. 255,
+      schemaId    : Sample(1),
+      version     : Sample(2),
+      payload     : Payload ]
+
+EncodeMessageBody(message) ==
+    EncodeUIntBE(message.blockLength, 2)
+        \o EncodeUIntBE(message.payload.tag, 1)
+        \o message.schemaId
+        \o message.version
+        \o EncodePayload(message.payload)
+
+(* Message Length counts the bytes it frames, so it is written from them *)
+EncodeMessage(message) ==
+    LET body == EncodeMessageBody(message)
+    IN  EncodeUIntBE(Len(body), 2) \o body
+
+DecodeMessageBody(bytes) ==
+    LET blockLength == ReadUIntBE(bytes, 2) IN IF ~blockLength.ok THEN Fail ELSE
+    LET templateId == ReadUIntBE(blockLength.rest, 1) IN IF ~templateId.ok THEN Fail ELSE
+    LET schemaId == ReadBytes(templateId.rest, 1) IN IF ~schemaId.ok THEN Fail ELSE
+    LET version == ReadBytes(schemaId.rest, 2) IN IF ~version.ok THEN Fail ELSE
+    LET payload == DecodePayload(templateId.value, version.rest) IN IF ~payload.ok THEN Fail ELSE
+    Ok([ blockLength |-> blockLength.value,
+         schemaId    |-> schemaId.value,
+         version     |-> version.value,
+         payload     |-> payload.value ], payload.rest)
+
+DecodeMessage(bytes) ==
+    LET length == ReadUIntBE(bytes, 2) IN IF ~length.ok THEN Fail ELSE
+    IF Len(length.rest) < length.value THEN Fail ELSE
+    LET framed == SubSeq(length.rest, 1, length.value)
+        beyond == SubSeq(length.rest, length.value + 1, Len(length.rest))
+        body   == DecodeMessageBody(framed)
+    IN  IF ~body.ok \/ body.rest # << >> THEN Fail ELSE
+    Ok(body.value, beyond)
+
+ZeroMessage ==
+    [ blockLength |-> 0,
+      schemaId    |-> [i \in 1 .. 1 |-> 0],
+      version     |-> [i \in 1 .. 2 |-> 0],
+      payload     |-> ZeroPayload ]
+
+(* Message at zero, then each field in turn at the values it is checked at *)
+CheckedMessage ==
+    { ZeroMessage }
+        \cup { [ZeroMessage EXCEPT !.blockLength = one] : one \in {0, 1, 255} }
+        \cup { [ZeroMessage EXCEPT !.schemaId = one] : one \in Sample(1) }
+        \cup { [ZeroMessage EXCEPT !.version = one] : one \in Sample(2) }
+        \cup { [ZeroMessage EXCEPT !.payload = one] : one \in CheckedPayload }
+
+(* A run of Message, written one after another *)
+RECURSIVE EncodeMessageList(_)
+EncodeMessageList(messages) ==
+    IF messages = << >>
+    THEN << >>
+    ELSE EncodeMessage(Head(messages)) \o EncodeMessageList(Tail(messages))
+
+(* As many Message as the field that counts them says *)
+RECURSIVE ReadMessageList(_, _)
+ReadMessageList(bytes, count) ==
+    IF count = 0
+    THEN Ok(<< >>, bytes)
+    ELSE LET one == DecodeMessage(bytes)
+         IN  IF ~one.ok THEN Fail
+             ELSE LET more == ReadMessageList(one.rest, count - 1)
+                  IN  IF ~more.ok THEN Fail
+                      ELSE Ok(<<one.value>> \o more.value, more.rest)
+
+(* One Message of each kind, for the lists that carry them *)
+OneMessage ==
+    { [ZeroMessage EXCEPT !.payload = [tag |-> InstrumentDirectoryMessageCode, body |-> ZeroInstrumentDirectoryMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> RegShoRestrictionMessageCode, body |-> ZeroRegShoRestrictionMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> SecurityTradingStatusMessageCode, body |-> ZeroSecurityTradingStatusMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> TradingSessionStatusMessageCode, body |-> ZeroTradingSessionStatusMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> TradeReportMessageCode, body |-> ZeroTradeReportMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> TradeCancelMessageCode, body |-> ZeroTradeCancelMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> TradeCorrectMessageCode, body |-> ZeroTradeCorrectMessage]] }
+
+(***************************************************************************)
+(* Packet                                                                  *)
+(***************************************************************************)
+
+Packet ==
+    [ messageType    : Sample(1),
+      headerLength   : Sample(1),
+      sessionId      : Sample(8),
+      sequenceNumber : Sample(8),
+      message        : SampleLists(OneMessage) ]
+
+EncodePacket(message) ==
+    message.messageType
+        \o message.headerLength
+        \o message.sessionId
+        \o message.sequenceNumber
+        \o EncodeUIntBE(Len(message.message), 2)
+        \o EncodeMessageList(message.message)
+
+DecodePacket(bytes) ==
+    LET messageType == ReadBytes(bytes, 1) IN IF ~messageType.ok THEN Fail ELSE
+    LET headerLength == ReadBytes(messageType.rest, 1) IN IF ~headerLength.ok THEN Fail ELSE
+    LET sessionId == ReadBytes(headerLength.rest, 8) IN IF ~sessionId.ok THEN Fail ELSE
+    LET sequenceNumber == ReadBytes(sessionId.rest, 8) IN IF ~sequenceNumber.ok THEN Fail ELSE
+    LET messageCount == ReadUIntBE(sequenceNumber.rest, 2) IN IF ~messageCount.ok THEN Fail ELSE
+    LET message == ReadMessageList(messageCount.rest, messageCount.value) IN IF ~message.ok THEN Fail ELSE
+    Ok([ messageType    |-> messageType.value,
+         headerLength   |-> headerLength.value,
+         sessionId      |-> sessionId.value,
+         sequenceNumber |-> sequenceNumber.value,
+         message        |-> message.value ], message.rest)
+
+ZeroPacket ==
+    [ messageType    |-> [i \in 1 .. 1 |-> 0],
+      headerLength   |-> [i \in 1 .. 1 |-> 0],
+      sessionId      |-> [i \in 1 .. 8 |-> 0],
+      sequenceNumber |-> [i \in 1 .. 8 |-> 0],
+      message        |-> << >> ]
+
+(* Packet at zero, then each field in turn at the values it is checked at *)
+CheckedPacket ==
+    { ZeroPacket }
+        \cup { [ZeroPacket EXCEPT !.messageType = one] : one \in Sample(1) }
+        \cup { [ZeroPacket EXCEPT !.headerLength = one] : one \in Sample(1) }
+        \cup { [ZeroPacket EXCEPT !.sessionId = one] : one \in Sample(8) }
+        \cup { [ZeroPacket EXCEPT !.sequenceNumber = one] : one \in Sample(8) }
+        \cup { [ZeroPacket EXCEPT !.message = one] : one \in SampleLists(OneMessage) }
+
+(***************************************************************************)
+(* What TLC checks                                                         *)
+(***************************************************************************)
+
+(* An integer a rule depends on writes its width and reads back what was written *)
+RoundTripUIntLE ==
+    \A width \in 1 .. 3 :
+        \A value \in {0, 1, 255, 256, 65535} :
+            (value < 256 ^ width) =>
+                /\ Len(EncodeUIntLE(value, width)) = width
+                /\ DecodeUIntLE(EncodeUIntLE(value, width)) = value
+                /\ Len(EncodeUIntBE(value, width)) = width
+                /\ DecodeUIntBE(EncodeUIntBE(value, width)) = value
+                /\ \A i \in 1 .. width : EncodeUIntLE(value, width)[i] \in Byte
+                /\ \A i \in 1 .. width : EncodeUIntBE(value, width)[i] \in Byte
+
+(* Every Instrument Directory Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripInstrumentDirectoryMessage ==
+    \A message \in CheckedInstrumentDirectoryMessage :
+        LET read == DecodeInstrumentDirectoryMessage(EncodeInstrumentDirectoryMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Reg Sho Restriction Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripRegShoRestrictionMessage ==
+    \A message \in CheckedRegShoRestrictionMessage :
+        LET read == DecodeRegShoRestrictionMessage(EncodeRegShoRestrictionMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Security Trading Status Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripSecurityTradingStatusMessage ==
+    \A message \in CheckedSecurityTradingStatusMessage :
+        LET read == DecodeSecurityTradingStatusMessage(EncodeSecurityTradingStatusMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Trading Session Status Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripTradingSessionStatusMessage ==
+    \A message \in CheckedTradingSessionStatusMessage :
+        LET read == DecodeTradingSessionStatusMessage(EncodeTradingSessionStatusMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Trade Report Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripTradeReportMessage ==
+    \A message \in CheckedTradeReportMessage :
+        LET read == DecodeTradeReportMessage(EncodeTradeReportMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Trade Cancel Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripTradeCancelMessage ==
+    \A message \in CheckedTradeCancelMessage :
+        LET read == DecodeTradeCancelMessage(EncodeTradeCancelMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Trade Correct Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripTradeCorrectMessage ==
+    \A message \in CheckedTradeCorrectMessage :
+        LET read == DecodeTradeCorrectMessage(EncodeTradeCorrectMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripMessage ==
+    \A message \in CheckedMessage :
+        LET read == DecodeMessage(EncodeMessage(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* Every Packet decodes back to what was encoded, and leaves nothing over *)
+RoundTripPacket ==
+    \A message \in CheckedPacket :
+        LET read == DecodePacket(EncodePacket(message))
+        IN  /\ read.ok
+            /\ read.value = message
+            /\ read.rest = << >>
+
+(* A Payload is selected by the Template Id it is written under *)
+SelectsPayload ==
+    \A message \in CheckedPayload :
+        LET sent == EncodePayload(message)
+            read == DecodePayload(message.tag, sent)
+        IN  read.ok /\ read.value.tag = message.tag
+
+(* Message Length is written from the bytes it frames *)
+FramesMessage ==
+    \A message \in CheckedMessage :
+        LET bytes == EncodeMessage(message)
+        IN  DecodeUIntBE(SubSeq(bytes, 1, 2)) = Len(bytes) - 2
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Instrument Directory Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidInstrumentDirectoryMessage ==
+    << [ value |-> [ timestamp    |-> Placed(1, 8),
+                     securityId   |-> Placed(9, 2),
+                     symbol       |-> Placed(11, 6),
+                     symbolSfx    |-> Placed(17, 6),
+                     roundLot     |-> Placed(23, 4),
+                     isTestSymbol |-> Placed(27, 1),
+                     mpv          |-> Placed(28, 8) ],
+         sent  |-> Placed(1, 35) ] >>
+
+(* Instrument Directory Message writes every byte where the model places it, and reads it from there *)
+LayoutInstrumentDirectoryMessage ==
+    \A at \in DOMAIN LaidInstrumentDirectoryMessage :
+        LET laid == LaidInstrumentDirectoryMessage[at]
+            read == DecodeInstrumentDirectoryMessage(laid.sent)
+        IN  /\ EncodeInstrumentDirectoryMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Reg Sho Restriction Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRegShoRestrictionMessage ==
+    << [ value |-> [ timestamp            |-> Placed(1, 8),
+                     securityId           |-> Placed(9, 2),
+                     shortSaleRestriction |-> Placed(11, 1) ],
+         sent  |-> Placed(1, 11) ] >>
+
+(* Reg Sho Restriction Message writes every byte where the model places it, and reads it from there *)
+LayoutRegShoRestrictionMessage ==
+    \A at \in DOMAIN LaidRegShoRestrictionMessage :
+        LET laid == LaidRegShoRestrictionMessage[at]
+            read == DecodeRegShoRestrictionMessage(laid.sent)
+        IN  /\ EncodeRegShoRestrictionMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Security Trading Status Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSecurityTradingStatusMessage ==
+    << [ value |-> [ timestamp                   |-> Placed(1, 8),
+                     securityId                  |-> Placed(9, 2),
+                     securityTradingStatus       |-> Placed(11, 1),
+                     securityTradingStatusReason |-> Placed(12, 1) ],
+         sent  |-> Placed(1, 12) ] >>
+
+(* Security Trading Status Message writes every byte where the model places it, and reads it from there *)
+LayoutSecurityTradingStatusMessage ==
+    \A at \in DOMAIN LaidSecurityTradingStatusMessage :
+        LET laid == LaidSecurityTradingStatusMessage[at]
+            read == DecodeSecurityTradingStatusMessage(laid.sent)
+        IN  /\ EncodeSecurityTradingStatusMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trading Session Status Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradingSessionStatusMessage ==
+    << [ value |-> [ timestamp      |-> Placed(1, 8),
+                     tradingSession |-> Placed(9, 1) ],
+         sent  |-> Placed(1, 9) ] >>
+
+(* Trading Session Status Message writes every byte where the model places it, and reads it from there *)
+LayoutTradingSessionStatusMessage ==
+    \A at \in DOMAIN LaidTradingSessionStatusMessage :
+        LET laid == LaidTradingSessionStatusMessage[at]
+            read == DecodeTradingSessionStatusMessage(laid.sent)
+        IN  /\ EncodeTradingSessionStatusMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Report Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeReportMessage ==
+    << [ value |-> [ timestamp      |-> Placed(1, 8),
+                     securityId     |-> Placed(9, 2),
+                     tradeId        |-> Placed(11, 8),
+                     tradeQty       |-> Placed(19, 4),
+                     tradePrice     |-> Placed(23, 8),
+                     saleCondition1 |-> Placed(31, 1),
+                     saleCondition2 |-> Placed(32, 1),
+                     saleCondition3 |-> Placed(33, 1),
+                     saleCondition4 |-> Placed(34, 1) ],
+         sent  |-> Placed(1, 34) ] >>
+
+(* Trade Report Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeReportMessage ==
+    \A at \in DOMAIN LaidTradeReportMessage :
+        LET laid == LaidTradeReportMessage[at]
+            read == DecodeTradeReportMessage(laid.sent)
+        IN  /\ EncodeTradeReportMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Cancel Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeCancelMessage ==
+    << [ value |-> [ timestamp      |-> Placed(1, 8),
+                     securityId     |-> Placed(9, 2),
+                     tradeId        |-> Placed(11, 8),
+                     tradeQty       |-> Placed(19, 4),
+                     lastPrice      |-> Placed(23, 8),
+                     saleCondition1 |-> Placed(31, 1),
+                     saleCondition2 |-> Placed(32, 1),
+                     saleCondition3 |-> Placed(33, 1),
+                     saleCondition4 |-> Placed(34, 1) ],
+         sent  |-> Placed(1, 34) ] >>
+
+(* Trade Cancel Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeCancelMessage ==
+    \A at \in DOMAIN LaidTradeCancelMessage :
+        LET laid == LaidTradeCancelMessage[at]
+            read == DecodeTradeCancelMessage(laid.sent)
+        IN  /\ EncodeTradeCancelMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Correct Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeCorrectMessage ==
+    << [ value |-> [ timestamp               |-> Placed(1, 8),
+                     securityId              |-> Placed(9, 2),
+                     tradeId                 |-> Placed(11, 8),
+                     originalTradeQty        |-> Placed(19, 4),
+                     originalTradePrice      |-> Placed(23, 8),
+                     originalSaleCondition1  |-> Placed(31, 1),
+                     originalSaleCondition2  |-> Placed(32, 1),
+                     originalSaleCondition3  |-> Placed(33, 1),
+                     originalSaleCondition4  |-> Placed(34, 1),
+                     correctedTradeQty       |-> Placed(35, 4),
+                     correctedTradePrice     |-> Placed(39, 8),
+                     correctedSaleCondition1 |-> Placed(47, 1),
+                     correctedSaleCondition2 |-> Placed(48, 1),
+                     correctedSaleCondition3 |-> Placed(49, 1),
+                     correctedSaleCondition4 |-> Placed(50, 1) ],
+         sent  |-> Placed(1, 50) ] >>
+
+(* Trade Correct Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeCorrectMessage ==
+    \A at \in DOMAIN LaidTradeCorrectMessage :
+        LET laid == LaidTradeCorrectMessage[at]
+            read == DecodeTradeCorrectMessage(laid.sent)
+        IN  /\ EncodeTradeCorrectMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessage ==
+    LET first ==
+            [ blockLength |-> 772,
+              schemaId    |-> Placed(6, 1),
+              version     |-> Placed(7, 2),
+              payload     |-> [tag |-> InstrumentDirectoryMessageCode, body |-> LaidInstrumentDirectoryMessage[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<0, 41, 3, 4, 1>> \o Placed(6, 3) \o LaidInstrumentDirectoryMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> RegShoRestrictionMessageCode, body |-> LaidRegShoRestrictionMessage[1].value]],
+         sent  |-> <<0, 17, 3, 4, 2>> \o Placed(6, 3) \o LaidRegShoRestrictionMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> SecurityTradingStatusMessageCode, body |-> LaidSecurityTradingStatusMessage[1].value]],
+         sent  |-> <<0, 18, 3, 4, 3>> \o Placed(6, 3) \o LaidSecurityTradingStatusMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> TradingSessionStatusMessageCode, body |-> LaidTradingSessionStatusMessage[1].value]],
+         sent  |-> <<0, 15, 3, 4, 5>> \o Placed(6, 3) \o LaidTradingSessionStatusMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> TradeReportMessageCode, body |-> LaidTradeReportMessage[1].value]],
+         sent  |-> <<0, 40, 3, 4, 10>> \o Placed(6, 3) \o LaidTradeReportMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> TradeCancelMessageCode, body |-> LaidTradeCancelMessage[1].value]],
+         sent  |-> <<0, 40, 3, 4, 11>> \o Placed(6, 3) \o LaidTradeCancelMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> TradeCorrectMessageCode, body |-> LaidTradeCorrectMessage[1].value]],
+         sent  |-> <<0, 56, 3, 4, 12>> \o Placed(6, 3) \o LaidTradeCorrectMessage[1].sent ] >>
+
+(* Message writes every byte where the model places it, and reads it from there *)
+LayoutMessage ==
+    \A at \in DOMAIN LaidMessage :
+        LET laid == LaidMessage[at]
+            read == DecodeMessage(laid.sent)
+        IN  /\ EncodeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    << [ value |-> [ messageType    |-> Placed(1, 1),
+                     headerLength   |-> Placed(2, 1),
+                     sessionId      |-> Placed(3, 8),
+                     sequenceNumber |-> Placed(11, 8),
+                     message        |-> <<LaidMessage[1].value, LaidMessage[2].value>> ],
+         sent  |-> Placed(1, 18) \o <<0, 2>> \o LaidMessage[1].sent \o LaidMessage[2].sent ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+-----------------------------------------------------------------------------
+(* The state the session machine will run over. It stands still until there are *)
+(* transitions to take. *)
+
+VARIABLE parsed
+
+Init == parsed = << >>
+Next == UNCHANGED parsed
+Spec == Init /\ [][Next]_parsed
+
+=============================================================================

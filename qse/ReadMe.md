@@ -5,7 +5,7 @@
 
 | Division | [Protocol][Omi.Qse.Protocol.Definitions] | [Encoding][Omi.Encoding.Definitions] | Version | Date | Size | [Deployment][Omi.Glossary.Deployment] | [Testing][Omi.Glossary.Testing] | [Documentation][Omi.Qse.Specifications] |
 | --- | --- | --- | --- | ---: | ---: | --- | --- | --- |
-| [QseCash][QseCash.Exchange] | [MarketData][Qse.QseCash.MarketData] | [Xdp][Omi.Encoding.Xdp] | [2.6][Qse.QseCash.MarketData.Xdp.v2.6.Definition] | 3/1/2010 | 3,223 | [Deprecated][Omi.Glossary.Deployment.Deprecated] | [Untested][Omi.Glossary.Testing.Untested] | [url][Qse.QseCash.MarketData.Xdp.v2.6.Url] |
+| [QseCash][QseCash.Exchange] | [MarketData][Qse.QseCash.MarketData] | [Xdp][Omi.Encoding.Xdp] | [2.6][Qse.QseCash.MarketData.Xdp.v2.6.Definition] | 3/1/2010 | 4,043 | [Deprecated][Omi.Glossary.Deployment.Deprecated] | [Untested][Omi.Glossary.Testing.Untested] | [url][Qse.QseCash.MarketData.Xdp.v2.6.Url] |
 
 
 <p align="center"><a href="https://www.qe.com.qa" title="Qatar Stock Exchange Website"><img src="https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/raw/main/About/Icons/Website.png" alt="Website" width="32" height="32"></a>&nbsp;&nbsp;<a href="https://en.wikipedia.org/wiki/Qatar_Stock_Exchange" title="Qatar Stock Exchange on Wikipedia"><img src="https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/raw/main/About/Icons/Wikipedia.png" alt="Wikipedia" width="32" height="32"></a></p>
@@ -24,7 +24,7 @@
 [Omi.Glossary.Testing.Beta]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol has not been tested and structure is speculative"
 [Omi.Glossary.Testing.Untested]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol has not been tested on live data"
 [Omi.Glossary.Testing.Unavailable]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol does not state a testing status"
-[Omi.Encoding.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Protocols/ReadMe.md "Encoding Directory"
+[Omi.Encoding.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Protocols/README.md "Encoding Directory"
 [Omi.Qse.Protocol.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Qse/Protocols "Qse Protocol Directory"
 [Omi.Qse.Specifications]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Qse/Specifications "Qse Specifications Directory"
 [Omi.Encoding.Xdp]: https://github.com/Open-Markets-Initiative/Directory/blob/main/Protocols/Xdp.md "Xdp Encoding"

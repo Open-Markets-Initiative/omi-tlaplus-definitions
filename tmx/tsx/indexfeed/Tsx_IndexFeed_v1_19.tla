@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -377,6 +378,78 @@ SelectsMessageBody ==
         LET sent == EncodeMessageBody(message)
             read == DecodeMessageBody(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* S And P Tsx Official Index Level Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSAndPTsxOfficialIndexLevelMessage ==
+    << [ value |-> [ time                |-> Placed(1, 6),
+                     indexId             |-> Placed(7, 4),
+                     lastLevel           |-> Placed(11, 8),
+                     netChange           |-> Placed(19, 7),
+                     volume              |-> Placed(26, 11),
+                     value               |-> Placed(37, 12),
+                     openLevel           |-> Placed(49, 8),
+                     settlementValue     |-> Placed(57, 8),
+                     specialOpeningQuote |-> Placed(65, 8),
+                     percentTrading      |-> Placed(73, 7),
+                     highLevel           |-> Placed(80, 8),
+                     lowLevel            |-> Placed(88, 8),
+                     pe                  |-> Placed(96, 7),
+                     yield               |-> Placed(103, 5),
+                     markers             |-> Placed(108, 1),
+                     bidPrice            |-> Placed(109, 7),
+                     askPrice            |-> Placed(116, 7) ],
+         sent  |-> Placed(1, 122) ] >>
+
+(* S And P Tsx Official Index Level Message writes every byte where the model places it, and reads it from there *)
+LayoutSAndPTsxOfficialIndexLevelMessage ==
+    \A at \in DOMAIN LaidSAndPTsxOfficialIndexLevelMessage :
+        LET laid == LaidSAndPTsxOfficialIndexLevelMessage[at]
+            read == DecodeSAndPTsxOfficialIndexLevelMessage(laid.sent)
+        IN  /\ EncodeSAndPTsxOfficialIndexLevelMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    LET first ==
+            [ qrtmdStx                 |-> Placed(1, 1),
+              messageLength            |-> Placed(2, 4),
+              sequenceNumber           |-> Placed(6, 9),
+              serviceIdentifier        |-> Placed(15, 3),
+              retransmissionIdentifier |-> Placed(18, 1),
+              continuationIdentifier   |-> Placed(19, 1),
+              exchangeIdentifier       |-> Placed(22, 2),
+              messageBody              |-> [tag |-> SAndPTsxOfficialIndexLevelMessageCode, body |-> LaidSAndPTsxOfficialIndexLevelMessage[1].value],
+              qrtmdEtx                 |-> Placed(146, 1) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 19) \o <<75, 32>> \o Placed(22, 2) \o LaidSAndPTsxOfficialIndexLevelMessage[1].sent \o Placed(146, 1) ],
+       [ value |-> [first EXCEPT !.messageBody = [tag |-> BeginningOfIndexSummaryMessageCode, body |-> [empty |-> 0]], !.qrtmdEtx = Placed(24, 1)],
+         sent  |-> Placed(1, 19) \o <<80, 65>> \o Placed(22, 3) ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

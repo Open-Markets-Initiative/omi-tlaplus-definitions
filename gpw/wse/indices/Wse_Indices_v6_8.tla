@@ -7,9 +7,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -1054,6 +1055,235 @@ FramesMessage ==
     \A message \in CheckedMessage :
         LET bytes == EncodeMessage(message)
         IN  DecodeUIntBE(SubSeq(bytes, 1, 2)) = Len(bytes) - 2
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* The same bytes, each holding which 256 its position is in *)
+Paged(first, width) == [index \in 1 .. width |-> (first + index - 2) \div 256]
+
+(* Message Buffer laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessageBufferZlib ==
+    << [ value |-> [ transformed |-> Placed(1, 3) ],
+         sent  |-> Placed(1, 3) ] >>
+
+(* Message Buffer writes every byte where the model places it, and reads it from there *)
+LayoutMessageBufferZlib ==
+    \A at \in DOMAIN LaidMessageBufferZlib :
+        LET laid == LaidMessageBufferZlib[at]
+            read == DecodeMessageBufferZlib(laid.sent)
+        IN  /\ EncodeMessageBufferZlib(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Real Time Index Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRealTimeIndexMessage ==
+    << [ value |-> [ symbolIndex                   |-> Placed(1, 4),
+                     sourceTime                    |-> Placed(5, 4),
+                     sourceSeqNum                  |-> Placed(9, 4),
+                     systemId                      |-> Placed(13, 4),
+                     indexLevel                    |-> Placed(17, 4),
+                     sessionHigh                   |-> Placed(21, 4),
+                     sessionLow                    |-> Placed(25, 4),
+                     indIndexOpeningPortfolio      |-> Placed(29, 4),
+                     percentChangeToi              |-> Placed(33, 4),
+                     pctChangeIndexValPrevSession  |-> Placed(37, 4),
+                     pctChangeIndexValPrevYear     |-> Placed(41, 4),
+                     toi                           |-> Placed(45, 4),
+                     pointChange                   |-> Placed(49, 4),
+                     valueTrading                  |-> Placed(53, 8),
+                     indexValueBid                 |-> Placed(61, 4),
+                     indexValueAsk                 |-> Placed(65, 4),
+                     midSpreadIndex                |-> Placed(69, 4),
+                     differenceCentralSpread       |-> Placed(73, 4),
+                     numOfActiveInstruments        |-> Placed(77, 2),
+                     numOfInstrOfDecreasingQt      |-> Placed(79, 2),
+                     numOfInstrOfIncreasingQt      |-> Placed(81, 2),
+                     numOfInstrOfUnchangedQt       |-> Placed(83, 2),
+                     sourceTimeMicroSecs           |-> Placed(85, 2),
+                     levelScaleCode                |-> Placed(87, 1),
+                     timeFirstHigh                 |-> Placed(88, 6),
+                     timeFirstLow                  |-> Placed(94, 6),
+                     indexStatusIndicator          |-> Placed(100, 2),
+                     indexLevelCode                |-> Placed(102, 1),
+                     markerPercentChangeToi        |-> Placed(103, 1),
+                     markerPctChgIndexValPrevSess  |-> Placed(104, 1),
+                     markerPctChgIndexValPrevYear  |-> Placed(105, 1),
+                     markerPointChange             |-> Placed(106, 1),
+                     markerDifferenceCentralSpread |-> Placed(107, 1),
+                     disseminationFrequencyMarker  |-> Placed(108, 1) ],
+         sent  |-> Placed(1, 108) ] >>
+
+(* Real Time Index Message writes every byte where the model places it, and reads it from there *)
+LayoutRealTimeIndexMessage ==
+    \A at \in DOMAIN LaidRealTimeIndexMessage :
+        LET laid == LaidRealTimeIndexMessage[at]
+            read == DecodeRealTimeIndexMessage(laid.sent)
+        IN  /\ EncodeRealTimeIndexMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Index Summary Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidIndexSummaryMessage ==
+    << [ value |-> [ symbolIndex                   |-> Placed(1, 4),
+                     sourceTime                    |-> Placed(5, 4),
+                     sourceSeqNum                  |-> Placed(9, 4),
+                     systemId                      |-> Placed(13, 4),
+                     closingIndexValue             |-> Placed(17, 4),
+                     indOpeningPortfolio           |-> Placed(21, 4),
+                     openingIndexValue             |-> Placed(25, 4),
+                     sessionHigh                   |-> Placed(29, 4),
+                     sessionLow                    |-> Placed(33, 4),
+                     pctChgHighIndexValPrevSession |-> Placed(37, 4),
+                     pctChgLowIndexValPrevSession  |-> Placed(41, 4),
+                     pctChangeIndexValPrevSession  |-> Placed(45, 4),
+                     pctChangeIndexValPrevYear     |-> Placed(49, 4),
+                     capitalisationPortfolio       |-> Placed(53, 4),
+                     indexAdjustmentCoefficient    |-> Placed(57, 4),
+                     sourceTimeMicroSecs           |-> Placed(61, 2),
+                     levelScaleCode                |-> Placed(63, 1),
+                     capitalisationScaleCode       |-> Placed(64, 1),
+                     indexAdjustmentScaleCode      |-> Placed(65, 1),
+                     timeClosing                   |-> Placed(66, 6),
+                     timeOpening                   |-> Placed(72, 6),
+                     timeFullOpening               |-> Placed(78, 6),
+                     timeHigh                      |-> Placed(84, 6),
+                     timeLow                       |-> Placed(90, 6),
+                     markerHigh                    |-> Placed(96, 1),
+                     markerLow                     |-> Placed(97, 1),
+                     markerClosingPrevSession      |-> Placed(98, 1),
+                     markerClosingPrevYear         |-> Placed(99, 1),
+                     reserved1                     |-> Placed(100, 1) ],
+         sent  |-> Placed(1, 100) ] >>
+
+(* Index Summary Message writes every byte where the model places it, and reads it from there *)
+LayoutIndexSummaryMessage ==
+    \A at \in DOMAIN LaidIndexSummaryMessage :
+        LET laid == LaidIndexSummaryMessage[at]
+            read == DecodeIndexSummaryMessage(laid.sent)
+        IN  /\ EncodeIndexSummaryMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Index Portfolio Component laid out: what each field holds, and the bytes the model sends it as *)
+LaidIndexPortfolioComponent ==
+    << [ value |-> [ instrumentIsin       |-> Placed(1, 12),
+                     instrumentAbbrevName |-> Placed(13, 10),
+                     instrumentPacket     |-> Placed(23, 10) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Index Portfolio Component writes every byte where the model places it, and reads it from there *)
+LayoutIndexPortfolioComponent ==
+    \A at \in DOMAIN LaidIndexPortfolioComponent :
+        LET laid == LaidIndexPortfolioComponent[at]
+            read == DecodeIndexPortfolioComponent(laid.sent)
+        IN  /\ EncodeIndexPortfolioComponent(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Index Portfolio Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidIndexPortfolioMessage ==
+    LET first ==
+            [ symbolIndex                |-> Placed(1, 4),
+              sourceTime                 |-> Placed(5, 4),
+              sourceSeqNum               |-> Placed(9, 4),
+              systemId                   |-> Placed(13, 4),
+              indexAdjustmentCoefficient |-> Placed(17, 4),
+              levelCashPortfolio         |-> Placed(21, 4),
+              valueLastClosingIndex      |-> Placed(25, 4),
+              numberOfComponents         |-> Placed(29, 2),
+              sourceTimeMicroSecs        |-> Placed(31, 2),
+              indexAdjustmentScaleCode   |-> Placed(33, 1),
+              cashPortfolioScaleCode     |-> Placed(34, 1),
+              levelScaleCode             |-> Placed(35, 1),
+              indexPortfolioComponent    |-> <<LaidIndexPortfolioComponent[1].value, LaidIndexPortfolioComponent[1].value, LaidIndexPortfolioComponent[1].value, LaidIndexPortfolioComponent[1].value, LaidIndexPortfolioComponent[1].value, LaidIndexPortfolioComponent[1].value, LaidIndexPortfolioComponent[1].value, LaidIndexPortfolioComponent[1].value, LaidIndexPortfolioComponent[1].value, LaidIndexPortfolioComponent[1].value, LaidIndexPortfolioComponent[1].value, LaidIndexPortfolioComponent[1].value, LaidIndexPortfolioComponent[1].value, LaidIndexPortfolioComponent[1].value, LaidIndexPortfolioComponent[1].value, LaidIndexPortfolioComponent[1].value, LaidIndexPortfolioComponent[1].value, LaidIndexPortfolioComponent[1].value, LaidIndexPortfolioComponent[1].value, LaidIndexPortfolioComponent[1].value>>,
+              dateValidity               |-> Placed(676, 8),
+              indexCurrency              |-> Placed(684, 3),
+              indexStatusIndicator       |-> Placed(687, 2),
+              indexPresSeq               |-> Placed(689, 2),
+              modeIndexDissemination     |-> Placed(691, 1),
+              productClassification      |-> Placed(692, 1),
+              openingCalcFormula         |-> Placed(693, 1),
+              reserved1                  |-> Placed(694, 1),
+              toiDissemination           |-> Placed(695, 1),
+              spreadDissemination        |-> Placed(696, 1),
+              tradingValuePublication    |-> Placed(697, 1),
+              messageContinuation        |-> Placed(698, 1),
+              reserved2                  |-> Placed(699, 2) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 35) \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o Placed(676, 25) ],
+       [ value |-> [first EXCEPT !.symbolIndex = Paged(1, 4), !.sourceTime = Paged(5, 4), !.sourceSeqNum = Paged(9, 4), !.systemId = Paged(13, 4), !.indexAdjustmentCoefficient = Paged(17, 4), !.levelCashPortfolio = Paged(21, 4), !.valueLastClosingIndex = Paged(25, 4), !.numberOfComponents = Paged(29, 2), !.sourceTimeMicroSecs = Paged(31, 2), !.indexAdjustmentScaleCode = Paged(33, 1), !.cashPortfolioScaleCode = Paged(34, 1), !.levelScaleCode = Paged(35, 1), !.dateValidity = Paged(676, 8), !.indexCurrency = Paged(684, 3), !.indexStatusIndicator = Paged(687, 2), !.indexPresSeq = Paged(689, 2), !.modeIndexDissemination = Paged(691, 1), !.productClassification = Paged(692, 1), !.openingCalcFormula = Paged(693, 1), !.reserved1 = Paged(694, 1), !.toiDissemination = Paged(695, 1), !.spreadDissemination = Paged(696, 1), !.tradingValuePublication = Paged(697, 1), !.messageContinuation = Paged(698, 1), !.reserved2 = Paged(699, 2)],
+         sent  |-> Paged(1, 35) \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o LaidIndexPortfolioComponent[1].sent \o Paged(676, 25) ] >>
+
+(* Index Portfolio Message writes every byte where the model places it, and reads it from there *)
+LayoutIndexPortfolioMessage ==
+    \A at \in DOMAIN LaidIndexPortfolioMessage :
+        LET laid == LaidIndexPortfolioMessage[at]
+            read == DecodeIndexPortfolioMessage(laid.sent)
+        IN  /\ EncodeIndexPortfolioMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessage ==
+    << [ value |-> [ payload |-> [tag |-> RealTimeIndexMessageCode, body |-> LaidRealTimeIndexMessage[1].value] ],
+         sent  |-> <<0, 110, 2, 34>> \o LaidRealTimeIndexMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> IndexSummaryMessageCode, body |-> LaidIndexSummaryMessage[1].value] ],
+         sent  |-> <<0, 102, 2, 35>> \o LaidIndexSummaryMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> IndexPortfolioMessageCode, body |-> LaidIndexPortfolioMessage[1].value] ],
+         sent  |-> <<2, 190, 2, 36>> \o LaidIndexPortfolioMessage[1].sent ] >>
+
+(* Message writes every byte where the model places it, and reads it from there *)
+LayoutMessage ==
+    \A at \in DOMAIN LaidMessage :
+        LET laid == LaidMessage[at]
+            read == DecodeMessage(laid.sent)
+        IN  /\ EncodeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    LET first ==
+            [ packetLength         |-> Placed(1, 2),
+              packetType           |-> Placed(3, 2),
+              packetSequenceNumber |-> Placed(5, 4),
+              sendTime             |-> Placed(9, 4),
+              serviceId            |-> Placed(13, 2),
+              numberMsgEntries     |-> 16,
+              messageBuffer        |-> [tag |-> 16, body |-> LaidMessageBufferZlib[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 14) \o <<16, 16>> \o LaidMessageBufferZlib[1].sent ],
+       [ value |-> [first EXCEPT !.numberMsgEntries = 2, !.messageBuffer = [tag |-> 0, body |-> [entries |-> <<LaidMessage[1].value, LaidMessage[2].value>>]]],
+         sent  |-> Placed(1, 14) \o <<0, 2>> \o LaidMessage[1].sent \o LaidMessage[2].sent ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

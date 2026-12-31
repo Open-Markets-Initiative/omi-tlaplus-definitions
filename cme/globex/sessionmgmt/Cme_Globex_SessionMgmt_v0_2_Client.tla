@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -1132,6 +1133,362 @@ FramesClientTcpFrame ==
     \A message \in CheckedClientTcpFrame :
         LET bytes == EncodeClientTcpFrame(message)
         IN  DecodeUIntLE(SubSeq(bytes, 15, 16)) = Len(bytes) - 14
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Client Technical Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidClientTechnicalHeader ==
+    << [ value |-> [ encodingType          |-> Placed(1, 2),
+                     messageSequenceNumber |-> Placed(3, 4),
+                     sendingTime           |-> Placed(7, 8) ],
+         sent  |-> Placed(1, 14) ] >>
+
+(* Client Technical Header writes every byte where the model places it, and reads it from there *)
+LayoutClientTechnicalHeader ==
+    \A at \in DOMAIN LaidClientTechnicalHeader :
+        LET laid == LaidClientTechnicalHeader[at]
+            read == DecodeClientTechnicalHeader(laid.sent)
+        IN  /\ EncodeClientTechnicalHeader(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Negotiate laid out: what each field holds, and the bytes the model sends it as *)
+LaidNegotiate ==
+    << [ value |-> [ hmacSignature    |-> Placed(1, 32),
+                     accessKeyId      |-> Placed(33, 20),
+                     uuid             |-> Placed(53, 8),
+                     requestTimestamp |-> Placed(61, 8),
+                     session          |-> Placed(69, 5),
+                     firm             |-> Placed(74, 5) ],
+         sent  |-> Placed(1, 78) ] >>
+
+(* Negotiate writes every byte where the model places it, and reads it from there *)
+LayoutNegotiate ==
+    \A at \in DOMAIN LaidNegotiate :
+        LET laid == LaidNegotiate[at]
+            read == DecodeNegotiate(laid.sent)
+        IN  /\ EncodeNegotiate(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Terminate laid out: what each field holds, and the bytes the model sends it as *)
+LaidTerminate ==
+    << [ value |-> [ reason           |-> Placed(1, 48),
+                     uuid             |-> Placed(49, 8),
+                     requestTimestamp |-> Placed(57, 8),
+                     errorCodes       |-> Placed(65, 1),
+                     padding5         |-> Placed(66, 5) ],
+         sent  |-> Placed(1, 70) ] >>
+
+(* Terminate writes every byte where the model places it, and reads it from there *)
+LayoutTerminate ==
+    \A at \in DOMAIN LaidTerminate :
+        LET laid == LaidTerminate[at]
+            read == DecodeTerminate(laid.sent)
+        IN  /\ EncodeTerminate(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Requested Security Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidRequestedSecurityGroup ==
+    << [ value |-> [ securityGroup |-> Placed(1, 6) ],
+         sent  |-> Placed(1, 6) ] >>
+
+(* Requested Security Group writes every byte where the model places it, and reads it from there *)
+LayoutRequestedSecurityGroup ==
+    \A at \in DOMAIN LaidRequestedSecurityGroup :
+        LET laid == LaidRequestedSecurityGroup[at]
+            read == DecodeRequestedSecurityGroup(laid.sent)
+        IN  /\ EncodeRequestedSecurityGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Requested Security Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidRequestedSecurityGroups ==
+    << [ value |-> [ blockLength            |-> Placed(1, 2),
+                     requestedSecurityGroup |-> <<LaidRequestedSecurityGroup[1].value, LaidRequestedSecurityGroup[1].value>> ],
+         sent  |-> Placed(1, 2) \o <<2>> \o LaidRequestedSecurityGroup[1].sent \o LaidRequestedSecurityGroup[1].sent ] >>
+
+(* Requested Security Groups writes every byte where the model places it, and reads it from there *)
+LayoutRequestedSecurityGroups ==
+    \A at \in DOMAIN LaidRequestedSecurityGroups :
+        LET laid == LaidRequestedSecurityGroups[at]
+            read == DecodeRequestedSecurityGroups(laid.sent)
+        IN  /\ EncodeRequestedSecurityGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Related Symbol Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidRelatedSymbolGroup ==
+    << [ value |-> [ securityId |-> Placed(1, 4) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Related Symbol Group writes every byte where the model places it, and reads it from there *)
+LayoutRelatedSymbolGroup ==
+    \A at \in DOMAIN LaidRelatedSymbolGroup :
+        LET laid == LaidRelatedSymbolGroup[at]
+            read == DecodeRelatedSymbolGroup(laid.sent)
+        IN  /\ EncodeRelatedSymbolGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Related Symbol Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidRelatedSymbolGroups ==
+    << [ value |-> [ blockLength        |-> Placed(1, 2),
+                     relatedSymbolGroup |-> <<LaidRelatedSymbolGroup[1].value, LaidRelatedSymbolGroup[1].value>> ],
+         sent  |-> Placed(1, 2) \o <<2>> \o LaidRelatedSymbolGroup[1].sent \o LaidRelatedSymbolGroup[1].sent ] >>
+
+(* Related Symbol Groups writes every byte where the model places it, and reads it from there *)
+LayoutRelatedSymbolGroups ==
+    \A at \in DOMAIN LaidRelatedSymbolGroups :
+        LET laid == LaidRelatedSymbolGroups[at]
+            read == DecodeRelatedSymbolGroups(laid.sent)
+        IN  /\ EncodeRelatedSymbolGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market Data Request laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketDataRequest ==
+    << [ value |-> [ mdReqId                 |-> Placed(1, 4),
+                     subscriptionReqType     |-> Placed(5, 1),
+                     requestedSecurityGroups |-> LaidRequestedSecurityGroups[1].value,
+                     relatedSymbolGroups     |-> LaidRelatedSymbolGroups[1].value ],
+         sent  |-> Placed(1, 5) \o LaidRequestedSecurityGroups[1].sent \o LaidRelatedSymbolGroups[1].sent ] >>
+
+(* Market Data Request writes every byte where the model places it, and reads it from there *)
+LayoutMarketDataRequest ==
+    \A at \in DOMAIN LaidMarketDataRequest :
+        LET laid == LaidMarketDataRequest[at]
+            read == DecodeMarketDataRequest(laid.sent)
+        IN  /\ EncodeMarketDataRequest(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Requested Security Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidRequestedSecurityGroup2 ==
+    << [ value |-> [ securityGroup |-> Placed(1, 6) ],
+         sent  |-> Placed(1, 6) ] >>
+
+(* Requested Security Group writes every byte where the model places it, and reads it from there *)
+LayoutRequestedSecurityGroup2 ==
+    \A at \in DOMAIN LaidRequestedSecurityGroup2 :
+        LET laid == LaidRequestedSecurityGroup2[at]
+            read == DecodeRequestedSecurityGroup2(laid.sent)
+        IN  /\ EncodeRequestedSecurityGroup2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Requested Security Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidRequestedSecurityGroups2 ==
+    << [ value |-> [ blockLength            |-> Placed(1, 2),
+                     requestedSecurityGroup |-> <<LaidRequestedSecurityGroup2[1].value, LaidRequestedSecurityGroup2[1].value>> ],
+         sent  |-> Placed(1, 2) \o <<2>> \o LaidRequestedSecurityGroup2[1].sent \o LaidRequestedSecurityGroup2[1].sent ] >>
+
+(* Requested Security Groups writes every byte where the model places it, and reads it from there *)
+LayoutRequestedSecurityGroups2 ==
+    \A at \in DOMAIN LaidRequestedSecurityGroups2 :
+        LET laid == LaidRequestedSecurityGroups2[at]
+            read == DecodeRequestedSecurityGroups2(laid.sent)
+        IN  /\ EncodeRequestedSecurityGroups2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Related Symbol Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidRelatedSymbolGroup2 ==
+    << [ value |-> [ securityId |-> Placed(1, 4) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Related Symbol Group writes every byte where the model places it, and reads it from there *)
+LayoutRelatedSymbolGroup2 ==
+    \A at \in DOMAIN LaidRelatedSymbolGroup2 :
+        LET laid == LaidRelatedSymbolGroup2[at]
+            read == DecodeRelatedSymbolGroup2(laid.sent)
+        IN  /\ EncodeRelatedSymbolGroup2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Related Symbol Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidRelatedSymbolGroups2 ==
+    << [ value |-> [ blockLength        |-> Placed(1, 2),
+                     relatedSymbolGroup |-> <<LaidRelatedSymbolGroup2[1].value, LaidRelatedSymbolGroup2[1].value>> ],
+         sent  |-> Placed(1, 2) \o <<2>> \o LaidRelatedSymbolGroup2[1].sent \o LaidRelatedSymbolGroup2[1].sent ] >>
+
+(* Related Symbol Groups writes every byte where the model places it, and reads it from there *)
+LayoutRelatedSymbolGroups2 ==
+    \A at \in DOMAIN LaidRelatedSymbolGroups2 :
+        LET laid == LaidRelatedSymbolGroups2[at]
+            read == DecodeRelatedSymbolGroups2(laid.sent)
+        IN  /\ EncodeRelatedSymbolGroups2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Security List Request laid out: what each field holds, and the bytes the model sends it as *)
+LaidSecurityListRequest ==
+    << [ value |-> [ mdReqId                 |-> Placed(1, 4),
+                     subscriptionReqType     |-> Placed(5, 1),
+                     requestedSecurityGroups |-> LaidRequestedSecurityGroups2[1].value,
+                     relatedSymbolGroups     |-> LaidRelatedSymbolGroups2[1].value ],
+         sent  |-> Placed(1, 5) \o LaidRequestedSecurityGroups2[1].sent \o LaidRelatedSymbolGroups2[1].sent ] >>
+
+(* Security List Request writes every byte where the model places it, and reads it from there *)
+LayoutSecurityListRequest ==
+    \A at \in DOMAIN LaidSecurityListRequest :
+        LET laid == LaidSecurityListRequest[at]
+            read == DecodeSecurityListRequest(laid.sent)
+        IN  /\ EncodeSecurityListRequest(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Requested Security Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidRequestedSecurityGroup3 ==
+    << [ value |-> [ securityGroup |-> Placed(1, 6) ],
+         sent  |-> Placed(1, 6) ] >>
+
+(* Requested Security Group writes every byte where the model places it, and reads it from there *)
+LayoutRequestedSecurityGroup3 ==
+    \A at \in DOMAIN LaidRequestedSecurityGroup3 :
+        LET laid == LaidRequestedSecurityGroup3[at]
+            read == DecodeRequestedSecurityGroup3(laid.sent)
+        IN  /\ EncodeRequestedSecurityGroup3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Requested Security Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidRequestedSecurityGroups3 ==
+    << [ value |-> [ blockLength            |-> Placed(1, 2),
+                     requestedSecurityGroup |-> <<LaidRequestedSecurityGroup3[1].value, LaidRequestedSecurityGroup3[1].value>> ],
+         sent  |-> Placed(1, 2) \o <<2>> \o LaidRequestedSecurityGroup3[1].sent \o LaidRequestedSecurityGroup3[1].sent ] >>
+
+(* Requested Security Groups writes every byte where the model places it, and reads it from there *)
+LayoutRequestedSecurityGroups3 ==
+    \A at \in DOMAIN LaidRequestedSecurityGroups3 :
+        LET laid == LaidRequestedSecurityGroups3[at]
+            read == DecodeRequestedSecurityGroups3(laid.sent)
+        IN  /\ EncodeRequestedSecurityGroups3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Related Symbol Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidRelatedSymbolGroup3 ==
+    << [ value |-> [ securityId |-> Placed(1, 4) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Related Symbol Group writes every byte where the model places it, and reads it from there *)
+LayoutRelatedSymbolGroup3 ==
+    \A at \in DOMAIN LaidRelatedSymbolGroup3 :
+        LET laid == LaidRelatedSymbolGroup3[at]
+            read == DecodeRelatedSymbolGroup3(laid.sent)
+        IN  /\ EncodeRelatedSymbolGroup3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Related Symbol Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidRelatedSymbolGroups3 ==
+    << [ value |-> [ blockLength        |-> Placed(1, 2),
+                     relatedSymbolGroup |-> <<LaidRelatedSymbolGroup3[1].value, LaidRelatedSymbolGroup3[1].value>> ],
+         sent  |-> Placed(1, 2) \o <<2>> \o LaidRelatedSymbolGroup3[1].sent \o LaidRelatedSymbolGroup3[1].sent ] >>
+
+(* Related Symbol Groups writes every byte where the model places it, and reads it from there *)
+LayoutRelatedSymbolGroups3 ==
+    \A at \in DOMAIN LaidRelatedSymbolGroups3 :
+        LET laid == LaidRelatedSymbolGroups3[at]
+            read == DecodeRelatedSymbolGroups3(laid.sent)
+        IN  /\ EncodeRelatedSymbolGroups3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Security Status Request laid out: what each field holds, and the bytes the model sends it as *)
+LaidSecurityStatusRequest ==
+    << [ value |-> [ mdReqId                 |-> Placed(1, 4),
+                     subscriptionReqType     |-> Placed(5, 1),
+                     requestedSecurityGroups |-> LaidRequestedSecurityGroups3[1].value,
+                     relatedSymbolGroups     |-> LaidRelatedSymbolGroups3[1].value ],
+         sent  |-> Placed(1, 5) \o LaidRequestedSecurityGroups3[1].sent \o LaidRelatedSymbolGroups3[1].sent ] >>
+
+(* Security Status Request writes every byte where the model places it, and reads it from there *)
+LayoutSecurityStatusRequest ==
+    \A at \in DOMAIN LaidSecurityStatusRequest :
+        LET laid == LaidSecurityStatusRequest[at]
+            read == DecodeSecurityStatusRequest(laid.sent)
+        IN  /\ EncodeSecurityStatusRequest(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Client Tcp Frame laid out: what each field holds, and the bytes the model sends it as *)
+LaidClientTcpFrame ==
+    LET first ==
+            [ clientTechnicalHeader |-> LaidClientTechnicalHeader[1].value,
+              blockLength           |-> Placed(17, 2),
+              schemaId              |-> Placed(21, 2),
+              version               |-> Placed(23, 2),
+              clientPayload         |-> [tag |-> NegotiateCode, body |-> LaidNegotiate[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> LaidClientTechnicalHeader[1].sent \o <<88, 0>> \o Placed(17, 2) \o <<200, 0>> \o Placed(21, 4) \o LaidNegotiate[1].sent ],
+       [ value |-> [first EXCEPT !.clientPayload = [tag |-> TerminateCode, body |-> LaidTerminate[1].value]],
+         sent  |-> LaidClientTechnicalHeader[1].sent \o <<80, 0>> \o Placed(17, 2) \o <<203, 0>> \o Placed(21, 4) \o LaidTerminate[1].sent ],
+       [ value |-> [first EXCEPT !.clientPayload = [tag |-> MarketDataRequestCode, body |-> LaidMarketDataRequest[1].value]],
+         sent  |-> LaidClientTechnicalHeader[1].sent \o <<41, 0>> \o Placed(17, 2) \o <<205, 0>> \o Placed(21, 4) \o LaidMarketDataRequest[1].sent ],
+       [ value |-> [first EXCEPT !.clientPayload = [tag |-> SecurityListRequestCode, body |-> LaidSecurityListRequest[1].value]],
+         sent  |-> LaidClientTechnicalHeader[1].sent \o <<41, 0>> \o Placed(17, 2) \o <<208, 0>> \o Placed(21, 4) \o LaidSecurityListRequest[1].sent ],
+       [ value |-> [first EXCEPT !.clientPayload = [tag |-> SecurityStatusRequestCode, body |-> LaidSecurityStatusRequest[1].value]],
+         sent  |-> LaidClientTechnicalHeader[1].sent \o <<41, 0>> \o Placed(17, 2) \o <<209, 0>> \o Placed(21, 4) \o LaidSecurityStatusRequest[1].sent ],
+       [ value |-> [first EXCEPT !.clientPayload = [tag |-> SubscriberHeartbeatCode, body |-> [empty |-> 0]]],
+         sent  |-> LaidClientTechnicalHeader[1].sent \o <<10, 0>> \o Placed(17, 2) \o <<210, 0>> \o Placed(21, 4) ] >>
+
+(* Client Tcp Frame writes every byte where the model places it, and reads it from there *)
+LayoutClientTcpFrame ==
+    \A at \in DOMAIN LaidClientTcpFrame :
+        LET laid == LaidClientTcpFrame[at]
+            read == DecodeClientTcpFrame(laid.sent)
+        IN  /\ EncodeClientTcpFrame(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Client Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidClientPacket ==
+    << [ value |-> [ clientTcpFrame |-> <<LaidClientTcpFrame[1].value, LaidClientTcpFrame[2].value>> ],
+         sent  |-> LaidClientTcpFrame[1].sent \o LaidClientTcpFrame[2].sent ] >>
+
+(* Client Packet writes every byte where the model places it, and reads it from there *)
+LayoutClientPacket ==
+    \A at \in DOMAIN LaidClientPacket :
+        LET laid == LaidClientPacket[at]
+            read == DecodeClientPacket(laid.sent)
+        IN  /\ EncodeClientPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

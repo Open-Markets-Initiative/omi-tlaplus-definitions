@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -2589,6 +2590,767 @@ FramesAdministrativeMessage ==
     \A message \in CheckedAdministrativeMessage :
         LET bytes == EncodeAdministrativeMessage(message)
         IN  DecodeUIntBE(SubSeq(bytes, 10, 11)) = Len(bytes) - 11
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Block Timestamp laid out: what each field holds, and the bytes the model sends it as *)
+LaidBlockTimestamp ==
+    << [ value |-> [ seconds     |-> Placed(1, 4),
+                     nanoseconds |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Block Timestamp writes every byte where the model places it, and reads it from there *)
+LayoutBlockTimestamp ==
+    \A at \in DOMAIN LaidBlockTimestamp :
+        LET laid == LaidBlockTimestamp[at]
+            read == DecodeBlockTimestamp(laid.sent)
+        IN  /\ EncodeBlockTimestamp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Administrative Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidAdministrativeMessage ==
+    << [ value |-> [ messageIndicator           |-> Placed(1, 1),
+                     transactionId              |-> Placed(2, 4),
+                     participantReferenceNumber |-> Placed(6, 4),
+                     messageData                |-> Placed(12, 3) ],
+         sent  |-> Placed(1, 9) \o <<0, 3>> \o Placed(12, 3) ] >>
+
+(* Administrative Message writes every byte where the model places it, and reads it from there *)
+LayoutAdministrativeMessage ==
+    \A at \in DOMAIN LaidAdministrativeMessage :
+        LET laid == LaidAdministrativeMessage[at]
+            read == DecodeAdministrativeMessage(laid.sent)
+        IN  /\ EncodeAdministrativeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Administrative Category laid out: what each field holds, and the bytes the model sends it as *)
+LaidAdministrativeCategory ==
+    << [ value |-> [ administrativeMessagePayload |-> [tag |-> AdministrativeMessageCode, body |-> LaidAdministrativeMessage[1].value] ],
+         sent  |-> <<32>> \o LaidAdministrativeMessage[1].sent ] >>
+
+(* Administrative Category writes every byte where the model places it, and reads it from there *)
+LayoutAdministrativeCategory ==
+    \A at \in DOMAIN LaidAdministrativeCategory :
+        LET laid == LaidAdministrativeCategory[at]
+            read == DecodeAdministrativeCategory(laid.sent)
+        IN  /\ EncodeAdministrativeCategory(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Control Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidControlMessage ==
+    << [ value |-> [ messageIndicator           |-> Placed(1, 1),
+                     transactionId              |-> Placed(2, 4),
+                     participantReferenceNumber |-> Placed(6, 4) ],
+         sent  |-> Placed(1, 9) ] >>
+
+(* Control Message writes every byte where the model places it, and reads it from there *)
+LayoutControlMessage ==
+    \A at \in DOMAIN LaidControlMessage :
+        LET laid == LaidControlMessage[at]
+            read == DecodeControlMessage(laid.sent)
+        IN  /\ EncodeControlMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Control Category laid out: what each field holds, and the bytes the model sends it as *)
+LaidControlCategory ==
+    << [ value |-> [ controlMessagePayload |-> [tag |-> ControlMessageCode, body |-> LaidControlMessage[1].value] ],
+         sent  |-> <<67>> \o LaidControlMessage[1].sent ],
+       [ value |-> [ controlMessagePayload |-> [tag |-> ControlMessageCode2, body |-> LaidControlMessage[1].value] ],
+         sent  |-> <<69>> \o LaidControlMessage[1].sent ],
+       [ value |-> [ controlMessagePayload |-> [tag |-> ControlMessageCode3, body |-> LaidControlMessage[1].value] ],
+         sent  |-> <<70>> \o LaidControlMessage[1].sent ],
+       [ value |-> [ controlMessagePayload |-> [tag |-> ControlMessageCode4, body |-> LaidControlMessage[1].value] ],
+         sent  |-> <<74>> \o LaidControlMessage[1].sent ],
+       [ value |-> [ controlMessagePayload |-> [tag |-> ControlMessageCode5, body |-> LaidControlMessage[1].value] ],
+         sent  |-> <<75>> \o LaidControlMessage[1].sent ],
+       [ value |-> [ controlMessagePayload |-> [tag |-> ControlMessageCode6, body |-> LaidControlMessage[1].value] ],
+         sent  |-> <<76>> \o LaidControlMessage[1].sent ],
+       [ value |-> [ controlMessagePayload |-> [tag |-> ControlMessageCode7, body |-> LaidControlMessage[1].value] ],
+         sent  |-> <<77>> \o LaidControlMessage[1].sent ],
+       [ value |-> [ controlMessagePayload |-> [tag |-> ControlMessageCode8, body |-> LaidControlMessage[1].value] ],
+         sent  |-> <<78>> \o LaidControlMessage[1].sent ],
+       [ value |-> [ controlMessagePayload |-> [tag |-> ControlMessageCode9, body |-> LaidControlMessage[1].value] ],
+         sent  |-> <<80>> \o LaidControlMessage[1].sent ] >>
+
+(* Control Category writes every byte where the model places it, and reads it from there *)
+LayoutControlCategory ==
+    \A at \in DOMAIN LaidControlCategory :
+        LET laid == LaidControlCategory[at]
+            read == DecodeControlCategory(laid.sent)
+        IN  /\ EncodeControlCategory(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Expiration Block laid out: what each field holds, and the bytes the model sends it as *)
+LaidExpirationBlock ==
+    << [ value |-> [ expirationMonth |-> Placed(1, 1),
+                     expirationDay   |-> Placed(2, 1),
+                     expirationYear  |-> Placed(3, 1) ],
+         sent  |-> Placed(1, 3) ] >>
+
+(* Expiration Block writes every byte where the model places it, and reads it from there *)
+LayoutExpirationBlock ==
+    \A at \in DOMAIN LaidExpirationBlock :
+        LET laid == LaidExpirationBlock[at]
+            read == DecodeExpirationBlock(laid.sent)
+        IN  /\ EncodeExpirationBlock(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Equity And Index Last Sale Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidEquityAndIndexLastSaleMessage ==
+    << [ value |-> [ messageIndicator            |-> Placed(1, 1),
+                     transactionId               |-> Placed(2, 4),
+                     participantReferenceNumber  |-> Placed(6, 4),
+                     securitySymbol              |-> Placed(10, 5),
+                     reserved1                   |-> Placed(15, 1),
+                     expirationBlock             |-> LaidExpirationBlock[1].value,
+                     strikePriceDenominatorCode  |-> Placed(19, 1),
+                     strikePrice                 |-> Placed(20, 4),
+                     volume                      |-> Placed(24, 4),
+                     premiumPriceDenominatorCode |-> Placed(28, 1),
+                     premiumPrice                |-> Placed(29, 4),
+                     tradeIdentifier             |-> Placed(33, 4),
+                     reserved4                   |-> Placed(37, 4) ],
+         sent  |-> Placed(1, 15) \o LaidExpirationBlock[1].sent \o Placed(19, 22) ] >>
+
+(* Equity And Index Last Sale Message writes every byte where the model places it, and reads it from there *)
+LayoutEquityAndIndexLastSaleMessage ==
+    \A at \in DOMAIN LaidEquityAndIndexLastSaleMessage :
+        LET laid == LaidEquityAndIndexLastSaleMessage[at]
+            read == DecodeEquityAndIndexLastSaleMessage(laid.sent)
+        IN  /\ EncodeEquityAndIndexLastSaleMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Equity And Index Last Sale Category laid out: what each field holds, and the bytes the model sends it as *)
+LaidEquityAndIndexLastSaleCategory ==
+    << [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<65>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode2, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<66>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode3, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<67>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode4, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<68>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode5, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<69>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode6, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<70>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode7, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<71>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode8, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<72>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode9, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<73>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode10, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<74>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode11, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<83>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode12, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<97>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode13, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<98>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode14, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<99>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode15, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<100>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode16, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<101>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode17, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<102>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode18, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<103>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode19, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<104>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode20, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<105>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode21, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<106>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode22, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<107>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode23, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<108>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode24, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<109>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode25, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<110>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode26, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<111>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode27, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<112>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode28, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<113>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode29, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<114>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode30, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<115>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode31, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<116>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode32, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<117>> \o LaidEquityAndIndexLastSaleMessage[1].sent ],
+       [ value |-> [ equityAndIndexLastSaleMessagePayload |-> [tag |-> EquityAndIndexLastSaleMessageCode33, body |-> LaidEquityAndIndexLastSaleMessage[1].value] ],
+         sent  |-> <<118>> \o LaidEquityAndIndexLastSaleMessage[1].sent ] >>
+
+(* Equity And Index Last Sale Category writes every byte where the model places it, and reads it from there *)
+LayoutEquityAndIndexLastSaleCategory ==
+    \A at \in DOMAIN LaidEquityAndIndexLastSaleCategory :
+        LET laid == LaidEquityAndIndexLastSaleCategory[at]
+            read == DecodeEquityAndIndexLastSaleCategory(laid.sent)
+        IN  /\ EncodeEquityAndIndexLastSaleCategory(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Expiration Block laid out: what each field holds, and the bytes the model sends it as *)
+LaidExpirationBlock2 ==
+    << [ value |-> [ expirationMonth |-> Placed(1, 1),
+                     expirationDay   |-> Placed(2, 1),
+                     expirationYear  |-> Placed(3, 1) ],
+         sent  |-> Placed(1, 3) ] >>
+
+(* Expiration Block writes every byte where the model places it, and reads it from there *)
+LayoutExpirationBlock2 ==
+    \A at \in DOMAIN LaidExpirationBlock2 :
+        LET laid == LaidExpirationBlock2[at]
+            read == DecodeExpirationBlock2(laid.sent)
+        IN  /\ EncodeExpirationBlock2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Open Interest Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOpenInterestMessage ==
+    << [ value |-> [ messageIndicator           |-> Placed(1, 1),
+                     transactionId              |-> Placed(2, 4),
+                     participantReferenceNumber |-> Placed(6, 4),
+                     securitySymbol             |-> Placed(10, 5),
+                     reserved1                  |-> Placed(15, 1),
+                     expirationBlock            |-> LaidExpirationBlock2[1].value,
+                     strikePriceDenominatorCode |-> Placed(19, 1),
+                     strikePrice                |-> Placed(20, 4),
+                     openInterestVolume         |-> Placed(24, 4) ],
+         sent  |-> Placed(1, 15) \o LaidExpirationBlock2[1].sent \o Placed(19, 9) ] >>
+
+(* Open Interest Message writes every byte where the model places it, and reads it from there *)
+LayoutOpenInterestMessage ==
+    \A at \in DOMAIN LaidOpenInterestMessage :
+        LET laid == LaidOpenInterestMessage[at]
+            read == DecodeOpenInterestMessage(laid.sent)
+        IN  /\ EncodeOpenInterestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Open Interest Category laid out: what each field holds, and the bytes the model sends it as *)
+LaidOpenInterestCategory ==
+    << [ value |-> [ openInterestMessagePayload |-> [tag |-> OpenInterestMessageCode, body |-> LaidOpenInterestMessage[1].value] ],
+         sent  |-> <<32>> \o LaidOpenInterestMessage[1].sent ] >>
+
+(* Open Interest Category writes every byte where the model places it, and reads it from there *)
+LayoutOpenInterestCategory ==
+    \A at \in DOMAIN LaidOpenInterestCategory :
+        LET laid == LaidOpenInterestCategory[at]
+            read == DecodeOpenInterestCategory(laid.sent)
+        IN  /\ EncodeOpenInterestCategory(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Expiration Block laid out: what each field holds, and the bytes the model sends it as *)
+LaidExpirationBlock3 ==
+    << [ value |-> [ expirationMonth |-> Placed(1, 1),
+                     expirationDay   |-> Placed(2, 1),
+                     expirationYear  |-> Placed(3, 1) ],
+         sent  |-> Placed(1, 3) ] >>
+
+(* Expiration Block writes every byte where the model places it, and reads it from there *)
+LayoutExpirationBlock3 ==
+    \A at \in DOMAIN LaidExpirationBlock3 :
+        LET laid == LaidExpirationBlock3[at]
+            read == DecodeExpirationBlock3(laid.sent)
+        IN  /\ EncodeExpirationBlock3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Equity And Index End Of Day Summary Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidEquityAndIndexEndOfDaySummaryMessage ==
+    << [ value |-> [ messageIndicator               |-> Placed(1, 1),
+                     transactionId                  |-> Placed(2, 4),
+                     participantReferenceNumber     |-> Placed(6, 4),
+                     securitySymbol                 |-> Placed(10, 5),
+                     reserved1                      |-> Placed(15, 1),
+                     expirationBlock                |-> LaidExpirationBlock3[1].value,
+                     strikePriceDenominatorCode     |-> Placed(19, 1),
+                     strikePrice                    |-> Placed(20, 4),
+                     volume                         |-> Placed(24, 4),
+                     openInterestVolume             |-> Placed(28, 4),
+                     premiumPriceDenominatorCode    |-> Placed(32, 1),
+                     openPrice                      |-> Placed(33, 4),
+                     highPrice                      |-> Placed(37, 4),
+                     lowPrice                       |-> Placed(41, 4),
+                     lastPrice                      |-> Placed(45, 4),
+                     netChange                      |-> Placed(49, 4),
+                     underlyingPriceDenominatorCode |-> Placed(53, 1),
+                     underlyingPrice                |-> Placed(54, 8),
+                     bidPrice                       |-> Placed(62, 4),
+                     offerPrice                     |-> Placed(66, 4) ],
+         sent  |-> Placed(1, 15) \o LaidExpirationBlock3[1].sent \o Placed(19, 51) ] >>
+
+(* Equity And Index End Of Day Summary Message writes every byte where the model places it, and reads it from there *)
+LayoutEquityAndIndexEndOfDaySummaryMessage ==
+    \A at \in DOMAIN LaidEquityAndIndexEndOfDaySummaryMessage :
+        LET laid == LaidEquityAndIndexEndOfDaySummaryMessage[at]
+            read == DecodeEquityAndIndexEndOfDaySummaryMessage(laid.sent)
+        IN  /\ EncodeEquityAndIndexEndOfDaySummaryMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Equity And Index End Of Day Summary Category laid out: what each field holds, and the bytes the model sends it as *)
+LaidEquityAndIndexEndOfDaySummaryCategory ==
+    << [ value |-> [ equityAndIndexEndOfDaySummaryMessagePayload |-> [tag |-> EquityAndIndexEndOfDaySummaryMessageCode, body |-> LaidEquityAndIndexEndOfDaySummaryMessage[1].value] ],
+         sent  |-> <<32>> \o LaidEquityAndIndexEndOfDaySummaryMessage[1].sent ] >>
+
+(* Equity And Index End Of Day Summary Category writes every byte where the model places it, and reads it from there *)
+LayoutEquityAndIndexEndOfDaySummaryCategory ==
+    \A at \in DOMAIN LaidEquityAndIndexEndOfDaySummaryCategory :
+        LET laid == LaidEquityAndIndexEndOfDaySummaryCategory[at]
+            read == DecodeEquityAndIndexEndOfDaySummaryCategory(laid.sent)
+        IN  /\ EncodeEquityAndIndexEndOfDaySummaryCategory(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Expiration Block laid out: what each field holds, and the bytes the model sends it as *)
+LaidExpirationBlock4 ==
+    << [ value |-> [ expirationMonth |-> Placed(1, 1),
+                     expirationDay   |-> Placed(2, 1),
+                     expirationYear  |-> Placed(3, 1) ],
+         sent  |-> Placed(1, 3) ] >>
+
+(* Expiration Block writes every byte where the model places it, and reads it from there *)
+LayoutExpirationBlock4 ==
+    \A at \in DOMAIN LaidExpirationBlock4 :
+        LET laid == LaidExpirationBlock4[at]
+            read == DecodeExpirationBlock4(laid.sent)
+        IN  /\ EncodeExpirationBlock4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Best Bid Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidBestBidAppendage ==
+    << [ value |-> [ bestBidParticipantId   |-> Placed(1, 1),
+                     bestBidDenominatorCode |-> Placed(2, 1),
+                     bestBidPrice           |-> Placed(3, 4),
+                     bestBidSize            |-> Placed(7, 4) ],
+         sent  |-> Placed(1, 10) ] >>
+
+(* Best Bid Appendage writes every byte where the model places it, and reads it from there *)
+LayoutBestBidAppendage ==
+    \A at \in DOMAIN LaidBestBidAppendage :
+        LET laid == LaidBestBidAppendage[at]
+            read == DecodeBestBidAppendage(laid.sent)
+        IN  /\ EncodeBestBidAppendage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Best Offer Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidBestOfferAppendage ==
+    << [ value |-> [ bestOfferParticipantId   |-> Placed(1, 1),
+                     bestOfferDenominatorCode |-> Placed(2, 1),
+                     bestOfferPrice           |-> Placed(3, 4),
+                     bestOfferSize            |-> Placed(7, 4) ],
+         sent  |-> Placed(1, 10) ] >>
+
+(* Best Offer Appendage writes every byte where the model places it, and reads it from there *)
+LayoutBestOfferAppendage ==
+    \A at \in DOMAIN LaidBestOfferAppendage :
+        LET laid == LaidBestOfferAppendage[at]
+            read == DecodeBestOfferAppendage(laid.sent)
+        IN  /\ EncodeBestOfferAppendage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Best Bid And Offer Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidBestBidAndOfferAppendage ==
+    << [ value |-> [ bestBidParticipantId     |-> Placed(1, 1),
+                     bestBidDenominatorCode   |-> Placed(2, 1),
+                     bestBidPrice             |-> Placed(3, 4),
+                     bestBidSize              |-> Placed(7, 4),
+                     bestOfferParticipantId   |-> Placed(11, 1),
+                     bestOfferDenominatorCode |-> Placed(12, 1),
+                     bestOfferPrice           |-> Placed(13, 4),
+                     bestOfferSize            |-> Placed(17, 4) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Best Bid And Offer Appendage writes every byte where the model places it, and reads it from there *)
+LayoutBestBidAndOfferAppendage ==
+    \A at \in DOMAIN LaidBestBidAndOfferAppendage :
+        LET laid == LaidBestBidAndOfferAppendage[at]
+            read == DecodeBestBidAndOfferAppendage(laid.sent)
+        IN  /\ EncodeBestBidAndOfferAppendage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Long Equity And Index Quote Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLongEquityAndIndexQuoteMessage ==
+    LET first ==
+            [ transactionId               |-> Placed(2, 4),
+              participantReferenceNumber  |-> Placed(6, 4),
+              securitySymbol              |-> Placed(10, 5),
+              reserved1                   |-> Placed(15, 1),
+              expirationBlock             |-> LaidExpirationBlock4[1].value,
+              strikePriceDenominatorCode  |-> Placed(19, 1),
+              strikePrice                 |-> Placed(20, 4),
+              premiumPriceDenominatorCode |-> Placed(24, 1),
+              bidPrice                    |-> Placed(25, 4),
+              bidSize                     |-> Placed(29, 4),
+              offerPrice                  |-> Placed(33, 4),
+              offerSize                   |-> Placed(37, 4),
+              bboIndicatorChoice          |-> [tag |-> BestBidAppendageCode, body |-> LaidBestBidAppendage[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<77>> \o Placed(2, 14) \o LaidExpirationBlock4[1].sent \o Placed(19, 22) \o LaidBestBidAppendage[1].sent ],
+       [ value |-> [first EXCEPT !.bboIndicatorChoice = [tag |-> BestOfferAppendageCode, body |-> LaidBestOfferAppendage[1].value]],
+         sent  |-> <<67>> \o Placed(2, 14) \o LaidExpirationBlock4[1].sent \o Placed(19, 22) \o LaidBestOfferAppendage[1].sent ],
+       [ value |-> [first EXCEPT !.bboIndicatorChoice = [tag |-> BestBidAndOfferAppendageCode, body |-> LaidBestBidAndOfferAppendage[1].value]],
+         sent  |-> <<79>> \o Placed(2, 14) \o LaidExpirationBlock4[1].sent \o Placed(19, 22) \o LaidBestBidAndOfferAppendage[1].sent ],
+       [ value |-> [first EXCEPT !.bboIndicatorChoice = [tag |-> BboIndicatorNoneCode, body |-> [empty |-> 0]]],
+         sent  |-> <<0>> \o Placed(2, 14) \o LaidExpirationBlock4[1].sent \o Placed(19, 22) ] >>
+
+(* Long Equity And Index Quote Message writes every byte where the model places it, and reads it from there *)
+LayoutLongEquityAndIndexQuoteMessage ==
+    \A at \in DOMAIN LaidLongEquityAndIndexQuoteMessage :
+        LET laid == LaidLongEquityAndIndexQuoteMessage[at]
+            read == DecodeLongEquityAndIndexQuoteMessage(laid.sent)
+        IN  /\ EncodeLongEquityAndIndexQuoteMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Long Equity And Index Quote Category laid out: what each field holds, and the bytes the model sends it as *)
+LaidLongEquityAndIndexQuoteCategory ==
+    << [ value |-> [ longEquityAndIndexQuoteMessagePayload |-> [tag |-> LongEquityAndIndexQuoteMessageCode, body |-> LaidLongEquityAndIndexQuoteMessage[1].value] ],
+         sent  |-> <<32>> \o LaidLongEquityAndIndexQuoteMessage[1].sent ],
+       [ value |-> [ longEquityAndIndexQuoteMessagePayload |-> [tag |-> LongEquityAndIndexQuoteMessageCode2, body |-> LaidLongEquityAndIndexQuoteMessage[1].value] ],
+         sent  |-> <<70>> \o LaidLongEquityAndIndexQuoteMessage[1].sent ],
+       [ value |-> [ longEquityAndIndexQuoteMessagePayload |-> [tag |-> LongEquityAndIndexQuoteMessageCode3, body |-> LaidLongEquityAndIndexQuoteMessage[1].value] ],
+         sent  |-> <<73>> \o LaidLongEquityAndIndexQuoteMessage[1].sent ],
+       [ value |-> [ longEquityAndIndexQuoteMessagePayload |-> [tag |-> LongEquityAndIndexQuoteMessageCode4, body |-> LaidLongEquityAndIndexQuoteMessage[1].value] ],
+         sent  |-> <<82>> \o LaidLongEquityAndIndexQuoteMessage[1].sent ],
+       [ value |-> [ longEquityAndIndexQuoteMessagePayload |-> [tag |-> LongEquityAndIndexQuoteMessageCode5, body |-> LaidLongEquityAndIndexQuoteMessage[1].value] ],
+         sent  |-> <<84>> \o LaidLongEquityAndIndexQuoteMessage[1].sent ],
+       [ value |-> [ longEquityAndIndexQuoteMessagePayload |-> [tag |-> LongEquityAndIndexQuoteMessageCode6, body |-> LaidLongEquityAndIndexQuoteMessage[1].value] ],
+         sent  |-> <<65>> \o LaidLongEquityAndIndexQuoteMessage[1].sent ],
+       [ value |-> [ longEquityAndIndexQuoteMessagePayload |-> [tag |-> LongEquityAndIndexQuoteMessageCode7, body |-> LaidLongEquityAndIndexQuoteMessage[1].value] ],
+         sent  |-> <<66>> \o LaidLongEquityAndIndexQuoteMessage[1].sent ],
+       [ value |-> [ longEquityAndIndexQuoteMessagePayload |-> [tag |-> LongEquityAndIndexQuoteMessageCode8, body |-> LaidLongEquityAndIndexQuoteMessage[1].value] ],
+         sent  |-> <<79>> \o LaidLongEquityAndIndexQuoteMessage[1].sent ],
+       [ value |-> [ longEquityAndIndexQuoteMessagePayload |-> [tag |-> LongEquityAndIndexQuoteMessageCode9, body |-> LaidLongEquityAndIndexQuoteMessage[1].value] ],
+         sent  |-> <<67>> \o LaidLongEquityAndIndexQuoteMessage[1].sent ],
+       [ value |-> [ longEquityAndIndexQuoteMessagePayload |-> [tag |-> LongEquityAndIndexQuoteMessageCode10, body |-> LaidLongEquityAndIndexQuoteMessage[1].value] ],
+         sent  |-> <<88>> \o LaidLongEquityAndIndexQuoteMessage[1].sent ],
+       [ value |-> [ longEquityAndIndexQuoteMessagePayload |-> [tag |-> LongEquityAndIndexQuoteMessageCode11, body |-> LaidLongEquityAndIndexQuoteMessage[1].value] ],
+         sent  |-> <<89>> \o LaidLongEquityAndIndexQuoteMessage[1].sent ] >>
+
+(* Long Equity And Index Quote Category writes every byte where the model places it, and reads it from there *)
+LayoutLongEquityAndIndexQuoteCategory ==
+    \A at \in DOMAIN LaidLongEquityAndIndexQuoteCategory :
+        LET laid == LaidLongEquityAndIndexQuoteCategory[at]
+            read == DecodeLongEquityAndIndexQuoteCategory(laid.sent)
+        IN  /\ EncodeLongEquityAndIndexQuoteCategory(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Expiration Block laid out: what each field holds, and the bytes the model sends it as *)
+LaidExpirationBlock5 ==
+    << [ value |-> [ expirationMonth |-> Placed(1, 1),
+                     expirationDay   |-> Placed(2, 1),
+                     expirationYear  |-> Placed(3, 1) ],
+         sent  |-> Placed(1, 3) ] >>
+
+(* Expiration Block writes every byte where the model places it, and reads it from there *)
+LayoutExpirationBlock5 ==
+    \A at \in DOMAIN LaidExpirationBlock5 :
+        LET laid == LaidExpirationBlock5[at]
+            read == DecodeExpirationBlock5(laid.sent)
+        IN  /\ EncodeExpirationBlock5(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Best Bid Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidBestBidAppendage2 ==
+    << [ value |-> [ bestBidParticipantId   |-> Placed(1, 1),
+                     bestBidDenominatorCode |-> Placed(2, 1),
+                     bestBidPrice           |-> Placed(3, 4),
+                     bestBidSize            |-> Placed(7, 4) ],
+         sent  |-> Placed(1, 10) ] >>
+
+(* Best Bid Appendage writes every byte where the model places it, and reads it from there *)
+LayoutBestBidAppendage2 ==
+    \A at \in DOMAIN LaidBestBidAppendage2 :
+        LET laid == LaidBestBidAppendage2[at]
+            read == DecodeBestBidAppendage2(laid.sent)
+        IN  /\ EncodeBestBidAppendage2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Best Offer Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidBestOfferAppendage2 ==
+    << [ value |-> [ bestOfferParticipantId   |-> Placed(1, 1),
+                     bestOfferDenominatorCode |-> Placed(2, 1),
+                     bestOfferPrice           |-> Placed(3, 4),
+                     bestOfferSize            |-> Placed(7, 4) ],
+         sent  |-> Placed(1, 10) ] >>
+
+(* Best Offer Appendage writes every byte where the model places it, and reads it from there *)
+LayoutBestOfferAppendage2 ==
+    \A at \in DOMAIN LaidBestOfferAppendage2 :
+        LET laid == LaidBestOfferAppendage2[at]
+            read == DecodeBestOfferAppendage2(laid.sent)
+        IN  /\ EncodeBestOfferAppendage2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Best Bid And Offer Appendage laid out: what each field holds, and the bytes the model sends it as *)
+LaidBestBidAndOfferAppendage2 ==
+    << [ value |-> [ bestBidParticipantId     |-> Placed(1, 1),
+                     bestBidDenominatorCode   |-> Placed(2, 1),
+                     bestBidPrice             |-> Placed(3, 4),
+                     bestBidSize              |-> Placed(7, 4),
+                     bestOfferParticipantId   |-> Placed(11, 1),
+                     bestOfferDenominatorCode |-> Placed(12, 1),
+                     bestOfferPrice           |-> Placed(13, 4),
+                     bestOfferSize            |-> Placed(17, 4) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Best Bid And Offer Appendage writes every byte where the model places it, and reads it from there *)
+LayoutBestBidAndOfferAppendage2 ==
+    \A at \in DOMAIN LaidBestBidAndOfferAppendage2 :
+        LET laid == LaidBestBidAndOfferAppendage2[at]
+            read == DecodeBestBidAndOfferAppendage2(laid.sent)
+        IN  /\ EncodeBestBidAndOfferAppendage2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Short Equity And Index Quote Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidShortEquityAndIndexQuoteMessage ==
+    LET first ==
+            [ transactionId              |-> Placed(2, 4),
+              participantReferenceNumber |-> Placed(6, 4),
+              securitySymbolShort        |-> Placed(10, 4),
+              expirationBlock            |-> LaidExpirationBlock5[1].value,
+              strikePriceShort           |-> Placed(17, 2),
+              bidPriceShort              |-> Placed(19, 2),
+              bidSizeShort               |-> Placed(21, 2),
+              offerPriceShort            |-> Placed(23, 2),
+              offerSizeShort             |-> Placed(25, 2),
+              bboIndicatorChoice         |-> [tag |-> BestBidAppendageCode2, body |-> LaidBestBidAppendage2[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<77>> \o Placed(2, 12) \o LaidExpirationBlock5[1].sent \o Placed(17, 10) \o LaidBestBidAppendage2[1].sent ],
+       [ value |-> [first EXCEPT !.bboIndicatorChoice = [tag |-> BestOfferAppendageCode2, body |-> LaidBestOfferAppendage2[1].value]],
+         sent  |-> <<67>> \o Placed(2, 12) \o LaidExpirationBlock5[1].sent \o Placed(17, 10) \o LaidBestOfferAppendage2[1].sent ],
+       [ value |-> [first EXCEPT !.bboIndicatorChoice = [tag |-> BestBidAndOfferAppendageCode2, body |-> LaidBestBidAndOfferAppendage2[1].value]],
+         sent  |-> <<79>> \o Placed(2, 12) \o LaidExpirationBlock5[1].sent \o Placed(17, 10) \o LaidBestBidAndOfferAppendage2[1].sent ],
+       [ value |-> [first EXCEPT !.bboIndicatorChoice = [tag |-> BboIndicatorNoneCode2, body |-> [empty |-> 0]]],
+         sent  |-> <<0>> \o Placed(2, 12) \o LaidExpirationBlock5[1].sent \o Placed(17, 10) ] >>
+
+(* Short Equity And Index Quote Message writes every byte where the model places it, and reads it from there *)
+LayoutShortEquityAndIndexQuoteMessage ==
+    \A at \in DOMAIN LaidShortEquityAndIndexQuoteMessage :
+        LET laid == LaidShortEquityAndIndexQuoteMessage[at]
+            read == DecodeShortEquityAndIndexQuoteMessage(laid.sent)
+        IN  /\ EncodeShortEquityAndIndexQuoteMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Short Equity And Index Quote Category laid out: what each field holds, and the bytes the model sends it as *)
+LaidShortEquityAndIndexQuoteCategory ==
+    << [ value |-> [ shortEquityAndIndexQuoteMessagePayload |-> [tag |-> ShortEquityAndIndexQuoteMessageCode, body |-> LaidShortEquityAndIndexQuoteMessage[1].value] ],
+         sent  |-> <<32>> \o LaidShortEquityAndIndexQuoteMessage[1].sent ],
+       [ value |-> [ shortEquityAndIndexQuoteMessagePayload |-> [tag |-> ShortEquityAndIndexQuoteMessageCode2, body |-> LaidShortEquityAndIndexQuoteMessage[1].value] ],
+         sent  |-> <<70>> \o LaidShortEquityAndIndexQuoteMessage[1].sent ],
+       [ value |-> [ shortEquityAndIndexQuoteMessagePayload |-> [tag |-> ShortEquityAndIndexQuoteMessageCode3, body |-> LaidShortEquityAndIndexQuoteMessage[1].value] ],
+         sent  |-> <<73>> \o LaidShortEquityAndIndexQuoteMessage[1].sent ],
+       [ value |-> [ shortEquityAndIndexQuoteMessagePayload |-> [tag |-> ShortEquityAndIndexQuoteMessageCode4, body |-> LaidShortEquityAndIndexQuoteMessage[1].value] ],
+         sent  |-> <<82>> \o LaidShortEquityAndIndexQuoteMessage[1].sent ],
+       [ value |-> [ shortEquityAndIndexQuoteMessagePayload |-> [tag |-> ShortEquityAndIndexQuoteMessageCode5, body |-> LaidShortEquityAndIndexQuoteMessage[1].value] ],
+         sent  |-> <<84>> \o LaidShortEquityAndIndexQuoteMessage[1].sent ],
+       [ value |-> [ shortEquityAndIndexQuoteMessagePayload |-> [tag |-> ShortEquityAndIndexQuoteMessageCode6, body |-> LaidShortEquityAndIndexQuoteMessage[1].value] ],
+         sent  |-> <<65>> \o LaidShortEquityAndIndexQuoteMessage[1].sent ],
+       [ value |-> [ shortEquityAndIndexQuoteMessagePayload |-> [tag |-> ShortEquityAndIndexQuoteMessageCode7, body |-> LaidShortEquityAndIndexQuoteMessage[1].value] ],
+         sent  |-> <<66>> \o LaidShortEquityAndIndexQuoteMessage[1].sent ],
+       [ value |-> [ shortEquityAndIndexQuoteMessagePayload |-> [tag |-> ShortEquityAndIndexQuoteMessageCode8, body |-> LaidShortEquityAndIndexQuoteMessage[1].value] ],
+         sent  |-> <<79>> \o LaidShortEquityAndIndexQuoteMessage[1].sent ],
+       [ value |-> [ shortEquityAndIndexQuoteMessagePayload |-> [tag |-> ShortEquityAndIndexQuoteMessageCode9, body |-> LaidShortEquityAndIndexQuoteMessage[1].value] ],
+         sent  |-> <<67>> \o LaidShortEquityAndIndexQuoteMessage[1].sent ],
+       [ value |-> [ shortEquityAndIndexQuoteMessagePayload |-> [tag |-> ShortEquityAndIndexQuoteMessageCode10, body |-> LaidShortEquityAndIndexQuoteMessage[1].value] ],
+         sent  |-> <<88>> \o LaidShortEquityAndIndexQuoteMessage[1].sent ],
+       [ value |-> [ shortEquityAndIndexQuoteMessagePayload |-> [tag |-> ShortEquityAndIndexQuoteMessageCode11, body |-> LaidShortEquityAndIndexQuoteMessage[1].value] ],
+         sent  |-> <<89>> \o LaidShortEquityAndIndexQuoteMessage[1].sent ] >>
+
+(* Short Equity And Index Quote Category writes every byte where the model places it, and reads it from there *)
+LayoutShortEquityAndIndexQuoteCategory ==
+    \A at \in DOMAIN LaidShortEquityAndIndexQuoteCategory :
+        LET laid == LaidShortEquityAndIndexQuoteCategory[at]
+            read == DecodeShortEquityAndIndexQuoteCategory(laid.sent)
+        IN  /\ EncodeShortEquityAndIndexQuoteCategory(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Underlying Value Last Sale Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidUnderlyingValueLastSaleMessage ==
+    << [ value |-> [ messageIndicator           |-> Placed(1, 1),
+                     transactionId              |-> Placed(2, 4),
+                     participantReferenceNumber |-> Placed(6, 4),
+                     securitySymbol             |-> Placed(10, 5),
+                     reserved1                  |-> Placed(15, 1),
+                     indexValueDenominatorCode  |-> Placed(16, 1),
+                     indexValue                 |-> Placed(17, 4),
+                     reserved4                  |-> Placed(21, 4) ],
+         sent  |-> Placed(1, 24) ] >>
+
+(* Underlying Value Last Sale Message writes every byte where the model places it, and reads it from there *)
+LayoutUnderlyingValueLastSaleMessage ==
+    \A at \in DOMAIN LaidUnderlyingValueLastSaleMessage :
+        LET laid == LaidUnderlyingValueLastSaleMessage[at]
+            read == DecodeUnderlyingValueLastSaleMessage(laid.sent)
+        IN  /\ EncodeUnderlyingValueLastSaleMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Underlying Value Bid And Offer Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidUnderlyingValueBidAndOfferMessage ==
+    << [ value |-> [ messageIndicator           |-> Placed(1, 1),
+                     transactionId              |-> Placed(2, 4),
+                     participantReferenceNumber |-> Placed(6, 4),
+                     securitySymbol             |-> Placed(10, 5),
+                     reserved1                  |-> Placed(15, 1),
+                     indexValueDenominatorCode  |-> Placed(16, 1),
+                     bidIndexValue              |-> Placed(17, 4),
+                     offerIndexValue            |-> Placed(21, 4) ],
+         sent  |-> Placed(1, 24) ] >>
+
+(* Underlying Value Bid And Offer Message writes every byte where the model places it, and reads it from there *)
+LayoutUnderlyingValueBidAndOfferMessage ==
+    \A at \in DOMAIN LaidUnderlyingValueBidAndOfferMessage :
+        LET laid == LaidUnderlyingValueBidAndOfferMessage[at]
+            read == DecodeUnderlyingValueBidAndOfferMessage(laid.sent)
+        IN  /\ EncodeUnderlyingValueBidAndOfferMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Underlying Value Category laid out: what each field holds, and the bytes the model sends it as *)
+LaidUnderlyingValueCategory ==
+    << [ value |-> [ underlyingValueMessagePayload |-> [tag |-> UnderlyingValueLastSaleMessageCode, body |-> LaidUnderlyingValueLastSaleMessage[1].value] ],
+         sent  |-> <<32>> \o LaidUnderlyingValueLastSaleMessage[1].sent ],
+       [ value |-> [ underlyingValueMessagePayload |-> [tag |-> UnderlyingValueBidAndOfferMessageCode, body |-> LaidUnderlyingValueBidAndOfferMessage[1].value] ],
+         sent  |-> <<73>> \o LaidUnderlyingValueBidAndOfferMessage[1].sent ] >>
+
+(* Underlying Value Category writes every byte where the model places it, and reads it from there *)
+LayoutUnderlyingValueCategory ==
+    \A at \in DOMAIN LaidUnderlyingValueCategory :
+        LET laid == LaidUnderlyingValueCategory[at]
+            read == DecodeUnderlyingValueCategory(laid.sent)
+        IN  /\ EncodeUnderlyingValueCategory(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessage ==
+    LET first ==
+            [ participantId |-> Placed(1, 1),
+              payload       |-> [tag |-> AdministrativeCategoryCode, body |-> LaidAdministrativeCategory[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 1) \o <<67>> \o LaidAdministrativeCategory[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> ControlCategoryCode, body |-> LaidControlCategory[1].value]],
+         sent  |-> Placed(1, 1) \o <<72>> \o LaidControlCategory[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> EquityAndIndexLastSaleCategoryCode, body |-> LaidEquityAndIndexLastSaleCategory[1].value]],
+         sent  |-> Placed(1, 1) \o <<97>> \o LaidEquityAndIndexLastSaleCategory[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> OpenInterestCategoryCode, body |-> LaidOpenInterestCategory[1].value]],
+         sent  |-> Placed(1, 1) \o <<100>> \o LaidOpenInterestCategory[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> EquityAndIndexEndOfDaySummaryCategoryCode, body |-> LaidEquityAndIndexEndOfDaySummaryCategory[1].value]],
+         sent  |-> Placed(1, 1) \o <<102>> \o LaidEquityAndIndexEndOfDaySummaryCategory[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> LongEquityAndIndexQuoteCategoryCode, body |-> LaidLongEquityAndIndexQuoteCategory[1].value]],
+         sent  |-> Placed(1, 1) \o <<107>> \o LaidLongEquityAndIndexQuoteCategory[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> ShortEquityAndIndexQuoteCategoryCode, body |-> LaidShortEquityAndIndexQuoteCategory[1].value]],
+         sent  |-> Placed(1, 1) \o <<113>> \o LaidShortEquityAndIndexQuoteCategory[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> UnderlyingValueCategoryCode, body |-> LaidUnderlyingValueCategory[1].value]],
+         sent  |-> Placed(1, 1) \o <<89>> \o LaidUnderlyingValueCategory[1].sent ] >>
+
+(* Message writes every byte where the model places it, and reads it from there *)
+LayoutMessage ==
+    \A at \in DOMAIN LaidMessage :
+        LET laid == LaidMessage[at]
+            read == DecodeMessage(laid.sent)
+        IN  /\ EncodeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    << [ value |-> [ version                 |-> Placed(1, 1),
+                     blockSize               |-> Placed(2, 2),
+                     dataFeedIndicator       |-> Placed(4, 1),
+                     retransmissionIndicator |-> Placed(5, 1),
+                     sessionIndicator        |-> Placed(6, 1),
+                     blockSequenceNumber     |-> Placed(7, 4),
+                     blockTimestamp          |-> LaidBlockTimestamp[1].value,
+                     blockChecksum           |-> Placed(20, 2),
+                     message                 |-> <<LaidMessage[1].value, LaidMessage[2].value>>,
+                     blockPadByte            |-> Placed(51, 3) ],
+         sent  |-> Placed(1, 10) \o <<2>> \o LaidBlockTimestamp[1].sent \o Placed(20, 2) \o LaidMessage[1].sent \o LaidMessage[2].sent \o Placed(51, 3) ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

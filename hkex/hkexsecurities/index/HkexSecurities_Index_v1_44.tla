@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -519,6 +520,137 @@ FramesMessage ==
     \A message \in CheckedMessage :
         LET bytes == EncodeMessage(message)
         IN  DecodeUIntLE(SubSeq(bytes, 1, 2)) = Len(bytes) - 0
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Sequence Reset Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSequenceResetMessage ==
+    << [ value |-> [ newSeqNo |-> Placed(1, 4) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Sequence Reset Message writes every byte where the model places it, and reads it from there *)
+LayoutSequenceResetMessage ==
+    \A at \in DOMAIN LaidSequenceResetMessage :
+        LET laid == LaidSequenceResetMessage[at]
+            read == DecodeSequenceResetMessage(laid.sent)
+        IN  /\ EncodeSequenceResetMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Disaster Recovery Signal Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDisasterRecoverySignalMessage ==
+    << [ value |-> [ drStatus |-> Placed(1, 4) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Disaster Recovery Signal Message writes every byte where the model places it, and reads it from there *)
+LayoutDisasterRecoverySignalMessage ==
+    \A at \in DOMAIN LaidDisasterRecoverySignalMessage :
+        LET laid == LaidDisasterRecoverySignalMessage[at]
+            read == DecodeDisasterRecoverySignalMessage(laid.sent)
+        IN  /\ EncodeDisasterRecoverySignalMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Index Definition Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidIndexDefinitionMessage ==
+    << [ value |-> [ indexCode    |-> Placed(1, 11),
+                     indexSource  |-> Placed(12, 1),
+                     currencyCode |-> Placed(13, 3),
+                     filler1      |-> Placed(16, 1) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Index Definition Message writes every byte where the model places it, and reads it from there *)
+LayoutIndexDefinitionMessage ==
+    \A at \in DOMAIN LaidIndexDefinitionMessage :
+        LET laid == LaidIndexDefinitionMessage[at]
+            read == DecodeIndexDefinitionMessage(laid.sent)
+        IN  /\ EncodeIndexDefinitionMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Index Data Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidIndexDataMessage ==
+    << [ value |-> [ indexCode        |-> Placed(1, 11),
+                     indexStatus      |-> Placed(12, 1),
+                     indexTime        |-> Placed(13, 8),
+                     indexValue       |-> Placed(21, 8),
+                     netChgPrevDay    |-> Placed(29, 8),
+                     highValue        |-> Placed(37, 8),
+                     lowValue         |-> Placed(45, 8),
+                     easValue         |-> Placed(53, 8),
+                     indexTurnover    |-> Placed(61, 8),
+                     openingValue     |-> Placed(69, 8),
+                     closingValue     |-> Placed(77, 8),
+                     previousSesClose |-> Placed(85, 8),
+                     indexVolume      |-> Placed(93, 8),
+                     netChgPrevDayPct |-> Placed(101, 4),
+                     exception        |-> Placed(105, 1),
+                     filler3          |-> Placed(106, 3) ],
+         sent  |-> Placed(1, 108) ] >>
+
+(* Index Data Message writes every byte where the model places it, and reads it from there *)
+LayoutIndexDataMessage ==
+    \A at \in DOMAIN LaidIndexDataMessage :
+        LET laid == LaidIndexDataMessage[at]
+            read == DecodeIndexDataMessage(laid.sent)
+        IN  /\ EncodeIndexDataMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessage ==
+    << [ value |-> [ payload |-> [tag |-> SequenceResetMessageCode, body |-> LaidSequenceResetMessage[1].value] ],
+         sent  |-> <<8, 0, 100, 0>> \o LaidSequenceResetMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> DisasterRecoverySignalMessageCode, body |-> LaidDisasterRecoverySignalMessage[1].value] ],
+         sent  |-> <<8, 0, 105, 0>> \o LaidDisasterRecoverySignalMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> IndexDefinitionMessageCode, body |-> LaidIndexDefinitionMessage[1].value] ],
+         sent  |-> <<20, 0, 70, 0>> \o LaidIndexDefinitionMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> IndexDataMessageCode, body |-> LaidIndexDataMessage[1].value] ],
+         sent  |-> <<112, 0, 71, 0>> \o LaidIndexDataMessage[1].sent ] >>
+
+(* Message writes every byte where the model places it, and reads it from there *)
+LayoutMessage ==
+    \A at \in DOMAIN LaidMessage :
+        LET laid == LaidMessage[at]
+            read == DecodeMessage(laid.sent)
+        IN  /\ EncodeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    << [ value |-> [ pktSize  |-> Placed(1, 2),
+                     filler   |-> Placed(4, 1),
+                     seqNum   |-> Placed(5, 4),
+                     sendTime |-> Placed(9, 8),
+                     message  |-> <<LaidMessage[1].value, LaidMessage[2].value>> ],
+         sent  |-> Placed(1, 2) \o <<2>> \o Placed(4, 13) \o LaidMessage[1].sent \o LaidMessage[2].sent ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -3810,6 +3811,1184 @@ FramesPacket ==
     \A message \in CheckedPacket :
         LET bytes == EncodePacket(message)
         IN  DecodeUIntLE(SubSeq(bytes, 3, 4)) = Len(bytes) - 2
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* The same bytes, each holding which 256 its position is in *)
+Paged(first, width) == [index \in 1 .. width |-> (first + index - 2) \div 256]
+
+(* Units laid out: what each field holds, and the bytes the model sends it as *)
+LaidUnits ==
+    << [ value |-> [ unitNumber   |-> Placed(1, 1),
+                     unitSequence |-> Placed(2, 4) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* Units writes every byte where the model places it, and reads it from there *)
+LayoutUnits ==
+    \A at \in DOMAIN LaidUnits :
+        LET laid == LaidUnits[at]
+            read == DecodeUnits(laid.sent)
+        IN  /\ EncodeUnits(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Unit Sequences Param Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidUnitSequencesParamGroup ==
+    << [ value |-> [ noUnspecifiedUnitReplay |-> Placed(1, 1),
+                     units                   |-> <<LaidUnits[1].value, LaidUnits[1].value>> ],
+         sent  |-> Placed(1, 1) \o <<2>> \o LaidUnits[1].sent \o LaidUnits[1].sent ] >>
+
+(* Unit Sequences Param Group writes every byte where the model places it, and reads it from there *)
+LayoutUnitSequencesParamGroup ==
+    \A at \in DOMAIN LaidUnitSequencesParamGroup :
+        LET laid == LaidUnitSequencesParamGroup[at]
+            read == DecodeUnitSequencesParamGroup(laid.sent)
+        IN  /\ EncodeUnitSequencesParamGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Return Bitfields laid out: what each field holds, and the bytes the model sends it as *)
+LaidReturnBitfields ==
+    << [ value |-> [ returnBitfield |-> Placed(1, 1) ],
+         sent  |-> Placed(1, 1) ] >>
+
+(* Return Bitfields writes every byte where the model places it, and reads it from there *)
+LayoutReturnBitfields ==
+    \A at \in DOMAIN LaidReturnBitfields :
+        LET laid == LaidReturnBitfields[at]
+            read == DecodeReturnBitfields(laid.sent)
+        IN  /\ EncodeReturnBitfields(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Return Bitfields Param Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidReturnBitfieldsParamGroup ==
+    << [ value |-> [ messageType     |-> Placed(1, 1),
+                     returnBitfields |-> <<LaidReturnBitfields[1].value, LaidReturnBitfields[1].value>> ],
+         sent  |-> Placed(1, 1) \o <<2>> \o LaidReturnBitfields[1].sent \o LaidReturnBitfields[1].sent ] >>
+
+(* Return Bitfields Param Group writes every byte where the model places it, and reads it from there *)
+LayoutReturnBitfieldsParamGroup ==
+    \A at \in DOMAIN LaidReturnBitfieldsParamGroup :
+        LET laid == LaidReturnBitfieldsParamGroup[at]
+            read == DecodeReturnBitfieldsParamGroup(laid.sent)
+        IN  /\ EncodeReturnBitfieldsParamGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Param Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidParamGroup ==
+    LET first ==
+            [ paramGroupLength  |-> Placed(1, 2),
+              paramgrouppayload |-> [tag |-> UnitSequencesParamGroupCode, body |-> LaidUnitSequencesParamGroup[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 2) \o <<128>> \o LaidUnitSequencesParamGroup[1].sent ],
+       [ value |-> [first EXCEPT !.paramgrouppayload = [tag |-> ReturnBitfieldsParamGroupCode, body |-> LaidReturnBitfieldsParamGroup[1].value]],
+         sent  |-> Placed(1, 2) \o <<129>> \o LaidReturnBitfieldsParamGroup[1].sent ] >>
+
+(* Param Group writes every byte where the model places it, and reads it from there *)
+LayoutParamGroup ==
+    \A at \in DOMAIN LaidParamGroup :
+        LET laid == LaidParamGroup[at]
+            read == DecodeParamGroup(laid.sent)
+        IN  /\ EncodeParamGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Login Request V 2 Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLoginRequestV2Message ==
+    << [ value |-> [ sessionSubId |-> Placed(1, 4),
+                     username     |-> Placed(5, 4),
+                     password     |-> Placed(9, 10),
+                     paramGroup   |-> <<LaidParamGroup[1].value, LaidParamGroup[2].value>> ],
+         sent  |-> Placed(1, 18) \o <<2>> \o LaidParamGroup[1].sent \o LaidParamGroup[2].sent ] >>
+
+(* Login Request V 2 Message writes every byte where the model places it, and reads it from there *)
+LayoutLoginRequestV2Message ==
+    \A at \in DOMAIN LaidLoginRequestV2Message :
+        LET laid == LaidLoginRequestV2Message[at]
+            read == DecodeLoginRequestV2Message(laid.sent)
+        IN  /\ EncodeLoginRequestV2Message(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Units laid out: what each field holds, and the bytes the model sends it as *)
+LaidUnits2 ==
+    << [ value |-> [ unitNumber   |-> Placed(1, 1),
+                     unitSequence |-> Placed(2, 4) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* Units writes every byte where the model places it, and reads it from there *)
+LayoutUnits2 ==
+    \A at \in DOMAIN LaidUnits2 :
+        LET laid == LaidUnits2[at]
+            read == DecodeUnits2(laid.sent)
+        IN  /\ EncodeUnits2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Units laid out: what each field holds, and the bytes the model sends it as *)
+LaidUnits3 ==
+    << [ value |-> [ unitNumber   |-> Placed(1, 1),
+                     unitSequence |-> Placed(2, 4) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* Units writes every byte where the model places it, and reads it from there *)
+LayoutUnits3 ==
+    \A at \in DOMAIN LaidUnits3 :
+        LET laid == LaidUnits3[at]
+            read == DecodeUnits3(laid.sent)
+        IN  /\ EncodeUnits3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Unit Sequences Param Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidUnitSequencesParamGroup2 ==
+    << [ value |-> [ noUnspecifiedUnitReplay |-> Placed(1, 1),
+                     units                   |-> <<LaidUnits3[1].value, LaidUnits3[1].value>> ],
+         sent  |-> Placed(1, 1) \o <<2>> \o LaidUnits3[1].sent \o LaidUnits3[1].sent ] >>
+
+(* Unit Sequences Param Group writes every byte where the model places it, and reads it from there *)
+LayoutUnitSequencesParamGroup2 ==
+    \A at \in DOMAIN LaidUnitSequencesParamGroup2 :
+        LET laid == LaidUnitSequencesParamGroup2[at]
+            read == DecodeUnitSequencesParamGroup2(laid.sent)
+        IN  /\ EncodeUnitSequencesParamGroup2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Return Bitfields laid out: what each field holds, and the bytes the model sends it as *)
+LaidReturnBitfields2 ==
+    << [ value |-> [ returnBitfield |-> Placed(1, 1) ],
+         sent  |-> Placed(1, 1) ] >>
+
+(* Return Bitfields writes every byte where the model places it, and reads it from there *)
+LayoutReturnBitfields2 ==
+    \A at \in DOMAIN LaidReturnBitfields2 :
+        LET laid == LaidReturnBitfields2[at]
+            read == DecodeReturnBitfields2(laid.sent)
+        IN  /\ EncodeReturnBitfields2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Return Bitfields Param Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidReturnBitfieldsParamGroup2 ==
+    << [ value |-> [ messageType     |-> Placed(1, 1),
+                     returnBitfields |-> <<LaidReturnBitfields2[1].value, LaidReturnBitfields2[1].value>> ],
+         sent  |-> Placed(1, 1) \o <<2>> \o LaidReturnBitfields2[1].sent \o LaidReturnBitfields2[1].sent ] >>
+
+(* Return Bitfields Param Group writes every byte where the model places it, and reads it from there *)
+LayoutReturnBitfieldsParamGroup2 ==
+    \A at \in DOMAIN LaidReturnBitfieldsParamGroup2 :
+        LET laid == LaidReturnBitfieldsParamGroup2[at]
+            read == DecodeReturnBitfieldsParamGroup2(laid.sent)
+        IN  /\ EncodeReturnBitfieldsParamGroup2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Param Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidParamGroup2 ==
+    LET first ==
+            [ paramGroupLength  |-> Placed(1, 2),
+              paramgrouppayload |-> [tag |-> UnitSequencesParamGroupCode2, body |-> LaidUnitSequencesParamGroup2[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 2) \o <<128>> \o LaidUnitSequencesParamGroup2[1].sent ],
+       [ value |-> [first EXCEPT !.paramgrouppayload = [tag |-> ReturnBitfieldsParamGroupCode2, body |-> LaidReturnBitfieldsParamGroup2[1].value]],
+         sent  |-> Placed(1, 2) \o <<129>> \o LaidReturnBitfieldsParamGroup2[1].sent ] >>
+
+(* Param Group writes every byte where the model places it, and reads it from there *)
+LayoutParamGroup2 ==
+    \A at \in DOMAIN LaidParamGroup2 :
+        LET laid == LaidParamGroup2[at]
+            read == DecodeParamGroup2(laid.sent)
+        IN  /\ EncodeParamGroup2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Login Response V 2 Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLoginResponseV2Message ==
+    << [ value |-> [ loginResponseStatus        |-> Placed(1, 1),
+                     loginResponseText          |-> Placed(2, 60),
+                     noUnspecifiedUnitReplay    |-> Placed(62, 1),
+                     lastReceivedSequenceNumber |-> Placed(63, 4),
+                     units                      |-> <<LaidUnits2[1].value, LaidUnits2[1].value>>,
+                     paramGroup                 |-> <<LaidParamGroup2[1].value, LaidParamGroup2[2].value>> ],
+         sent  |-> Placed(1, 66) \o <<2>> \o LaidUnits2[1].sent \o LaidUnits2[1].sent \o <<2>> \o LaidParamGroup2[1].sent \o LaidParamGroup2[2].sent ] >>
+
+(* Login Response V 2 Message writes every byte where the model places it, and reads it from there *)
+LayoutLoginResponseV2Message ==
+    \A at \in DOMAIN LaidLoginResponseV2Message :
+        LET laid == LaidLoginResponseV2Message[at]
+            read == DecodeLoginResponseV2Message(laid.sent)
+        IN  /\ EncodeLoginResponseV2Message(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Units laid out: what each field holds, and the bytes the model sends it as *)
+LaidUnits4 ==
+    << [ value |-> [ unitNumber   |-> Placed(1, 1),
+                     unitSequence |-> Placed(2, 4) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* Units writes every byte where the model places it, and reads it from there *)
+LayoutUnits4 ==
+    \A at \in DOMAIN LaidUnits4 :
+        LET laid == LaidUnits4[at]
+            read == DecodeUnits4(laid.sent)
+        IN  /\ EncodeUnits4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Logout Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLogoutMessage ==
+    << [ value |-> [ logoutReason               |-> Placed(1, 1),
+                     logoutReasonText           |-> Placed(2, 60),
+                     lastReceivedSequenceNumber |-> Placed(62, 4),
+                     units                      |-> <<LaidUnits4[1].value, LaidUnits4[1].value>> ],
+         sent  |-> Placed(1, 65) \o <<2>> \o LaidUnits4[1].sent \o LaidUnits4[1].sent ] >>
+
+(* Logout Message writes every byte where the model places it, and reads it from there *)
+LayoutLogoutMessage ==
+    \A at \in DOMAIN LaidLogoutMessage :
+        LET laid == LaidLogoutMessage[at]
+            read == DecodeLogoutMessage(laid.sent)
+        IN  /\ EncodeLogoutMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trd Cap Rpt Side Grp laid out: what each field holds, and the bytes the model sends it as *)
+LaidTrdCapRptSideGrp ==
+    LET first ==
+            [ side      |-> Placed(1, 1),
+              capacity  |-> <<Placed(2, 1)>>,
+              partyId   |-> Placed(3, 4),
+              account   |-> <<Placed(7, 16)>>,
+              partyRole |-> <<Placed(23, 1)>> ]
+    IN
+    << [ value |-> first,
+         given |-> <<2, <<19>>>>,
+         sent  |-> Placed(1, 23) ],
+       [ value |-> [first EXCEPT !.capacity = << >>, !.partyId = Placed(2, 4), !.account = << >>, !.partyRole = << >>],
+         given |-> <<0, << >>>>,
+         sent  |-> Placed(1, 5) ],
+       [ value |-> [first EXCEPT !.account = << >>, !.partyRole = <<Placed(7, 1)>>],
+         given |-> <<2, <<17>>>>,
+         sent  |-> Placed(1, 7) ],
+       [ value |-> [first EXCEPT !.capacity = << >>, !.partyId = Placed(2, 4), !.account = <<Placed(6, 16)>>, !.partyRole = <<Placed(22, 1)>>],
+         given |-> <<2, <<18>>>>,
+         sent  |-> Placed(1, 22) ],
+       [ value |-> first,
+         given |-> <<6, <<255>>>>,
+         sent  |-> Placed(1, 23) ],
+       [ value |-> [first EXCEPT !.account = << >>, !.partyRole = <<Placed(7, 1)>>],
+         given |-> <<5, <<89>>>>,
+         sent  |-> Placed(1, 7) ],
+       [ value |-> [first EXCEPT !.account = << >>, !.partyRole = << >>],
+         given |-> <<6, <<97>>>>,
+         sent  |-> Placed(1, 6) ],
+       [ value |-> [first EXCEPT !.account = << >>, !.partyRole = << >>],
+         given |-> <<6, <<109>>>>,
+         sent  |-> Placed(1, 6) ],
+       [ value |-> [first EXCEPT !.account = << >>, !.partyRole = << >>],
+         given |-> <<5, <<109>>>>,
+         sent  |-> Placed(1, 6) ],
+       [ value |-> [first EXCEPT !.account = << >>, !.partyRole = << >>],
+         given |-> <<5, <<129>>>>,
+         sent  |-> Placed(1, 6) ] >>
+
+(* Trd Cap Rpt Side Grp writes every byte where the model places it, and reads it from there *)
+LayoutTrdCapRptSideGrp ==
+    \A at \in DOMAIN LaidTrdCapRptSideGrp :
+        LET laid == LaidTrdCapRptSideGrp[at]
+            read == DecodeTrdCapRptSideGrp(laid.sent, laid.given[1], laid.given[2])
+        IN  /\ EncodeTrdCapRptSideGrp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Capture Report V 2 Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeCaptureReportV2Message ==
+    LET first ==
+            [ tradeReportId                         |-> Placed(1, 20),
+              lastShares                            |-> Placed(21, 4),
+              lastPx                                |-> Placed(25, 8),
+              numberOfTradeCaptureReportV2Bitfields |-> 6,
+              tradeCaptureReportV2Bitfield1         |-> <<61>>,
+              tradeCaptureReportV2Bitfield2         |-> <<255>>,
+              tradeCaptureReportV2Bitfield3         |-> <<255>>,
+              tradeCaptureReportV2Bitfield4         |-> <<80>>,
+              tradeCaptureReportV2Bitfield5         |-> <<30>>,
+              tradeCaptureReportV2Bitfield6         |-> <<Placed(39, 1)>>,
+              trdCapRptSideGrp                      |-> <<LaidTrdCapRptSideGrp[5].value, LaidTrdCapRptSideGrp[5].value>>,
+              symbol                                |-> <<Placed(87, 8)>>,
+              currency                              |-> <<Placed(95, 3)>>,
+              idSource                              |-> <<Placed(98, 1)>>,
+              securityId                            |-> <<Placed(99, 16)>>,
+              securityExchange                      |-> <<Placed(115, 4)>>,
+              transactionCategory                   |-> <<Placed(119, 1)>>,
+              tradeTime                             |-> <<Placed(120, 8)>>,
+              tradeReportTransType                  |-> <<Placed(128, 1)>>,
+              tradeId                               |-> <<Placed(129, 8)>>,
+              venueType                             |-> <<Placed(137, 1)>>,
+              tradingSessionSubId                   |-> <<Placed(138, 1)>>,
+              matchType                             |-> <<Placed(139, 1)>>,
+              trdSubType                            |-> <<Placed(140, 1)>>,
+              secondaryTrdType                      |-> <<Placed(141, 1)>>,
+              tradePriceCondition                   |-> <<Placed(142, 1)>>,
+              tradePublishIndicator                 |-> <<Placed(143, 1)>>,
+              largeSize                             |-> <<Placed(144, 8)>>,
+              executionMethod                       |-> <<Placed(152, 1)>>,
+              grossTradeAmt                         |-> <<Placed(153, 8)>>,
+              orderCategory                         |-> <<Placed(161, 1)>>,
+              priceFormation                        |-> <<Placed(162, 1)>>,
+              algorithmicIndicator                  |-> <<Placed(163, 1)>>,
+              waiverType                            |-> <<Placed(164, 1)>>,
+              deferralReason                        |-> <<Placed(165, 1)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 32) \o <<6, 61, 255, 255, 80, 30>> \o Placed(39, 1) \o <<2>> \o LaidTrdCapRptSideGrp[5].sent \o LaidTrdCapRptSideGrp[5].sent \o Placed(87, 79) ],
+       [ value |-> [first EXCEPT !.numberOfTradeCaptureReportV2Bitfields = 0, !.tradeCaptureReportV2Bitfield1 = << >>, !.tradeCaptureReportV2Bitfield2 = << >>, !.tradeCaptureReportV2Bitfield3 = << >>, !.tradeCaptureReportV2Bitfield4 = << >>, !.tradeCaptureReportV2Bitfield5 = << >>, !.tradeCaptureReportV2Bitfield6 = << >>, !.trdCapRptSideGrp = <<LaidTrdCapRptSideGrp[2].value, LaidTrdCapRptSideGrp[2].value>>, !.symbol = << >>, !.currency = << >>, !.idSource = << >>, !.securityId = << >>, !.securityExchange = << >>, !.transactionCategory = << >>, !.tradeTime = << >>, !.tradeReportTransType = << >>, !.tradeId = << >>, !.venueType = << >>, !.tradingSessionSubId = << >>, !.matchType = << >>, !.trdSubType = << >>, !.secondaryTrdType = << >>, !.tradePriceCondition = << >>, !.tradePublishIndicator = << >>, !.largeSize = << >>, !.executionMethod = << >>, !.grossTradeAmt = << >>, !.orderCategory = << >>, !.priceFormation = << >>, !.algorithmicIndicator = << >>, !.waiverType = << >>, !.deferralReason = << >>],
+         sent  |-> Placed(1, 32) \o <<0, 2>> \o LaidTrdCapRptSideGrp[2].sent \o LaidTrdCapRptSideGrp[2].sent ],
+       [ value |-> [first EXCEPT !.numberOfTradeCaptureReportV2Bitfields = 5, !.tradeCaptureReportV2Bitfield1 = <<41>>, !.tradeCaptureReportV2Bitfield2 = <<89>>, !.tradeCaptureReportV2Bitfield3 = <<85>>, !.tradeCaptureReportV2Bitfield4 = <<16>>, !.tradeCaptureReportV2Bitfield5 = <<10>>, !.tradeCaptureReportV2Bitfield6 = << >>, !.trdCapRptSideGrp = <<LaidTrdCapRptSideGrp[6].value, LaidTrdCapRptSideGrp[6].value>>, !.symbol = <<Placed(54, 8)>>, !.currency = << >>, !.idSource = <<Placed(62, 1)>>, !.securityId = << >>, !.securityExchange = <<Placed(63, 4)>>, !.transactionCategory = << >>, !.tradeTime = <<Placed(67, 8)>>, !.tradeReportTransType = << >>, !.tradeId = <<Placed(75, 8)>>, !.venueType = << >>, !.tradingSessionSubId = <<Placed(83, 1)>>, !.matchType = << >>, !.trdSubType = <<Placed(84, 1)>>, !.secondaryTrdType = << >>, !.tradePriceCondition = <<Placed(85, 1)>>, !.tradePublishIndicator = << >>, !.largeSize = <<Placed(86, 8)>>, !.executionMethod = << >>, !.grossTradeAmt = <<Placed(94, 8)>>, !.orderCategory = << >>, !.priceFormation = <<Placed(102, 1)>>, !.algorithmicIndicator = << >>, !.waiverType = <<Placed(103, 1)>>, !.deferralReason = << >>],
+         sent  |-> Placed(1, 32) \o <<5, 41, 89, 85, 16, 10, 2>> \o LaidTrdCapRptSideGrp[6].sent \o LaidTrdCapRptSideGrp[6].sent \o Placed(54, 50) ],
+       [ value |-> [first EXCEPT !.tradeCaptureReportV2Bitfield1 = <<49>>, !.tradeCaptureReportV2Bitfield2 = <<97>>, !.tradeCaptureReportV2Bitfield3 = <<102>>, !.tradeCaptureReportV2Bitfield4 = <<64>>, !.tradeCaptureReportV2Bitfield5 = <<18>>, !.trdCapRptSideGrp = <<LaidTrdCapRptSideGrp[7].value, LaidTrdCapRptSideGrp[7].value>>, !.symbol = <<Placed(53, 8)>>, !.currency = << >>, !.idSource = << >>, !.securityId = <<Placed(61, 16)>>, !.securityExchange = <<Placed(77, 4)>>, !.transactionCategory = << >>, !.tradeTime = << >>, !.tradeReportTransType = <<Placed(81, 1)>>, !.tradeId = <<Placed(82, 8)>>, !.venueType = << >>, !.tradingSessionSubId = << >>, !.matchType = <<Placed(90, 1)>>, !.trdSubType = <<Placed(91, 1)>>, !.secondaryTrdType = << >>, !.tradePriceCondition = << >>, !.tradePublishIndicator = <<Placed(92, 1)>>, !.largeSize = <<Placed(93, 8)>>, !.executionMethod = << >>, !.grossTradeAmt = << >>, !.orderCategory = <<Placed(101, 1)>>, !.priceFormation = <<Placed(102, 1)>>, !.algorithmicIndicator = << >>, !.waiverType = << >>, !.deferralReason = <<Placed(103, 1)>>],
+         sent  |-> Placed(1, 32) \o <<6, 49, 97, 102, 64, 18>> \o Placed(39, 1) \o <<2>> \o LaidTrdCapRptSideGrp[7].sent \o LaidTrdCapRptSideGrp[7].sent \o Placed(53, 51) ],
+       [ value |-> [first EXCEPT !.tradeCaptureReportV2Bitfield1 = <<1>>, !.tradeCaptureReportV2Bitfield2 = <<109>>, !.tradeCaptureReportV2Bitfield3 = <<120>>, !.tradeCaptureReportV2Bitfield4 = <<0>>, !.tradeCaptureReportV2Bitfield5 = <<28>>, !.trdCapRptSideGrp = <<LaidTrdCapRptSideGrp[8].value, LaidTrdCapRptSideGrp[8].value>>, !.symbol = <<Placed(53, 8)>>, !.currency = << >>, !.idSource = << >>, !.securityId = << >>, !.securityExchange = << >>, !.transactionCategory = <<Placed(61, 1)>>, !.tradeTime = <<Placed(62, 8)>>, !.tradeReportTransType = <<Placed(70, 1)>>, !.tradeId = <<Placed(71, 8)>>, !.venueType = << >>, !.tradingSessionSubId = << >>, !.matchType = << >>, !.trdSubType = << >>, !.secondaryTrdType = <<Placed(79, 1)>>, !.tradePriceCondition = <<Placed(80, 1)>>, !.tradePublishIndicator = <<Placed(81, 1)>>, !.largeSize = <<Placed(82, 8)>>, !.executionMethod = << >>, !.grossTradeAmt = << >>, !.orderCategory = << >>, !.priceFormation = << >>, !.algorithmicIndicator = <<Placed(90, 1)>>, !.waiverType = <<Placed(91, 1)>>, !.deferralReason = <<Placed(92, 1)>>],
+         sent  |-> Placed(1, 32) \o <<6, 1, 109, 120, 0, 28>> \o Placed(39, 1) \o <<2>> \o LaidTrdCapRptSideGrp[8].sent \o LaidTrdCapRptSideGrp[8].sent \o Placed(53, 40) ],
+       [ value |-> [first EXCEPT !.numberOfTradeCaptureReportV2Bitfields = 5, !.tradeCaptureReportV2Bitfield1 = <<60>>, !.tradeCaptureReportV2Bitfield2 = <<109>>, !.tradeCaptureReportV2Bitfield3 = <<128>>, !.tradeCaptureReportV2Bitfield6 = << >>, !.trdCapRptSideGrp = <<LaidTrdCapRptSideGrp[9].value, LaidTrdCapRptSideGrp[9].value>>, !.symbol = << >>, !.currency = <<Placed(52, 3)>>, !.idSource = <<Placed(55, 1)>>, !.securityId = <<Placed(56, 16)>>, !.securityExchange = <<Placed(72, 4)>>, !.transactionCategory = <<Placed(76, 1)>>, !.tradeTime = <<Placed(77, 8)>>, !.tradeReportTransType = <<Placed(85, 1)>>, !.tradeId = <<Placed(86, 8)>>, !.venueType = << >>, !.tradingSessionSubId = << >>, !.matchType = << >>, !.trdSubType = << >>, !.secondaryTrdType = << >>, !.tradePriceCondition = << >>, !.tradePublishIndicator = << >>, !.largeSize = << >>, !.executionMethod = <<Placed(94, 1)>>, !.grossTradeAmt = <<Placed(95, 8)>>, !.orderCategory = <<Placed(103, 1)>>, !.priceFormation = <<Placed(104, 1)>>, !.algorithmicIndicator = <<Placed(105, 1)>>, !.waiverType = <<Placed(106, 1)>>, !.deferralReason = <<Placed(107, 1)>>],
+         sent  |-> Placed(1, 32) \o <<5, 60, 109, 128, 80, 30, 2>> \o LaidTrdCapRptSideGrp[9].sent \o LaidTrdCapRptSideGrp[9].sent \o Placed(52, 56) ],
+       [ value |-> [first EXCEPT !.numberOfTradeCaptureReportV2Bitfields = 5, !.tradeCaptureReportV2Bitfield1 = <<0>>, !.tradeCaptureReportV2Bitfield2 = <<129>>, !.tradeCaptureReportV2Bitfield6 = << >>, !.trdCapRptSideGrp = <<LaidTrdCapRptSideGrp[10].value, LaidTrdCapRptSideGrp[10].value>>, !.symbol = << >>, !.currency = << >>, !.idSource = << >>, !.securityId = << >>, !.securityExchange = << >>, !.transactionCategory = << >>, !.tradeTime = << >>, !.tradeReportTransType = << >>, !.tradeId = << >>, !.venueType = <<Placed(52, 1)>>, !.tradingSessionSubId = <<Placed(53, 1)>>, !.matchType = <<Placed(54, 1)>>, !.trdSubType = <<Placed(55, 1)>>, !.secondaryTrdType = <<Placed(56, 1)>>, !.tradePriceCondition = <<Placed(57, 1)>>, !.tradePublishIndicator = <<Placed(58, 1)>>, !.largeSize = <<Placed(59, 8)>>, !.executionMethod = <<Placed(67, 1)>>, !.grossTradeAmt = <<Placed(68, 8)>>, !.orderCategory = <<Placed(76, 1)>>, !.priceFormation = <<Placed(77, 1)>>, !.algorithmicIndicator = <<Placed(78, 1)>>, !.waiverType = <<Placed(79, 1)>>, !.deferralReason = <<Placed(80, 1)>>],
+         sent  |-> Placed(1, 32) \o <<5, 0, 129, 255, 80, 30, 2>> \o LaidTrdCapRptSideGrp[10].sent \o LaidTrdCapRptSideGrp[10].sent \o Placed(52, 29) ],
+       [ value |-> [first EXCEPT !.numberOfTradeCaptureReportV2Bitfields = 2, !.tradeCaptureReportV2Bitfield1 = <<0>>, !.tradeCaptureReportV2Bitfield2 = <<18>>, !.tradeCaptureReportV2Bitfield3 = << >>, !.tradeCaptureReportV2Bitfield4 = << >>, !.tradeCaptureReportV2Bitfield5 = << >>, !.tradeCaptureReportV2Bitfield6 = << >>, !.trdCapRptSideGrp = <<LaidTrdCapRptSideGrp[4].value, LaidTrdCapRptSideGrp[4].value>>, !.symbol = << >>, !.currency = << >>, !.idSource = << >>, !.securityId = << >>, !.securityExchange = << >>, !.transactionCategory = << >>, !.tradeTime = << >>, !.tradeReportTransType = << >>, !.tradeId = << >>, !.venueType = << >>, !.tradingSessionSubId = << >>, !.matchType = << >>, !.trdSubType = << >>, !.secondaryTrdType = << >>, !.tradePriceCondition = << >>, !.tradePublishIndicator = << >>, !.largeSize = << >>, !.executionMethod = << >>, !.grossTradeAmt = << >>, !.orderCategory = << >>, !.priceFormation = << >>, !.algorithmicIndicator = << >>, !.waiverType = << >>, !.deferralReason = << >>],
+         sent  |-> Placed(1, 32) \o <<2, 0, 18, 2>> \o LaidTrdCapRptSideGrp[4].sent \o LaidTrdCapRptSideGrp[4].sent ] >>
+
+(* Trade Capture Report V 2 Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeCaptureReportV2Message ==
+    \A at \in DOMAIN LaidTradeCaptureReportV2Message :
+        LET laid == LaidTradeCaptureReportV2Message[at]
+            read == DecodeTradeCaptureReportV2Message(laid.sent)
+        IN  /\ EncodeTradeCaptureReportV2Message(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote V 2 Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteV2Message ==
+    LET first ==
+            [ quoteId                  |-> Placed(1, 20),
+              numberOfQuoteV2Bitfields |-> 1,
+              quoteV2Bitfield1         |-> <<255>>,
+              symbol                   |-> <<Placed(23, 8)>>,
+              currency                 |-> <<Placed(31, 3)>>,
+              idSource                 |-> <<Placed(34, 1)>>,
+              securityId               |-> <<Placed(35, 16)>>,
+              securityExchange         |-> <<Placed(51, 4)>>,
+              bidPx                    |-> <<Placed(55, 8)>>,
+              bidSize                  |-> <<Placed(63, 4)>>,
+              offerPx                  |-> <<Placed(67, 8)>>,
+              offerSize                |-> <<Placed(75, 4)>>,
+              clearingFirm             |-> <<Placed(79, 4)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 20) \o <<1, 255>> \o Placed(23, 60) ],
+       [ value |-> [first EXCEPT !.numberOfQuoteV2Bitfields = 0, !.quoteV2Bitfield1 = << >>, !.symbol = << >>, !.currency = << >>, !.idSource = << >>, !.securityId = << >>, !.securityExchange = << >>, !.bidPx = << >>, !.bidSize = << >>, !.offerPx = << >>, !.offerSize = << >>, !.clearingFirm = << >>],
+         sent  |-> Placed(1, 20) \o <<0>> ],
+       [ value |-> [first EXCEPT !.quoteV2Bitfield1 = <<234>>, !.symbol = << >>, !.currency = <<Placed(23, 3)>>, !.idSource = << >>, !.securityId = <<Placed(26, 16)>>, !.securityExchange = << >>, !.bidPx = <<Placed(42, 8)>>, !.bidSize = <<Placed(50, 4)>>, !.offerPx = <<Placed(54, 8)>>, !.offerSize = <<Placed(62, 4)>>, !.clearingFirm = <<Placed(66, 4)>>],
+         sent  |-> Placed(1, 20) \o <<1, 234>> \o Placed(23, 47) ],
+       [ value |-> [first EXCEPT !.quoteV2Bitfield1 = <<243>>, !.idSource = << >>, !.securityId = << >>, !.securityExchange = <<Placed(34, 4)>>, !.bidPx = <<Placed(38, 8)>>, !.bidSize = <<Placed(46, 4)>>, !.offerPx = <<Placed(50, 8)>>, !.offerSize = <<Placed(58, 4)>>, !.clearingFirm = <<Placed(62, 4)>>],
+         sent  |-> Placed(1, 20) \o <<1, 243>> \o Placed(23, 43) ],
+       [ value |-> [first EXCEPT !.quoteV2Bitfield1 = <<60>>, !.symbol = << >>, !.currency = << >>, !.idSource = <<Placed(23, 1)>>, !.securityId = <<Placed(24, 16)>>, !.securityExchange = <<Placed(40, 4)>>, !.bidPx = <<Placed(44, 8)>>, !.bidSize = <<Placed(52, 4)>>, !.offerPx = << >>, !.offerSize = << >>, !.clearingFirm = << >>],
+         sent  |-> Placed(1, 20) \o <<1, 60>> \o Placed(23, 33) ],
+       [ value |-> [first EXCEPT !.quoteV2Bitfield1 = <<224>>, !.symbol = << >>, !.currency = << >>, !.idSource = << >>, !.securityId = << >>, !.securityExchange = << >>, !.bidPx = <<Placed(23, 8)>>, !.bidSize = <<Placed(31, 4)>>, !.offerPx = <<Placed(35, 8)>>, !.offerSize = <<Placed(43, 4)>>, !.clearingFirm = <<Placed(47, 4)>>],
+         sent  |-> Placed(1, 20) \o <<1, 224>> \o Placed(23, 28) ] >>
+
+(* Quote V 2 Message writes every byte where the model places it, and reads it from there *)
+LayoutQuoteV2Message ==
+    \A at \in DOMAIN LaidQuoteV2Message :
+        LET laid == LaidQuoteV2Message[at]
+            read == DecodeQuoteV2Message(laid.sent)
+        IN  /\ EncodeQuoteV2Message(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Cancel Rpt Grp laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteCancelRptGrp ==
+    LET first ==
+            [ symbol           |-> <<Placed(1, 8)>>,
+              currency         |-> <<Placed(9, 3)>>,
+              idSource         |-> <<Placed(12, 1)>>,
+              securityId       |-> <<Placed(13, 16)>>,
+              securityExchange |-> <<Placed(29, 4)>> ]
+    IN
+    << [ value |-> first,
+         given |-> <<1, <<31>>>>,
+         sent  |-> Placed(1, 32) ],
+       [ value |-> [first EXCEPT !.symbol = << >>, !.currency = << >>, !.idSource = << >>, !.securityId = << >>, !.securityExchange = << >>],
+         given |-> <<0, << >>>>,
+         sent  |-> << >> ],
+       [ value |-> [first EXCEPT !.currency = << >>, !.idSource = <<Placed(9, 1)>>, !.securityId = << >>, !.securityExchange = <<Placed(10, 4)>>],
+         given |-> <<1, <<21>>>>,
+         sent  |-> Placed(1, 13) ],
+       [ value |-> [first EXCEPT !.symbol = << >>, !.currency = <<Placed(1, 3)>>, !.idSource = <<Placed(4, 1)>>, !.securityId = << >>, !.securityExchange = << >>],
+         given |-> <<1, <<6>>>>,
+         sent  |-> Placed(1, 4) ],
+       [ value |-> [first EXCEPT !.symbol = << >>, !.currency = << >>, !.idSource = << >>, !.securityId = <<Placed(1, 16)>>, !.securityExchange = <<Placed(17, 4)>>],
+         given |-> <<1, <<24>>>>,
+         sent  |-> Placed(1, 20) ],
+       [ value |-> first,
+         given |-> <<1, <<63>>>>,
+         sent  |-> Placed(1, 32) ],
+       [ value |-> [first EXCEPT !.currency = << >>, !.idSource = << >>, !.securityId = <<Placed(9, 16)>>, !.securityExchange = <<Placed(25, 4)>>],
+         given |-> <<1, <<57>>>>,
+         sent  |-> Placed(1, 28) ],
+       [ value |-> [first EXCEPT !.symbol = << >>, !.currency = <<Placed(1, 3)>>, !.idSource = <<Placed(4, 1)>>, !.securityId = <<Placed(5, 16)>>, !.securityExchange = <<Placed(21, 4)>>],
+         given |-> <<1, <<30>>>>,
+         sent  |-> Placed(1, 24) ] >>
+
+(* Quote Cancel Rpt Grp writes every byte where the model places it, and reads it from there *)
+LayoutQuoteCancelRptGrp ==
+    \A at \in DOMAIN LaidQuoteCancelRptGrp :
+        LET laid == LaidQuoteCancelRptGrp[at]
+            read == DecodeQuoteCancelRptGrp(laid.sent, laid.given[1], laid.given[2])
+        IN  /\ EncodeQuoteCancelRptGrp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Cancel V 2 Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteCancelV2Message ==
+    LET first ==
+            [ quoteId                        |-> Placed(1, 20),
+              numberOfQuoteCancelV2Bitfields |-> 1,
+              quoteCancelV2Bitfield1         |-> <<63>>,
+              quoteCancelRptGrp              |-> <<LaidQuoteCancelRptGrp[6].value, LaidQuoteCancelRptGrp[6].value>>,
+              clearingFirm                   |-> <<Placed(88, 4)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 20) \o <<1, 63, 2>> \o LaidQuoteCancelRptGrp[6].sent \o LaidQuoteCancelRptGrp[6].sent \o Placed(88, 4) ],
+       [ value |-> [first EXCEPT !.numberOfQuoteCancelV2Bitfields = 0, !.quoteCancelV2Bitfield1 = << >>, !.quoteCancelRptGrp = <<LaidQuoteCancelRptGrp[2].value, LaidQuoteCancelRptGrp[2].value>>, !.clearingFirm = << >>],
+         sent  |-> Placed(1, 20) \o <<0, 2>> \o LaidQuoteCancelRptGrp[2].sent \o LaidQuoteCancelRptGrp[2].sent ],
+       [ value |-> [first EXCEPT !.quoteCancelV2Bitfield1 = <<21>>, !.quoteCancelRptGrp = <<LaidQuoteCancelRptGrp[3].value, LaidQuoteCancelRptGrp[3].value>>, !.clearingFirm = << >>],
+         sent  |-> Placed(1, 20) \o <<1, 21, 2>> \o LaidQuoteCancelRptGrp[3].sent \o LaidQuoteCancelRptGrp[3].sent ],
+       [ value |-> [first EXCEPT !.quoteCancelV2Bitfield1 = <<57>>, !.quoteCancelRptGrp = <<LaidQuoteCancelRptGrp[7].value, LaidQuoteCancelRptGrp[7].value>>, !.clearingFirm = <<Placed(80, 4)>>],
+         sent  |-> Placed(1, 20) \o <<1, 57, 2>> \o LaidQuoteCancelRptGrp[7].sent \o LaidQuoteCancelRptGrp[7].sent \o Placed(80, 4) ],
+       [ value |-> [first EXCEPT !.quoteCancelV2Bitfield1 = <<30>>, !.quoteCancelRptGrp = <<LaidQuoteCancelRptGrp[8].value, LaidQuoteCancelRptGrp[8].value>>, !.clearingFirm = << >>],
+         sent  |-> Placed(1, 20) \o <<1, 30, 2>> \o LaidQuoteCancelRptGrp[8].sent \o LaidQuoteCancelRptGrp[8].sent ] >>
+
+(* Quote Cancel V 2 Message writes every byte where the model places it, and reads it from there *)
+LayoutQuoteCancelV2Message ==
+    \A at \in DOMAIN LaidQuoteCancelV2Message :
+        LET laid == LaidQuoteCancelV2Message[at]
+            read == DecodeQuoteCancelV2Message(laid.sent)
+        IN  /\ EncodeQuoteCancelV2Message(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trd Cap Ack Side Grp laid out: what each field holds, and the bytes the model sends it as *)
+LaidTrdCapAckSideGrp ==
+    LET first ==
+            [ side      |-> <<Placed(1, 1)>>,
+              capacity  |-> <<Placed(2, 1)>>,
+              account   |-> <<Placed(3, 16)>>,
+              partyId   |-> <<Placed(19, 4)>>,
+              partyRole |-> <<Placed(23, 1)>> ]
+    IN
+    << [ value |-> first,
+         given |-> <<6, <<1>>, <<64>>, <<1>>, <<64>>, <<128>>>>,
+         sent  |-> Placed(1, 23) ],
+       [ value |-> [first EXCEPT !.side = << >>, !.capacity = << >>, !.account = << >>, !.partyId = << >>, !.partyRole = << >>],
+         given |-> <<0, << >>, << >>, << >>, << >>, << >>>>,
+         sent  |-> << >> ],
+       [ value |-> [first EXCEPT !.capacity = << >>, !.account = <<Placed(2, 16)>>, !.partyId = << >>, !.partyRole = <<Placed(18, 1)>>],
+         given |-> <<6, <<1>>, << >>, <<1>>, << >>, <<128>>>>,
+         sent  |-> Placed(1, 18) ],
+       [ value |-> [first EXCEPT !.side = << >>, !.capacity = <<Placed(1, 1)>>, !.account = <<Placed(2, 16)>>, !.partyId = << >>, !.partyRole = << >>],
+         given |-> <<3, << >>, <<64>>, <<1>>, << >>, << >>>>,
+         sent  |-> Placed(1, 17) ],
+       [ value |-> [first EXCEPT !.side = << >>, !.capacity = << >>, !.account = << >>, !.partyId = <<Placed(1, 4)>>, !.partyRole = <<Placed(5, 1)>>],
+         given |-> <<6, << >>, << >>, << >>, <<64>>, <<128>>>>,
+         sent  |-> Placed(1, 5) ],
+       [ value |-> first,
+         given |-> <<15, <<1>>, <<125>>, <<67>>, <<64>>, <<128>>>>,
+         sent  |-> Placed(1, 23) ],
+       [ value |-> [first EXCEPT !.side = << >>, !.capacity = <<Placed(1, 1)>>, !.account = << >>, !.partyId = <<Placed(2, 4)>>, !.partyRole = << >>],
+         given |-> <<15, <<0>>, <<84>>, <<2>>, <<64>>, <<0>>>>,
+         sent  |-> Placed(1, 5) ],
+       [ value |-> [first EXCEPT !.account = << >>, !.partyId = << >>, !.partyRole = <<Placed(3, 1)>>],
+         given |-> <<15, <<1>>, <<88>>, <<64>>, <<0>>, <<128>>>>,
+         sent  |-> Placed(1, 3) ],
+       [ value |-> [first EXCEPT !.account = << >>, !.partyId = << >>, !.partyRole = << >>],
+         given |-> <<15, <<1>>, <<96>>, <<66>>, <<0>>, <<0>>>>,
+         sent  |-> Placed(1, 2) ],
+       [ value |-> [first EXCEPT !.account = << >>, !.partyId = << >>, !.partyRole = << >>],
+         given |-> <<15, <<1>>, <<64>>, <<0>>, <<0>>, <<0>>>>,
+         sent  |-> Placed(1, 2) ],
+       [ value |-> [first EXCEPT !.account = << >>, !.partyId = << >>, !.partyRole = << >>],
+         given |-> <<11, <<1>>, <<125>>, <<66>>, <<0>>, <<0>>>>,
+         sent  |-> Placed(1, 2) ],
+       [ value |-> [first EXCEPT !.side = << >>, !.capacity = << >>, !.account = <<Placed(1, 16)>>, !.partyId = <<Placed(17, 4)>>, !.partyRole = <<Placed(21, 1)>>],
+         given |-> <<6, <<0>>, <<0>>, <<1>>, <<64>>, <<128>>>>,
+         sent  |-> Placed(1, 21) ] >>
+
+(* Trd Cap Ack Side Grp writes every byte where the model places it, and reads it from there *)
+LayoutTrdCapAckSideGrp ==
+    \A at \in DOMAIN LaidTrdCapAckSideGrp :
+        LET laid == LaidTrdCapAckSideGrp[at]
+            read == DecodeTrdCapAckSideGrp(laid.sent, laid.given[1], laid.given[2], laid.given[3], laid.given[4], laid.given[5], laid.given[6])
+        IN  /\ EncodeTrdCapAckSideGrp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Capture Report Acknowledgment V 2 Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeCaptureReportAcknowledgmentV2Message ==
+    LET first ==
+            [ transactionTime                                    |-> Placed(1, 8),
+              tradeReportId                                      |-> Placed(9, 20),
+              reserved1                                          |-> Placed(29, 1),
+              numberOfReturnBitfields                            |-> 15,
+              tradeCaptureReportAcknowledgmentV2ReturnBitfield1  |-> <<1>>,
+              tradeCaptureReportAcknowledgmentV2ReturnBitfield2  |-> <<125>>,
+              tradeCaptureReportAcknowledgmentV2ReturnBitfield3  |-> <<67>>,
+              tradeCaptureReportAcknowledgmentV2ReturnBitfield4  |-> <<64>>,
+              tradeCaptureReportAcknowledgmentV2ReturnBitfield5  |-> <<Placed(35, 1)>>,
+              tradeCaptureReportAcknowledgmentV2ReturnBitfield6  |-> <<128>>,
+              tradeCaptureReportAcknowledgmentV2ReturnBitfield7  |-> <<2>>,
+              tradeCaptureReportAcknowledgmentV2ReturnBitfield8  |-> <<128>>,
+              tradeCaptureReportAcknowledgmentV2ReturnBitfield9  |-> <<8>>,
+              tradeCaptureReportAcknowledgmentV2ReturnBitfield10 |-> <<80>>,
+              tradeCaptureReportAcknowledgmentV2ReturnBitfield11 |-> <<48>>,
+              tradeCaptureReportAcknowledgmentV2ReturnBitfield12 |-> <<Placed(42, 1)>>,
+              tradeCaptureReportAcknowledgmentV2ReturnBitfield13 |-> <<Placed(43, 1)>>,
+              tradeCaptureReportAcknowledgmentV2ReturnBitfield14 |-> <<Placed(44, 1)>>,
+              tradeCaptureReportAcknowledgmentV2ReturnBitfield15 |-> <<Placed(45, 1)>>,
+              trdCapAckSideGrp                                   |-> <<LaidTrdCapAckSideGrp[6].value, LaidTrdCapAckSideGrp[6].value>>,
+              symbol                                             |-> <<Placed(93, 8)>>,
+              currency                                           |-> <<Placed(101, 3)>>,
+              idSource                                           |-> <<Placed(104, 1)>>,
+              securityId                                         |-> <<Placed(105, 16)>>,
+              securityExchange                                   |-> <<Placed(121, 4)>>,
+              clearingFirm                                       |-> <<Placed(125, 4)>>,
+              orderQty                                           |-> <<Placed(129, 4)>>,
+              tradeReportTypeReturn                              |-> <<Placed(133, 2)>>,
+              tradeReportRefId                                   |-> <<Placed(135, 20)>>,
+              orderCategory                                      |-> <<Placed(155, 1)>>,
+              waiverType                                         |-> <<Placed(156, 1)>>,
+              priceFormation                                     |-> <<Placed(157, 1)>>,
+              algorithmicIndicator                               |-> <<Placed(158, 1)>>,
+              deferralReason                                     |-> <<Placed(159, 1)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 29) \o <<15, 1, 125, 67, 64>> \o Placed(35, 1) \o <<128, 2, 128, 8, 80, 48>> \o Placed(42, 4) \o <<2>> \o LaidTrdCapAckSideGrp[6].sent \o LaidTrdCapAckSideGrp[6].sent \o Placed(93, 67) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 0, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield1 = << >>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield2 = << >>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield3 = << >>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield4 = << >>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield5 = << >>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield6 = << >>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield7 = << >>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield8 = << >>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield9 = << >>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield10 = << >>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield11 = << >>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield12 = << >>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield13 = << >>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield14 = << >>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield15 = << >>, !.trdCapAckSideGrp = <<LaidTrdCapAckSideGrp[2].value, LaidTrdCapAckSideGrp[2].value>>, !.symbol = << >>, !.currency = << >>, !.idSource = << >>, !.securityId = << >>, !.securityExchange = << >>, !.clearingFirm = << >>, !.orderQty = << >>, !.tradeReportTypeReturn = << >>, !.tradeReportRefId = << >>, !.orderCategory = << >>, !.waiverType = << >>, !.priceFormation = << >>, !.algorithmicIndicator = << >>, !.deferralReason = << >>],
+         sent  |-> Placed(1, 29) \o <<0, 2>> \o LaidTrdCapAckSideGrp[2].sent \o LaidTrdCapAckSideGrp[2].sent ],
+       [ value |-> [first EXCEPT !.tradeCaptureReportAcknowledgmentV2ReturnBitfield1 = <<0>>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield2 = <<84>>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield3 = <<2>>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield6 = <<0>>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield8 = <<0>>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield10 = <<64>>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield11 = <<32>>, !.trdCapAckSideGrp = <<LaidTrdCapAckSideGrp[7].value, LaidTrdCapAckSideGrp[7].value>>, !.symbol = << >>, !.currency = <<Placed(57, 3)>>, !.idSource = << >>, !.securityId = <<Placed(60, 16)>>, !.securityExchange = << >>, !.clearingFirm = <<Placed(76, 4)>>, !.orderQty = << >>, !.tradeReportTypeReturn = <<Placed(80, 2)>>, !.tradeReportRefId = << >>, !.orderCategory = <<Placed(82, 1)>>, !.waiverType = << >>, !.priceFormation = <<Placed(83, 1)>>, !.algorithmicIndicator = << >>, !.deferralReason = <<Placed(84, 1)>>],
+         sent  |-> Placed(1, 29) \o <<15, 0, 84, 2, 64>> \o Placed(35, 1) \o <<0, 2, 0, 8, 64, 32>> \o Placed(42, 4) \o <<2>> \o LaidTrdCapAckSideGrp[7].sent \o LaidTrdCapAckSideGrp[7].sent \o Placed(57, 28) ],
+       [ value |-> [first EXCEPT !.tradeCaptureReportAcknowledgmentV2ReturnBitfield2 = <<88>>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield3 = <<64>>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield4 = <<0>>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield8 = <<0>>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield9 = <<0>>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield11 = <<0>>, !.trdCapAckSideGrp = <<LaidTrdCapAckSideGrp[8].value, LaidTrdCapAckSideGrp[8].value>>, !.symbol = << >>, !.currency = << >>, !.idSource = <<Placed(53, 1)>>, !.securityId = <<Placed(54, 16)>>, !.securityExchange = << >>, !.clearingFirm = << >>, !.orderQty = <<Placed(70, 4)>>, !.tradeReportTypeReturn = <<Placed(74, 2)>>, !.tradeReportRefId = << >>, !.orderCategory = << >>, !.waiverType = <<Placed(76, 1)>>, !.priceFormation = <<Placed(77, 1)>>, !.algorithmicIndicator = << >>, !.deferralReason = << >>],
+         sent  |-> Placed(1, 29) \o <<15, 1, 88, 64, 0>> \o Placed(35, 1) \o <<128, 2, 0, 0, 80, 0>> \o Placed(42, 4) \o <<2>> \o LaidTrdCapAckSideGrp[8].sent \o LaidTrdCapAckSideGrp[8].sent \o Placed(53, 25) ],
+       [ value |-> [first EXCEPT !.tradeCaptureReportAcknowledgmentV2ReturnBitfield2 = <<96>>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield3 = <<66>>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield4 = <<0>>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield6 = <<0>>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield8 = <<0>>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield9 = <<0>>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield10 = <<0>>, !.trdCapAckSideGrp = <<LaidTrdCapAckSideGrp[9].value, LaidTrdCapAckSideGrp[9].value>>, !.symbol = << >>, !.currency = << >>, !.idSource = << >>, !.securityId = << >>, !.securityExchange = <<Placed(51, 4)>>, !.clearingFirm = <<Placed(55, 4)>>, !.orderQty = <<Placed(59, 4)>>, !.tradeReportTypeReturn = <<Placed(63, 2)>>, !.tradeReportRefId = << >>, !.orderCategory = << >>, !.waiverType = << >>, !.priceFormation = << >>, !.algorithmicIndicator = <<Placed(65, 1)>>, !.deferralReason = <<Placed(66, 1)>>],
+         sent  |-> Placed(1, 29) \o <<15, 1, 96, 66, 0>> \o Placed(35, 1) \o <<0, 2, 0, 0, 0, 48>> \o Placed(42, 4) \o <<2>> \o LaidTrdCapAckSideGrp[9].sent \o LaidTrdCapAckSideGrp[9].sent \o Placed(51, 16) ],
+       [ value |-> [first EXCEPT !.tradeCaptureReportAcknowledgmentV2ReturnBitfield2 = <<64>>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield3 = <<0>>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield4 = <<0>>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield6 = <<0>>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield7 = <<0>>, !.trdCapAckSideGrp = <<LaidTrdCapAckSideGrp[10].value, LaidTrdCapAckSideGrp[10].value>>, !.symbol = << >>, !.currency = << >>, !.idSource = << >>, !.securityId = << >>, !.securityExchange = << >>, !.clearingFirm = << >>, !.orderQty = << >>, !.tradeReportTypeReturn = << >>, !.tradeReportRefId = <<Placed(51, 20)>>, !.orderCategory = <<Placed(71, 1)>>, !.waiverType = <<Placed(72, 1)>>, !.priceFormation = <<Placed(73, 1)>>, !.algorithmicIndicator = <<Placed(74, 1)>>, !.deferralReason = <<Placed(75, 1)>>],
+         sent  |-> Placed(1, 29) \o <<15, 1, 64, 0, 0>> \o Placed(35, 1) \o <<0, 0, 128, 8, 80, 48>> \o Placed(42, 4) \o <<2>> \o LaidTrdCapAckSideGrp[10].sent \o LaidTrdCapAckSideGrp[10].sent \o Placed(51, 25) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 11, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield3 = <<66>>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield4 = <<0>>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield6 = <<0>>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield12 = << >>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield13 = << >>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield14 = << >>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield15 = << >>, !.trdCapAckSideGrp = <<LaidTrdCapAckSideGrp[11].value, LaidTrdCapAckSideGrp[11].value>>, !.symbol = <<Placed(47, 8)>>, !.currency = <<Placed(55, 3)>>, !.idSource = <<Placed(58, 1)>>, !.securityId = <<Placed(59, 16)>>, !.securityExchange = <<Placed(75, 4)>>, !.clearingFirm = <<Placed(79, 4)>>, !.orderQty = <<Placed(83, 4)>>, !.tradeReportTypeReturn = <<Placed(87, 2)>>, !.tradeReportRefId = <<Placed(89, 20)>>, !.orderCategory = <<Placed(109, 1)>>, !.waiverType = <<Placed(110, 1)>>, !.priceFormation = <<Placed(111, 1)>>, !.algorithmicIndicator = <<Placed(112, 1)>>, !.deferralReason = <<Placed(113, 1)>>],
+         sent  |-> Placed(1, 29) \o <<11, 1, 125, 66, 0>> \o Placed(35, 1) \o <<0, 2, 128, 8, 80, 48, 2>> \o LaidTrdCapAckSideGrp[11].sent \o LaidTrdCapAckSideGrp[11].sent \o Placed(47, 67) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 6, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield1 = <<0>>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield2 = <<0>>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield3 = <<1>>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield7 = << >>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield8 = << >>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield9 = << >>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield10 = << >>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield11 = << >>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield12 = << >>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield13 = << >>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield14 = << >>, !.tradeCaptureReportAcknowledgmentV2ReturnBitfield15 = << >>, !.trdCapAckSideGrp = <<LaidTrdCapAckSideGrp[12].value, LaidTrdCapAckSideGrp[12].value>>, !.symbol = << >>, !.currency = << >>, !.idSource = << >>, !.securityId = << >>, !.securityExchange = << >>, !.clearingFirm = << >>, !.orderQty = << >>, !.tradeReportTypeReturn = << >>, !.tradeReportRefId = << >>, !.orderCategory = << >>, !.waiverType = << >>, !.priceFormation = << >>, !.algorithmicIndicator = << >>, !.deferralReason = << >>],
+         sent  |-> Placed(1, 29) \o <<6, 0, 0, 1, 64>> \o Placed(35, 1) \o <<128, 2>> \o LaidTrdCapAckSideGrp[12].sent \o LaidTrdCapAckSideGrp[12].sent ] >>
+
+(* Trade Capture Report Acknowledgment V 2 Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeCaptureReportAcknowledgmentV2Message ==
+    \A at \in DOMAIN LaidTradeCaptureReportAcknowledgmentV2Message :
+        LET laid == LaidTradeCaptureReportAcknowledgmentV2Message[at]
+            read == DecodeTradeCaptureReportAcknowledgmentV2Message(laid.sent)
+        IN  /\ EncodeTradeCaptureReportAcknowledgmentV2Message(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Capture Report Reject V 2 Trd Cap Ack Side Grp laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeCaptureReportRejectV2TrdCapAckSideGrp ==
+    LET first ==
+            [ side      |-> <<Placed(1, 1)>>,
+              capacity  |-> <<Placed(2, 1)>>,
+              account   |-> <<Placed(3, 16)>>,
+              partyId   |-> <<Placed(19, 4)>>,
+              partyRole |-> <<Placed(23, 1)>> ]
+    IN
+    << [ value |-> first,
+         given |-> <<6, <<1>>, <<64>>, <<1>>, <<64>>, <<128>>>>,
+         sent  |-> Placed(1, 23) ],
+       [ value |-> [first EXCEPT !.side = << >>, !.capacity = << >>, !.account = << >>, !.partyId = << >>, !.partyRole = << >>],
+         given |-> <<0, << >>, << >>, << >>, << >>, << >>>>,
+         sent  |-> << >> ],
+       [ value |-> [first EXCEPT !.capacity = << >>, !.account = <<Placed(2, 16)>>, !.partyId = << >>, !.partyRole = <<Placed(18, 1)>>],
+         given |-> <<6, <<1>>, << >>, <<1>>, << >>, <<128>>>>,
+         sent  |-> Placed(1, 18) ],
+       [ value |-> [first EXCEPT !.side = << >>, !.capacity = <<Placed(1, 1)>>, !.account = <<Placed(2, 16)>>, !.partyId = << >>, !.partyRole = << >>],
+         given |-> <<3, << >>, <<64>>, <<1>>, << >>, << >>>>,
+         sent  |-> Placed(1, 17) ],
+       [ value |-> [first EXCEPT !.side = << >>, !.capacity = << >>, !.account = << >>, !.partyId = <<Placed(1, 4)>>, !.partyRole = <<Placed(5, 1)>>],
+         given |-> <<6, << >>, << >>, << >>, <<64>>, <<128>>>>,
+         sent  |-> Placed(1, 5) ],
+       [ value |-> first,
+         given |-> <<15, <<1>>, <<125>>, <<67>>, <<64>>, <<128>>>>,
+         sent  |-> Placed(1, 23) ],
+       [ value |-> [first EXCEPT !.side = << >>, !.capacity = <<Placed(1, 1)>>, !.account = << >>, !.partyId = <<Placed(2, 4)>>, !.partyRole = << >>],
+         given |-> <<15, <<0>>, <<84>>, <<2>>, <<64>>, <<0>>>>,
+         sent  |-> Placed(1, 5) ],
+       [ value |-> [first EXCEPT !.account = << >>, !.partyId = << >>, !.partyRole = <<Placed(3, 1)>>],
+         given |-> <<15, <<1>>, <<88>>, <<64>>, <<0>>, <<128>>>>,
+         sent  |-> Placed(1, 3) ],
+       [ value |-> [first EXCEPT !.account = << >>, !.partyId = << >>, !.partyRole = << >>],
+         given |-> <<15, <<1>>, <<96>>, <<66>>, <<0>>, <<0>>>>,
+         sent  |-> Placed(1, 2) ],
+       [ value |-> [first EXCEPT !.account = << >>, !.partyId = << >>, !.partyRole = << >>],
+         given |-> <<15, <<1>>, <<64>>, <<0>>, <<0>>, <<0>>>>,
+         sent  |-> Placed(1, 2) ],
+       [ value |-> [first EXCEPT !.account = << >>, !.partyId = << >>, !.partyRole = << >>],
+         given |-> <<11, <<1>>, <<125>>, <<66>>, <<0>>, <<0>>>>,
+         sent  |-> Placed(1, 2) ],
+       [ value |-> [first EXCEPT !.side = << >>, !.capacity = << >>, !.account = <<Placed(1, 16)>>, !.partyId = <<Placed(17, 4)>>, !.partyRole = <<Placed(21, 1)>>],
+         given |-> <<6, <<0>>, <<0>>, <<1>>, <<64>>, <<128>>>>,
+         sent  |-> Placed(1, 21) ] >>
+
+(* Trade Capture Report Reject V 2 Trd Cap Ack Side Grp writes every byte where the model places it, and reads it from there *)
+LayoutTradeCaptureReportRejectV2TrdCapAckSideGrp ==
+    \A at \in DOMAIN LaidTradeCaptureReportRejectV2TrdCapAckSideGrp :
+        LET laid == LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[at]
+            read == DecodeTradeCaptureReportRejectV2TrdCapAckSideGrp(laid.sent, laid.given[1], laid.given[2], laid.given[3], laid.given[4], laid.given[5], laid.given[6])
+        IN  /\ EncodeTradeCaptureReportRejectV2TrdCapAckSideGrp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Capture Report Reject V 2 Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeCaptureReportRejectV2Message ==
+    LET first ==
+            [ transactionTime                            |-> Placed(1, 8),
+              tradeReportId                              |-> Placed(9, 20),
+              reason                                     |-> Placed(29, 1),
+              text                                       |-> Placed(30, 60),
+              reserved1                                  |-> Placed(90, 1),
+              numberOfReturnBitfields                    |-> 15,
+              tradeCaptureReportRejectV2ReturnBitfield1  |-> <<1>>,
+              tradeCaptureReportRejectV2ReturnBitfield2  |-> <<125>>,
+              tradeCaptureReportRejectV2ReturnBitfield3  |-> <<67>>,
+              tradeCaptureReportRejectV2ReturnBitfield4  |-> <<64>>,
+              tradeCaptureReportRejectV2ReturnBitfield5  |-> <<Placed(96, 1)>>,
+              tradeCaptureReportRejectV2ReturnBitfield6  |-> <<128>>,
+              tradeCaptureReportRejectV2ReturnBitfield7  |-> <<6>>,
+              tradeCaptureReportRejectV2ReturnBitfield8  |-> <<Placed(99, 1)>>,
+              tradeCaptureReportRejectV2ReturnBitfield9  |-> <<Placed(100, 1)>>,
+              tradeCaptureReportRejectV2ReturnBitfield10 |-> <<80>>,
+              tradeCaptureReportRejectV2ReturnBitfield11 |-> <<48>>,
+              tradeCaptureReportRejectV2ReturnBitfield12 |-> <<Placed(103, 1)>>,
+              tradeCaptureReportRejectV2ReturnBitfield13 |-> <<Placed(104, 1)>>,
+              tradeCaptureReportRejectV2ReturnBitfield14 |-> <<Placed(105, 1)>>,
+              tradeCaptureReportRejectV2ReturnBitfield15 |-> <<Placed(106, 1)>>,
+              tradeCaptureReportRejectV2TrdCapAckSideGrp |-> <<LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[6].value, LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[6].value>>,
+              symbol                                     |-> <<Placed(154, 8)>>,
+              currency                                   |-> <<Placed(162, 3)>>,
+              idSource                                   |-> <<Placed(165, 1)>>,
+              securityId                                 |-> <<Placed(166, 16)>>,
+              securityExchange                           |-> <<Placed(182, 4)>>,
+              clearingFirm                               |-> <<Placed(186, 4)>>,
+              orderQty                                   |-> <<Placed(190, 4)>>,
+              tradeReportTypeReturn                      |-> <<Placed(194, 2)>>,
+              tradePublishIndicator                      |-> <<Placed(196, 1)>>,
+              rptTime                                    |-> <<Placed(197, 8)>>,
+              waiverType                                 |-> <<Placed(205, 1)>>,
+              priceFormation                             |-> <<Placed(206, 1)>>,
+              algorithmicIndicator                       |-> <<Placed(207, 1)>>,
+              deferralReason                             |-> <<Placed(208, 1)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 90) \o <<15, 1, 125, 67, 64>> \o Placed(96, 1) \o <<128, 6>> \o Placed(99, 2) \o <<80, 48>> \o Placed(103, 4) \o <<2>> \o LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[6].sent \o LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[6].sent \o Placed(154, 55) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 0, !.tradeCaptureReportRejectV2ReturnBitfield1 = << >>, !.tradeCaptureReportRejectV2ReturnBitfield2 = << >>, !.tradeCaptureReportRejectV2ReturnBitfield3 = << >>, !.tradeCaptureReportRejectV2ReturnBitfield4 = << >>, !.tradeCaptureReportRejectV2ReturnBitfield5 = << >>, !.tradeCaptureReportRejectV2ReturnBitfield6 = << >>, !.tradeCaptureReportRejectV2ReturnBitfield7 = << >>, !.tradeCaptureReportRejectV2ReturnBitfield8 = << >>, !.tradeCaptureReportRejectV2ReturnBitfield9 = << >>, !.tradeCaptureReportRejectV2ReturnBitfield10 = << >>, !.tradeCaptureReportRejectV2ReturnBitfield11 = << >>, !.tradeCaptureReportRejectV2ReturnBitfield12 = << >>, !.tradeCaptureReportRejectV2ReturnBitfield13 = << >>, !.tradeCaptureReportRejectV2ReturnBitfield14 = << >>, !.tradeCaptureReportRejectV2ReturnBitfield15 = << >>, !.tradeCaptureReportRejectV2TrdCapAckSideGrp = <<LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[2].value, LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[2].value>>, !.symbol = << >>, !.currency = << >>, !.idSource = << >>, !.securityId = << >>, !.securityExchange = << >>, !.clearingFirm = << >>, !.orderQty = << >>, !.tradeReportTypeReturn = << >>, !.tradePublishIndicator = << >>, !.rptTime = << >>, !.waiverType = << >>, !.priceFormation = << >>, !.algorithmicIndicator = << >>, !.deferralReason = << >>],
+         sent  |-> Placed(1, 90) \o <<0, 2>> \o LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[2].sent \o LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[2].sent ],
+       [ value |-> [first EXCEPT !.tradeCaptureReportRejectV2ReturnBitfield1 = <<0>>, !.tradeCaptureReportRejectV2ReturnBitfield2 = <<84>>, !.tradeCaptureReportRejectV2ReturnBitfield3 = <<2>>, !.tradeCaptureReportRejectV2ReturnBitfield6 = <<0>>, !.tradeCaptureReportRejectV2ReturnBitfield10 = <<64>>, !.tradeCaptureReportRejectV2ReturnBitfield11 = <<32>>, !.tradeCaptureReportRejectV2TrdCapAckSideGrp = <<LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[7].value, LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[7].value>>, !.symbol = << >>, !.currency = <<Placed(118, 3)>>, !.idSource = << >>, !.securityId = <<Placed(121, 16)>>, !.securityExchange = << >>, !.clearingFirm = <<Placed(137, 4)>>, !.orderQty = << >>, !.tradeReportTypeReturn = <<Placed(141, 2)>>, !.tradePublishIndicator = <<Placed(143, 1)>>, !.rptTime = <<Placed(144, 8)>>, !.waiverType = << >>, !.priceFormation = <<Placed(152, 1)>>, !.algorithmicIndicator = << >>, !.deferralReason = <<Placed(153, 1)>>],
+         sent  |-> Placed(1, 90) \o <<15, 0, 84, 2, 64>> \o Placed(96, 1) \o <<0, 6>> \o Placed(99, 2) \o <<64, 32>> \o Placed(103, 4) \o <<2>> \o LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[7].sent \o LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[7].sent \o Placed(118, 36) ],
+       [ value |-> [first EXCEPT !.tradeCaptureReportRejectV2ReturnBitfield2 = <<88>>, !.tradeCaptureReportRejectV2ReturnBitfield3 = <<64>>, !.tradeCaptureReportRejectV2ReturnBitfield4 = <<0>>, !.tradeCaptureReportRejectV2ReturnBitfield7 = <<2>>, !.tradeCaptureReportRejectV2ReturnBitfield11 = <<0>>, !.tradeCaptureReportRejectV2TrdCapAckSideGrp = <<LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[8].value, LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[8].value>>, !.symbol = << >>, !.currency = << >>, !.idSource = <<Placed(114, 1)>>, !.securityId = <<Placed(115, 16)>>, !.securityExchange = << >>, !.clearingFirm = << >>, !.orderQty = <<Placed(131, 4)>>, !.tradeReportTypeReturn = <<Placed(135, 2)>>, !.tradePublishIndicator = << >>, !.rptTime = << >>, !.waiverType = <<Placed(137, 1)>>, !.priceFormation = <<Placed(138, 1)>>, !.algorithmicIndicator = << >>, !.deferralReason = << >>],
+         sent  |-> Placed(1, 90) \o <<15, 1, 88, 64, 0>> \o Placed(96, 1) \o <<128, 2>> \o Placed(99, 2) \o <<80, 0>> \o Placed(103, 4) \o <<2>> \o LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[8].sent \o LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[8].sent \o Placed(114, 25) ],
+       [ value |-> [first EXCEPT !.tradeCaptureReportRejectV2ReturnBitfield2 = <<96>>, !.tradeCaptureReportRejectV2ReturnBitfield3 = <<66>>, !.tradeCaptureReportRejectV2ReturnBitfield4 = <<0>>, !.tradeCaptureReportRejectV2ReturnBitfield6 = <<0>>, !.tradeCaptureReportRejectV2ReturnBitfield7 = <<2>>, !.tradeCaptureReportRejectV2ReturnBitfield10 = <<0>>, !.tradeCaptureReportRejectV2TrdCapAckSideGrp = <<LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[9].value, LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[9].value>>, !.symbol = << >>, !.currency = << >>, !.idSource = << >>, !.securityId = << >>, !.securityExchange = <<Placed(112, 4)>>, !.clearingFirm = <<Placed(116, 4)>>, !.orderQty = <<Placed(120, 4)>>, !.tradeReportTypeReturn = <<Placed(124, 2)>>, !.tradePublishIndicator = << >>, !.rptTime = << >>, !.waiverType = << >>, !.priceFormation = << >>, !.algorithmicIndicator = <<Placed(126, 1)>>, !.deferralReason = <<Placed(127, 1)>>],
+         sent  |-> Placed(1, 90) \o <<15, 1, 96, 66, 0>> \o Placed(96, 1) \o <<0, 2>> \o Placed(99, 2) \o <<0, 48>> \o Placed(103, 4) \o <<2>> \o LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[9].sent \o LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[9].sent \o Placed(112, 16) ],
+       [ value |-> [first EXCEPT !.tradeCaptureReportRejectV2ReturnBitfield2 = <<64>>, !.tradeCaptureReportRejectV2ReturnBitfield3 = <<0>>, !.tradeCaptureReportRejectV2ReturnBitfield4 = <<0>>, !.tradeCaptureReportRejectV2ReturnBitfield6 = <<0>>, !.tradeCaptureReportRejectV2ReturnBitfield7 = <<4>>, !.tradeCaptureReportRejectV2TrdCapAckSideGrp = <<LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[10].value, LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[10].value>>, !.symbol = << >>, !.currency = << >>, !.idSource = << >>, !.securityId = << >>, !.securityExchange = << >>, !.clearingFirm = << >>, !.orderQty = << >>, !.tradeReportTypeReturn = << >>, !.tradePublishIndicator = <<Placed(112, 1)>>, !.rptTime = <<Placed(113, 8)>>, !.waiverType = <<Placed(121, 1)>>, !.priceFormation = <<Placed(122, 1)>>, !.algorithmicIndicator = <<Placed(123, 1)>>, !.deferralReason = <<Placed(124, 1)>>],
+         sent  |-> Placed(1, 90) \o <<15, 1, 64, 0, 0>> \o Placed(96, 1) \o <<0, 4>> \o Placed(99, 2) \o <<80, 48>> \o Placed(103, 4) \o <<2>> \o LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[10].sent \o LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[10].sent \o Placed(112, 13) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 11, !.tradeCaptureReportRejectV2ReturnBitfield3 = <<66>>, !.tradeCaptureReportRejectV2ReturnBitfield4 = <<0>>, !.tradeCaptureReportRejectV2ReturnBitfield6 = <<0>>, !.tradeCaptureReportRejectV2ReturnBitfield12 = << >>, !.tradeCaptureReportRejectV2ReturnBitfield13 = << >>, !.tradeCaptureReportRejectV2ReturnBitfield14 = << >>, !.tradeCaptureReportRejectV2ReturnBitfield15 = << >>, !.tradeCaptureReportRejectV2TrdCapAckSideGrp = <<LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[11].value, LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[11].value>>, !.symbol = <<Placed(108, 8)>>, !.currency = <<Placed(116, 3)>>, !.idSource = <<Placed(119, 1)>>, !.securityId = <<Placed(120, 16)>>, !.securityExchange = <<Placed(136, 4)>>, !.clearingFirm = <<Placed(140, 4)>>, !.orderQty = <<Placed(144, 4)>>, !.tradeReportTypeReturn = <<Placed(148, 2)>>, !.tradePublishIndicator = <<Placed(150, 1)>>, !.rptTime = <<Placed(151, 8)>>, !.waiverType = <<Placed(159, 1)>>, !.priceFormation = <<Placed(160, 1)>>, !.algorithmicIndicator = <<Placed(161, 1)>>, !.deferralReason = <<Placed(162, 1)>>],
+         sent  |-> Placed(1, 90) \o <<11, 1, 125, 66, 0>> \o Placed(96, 1) \o <<0, 6>> \o Placed(99, 2) \o <<80, 48, 2>> \o LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[11].sent \o LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[11].sent \o Placed(108, 55) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 6, !.tradeCaptureReportRejectV2ReturnBitfield1 = <<0>>, !.tradeCaptureReportRejectV2ReturnBitfield2 = <<0>>, !.tradeCaptureReportRejectV2ReturnBitfield3 = <<1>>, !.tradeCaptureReportRejectV2ReturnBitfield7 = << >>, !.tradeCaptureReportRejectV2ReturnBitfield8 = << >>, !.tradeCaptureReportRejectV2ReturnBitfield9 = << >>, !.tradeCaptureReportRejectV2ReturnBitfield10 = << >>, !.tradeCaptureReportRejectV2ReturnBitfield11 = << >>, !.tradeCaptureReportRejectV2ReturnBitfield12 = << >>, !.tradeCaptureReportRejectV2ReturnBitfield13 = << >>, !.tradeCaptureReportRejectV2ReturnBitfield14 = << >>, !.tradeCaptureReportRejectV2ReturnBitfield15 = << >>, !.tradeCaptureReportRejectV2TrdCapAckSideGrp = <<LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[12].value, LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[12].value>>, !.symbol = << >>, !.currency = << >>, !.idSource = << >>, !.securityId = << >>, !.securityExchange = << >>, !.clearingFirm = << >>, !.orderQty = << >>, !.tradeReportTypeReturn = << >>, !.tradePublishIndicator = << >>, !.rptTime = << >>, !.waiverType = << >>, !.priceFormation = << >>, !.algorithmicIndicator = << >>, !.deferralReason = << >>],
+         sent  |-> Placed(1, 90) \o <<6, 0, 0, 1, 64>> \o Placed(96, 1) \o <<128, 2>> \o LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[12].sent \o LaidTradeCaptureReportRejectV2TrdCapAckSideGrp[12].sent ] >>
+
+(* Trade Capture Report Reject V 2 Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeCaptureReportRejectV2Message ==
+    \A at \in DOMAIN LaidTradeCaptureReportRejectV2Message :
+        LET laid == LaidTradeCaptureReportRejectV2Message[at]
+            read == DecodeTradeCaptureReportRejectV2Message(laid.sent)
+        IN  /\ EncodeTradeCaptureReportRejectV2Message(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Capture Confirm V 2 Trd Cap Ack Side Grp laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeCaptureConfirmV2TrdCapAckSideGrp ==
+    LET first ==
+            [ side                |-> <<Placed(1, 1)>>,
+              capacity            |-> <<Placed(2, 1)>>,
+              account             |-> <<Placed(3, 16)>>,
+              partyId             |-> <<Placed(19, 4)>>,
+              centralCounterparty |-> <<Placed(23, 1)>>,
+              partyRole           |-> <<Placed(24, 1)>>,
+              feeCode             |-> <<Placed(25, 2)>> ]
+    IN
+    << [ value |-> first,
+         given |-> <<8, <<1>>, <<64>>, <<1>>, <<64>>, <<130>>, <<1>>>>,
+         sent  |-> Placed(1, 26) ],
+       [ value |-> [first EXCEPT !.side = << >>, !.capacity = << >>, !.account = << >>, !.partyId = << >>, !.centralCounterparty = << >>, !.partyRole = << >>, !.feeCode = << >>],
+         given |-> <<0, << >>, << >>, << >>, << >>, << >>, << >>>>,
+         sent  |-> << >> ],
+       [ value |-> [first EXCEPT !.capacity = << >>, !.account = <<Placed(2, 16)>>, !.partyId = << >>, !.centralCounterparty = <<Placed(18, 1)>>, !.partyRole = << >>, !.feeCode = <<Placed(19, 2)>>],
+         given |-> <<8, <<1>>, << >>, <<1>>, << >>, <<2>>, <<1>>>>,
+         sent  |-> Placed(1, 20) ],
+       [ value |-> [first EXCEPT !.side = << >>, !.capacity = <<Placed(1, 1)>>, !.account = <<Placed(2, 16)>>, !.partyId = << >>, !.centralCounterparty = << >>, !.partyRole = <<Placed(18, 1)>>, !.feeCode = <<Placed(19, 2)>>],
+         given |-> <<8, << >>, <<64>>, <<1>>, << >>, <<128>>, <<1>>>>,
+         sent  |-> Placed(1, 20) ],
+       [ value |-> [first EXCEPT !.side = << >>, !.capacity = << >>, !.account = << >>, !.partyId = <<Placed(1, 4)>>, !.centralCounterparty = <<Placed(5, 1)>>, !.partyRole = <<Placed(6, 1)>>, !.feeCode = <<Placed(7, 2)>>],
+         given |-> <<8, << >>, << >>, << >>, <<64>>, <<130>>, <<1>>>>,
+         sent  |-> Placed(1, 8) ],
+       [ value |-> first,
+         given |-> <<15, <<1>>, <<125>>, <<67>>, <<64>>, <<130>>, <<1>>>>,
+         sent  |-> Placed(1, 26) ],
+       [ value |-> [first EXCEPT !.side = << >>, !.capacity = <<Placed(1, 1)>>, !.account = << >>, !.partyId = <<Placed(2, 4)>>, !.centralCounterparty = << >>, !.partyRole = <<Placed(6, 1)>>, !.feeCode = << >>],
+         given |-> <<15, <<0>>, <<84>>, <<2>>, <<64>>, <<128>>, <<0>>>>,
+         sent  |-> Placed(1, 6) ],
+       [ value |-> [first EXCEPT !.account = << >>, !.partyId = << >>, !.centralCounterparty = <<Placed(3, 1)>>, !.partyRole = <<Placed(4, 1)>>, !.feeCode = << >>],
+         given |-> <<15, <<1>>, <<88>>, <<64>>, <<0>>, <<130>>, <<0>>>>,
+         sent  |-> Placed(1, 4) ],
+       [ value |-> [first EXCEPT !.side = << >>, !.capacity = << >>, !.account = <<Placed(1, 16)>>, !.partyId = <<Placed(17, 4)>>, !.centralCounterparty = <<Placed(21, 1)>>, !.partyRole = <<Placed(22, 1)>>, !.feeCode = << >>],
+         given |-> <<15, <<0>>, <<32>>, <<67>>, <<64>>, <<130>>, <<0>>>>,
+         sent  |-> Placed(1, 22) ],
+       [ value |-> [first EXCEPT !.side = << >>, !.capacity = << >>, !.account = << >>, !.partyId = << >>, !.centralCounterparty = << >>, !.partyRole = << >>, !.feeCode = <<Placed(1, 2)>>],
+         given |-> <<15, <<0>>, <<0>>, <<0>>, <<0>>, <<0>>, <<1>>>>,
+         sent  |-> Placed(1, 2) ],
+       [ value |-> [first EXCEPT !.side = << >>, !.capacity = << >>, !.account = << >>, !.partyId = << >>, !.centralCounterparty = << >>, !.partyRole = << >>, !.feeCode = << >>],
+         given |-> <<11, <<0>>, <<61>>, <<66>>, <<0>>, <<0>>, <<0>>>>,
+         sent  |-> << >> ],
+       [ value |-> first,
+         given |-> <<15, <<1>>, <<64>>, <<1>>, <<64>>, <<130>>, <<1>>>>,
+         sent  |-> Placed(1, 26) ] >>
+
+(* Trade Capture Confirm V 2 Trd Cap Ack Side Grp writes every byte where the model places it, and reads it from there *)
+LayoutTradeCaptureConfirmV2TrdCapAckSideGrp ==
+    \A at \in DOMAIN LaidTradeCaptureConfirmV2TrdCapAckSideGrp :
+        LET laid == LaidTradeCaptureConfirmV2TrdCapAckSideGrp[at]
+            read == DecodeTradeCaptureConfirmV2TrdCapAckSideGrp(laid.sent, laid.given[1], laid.given[2], laid.given[3], laid.given[4], laid.given[5], laid.given[6], laid.given[7])
+        IN  /\ EncodeTradeCaptureConfirmV2TrdCapAckSideGrp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Capture Confirm V 2 Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeCaptureConfirmV2Message ==
+    LET first ==
+            [ transactionTime                       |-> Placed(1, 8),
+              tradeReportId                         |-> Placed(9, 20),
+              tradeReportRefId                      |-> Placed(29, 20),
+              tradeId                               |-> Placed(49, 8),
+              lastShares                            |-> Placed(57, 4),
+              lastPx                                |-> Placed(61, 8),
+              contraBroker                          |-> Placed(69, 4),
+              reserved1                             |-> Placed(73, 1),
+              numberOfReturnBitfields               |-> 15,
+              tradeCaptureConfirmV2ReturnBitfield1  |-> <<1>>,
+              tradeCaptureConfirmV2ReturnBitfield2  |-> <<125>>,
+              tradeCaptureConfirmV2ReturnBitfield3  |-> <<67>>,
+              tradeCaptureConfirmV2ReturnBitfield4  |-> <<64>>,
+              tradeCaptureConfirmV2ReturnBitfield5  |-> <<Placed(79, 1)>>,
+              tradeCaptureConfirmV2ReturnBitfield6  |-> <<130>>,
+              tradeCaptureConfirmV2ReturnBitfield7  |-> <<14>>,
+              tradeCaptureConfirmV2ReturnBitfield8  |-> <<1>>,
+              tradeCaptureConfirmV2ReturnBitfield9  |-> <<8>>,
+              tradeCaptureConfirmV2ReturnBitfield10 |-> <<80>>,
+              tradeCaptureConfirmV2ReturnBitfield11 |-> <<48>>,
+              tradeCaptureConfirmV2ReturnBitfield12 |-> <<Placed(86, 1)>>,
+              tradeCaptureConfirmV2ReturnBitfield13 |-> <<Placed(87, 1)>>,
+              tradeCaptureConfirmV2ReturnBitfield14 |-> <<Placed(88, 1)>>,
+              tradeCaptureConfirmV2ReturnBitfield15 |-> <<48>>,
+              tradeCaptureConfirmV2TrdCapAckSideGrp |-> <<LaidTradeCaptureConfirmV2TrdCapAckSideGrp[6].value, LaidTradeCaptureConfirmV2TrdCapAckSideGrp[6].value>>,
+              symbol                                |-> <<Placed(143, 8)>>,
+              currency                              |-> <<Placed(151, 3)>>,
+              idSource                              |-> <<Placed(154, 1)>>,
+              securityId                            |-> <<Placed(155, 16)>>,
+              securityExchange                      |-> <<Placed(171, 4)>>,
+              clearingFirm                          |-> <<Placed(175, 4)>>,
+              orderQty                              |-> <<Placed(179, 4)>>,
+              tradeReportTypeReturn                 |-> <<Placed(183, 2)>>,
+              tradePublishIndicator                 |-> <<Placed(185, 1)>>,
+              rptTime                               |-> <<Placed(186, 8)>>,
+              text                                  |-> <<Placed(194, 60)>>,
+              orderCategory                         |-> <<Placed(254, 1)>>,
+              waiverType                            |-> <<Placed(255, 1)>>,
+              priceFormation                        |-> <<Placed(256, 1)>>,
+              algorithmicIndicator                  |-> <<Placed(257, 1)>>,
+              deferralReason                        |-> <<Placed(258, 1)>>,
+              tradePublishInd                       |-> <<Placed(259, 1)>>,
+              reportTime                            |-> <<Placed(260, 8)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 73) \o <<15, 1, 125, 67, 64>> \o Placed(79, 1) \o <<130, 14, 1, 8, 80, 48>> \o Placed(86, 3) \o <<48, 2>> \o LaidTradeCaptureConfirmV2TrdCapAckSideGrp[6].sent \o LaidTradeCaptureConfirmV2TrdCapAckSideGrp[6].sent \o Placed(143, 125) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 0, !.tradeCaptureConfirmV2ReturnBitfield1 = << >>, !.tradeCaptureConfirmV2ReturnBitfield2 = << >>, !.tradeCaptureConfirmV2ReturnBitfield3 = << >>, !.tradeCaptureConfirmV2ReturnBitfield4 = << >>, !.tradeCaptureConfirmV2ReturnBitfield5 = << >>, !.tradeCaptureConfirmV2ReturnBitfield6 = << >>, !.tradeCaptureConfirmV2ReturnBitfield7 = << >>, !.tradeCaptureConfirmV2ReturnBitfield8 = << >>, !.tradeCaptureConfirmV2ReturnBitfield9 = << >>, !.tradeCaptureConfirmV2ReturnBitfield10 = << >>, !.tradeCaptureConfirmV2ReturnBitfield11 = << >>, !.tradeCaptureConfirmV2ReturnBitfield12 = << >>, !.tradeCaptureConfirmV2ReturnBitfield13 = << >>, !.tradeCaptureConfirmV2ReturnBitfield14 = << >>, !.tradeCaptureConfirmV2ReturnBitfield15 = << >>, !.tradeCaptureConfirmV2TrdCapAckSideGrp = <<LaidTradeCaptureConfirmV2TrdCapAckSideGrp[2].value, LaidTradeCaptureConfirmV2TrdCapAckSideGrp[2].value>>, !.symbol = << >>, !.currency = << >>, !.idSource = << >>, !.securityId = << >>, !.securityExchange = << >>, !.clearingFirm = << >>, !.orderQty = << >>, !.tradeReportTypeReturn = << >>, !.tradePublishIndicator = << >>, !.rptTime = << >>, !.text = << >>, !.orderCategory = << >>, !.waiverType = << >>, !.priceFormation = << >>, !.algorithmicIndicator = << >>, !.deferralReason = << >>, !.tradePublishInd = << >>, !.reportTime = << >>],
+         sent  |-> Placed(1, 73) \o <<0, 2>> \o LaidTradeCaptureConfirmV2TrdCapAckSideGrp[2].sent \o LaidTradeCaptureConfirmV2TrdCapAckSideGrp[2].sent ],
+       [ value |-> [first EXCEPT !.tradeCaptureConfirmV2ReturnBitfield1 = <<0>>, !.tradeCaptureConfirmV2ReturnBitfield2 = <<84>>, !.tradeCaptureConfirmV2ReturnBitfield3 = <<2>>, !.tradeCaptureConfirmV2ReturnBitfield6 = <<128>>, !.tradeCaptureConfirmV2ReturnBitfield7 = <<6>>, !.tradeCaptureConfirmV2ReturnBitfield8 = <<0>>, !.tradeCaptureConfirmV2ReturnBitfield10 = <<64>>, !.tradeCaptureConfirmV2ReturnBitfield11 = <<32>>, !.tradeCaptureConfirmV2ReturnBitfield15 = <<32>>, !.tradeCaptureConfirmV2TrdCapAckSideGrp = <<LaidTradeCaptureConfirmV2TrdCapAckSideGrp[7].value, LaidTradeCaptureConfirmV2TrdCapAckSideGrp[7].value>>, !.symbol = << >>, !.currency = <<Placed(103, 3)>>, !.idSource = << >>, !.securityId = <<Placed(106, 16)>>, !.securityExchange = << >>, !.clearingFirm = <<Placed(122, 4)>>, !.orderQty = << >>, !.tradeReportTypeReturn = <<Placed(126, 2)>>, !.tradePublishIndicator = <<Placed(128, 1)>>, !.rptTime = <<Placed(129, 8)>>, !.text = << >>, !.orderCategory = <<Placed(137, 1)>>, !.waiverType = << >>, !.priceFormation = <<Placed(138, 1)>>, !.algorithmicIndicator = << >>, !.deferralReason = <<Placed(139, 1)>>, !.tradePublishInd = << >>, !.reportTime = <<Placed(140, 8)>>],
+         sent  |-> Placed(1, 73) \o <<15, 0, 84, 2, 64>> \o Placed(79, 1) \o <<128, 6, 0, 8, 64, 32>> \o Placed(86, 3) \o <<32, 2>> \o LaidTradeCaptureConfirmV2TrdCapAckSideGrp[7].sent \o LaidTradeCaptureConfirmV2TrdCapAckSideGrp[7].sent \o Placed(103, 45) ],
+       [ value |-> [first EXCEPT !.tradeCaptureConfirmV2ReturnBitfield2 = <<88>>, !.tradeCaptureConfirmV2ReturnBitfield3 = <<64>>, !.tradeCaptureConfirmV2ReturnBitfield4 = <<0>>, !.tradeCaptureConfirmV2ReturnBitfield7 = <<10>>, !.tradeCaptureConfirmV2ReturnBitfield8 = <<0>>, !.tradeCaptureConfirmV2ReturnBitfield10 = <<0>>, !.tradeCaptureConfirmV2ReturnBitfield15 = <<0>>, !.tradeCaptureConfirmV2TrdCapAckSideGrp = <<LaidTradeCaptureConfirmV2TrdCapAckSideGrp[8].value, LaidTradeCaptureConfirmV2TrdCapAckSideGrp[8].value>>, !.symbol = << >>, !.currency = << >>, !.idSource = <<Placed(99, 1)>>, !.securityId = <<Placed(100, 16)>>, !.securityExchange = << >>, !.clearingFirm = << >>, !.orderQty = <<Placed(116, 4)>>, !.tradeReportTypeReturn = <<Placed(120, 2)>>, !.tradePublishIndicator = << >>, !.rptTime = << >>, !.text = <<Placed(122, 60)>>, !.orderCategory = <<Placed(182, 1)>>, !.waiverType = << >>, !.priceFormation = << >>, !.algorithmicIndicator = <<Placed(183, 1)>>, !.deferralReason = <<Placed(184, 1)>>, !.tradePublishInd = << >>, !.reportTime = << >>],
+         sent  |-> Placed(1, 73) \o <<15, 1, 88, 64, 0>> \o Placed(79, 1) \o <<130, 10, 0, 8, 0, 48>> \o Placed(86, 3) \o <<0, 2>> \o LaidTradeCaptureConfirmV2TrdCapAckSideGrp[8].sent \o LaidTradeCaptureConfirmV2TrdCapAckSideGrp[8].sent \o Placed(99, 86) ],
+       [ value |-> [first EXCEPT !.tradeCaptureConfirmV2ReturnBitfield1 = <<0>>, !.tradeCaptureConfirmV2ReturnBitfield2 = <<32>>, !.tradeCaptureConfirmV2ReturnBitfield7 = <<2>>, !.tradeCaptureConfirmV2ReturnBitfield8 = <<0>>, !.tradeCaptureConfirmV2ReturnBitfield9 = <<0>>, !.tradeCaptureConfirmV2ReturnBitfield15 = <<0>>, !.tradeCaptureConfirmV2TrdCapAckSideGrp = <<LaidTradeCaptureConfirmV2TrdCapAckSideGrp[9].value, LaidTradeCaptureConfirmV2TrdCapAckSideGrp[9].value>>, !.symbol = << >>, !.currency = << >>, !.idSource = << >>, !.securityId = << >>, !.securityExchange = <<Placed(135, 4)>>, !.clearingFirm = <<Placed(139, 4)>>, !.orderQty = <<Placed(143, 4)>>, !.tradeReportTypeReturn = <<Placed(147, 2)>>, !.tradePublishIndicator = << >>, !.rptTime = << >>, !.text = << >>, !.orderCategory = << >>, !.waiverType = <<Placed(149, 1)>>, !.priceFormation = <<Placed(150, 1)>>, !.algorithmicIndicator = <<Placed(151, 1)>>, !.deferralReason = <<Placed(152, 1)>>, !.tradePublishInd = << >>, !.reportTime = << >>],
+         sent  |-> Placed(1, 73) \o <<15, 0, 32, 67, 64>> \o Placed(79, 1) \o <<130, 2, 0, 0, 80, 48>> \o Placed(86, 3) \o <<0, 2>> \o LaidTradeCaptureConfirmV2TrdCapAckSideGrp[9].sent \o LaidTradeCaptureConfirmV2TrdCapAckSideGrp[9].sent \o Placed(135, 18) ],
+       [ value |-> [first EXCEPT !.tradeCaptureConfirmV2ReturnBitfield1 = <<0>>, !.tradeCaptureConfirmV2ReturnBitfield2 = <<0>>, !.tradeCaptureConfirmV2ReturnBitfield3 = <<0>>, !.tradeCaptureConfirmV2ReturnBitfield4 = <<0>>, !.tradeCaptureConfirmV2ReturnBitfield6 = <<0>>, !.tradeCaptureConfirmV2ReturnBitfield7 = <<12>>, !.tradeCaptureConfirmV2ReturnBitfield15 = <<0>>, !.tradeCaptureConfirmV2TrdCapAckSideGrp = <<LaidTradeCaptureConfirmV2TrdCapAckSideGrp[10].value, LaidTradeCaptureConfirmV2TrdCapAckSideGrp[10].value>>, !.symbol = << >>, !.currency = << >>, !.idSource = << >>, !.securityId = << >>, !.securityExchange = << >>, !.clearingFirm = << >>, !.orderQty = << >>, !.tradeReportTypeReturn = << >>, !.tradePublishIndicator = <<Placed(95, 1)>>, !.rptTime = <<Placed(96, 8)>>, !.text = <<Placed(104, 60)>>, !.orderCategory = <<Placed(164, 1)>>, !.waiverType = <<Placed(165, 1)>>, !.priceFormation = <<Placed(166, 1)>>, !.algorithmicIndicator = <<Placed(167, 1)>>, !.deferralReason = <<Placed(168, 1)>>, !.tradePublishInd = << >>, !.reportTime = << >>],
+         sent  |-> Placed(1, 73) \o <<15, 0, 0, 0, 0>> \o Placed(79, 1) \o <<0, 12, 1, 8, 80, 48>> \o Placed(86, 3) \o <<0, 2>> \o LaidTradeCaptureConfirmV2TrdCapAckSideGrp[10].sent \o LaidTradeCaptureConfirmV2TrdCapAckSideGrp[10].sent \o Placed(95, 74) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 11, !.tradeCaptureConfirmV2ReturnBitfield1 = <<0>>, !.tradeCaptureConfirmV2ReturnBitfield2 = <<61>>, !.tradeCaptureConfirmV2ReturnBitfield3 = <<66>>, !.tradeCaptureConfirmV2ReturnBitfield4 = <<0>>, !.tradeCaptureConfirmV2ReturnBitfield6 = <<0>>, !.tradeCaptureConfirmV2ReturnBitfield8 = <<0>>, !.tradeCaptureConfirmV2ReturnBitfield12 = << >>, !.tradeCaptureConfirmV2ReturnBitfield13 = << >>, !.tradeCaptureConfirmV2ReturnBitfield14 = << >>, !.tradeCaptureConfirmV2ReturnBitfield15 = << >>, !.tradeCaptureConfirmV2TrdCapAckSideGrp = <<LaidTradeCaptureConfirmV2TrdCapAckSideGrp[11].value, LaidTradeCaptureConfirmV2TrdCapAckSideGrp[11].value>>, !.symbol = <<Placed(87, 8)>>, !.currency = <<Placed(95, 3)>>, !.idSource = <<Placed(98, 1)>>, !.securityId = <<Placed(99, 16)>>, !.securityExchange = <<Placed(115, 4)>>, !.clearingFirm = <<Placed(119, 4)>>, !.orderQty = <<Placed(123, 4)>>, !.tradeReportTypeReturn = <<Placed(127, 2)>>, !.tradePublishIndicator = <<Placed(129, 1)>>, !.rptTime = <<Placed(130, 8)>>, !.text = <<Placed(138, 60)>>, !.orderCategory = <<Placed(198, 1)>>, !.waiverType = <<Placed(199, 1)>>, !.priceFormation = <<Placed(200, 1)>>, !.algorithmicIndicator = <<Placed(201, 1)>>, !.deferralReason = <<Placed(202, 1)>>, !.tradePublishInd = << >>, !.reportTime = << >>],
+         sent  |-> Placed(1, 73) \o <<11, 0, 61, 66, 0>> \o Placed(79, 1) \o <<0, 14, 0, 8, 80, 48, 2>> \o LaidTradeCaptureConfirmV2TrdCapAckSideGrp[11].sent \o LaidTradeCaptureConfirmV2TrdCapAckSideGrp[11].sent \o Placed(87, 116) ],
+       [ value |-> [first EXCEPT !.tradeCaptureConfirmV2ReturnBitfield2 = <<64>>, !.tradeCaptureConfirmV2ReturnBitfield3 = <<1>>, !.tradeCaptureConfirmV2ReturnBitfield7 = <<0>>, !.tradeCaptureConfirmV2ReturnBitfield9 = <<0>>, !.tradeCaptureConfirmV2ReturnBitfield10 = <<0>>, !.tradeCaptureConfirmV2ReturnBitfield11 = <<0>>, !.tradeCaptureConfirmV2TrdCapAckSideGrp = <<LaidTradeCaptureConfirmV2TrdCapAckSideGrp[12].value, LaidTradeCaptureConfirmV2TrdCapAckSideGrp[12].value>>, !.symbol = << >>, !.currency = << >>, !.idSource = << >>, !.securityId = << >>, !.securityExchange = << >>, !.clearingFirm = << >>, !.orderQty = << >>, !.tradeReportTypeReturn = << >>, !.tradePublishIndicator = << >>, !.rptTime = << >>, !.text = << >>, !.orderCategory = << >>, !.waiverType = << >>, !.priceFormation = << >>, !.algorithmicIndicator = << >>, !.deferralReason = << >>, !.tradePublishInd = <<Placed(143, 1)>>, !.reportTime = <<Placed(144, 8)>>],
+         sent  |-> Placed(1, 73) \o <<15, 1, 64, 1, 64>> \o Placed(79, 1) \o <<130, 0, 1, 0, 0, 0>> \o Placed(86, 3) \o <<48, 2>> \o LaidTradeCaptureConfirmV2TrdCapAckSideGrp[12].sent \o LaidTradeCaptureConfirmV2TrdCapAckSideGrp[12].sent \o Placed(143, 9) ],
+       [ value |-> [first EXCEPT !.transactionTime = Paged(1, 8), !.tradeReportId = Paged(9, 20), !.tradeReportRefId = Paged(29, 20), !.tradeId = Paged(49, 8), !.lastShares = Paged(57, 4), !.lastPx = Paged(61, 8), !.contraBroker = Paged(69, 4), !.reserved1 = Paged(73, 1), !.tradeCaptureConfirmV2ReturnBitfield5 = <<Paged(79, 1)>>, !.tradeCaptureConfirmV2ReturnBitfield12 = <<Paged(86, 1)>>, !.tradeCaptureConfirmV2ReturnBitfield13 = <<Paged(87, 1)>>, !.tradeCaptureConfirmV2ReturnBitfield14 = <<Paged(88, 1)>>, !.symbol = <<Paged(143, 8)>>, !.currency = <<Paged(151, 3)>>, !.idSource = <<Paged(154, 1)>>, !.securityId = <<Paged(155, 16)>>, !.securityExchange = <<Paged(171, 4)>>, !.clearingFirm = <<Paged(175, 4)>>, !.orderQty = <<Paged(179, 4)>>, !.tradeReportTypeReturn = <<Paged(183, 2)>>, !.tradePublishIndicator = <<Paged(185, 1)>>, !.rptTime = <<Paged(186, 8)>>, !.text = <<Paged(194, 60)>>, !.orderCategory = <<Paged(254, 1)>>, !.waiverType = <<Paged(255, 1)>>, !.priceFormation = <<Paged(256, 1)>>, !.algorithmicIndicator = <<Paged(257, 1)>>, !.deferralReason = <<Paged(258, 1)>>, !.tradePublishInd = <<Paged(259, 1)>>, !.reportTime = <<Paged(260, 8)>>],
+         sent  |-> Paged(1, 73) \o <<15, 1, 125, 67, 64>> \o Paged(79, 1) \o <<130, 14, 1, 8, 80, 48>> \o Paged(86, 3) \o <<48, 2>> \o LaidTradeCaptureConfirmV2TrdCapAckSideGrp[6].sent \o LaidTradeCaptureConfirmV2TrdCapAckSideGrp[6].sent \o Paged(143, 125) ] >>
+
+(* Trade Capture Confirm V 2 Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeCaptureConfirmV2Message ==
+    \A at \in DOMAIN LaidTradeCaptureConfirmV2Message :
+        LET laid == LaidTradeCaptureConfirmV2Message[at]
+            read == DecodeTradeCaptureConfirmV2Message(laid.sent)
+        IN  /\ EncodeTradeCaptureConfirmV2Message(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Capture Report Decline V 2 Trd Cap Ack Side Grp laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp ==
+    LET first ==
+            [ side      |-> <<Placed(1, 1)>>,
+              capacity  |-> <<Placed(2, 1)>>,
+              account   |-> <<Placed(3, 16)>>,
+              partyId   |-> <<Placed(19, 4)>>,
+              partyRole |-> <<Placed(23, 1)>> ]
+    IN
+    << [ value |-> first,
+         given |-> <<6, <<1>>, <<64>>, <<1>>, <<64>>, <<128>>>>,
+         sent  |-> Placed(1, 23) ],
+       [ value |-> [first EXCEPT !.side = << >>, !.capacity = << >>, !.account = << >>, !.partyId = << >>, !.partyRole = << >>],
+         given |-> <<0, << >>, << >>, << >>, << >>, << >>>>,
+         sent  |-> << >> ],
+       [ value |-> [first EXCEPT !.capacity = << >>, !.account = <<Placed(2, 16)>>, !.partyId = << >>, !.partyRole = <<Placed(18, 1)>>],
+         given |-> <<6, <<1>>, << >>, <<1>>, << >>, <<128>>>>,
+         sent  |-> Placed(1, 18) ],
+       [ value |-> [first EXCEPT !.side = << >>, !.capacity = <<Placed(1, 1)>>, !.account = <<Placed(2, 16)>>, !.partyId = << >>, !.partyRole = << >>],
+         given |-> <<3, << >>, <<64>>, <<1>>, << >>, << >>>>,
+         sent  |-> Placed(1, 17) ],
+       [ value |-> [first EXCEPT !.side = << >>, !.capacity = << >>, !.account = << >>, !.partyId = <<Placed(1, 4)>>, !.partyRole = <<Placed(5, 1)>>],
+         given |-> <<6, << >>, << >>, << >>, <<64>>, <<128>>>>,
+         sent  |-> Placed(1, 5) ],
+       [ value |-> first,
+         given |-> <<15, <<1>>, <<125>>, <<67>>, <<64>>, <<128>>>>,
+         sent  |-> Placed(1, 23) ],
+       [ value |-> [first EXCEPT !.side = << >>, !.capacity = <<Placed(1, 1)>>, !.account = << >>, !.partyId = <<Placed(2, 4)>>, !.partyRole = << >>],
+         given |-> <<15, <<0>>, <<84>>, <<2>>, <<64>>, <<0>>>>,
+         sent  |-> Placed(1, 5) ],
+       [ value |-> [first EXCEPT !.account = << >>, !.partyId = << >>, !.partyRole = <<Placed(3, 1)>>],
+         given |-> <<15, <<1>>, <<88>>, <<64>>, <<0>>, <<128>>>>,
+         sent  |-> Placed(1, 3) ],
+       [ value |-> [first EXCEPT !.account = << >>, !.partyId = << >>, !.partyRole = << >>],
+         given |-> <<15, <<1>>, <<96>>, <<66>>, <<0>>, <<0>>>>,
+         sent  |-> Placed(1, 2) ],
+       [ value |-> [first EXCEPT !.account = << >>, !.partyId = << >>, !.partyRole = << >>],
+         given |-> <<15, <<1>>, <<64>>, <<0>>, <<0>>, <<0>>>>,
+         sent  |-> Placed(1, 2) ],
+       [ value |-> [first EXCEPT !.account = << >>, !.partyId = << >>, !.partyRole = << >>],
+         given |-> <<11, <<1>>, <<125>>, <<66>>, <<0>>, <<0>>>>,
+         sent  |-> Placed(1, 2) ],
+       [ value |-> [first EXCEPT !.side = << >>, !.capacity = << >>, !.account = <<Placed(1, 16)>>, !.partyId = <<Placed(17, 4)>>, !.partyRole = <<Placed(21, 1)>>],
+         given |-> <<6, <<0>>, <<0>>, <<1>>, <<64>>, <<128>>>>,
+         sent  |-> Placed(1, 21) ] >>
+
+(* Trade Capture Report Decline V 2 Trd Cap Ack Side Grp writes every byte where the model places it, and reads it from there *)
+LayoutTradeCaptureReportDeclineV2TrdCapAckSideGrp ==
+    \A at \in DOMAIN LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp :
+        LET laid == LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[at]
+            read == DecodeTradeCaptureReportDeclineV2TrdCapAckSideGrp(laid.sent, laid.given[1], laid.given[2], laid.given[3], laid.given[4], laid.given[5], laid.given[6])
+        IN  /\ EncodeTradeCaptureReportDeclineV2TrdCapAckSideGrp(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Capture Report Decline V 2 Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeCaptureReportDeclineV2Message ==
+    LET first ==
+            [ transactionTime                             |-> Placed(1, 8),
+              tradeReportId                               |-> Placed(9, 20),
+              tradeReportRefId                            |-> Placed(29, 20),
+              tradeId                                     |-> Placed(49, 8),
+              lastShares                                  |-> Placed(57, 4),
+              lastPx                                      |-> Placed(61, 8),
+              contraBroker                                |-> Placed(69, 4),
+              reason                                      |-> Placed(73, 1),
+              text                                        |-> Placed(74, 60),
+              reserved1                                   |-> Placed(134, 1),
+              numberOfReturnBitfields                     |-> 15,
+              tradeCaptureReportDeclineV2ReturnBitfield1  |-> <<1>>,
+              tradeCaptureReportDeclineV2ReturnBitfield2  |-> <<125>>,
+              tradeCaptureReportDeclineV2ReturnBitfield3  |-> <<67>>,
+              tradeCaptureReportDeclineV2ReturnBitfield4  |-> <<64>>,
+              tradeCaptureReportDeclineV2ReturnBitfield5  |-> <<Placed(140, 1)>>,
+              tradeCaptureReportDeclineV2ReturnBitfield6  |-> <<128>>,
+              tradeCaptureReportDeclineV2ReturnBitfield7  |-> <<6>>,
+              tradeCaptureReportDeclineV2ReturnBitfield8  |-> <<Placed(143, 1)>>,
+              tradeCaptureReportDeclineV2ReturnBitfield9  |-> <<Placed(144, 1)>>,
+              tradeCaptureReportDeclineV2ReturnBitfield10 |-> <<80>>,
+              tradeCaptureReportDeclineV2ReturnBitfield11 |-> <<48>>,
+              tradeCaptureReportDeclineV2ReturnBitfield12 |-> <<Placed(147, 1)>>,
+              tradeCaptureReportDeclineV2ReturnBitfield13 |-> <<Placed(148, 1)>>,
+              tradeCaptureReportDeclineV2ReturnBitfield14 |-> <<Placed(149, 1)>>,
+              tradeCaptureReportDeclineV2ReturnBitfield15 |-> <<Placed(150, 1)>>,
+              tradeCaptureReportDeclineV2TrdCapAckSideGrp |-> <<LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[6].value, LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[6].value>>,
+              symbol                                      |-> <<Placed(198, 8)>>,
+              currency                                    |-> <<Placed(206, 3)>>,
+              idSource                                    |-> <<Placed(209, 1)>>,
+              securityId                                  |-> <<Placed(210, 16)>>,
+              securityExchange                            |-> <<Placed(226, 4)>>,
+              clearingFirm                                |-> <<Placed(230, 4)>>,
+              orderQty                                    |-> <<Placed(234, 4)>>,
+              tradeReportTypeReturn                       |-> <<Placed(238, 2)>>,
+              tradePublishIndicator                       |-> <<Placed(240, 1)>>,
+              rptTime                                     |-> <<Placed(241, 8)>>,
+              waiverType                                  |-> <<Placed(249, 1)>>,
+              priceFormation                              |-> <<Placed(250, 1)>>,
+              algorithmicIndicator                        |-> <<Placed(251, 1)>>,
+              deferralReason                              |-> <<Placed(252, 1)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 134) \o <<15, 1, 125, 67, 64>> \o Placed(140, 1) \o <<128, 6>> \o Placed(143, 2) \o <<80, 48>> \o Placed(147, 4) \o <<2>> \o LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[6].sent \o LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[6].sent \o Placed(198, 55) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 0, !.tradeCaptureReportDeclineV2ReturnBitfield1 = << >>, !.tradeCaptureReportDeclineV2ReturnBitfield2 = << >>, !.tradeCaptureReportDeclineV2ReturnBitfield3 = << >>, !.tradeCaptureReportDeclineV2ReturnBitfield4 = << >>, !.tradeCaptureReportDeclineV2ReturnBitfield5 = << >>, !.tradeCaptureReportDeclineV2ReturnBitfield6 = << >>, !.tradeCaptureReportDeclineV2ReturnBitfield7 = << >>, !.tradeCaptureReportDeclineV2ReturnBitfield8 = << >>, !.tradeCaptureReportDeclineV2ReturnBitfield9 = << >>, !.tradeCaptureReportDeclineV2ReturnBitfield10 = << >>, !.tradeCaptureReportDeclineV2ReturnBitfield11 = << >>, !.tradeCaptureReportDeclineV2ReturnBitfield12 = << >>, !.tradeCaptureReportDeclineV2ReturnBitfield13 = << >>, !.tradeCaptureReportDeclineV2ReturnBitfield14 = << >>, !.tradeCaptureReportDeclineV2ReturnBitfield15 = << >>, !.tradeCaptureReportDeclineV2TrdCapAckSideGrp = <<LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[2].value, LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[2].value>>, !.symbol = << >>, !.currency = << >>, !.idSource = << >>, !.securityId = << >>, !.securityExchange = << >>, !.clearingFirm = << >>, !.orderQty = << >>, !.tradeReportTypeReturn = << >>, !.tradePublishIndicator = << >>, !.rptTime = << >>, !.waiverType = << >>, !.priceFormation = << >>, !.algorithmicIndicator = << >>, !.deferralReason = << >>],
+         sent  |-> Placed(1, 134) \o <<0, 2>> \o LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[2].sent \o LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[2].sent ],
+       [ value |-> [first EXCEPT !.tradeCaptureReportDeclineV2ReturnBitfield1 = <<0>>, !.tradeCaptureReportDeclineV2ReturnBitfield2 = <<84>>, !.tradeCaptureReportDeclineV2ReturnBitfield3 = <<2>>, !.tradeCaptureReportDeclineV2ReturnBitfield6 = <<0>>, !.tradeCaptureReportDeclineV2ReturnBitfield10 = <<64>>, !.tradeCaptureReportDeclineV2ReturnBitfield11 = <<32>>, !.tradeCaptureReportDeclineV2TrdCapAckSideGrp = <<LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[7].value, LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[7].value>>, !.symbol = << >>, !.currency = <<Placed(162, 3)>>, !.idSource = << >>, !.securityId = <<Placed(165, 16)>>, !.securityExchange = << >>, !.clearingFirm = <<Placed(181, 4)>>, !.orderQty = << >>, !.tradeReportTypeReturn = <<Placed(185, 2)>>, !.tradePublishIndicator = <<Placed(187, 1)>>, !.rptTime = <<Placed(188, 8)>>, !.waiverType = << >>, !.priceFormation = <<Placed(196, 1)>>, !.algorithmicIndicator = << >>, !.deferralReason = <<Placed(197, 1)>>],
+         sent  |-> Placed(1, 134) \o <<15, 0, 84, 2, 64>> \o Placed(140, 1) \o <<0, 6>> \o Placed(143, 2) \o <<64, 32>> \o Placed(147, 4) \o <<2>> \o LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[7].sent \o LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[7].sent \o Placed(162, 36) ],
+       [ value |-> [first EXCEPT !.tradeCaptureReportDeclineV2ReturnBitfield2 = <<88>>, !.tradeCaptureReportDeclineV2ReturnBitfield3 = <<64>>, !.tradeCaptureReportDeclineV2ReturnBitfield4 = <<0>>, !.tradeCaptureReportDeclineV2ReturnBitfield7 = <<2>>, !.tradeCaptureReportDeclineV2ReturnBitfield11 = <<0>>, !.tradeCaptureReportDeclineV2TrdCapAckSideGrp = <<LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[8].value, LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[8].value>>, !.symbol = << >>, !.currency = << >>, !.idSource = <<Placed(158, 1)>>, !.securityId = <<Placed(159, 16)>>, !.securityExchange = << >>, !.clearingFirm = << >>, !.orderQty = <<Placed(175, 4)>>, !.tradeReportTypeReturn = <<Placed(179, 2)>>, !.tradePublishIndicator = << >>, !.rptTime = << >>, !.waiverType = <<Placed(181, 1)>>, !.priceFormation = <<Placed(182, 1)>>, !.algorithmicIndicator = << >>, !.deferralReason = << >>],
+         sent  |-> Placed(1, 134) \o <<15, 1, 88, 64, 0>> \o Placed(140, 1) \o <<128, 2>> \o Placed(143, 2) \o <<80, 0>> \o Placed(147, 4) \o <<2>> \o LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[8].sent \o LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[8].sent \o Placed(158, 25) ],
+       [ value |-> [first EXCEPT !.tradeCaptureReportDeclineV2ReturnBitfield2 = <<96>>, !.tradeCaptureReportDeclineV2ReturnBitfield3 = <<66>>, !.tradeCaptureReportDeclineV2ReturnBitfield4 = <<0>>, !.tradeCaptureReportDeclineV2ReturnBitfield6 = <<0>>, !.tradeCaptureReportDeclineV2ReturnBitfield7 = <<2>>, !.tradeCaptureReportDeclineV2ReturnBitfield10 = <<0>>, !.tradeCaptureReportDeclineV2TrdCapAckSideGrp = <<LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[9].value, LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[9].value>>, !.symbol = << >>, !.currency = << >>, !.idSource = << >>, !.securityId = << >>, !.securityExchange = <<Placed(156, 4)>>, !.clearingFirm = <<Placed(160, 4)>>, !.orderQty = <<Placed(164, 4)>>, !.tradeReportTypeReturn = <<Placed(168, 2)>>, !.tradePublishIndicator = << >>, !.rptTime = << >>, !.waiverType = << >>, !.priceFormation = << >>, !.algorithmicIndicator = <<Placed(170, 1)>>, !.deferralReason = <<Placed(171, 1)>>],
+         sent  |-> Placed(1, 134) \o <<15, 1, 96, 66, 0>> \o Placed(140, 1) \o <<0, 2>> \o Placed(143, 2) \o <<0, 48>> \o Placed(147, 4) \o <<2>> \o LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[9].sent \o LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[9].sent \o Placed(156, 16) ],
+       [ value |-> [first EXCEPT !.tradeCaptureReportDeclineV2ReturnBitfield2 = <<64>>, !.tradeCaptureReportDeclineV2ReturnBitfield3 = <<0>>, !.tradeCaptureReportDeclineV2ReturnBitfield4 = <<0>>, !.tradeCaptureReportDeclineV2ReturnBitfield6 = <<0>>, !.tradeCaptureReportDeclineV2ReturnBitfield7 = <<4>>, !.tradeCaptureReportDeclineV2TrdCapAckSideGrp = <<LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[10].value, LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[10].value>>, !.symbol = << >>, !.currency = << >>, !.idSource = << >>, !.securityId = << >>, !.securityExchange = << >>, !.clearingFirm = << >>, !.orderQty = << >>, !.tradeReportTypeReturn = << >>, !.tradePublishIndicator = <<Placed(156, 1)>>, !.rptTime = <<Placed(157, 8)>>, !.waiverType = <<Placed(165, 1)>>, !.priceFormation = <<Placed(166, 1)>>, !.algorithmicIndicator = <<Placed(167, 1)>>, !.deferralReason = <<Placed(168, 1)>>],
+         sent  |-> Placed(1, 134) \o <<15, 1, 64, 0, 0>> \o Placed(140, 1) \o <<0, 4>> \o Placed(143, 2) \o <<80, 48>> \o Placed(147, 4) \o <<2>> \o LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[10].sent \o LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[10].sent \o Placed(156, 13) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 11, !.tradeCaptureReportDeclineV2ReturnBitfield3 = <<66>>, !.tradeCaptureReportDeclineV2ReturnBitfield4 = <<0>>, !.tradeCaptureReportDeclineV2ReturnBitfield6 = <<0>>, !.tradeCaptureReportDeclineV2ReturnBitfield12 = << >>, !.tradeCaptureReportDeclineV2ReturnBitfield13 = << >>, !.tradeCaptureReportDeclineV2ReturnBitfield14 = << >>, !.tradeCaptureReportDeclineV2ReturnBitfield15 = << >>, !.tradeCaptureReportDeclineV2TrdCapAckSideGrp = <<LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[11].value, LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[11].value>>, !.symbol = <<Placed(152, 8)>>, !.currency = <<Placed(160, 3)>>, !.idSource = <<Placed(163, 1)>>, !.securityId = <<Placed(164, 16)>>, !.securityExchange = <<Placed(180, 4)>>, !.clearingFirm = <<Placed(184, 4)>>, !.orderQty = <<Placed(188, 4)>>, !.tradeReportTypeReturn = <<Placed(192, 2)>>, !.tradePublishIndicator = <<Placed(194, 1)>>, !.rptTime = <<Placed(195, 8)>>, !.waiverType = <<Placed(203, 1)>>, !.priceFormation = <<Placed(204, 1)>>, !.algorithmicIndicator = <<Placed(205, 1)>>, !.deferralReason = <<Placed(206, 1)>>],
+         sent  |-> Placed(1, 134) \o <<11, 1, 125, 66, 0>> \o Placed(140, 1) \o <<0, 6>> \o Placed(143, 2) \o <<80, 48, 2>> \o LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[11].sent \o LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[11].sent \o Placed(152, 55) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 6, !.tradeCaptureReportDeclineV2ReturnBitfield1 = <<0>>, !.tradeCaptureReportDeclineV2ReturnBitfield2 = <<0>>, !.tradeCaptureReportDeclineV2ReturnBitfield3 = <<1>>, !.tradeCaptureReportDeclineV2ReturnBitfield7 = << >>, !.tradeCaptureReportDeclineV2ReturnBitfield8 = << >>, !.tradeCaptureReportDeclineV2ReturnBitfield9 = << >>, !.tradeCaptureReportDeclineV2ReturnBitfield10 = << >>, !.tradeCaptureReportDeclineV2ReturnBitfield11 = << >>, !.tradeCaptureReportDeclineV2ReturnBitfield12 = << >>, !.tradeCaptureReportDeclineV2ReturnBitfield13 = << >>, !.tradeCaptureReportDeclineV2ReturnBitfield14 = << >>, !.tradeCaptureReportDeclineV2ReturnBitfield15 = << >>, !.tradeCaptureReportDeclineV2TrdCapAckSideGrp = <<LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[12].value, LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[12].value>>, !.symbol = << >>, !.currency = << >>, !.idSource = << >>, !.securityId = << >>, !.securityExchange = << >>, !.clearingFirm = << >>, !.orderQty = << >>, !.tradeReportTypeReturn = << >>, !.tradePublishIndicator = << >>, !.rptTime = << >>, !.waiverType = << >>, !.priceFormation = << >>, !.algorithmicIndicator = << >>, !.deferralReason = << >>],
+         sent  |-> Placed(1, 134) \o <<6, 0, 0, 1, 64>> \o Placed(140, 1) \o <<128, 2>> \o LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[12].sent \o LaidTradeCaptureReportDeclineV2TrdCapAckSideGrp[12].sent ] >>
+
+(* Trade Capture Report Decline V 2 Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeCaptureReportDeclineV2Message ==
+    \A at \in DOMAIN LaidTradeCaptureReportDeclineV2Message :
+        LET laid == LaidTradeCaptureReportDeclineV2Message[at]
+            read == DecodeTradeCaptureReportDeclineV2Message(laid.sent)
+        IN  /\ EncodeTradeCaptureReportDeclineV2Message(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Status V 2 Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteStatusV2Message ==
+    LET first ==
+            [ quoteId                       |-> Placed(1, 20),
+              status                        |-> Placed(21, 1),
+              reserved1                     |-> Placed(22, 1),
+              numberOfReturnBitfields       |-> 15,
+              quoteStatusV2ReturnBitfield1  |-> <<Placed(24, 1)>>,
+              quoteStatusV2ReturnBitfield2  |-> <<125>>,
+              quoteStatusV2ReturnBitfield3  |-> <<2>>,
+              quoteStatusV2ReturnBitfield4  |-> <<Placed(27, 1)>>,
+              quoteStatusV2ReturnBitfield5  |-> <<Placed(28, 1)>>,
+              quoteStatusV2ReturnBitfield6  |-> <<Placed(29, 1)>>,
+              quoteStatusV2ReturnBitfield7  |-> <<48>>,
+              quoteStatusV2ReturnBitfield8  |-> <<Placed(31, 1)>>,
+              quoteStatusV2ReturnBitfield9  |-> <<Placed(32, 1)>>,
+              quoteStatusV2ReturnBitfield10 |-> <<Placed(33, 1)>>,
+              quoteStatusV2ReturnBitfield11 |-> <<Placed(34, 1)>>,
+              quoteStatusV2ReturnBitfield12 |-> <<Placed(35, 1)>>,
+              quoteStatusV2ReturnBitfield13 |-> <<Placed(36, 1)>>,
+              quoteStatusV2ReturnBitfield14 |-> <<Placed(37, 1)>>,
+              quoteStatusV2ReturnBitfield15 |-> <<Placed(38, 1)>>,
+              symbol                        |-> <<Placed(39, 8)>>,
+              currency                      |-> <<Placed(47, 3)>>,
+              idSource                      |-> <<Placed(50, 1)>>,
+              securityId                    |-> <<Placed(51, 16)>>,
+              securityExchange              |-> <<Placed(67, 4)>>,
+              capacity                      |-> <<Placed(71, 1)>>,
+              clearingFirm                  |-> <<Placed(72, 4)>>,
+              bidPx                         |-> <<Placed(76, 8)>>,
+              bidSize                       |-> <<Placed(84, 4)>>,
+              offerPx                       |-> <<Placed(88, 8)>>,
+              offerSize                     |-> <<Placed(96, 4)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 22) \o <<15>> \o Placed(24, 1) \o <<125, 2>> \o Placed(27, 3) \o <<48>> \o Placed(31, 69) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 0, !.quoteStatusV2ReturnBitfield1 = << >>, !.quoteStatusV2ReturnBitfield2 = << >>, !.quoteStatusV2ReturnBitfield3 = << >>, !.quoteStatusV2ReturnBitfield4 = << >>, !.quoteStatusV2ReturnBitfield5 = << >>, !.quoteStatusV2ReturnBitfield6 = << >>, !.quoteStatusV2ReturnBitfield7 = << >>, !.quoteStatusV2ReturnBitfield8 = << >>, !.quoteStatusV2ReturnBitfield9 = << >>, !.quoteStatusV2ReturnBitfield10 = << >>, !.quoteStatusV2ReturnBitfield11 = << >>, !.quoteStatusV2ReturnBitfield12 = << >>, !.quoteStatusV2ReturnBitfield13 = << >>, !.quoteStatusV2ReturnBitfield14 = << >>, !.quoteStatusV2ReturnBitfield15 = << >>, !.symbol = << >>, !.currency = << >>, !.idSource = << >>, !.securityId = << >>, !.securityExchange = << >>, !.capacity = << >>, !.clearingFirm = << >>, !.bidPx = << >>, !.bidSize = << >>, !.offerPx = << >>, !.offerSize = << >>],
+         sent  |-> Placed(1, 22) \o <<0>> ],
+       [ value |-> [first EXCEPT !.quoteStatusV2ReturnBitfield2 = <<84>>, !.quoteStatusV2ReturnBitfield3 = <<0>>, !.symbol = << >>, !.currency = <<Placed(39, 3)>>, !.idSource = << >>, !.securityId = <<Placed(42, 16)>>, !.securityExchange = << >>, !.capacity = <<Placed(58, 1)>>, !.clearingFirm = << >>, !.bidPx = <<Placed(59, 8)>>, !.bidSize = <<Placed(67, 4)>>, !.offerPx = <<Placed(71, 8)>>, !.offerSize = <<Placed(79, 4)>>],
+         sent  |-> Placed(1, 22) \o <<15>> \o Placed(24, 1) \o <<84, 0>> \o Placed(27, 3) \o <<48>> \o Placed(31, 52) ],
+       [ value |-> [first EXCEPT !.quoteStatusV2ReturnBitfield2 = <<24>>, !.symbol = << >>, !.currency = << >>, !.idSource = <<Placed(39, 1)>>, !.securityId = <<Placed(40, 16)>>, !.securityExchange = << >>, !.capacity = << >>, !.clearingFirm = <<Placed(56, 4)>>, !.bidPx = <<Placed(60, 8)>>, !.bidSize = <<Placed(68, 4)>>, !.offerPx = <<Placed(72, 8)>>, !.offerSize = <<Placed(80, 4)>>],
+         sent  |-> Placed(1, 22) \o <<15>> \o Placed(24, 1) \o <<24, 2>> \o Placed(27, 3) \o <<48>> \o Placed(31, 53) ],
+       [ value |-> [first EXCEPT !.quoteStatusV2ReturnBitfield2 = <<96>>, !.quoteStatusV2ReturnBitfield7 = <<16>>, !.symbol = << >>, !.currency = << >>, !.idSource = << >>, !.securityId = << >>, !.securityExchange = <<Placed(39, 4)>>, !.capacity = <<Placed(43, 1)>>, !.clearingFirm = <<Placed(44, 4)>>, !.bidPx = <<Placed(48, 8)>>, !.bidSize = <<Placed(56, 4)>>, !.offerPx = << >>, !.offerSize = << >>],
+         sent  |-> Placed(1, 22) \o <<15>> \o Placed(24, 1) \o <<96, 2>> \o Placed(27, 3) \o <<16>> \o Placed(31, 29) ],
+       [ value |-> [first EXCEPT !.quoteStatusV2ReturnBitfield2 = <<0>>, !.quoteStatusV2ReturnBitfield3 = <<0>>, !.symbol = << >>, !.currency = << >>, !.idSource = << >>, !.securityId = << >>, !.securityExchange = << >>, !.capacity = << >>, !.clearingFirm = << >>, !.bidPx = <<Placed(39, 8)>>, !.bidSize = <<Placed(47, 4)>>, !.offerPx = <<Placed(51, 8)>>, !.offerSize = <<Placed(59, 4)>>],
+         sent  |-> Placed(1, 22) \o <<15>> \o Placed(24, 1) \o <<0, 0>> \o Placed(27, 3) \o <<48>> \o Placed(31, 32) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 7, !.quoteStatusV2ReturnBitfield8 = << >>, !.quoteStatusV2ReturnBitfield9 = << >>, !.quoteStatusV2ReturnBitfield10 = << >>, !.quoteStatusV2ReturnBitfield11 = << >>, !.quoteStatusV2ReturnBitfield12 = << >>, !.quoteStatusV2ReturnBitfield13 = << >>, !.quoteStatusV2ReturnBitfield14 = << >>, !.quoteStatusV2ReturnBitfield15 = << >>, !.symbol = <<Placed(31, 8)>>, !.currency = <<Placed(39, 3)>>, !.idSource = <<Placed(42, 1)>>, !.securityId = <<Placed(43, 16)>>, !.securityExchange = <<Placed(59, 4)>>, !.capacity = <<Placed(63, 1)>>, !.clearingFirm = <<Placed(64, 4)>>, !.bidPx = <<Placed(68, 8)>>, !.bidSize = <<Placed(76, 4)>>, !.offerPx = <<Placed(80, 8)>>, !.offerSize = <<Placed(88, 4)>>],
+         sent  |-> Placed(1, 22) \o <<7>> \o Placed(24, 1) \o <<125, 2>> \o Placed(27, 3) \o <<48>> \o Placed(31, 61) ] >>
+
+(* Quote Status V 2 Message writes every byte where the model places it, and reads it from there *)
+LayoutQuoteStatusV2Message ==
+    \A at \in DOMAIN LaidQuoteStatusV2Message :
+        LET laid == LaidQuoteStatusV2Message[at]
+            read == DecodeQuoteStatusV2Message(laid.sent)
+        IN  /\ EncodeQuoteStatusV2Message(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Reject V 2 Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteRejectV2Message ==
+    LET first ==
+            [ quoteId                       |-> Placed(1, 20),
+              reason                        |-> Placed(21, 1),
+              text                          |-> Placed(22, 60),
+              reserved1                     |-> Placed(82, 1),
+              numberOfReturnBitfields       |-> 15,
+              quoteRejectV2ReturnBitfield1  |-> <<Placed(84, 1)>>,
+              quoteRejectV2ReturnBitfield2  |-> <<125>>,
+              quoteRejectV2ReturnBitfield3  |-> <<2>>,
+              quoteRejectV2ReturnBitfield4  |-> <<Placed(87, 1)>>,
+              quoteRejectV2ReturnBitfield5  |-> <<Placed(88, 1)>>,
+              quoteRejectV2ReturnBitfield6  |-> <<Placed(89, 1)>>,
+              quoteRejectV2ReturnBitfield7  |-> <<48>>,
+              quoteRejectV2ReturnBitfield8  |-> <<Placed(91, 1)>>,
+              quoteRejectV2ReturnBitfield9  |-> <<Placed(92, 1)>>,
+              quoteRejectV2ReturnBitfield10 |-> <<Placed(93, 1)>>,
+              quoteRejectV2ReturnBitfield11 |-> <<Placed(94, 1)>>,
+              quoteRejectV2ReturnBitfield12 |-> <<Placed(95, 1)>>,
+              quoteRejectV2ReturnBitfield13 |-> <<Placed(96, 1)>>,
+              quoteRejectV2ReturnBitfield14 |-> <<Placed(97, 1)>>,
+              quoteRejectV2ReturnBitfield15 |-> <<Placed(98, 1)>>,
+              symbol                        |-> <<Placed(99, 8)>>,
+              currency                      |-> <<Placed(107, 3)>>,
+              idSource                      |-> <<Placed(110, 1)>>,
+              securityId                    |-> <<Placed(111, 16)>>,
+              securityExchange              |-> <<Placed(127, 4)>>,
+              capacity                      |-> <<Placed(131, 1)>>,
+              clearingFirm                  |-> <<Placed(132, 4)>>,
+              bidPx                         |-> <<Placed(136, 8)>>,
+              bidSize                       |-> <<Placed(144, 4)>>,
+              offerPx                       |-> <<Placed(148, 8)>>,
+              offerSize                     |-> <<Placed(156, 4)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 82) \o <<15>> \o Placed(84, 1) \o <<125, 2>> \o Placed(87, 3) \o <<48>> \o Placed(91, 69) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 0, !.quoteRejectV2ReturnBitfield1 = << >>, !.quoteRejectV2ReturnBitfield2 = << >>, !.quoteRejectV2ReturnBitfield3 = << >>, !.quoteRejectV2ReturnBitfield4 = << >>, !.quoteRejectV2ReturnBitfield5 = << >>, !.quoteRejectV2ReturnBitfield6 = << >>, !.quoteRejectV2ReturnBitfield7 = << >>, !.quoteRejectV2ReturnBitfield8 = << >>, !.quoteRejectV2ReturnBitfield9 = << >>, !.quoteRejectV2ReturnBitfield10 = << >>, !.quoteRejectV2ReturnBitfield11 = << >>, !.quoteRejectV2ReturnBitfield12 = << >>, !.quoteRejectV2ReturnBitfield13 = << >>, !.quoteRejectV2ReturnBitfield14 = << >>, !.quoteRejectV2ReturnBitfield15 = << >>, !.symbol = << >>, !.currency = << >>, !.idSource = << >>, !.securityId = << >>, !.securityExchange = << >>, !.capacity = << >>, !.clearingFirm = << >>, !.bidPx = << >>, !.bidSize = << >>, !.offerPx = << >>, !.offerSize = << >>],
+         sent  |-> Placed(1, 82) \o <<0>> ],
+       [ value |-> [first EXCEPT !.quoteRejectV2ReturnBitfield2 = <<84>>, !.quoteRejectV2ReturnBitfield3 = <<0>>, !.symbol = << >>, !.currency = <<Placed(99, 3)>>, !.idSource = << >>, !.securityId = <<Placed(102, 16)>>, !.securityExchange = << >>, !.capacity = <<Placed(118, 1)>>, !.clearingFirm = << >>, !.bidPx = <<Placed(119, 8)>>, !.bidSize = <<Placed(127, 4)>>, !.offerPx = <<Placed(131, 8)>>, !.offerSize = <<Placed(139, 4)>>],
+         sent  |-> Placed(1, 82) \o <<15>> \o Placed(84, 1) \o <<84, 0>> \o Placed(87, 3) \o <<48>> \o Placed(91, 52) ],
+       [ value |-> [first EXCEPT !.quoteRejectV2ReturnBitfield2 = <<24>>, !.symbol = << >>, !.currency = << >>, !.idSource = <<Placed(99, 1)>>, !.securityId = <<Placed(100, 16)>>, !.securityExchange = << >>, !.capacity = << >>, !.clearingFirm = <<Placed(116, 4)>>, !.bidPx = <<Placed(120, 8)>>, !.bidSize = <<Placed(128, 4)>>, !.offerPx = <<Placed(132, 8)>>, !.offerSize = <<Placed(140, 4)>>],
+         sent  |-> Placed(1, 82) \o <<15>> \o Placed(84, 1) \o <<24, 2>> \o Placed(87, 3) \o <<48>> \o Placed(91, 53) ],
+       [ value |-> [first EXCEPT !.quoteRejectV2ReturnBitfield2 = <<96>>, !.quoteRejectV2ReturnBitfield7 = <<16>>, !.symbol = << >>, !.currency = << >>, !.idSource = << >>, !.securityId = << >>, !.securityExchange = <<Placed(99, 4)>>, !.capacity = <<Placed(103, 1)>>, !.clearingFirm = <<Placed(104, 4)>>, !.bidPx = <<Placed(108, 8)>>, !.bidSize = <<Placed(116, 4)>>, !.offerPx = << >>, !.offerSize = << >>],
+         sent  |-> Placed(1, 82) \o <<15>> \o Placed(84, 1) \o <<96, 2>> \o Placed(87, 3) \o <<16>> \o Placed(91, 29) ],
+       [ value |-> [first EXCEPT !.quoteRejectV2ReturnBitfield2 = <<0>>, !.quoteRejectV2ReturnBitfield3 = <<0>>, !.symbol = << >>, !.currency = << >>, !.idSource = << >>, !.securityId = << >>, !.securityExchange = << >>, !.capacity = << >>, !.clearingFirm = << >>, !.bidPx = <<Placed(99, 8)>>, !.bidSize = <<Placed(107, 4)>>, !.offerPx = <<Placed(111, 8)>>, !.offerSize = <<Placed(119, 4)>>],
+         sent  |-> Placed(1, 82) \o <<15>> \o Placed(84, 1) \o <<0, 0>> \o Placed(87, 3) \o <<48>> \o Placed(91, 32) ],
+       [ value |-> [first EXCEPT !.numberOfReturnBitfields = 7, !.quoteRejectV2ReturnBitfield8 = << >>, !.quoteRejectV2ReturnBitfield9 = << >>, !.quoteRejectV2ReturnBitfield10 = << >>, !.quoteRejectV2ReturnBitfield11 = << >>, !.quoteRejectV2ReturnBitfield12 = << >>, !.quoteRejectV2ReturnBitfield13 = << >>, !.quoteRejectV2ReturnBitfield14 = << >>, !.quoteRejectV2ReturnBitfield15 = << >>, !.symbol = <<Placed(91, 8)>>, !.currency = <<Placed(99, 3)>>, !.idSource = <<Placed(102, 1)>>, !.securityId = <<Placed(103, 16)>>, !.securityExchange = <<Placed(119, 4)>>, !.capacity = <<Placed(123, 1)>>, !.clearingFirm = <<Placed(124, 4)>>, !.bidPx = <<Placed(128, 8)>>, !.bidSize = <<Placed(136, 4)>>, !.offerPx = <<Placed(140, 8)>>, !.offerSize = <<Placed(148, 4)>>],
+         sent  |-> Placed(1, 82) \o <<7>> \o Placed(84, 1) \o <<125, 2>> \o Placed(87, 3) \o <<48>> \o Placed(91, 61) ] >>
+
+(* Quote Reject V 2 Message writes every byte where the model places it, and reads it from there *)
+LayoutQuoteRejectV2Message ==
+    \A at \in DOMAIN LaidQuoteRejectV2Message :
+        LET laid == LaidQuoteRejectV2Message[at]
+            read == DecodeQuoteRejectV2Message(laid.sent)
+        IN  /\ EncodeQuoteRejectV2Message(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    LET first ==
+            [ startOfMessage |-> Placed(1, 2),
+              matchingUnit   |-> Placed(6, 1),
+              sequenceNumber |-> Placed(7, 4),
+              message        |-> [tag |-> LoginRequestV2MessageCode, body |-> LaidLoginRequestV2Message[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 2) \o <<49, 0, 55>> \o Placed(6, 5) \o LaidLoginRequestV2Message[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> LogoutRequestMessageCode, body |-> [empty |-> 0]]],
+         sent  |-> Placed(1, 2) \o <<8, 0, 2>> \o Placed(6, 5) ],
+       [ value |-> [first EXCEPT !.message = [tag |-> ClientHeartbeatMessageCode, body |-> [empty |-> 0]]],
+         sent  |-> Placed(1, 2) \o <<8, 0, 3>> \o Placed(6, 5) ],
+       [ value |-> [first EXCEPT !.message = [tag |-> LoginResponseV2MessageCode, body |-> LaidLoginResponseV2Message[1].value]],
+         sent  |-> Placed(1, 2) \o <<108, 0, 36>> \o Placed(6, 5) \o LaidLoginResponseV2Message[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> LogoutMessageCode, body |-> LaidLogoutMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<84, 0, 8>> \o Placed(6, 5) \o LaidLogoutMessage[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> ServerHeartbeatMessageCode, body |-> [empty |-> 0]]],
+         sent  |-> Placed(1, 2) \o <<8, 0, 9>> \o Placed(6, 5) ],
+       [ value |-> [first EXCEPT !.message = [tag |-> ReplayCompleteMessageCode, body |-> [empty |-> 0]]],
+         sent  |-> Placed(1, 2) \o <<8, 0, 19>> \o Placed(6, 5) ],
+       [ value |-> [first EXCEPT !.message = [tag |-> TradeCaptureReportV2MessageCode, body |-> LaidTradeCaptureReportV2Message[1].value]],
+         sent  |-> Placed(1, 2) \o <<173, 0, 60>> \o Placed(6, 5) \o LaidTradeCaptureReportV2Message[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> QuoteV2MessageCode, body |-> LaidQuoteV2Message[1].value]],
+         sent  |-> Placed(1, 2) \o <<90, 0, 61>> \o Placed(6, 5) \o LaidQuoteV2Message[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> QuoteCancelV2MessageCode, body |-> LaidQuoteCancelV2Message[1].value]],
+         sent  |-> Placed(1, 2) \o <<99, 0, 62>> \o Placed(6, 5) \o LaidQuoteCancelV2Message[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> TradeCaptureReportAcknowledgmentV2MessageCode, body |-> LaidTradeCaptureReportAcknowledgmentV2Message[1].value]],
+         sent  |-> Placed(1, 2) \o <<167, 0, 48>> \o Placed(6, 5) \o LaidTradeCaptureReportAcknowledgmentV2Message[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> TradeCaptureReportRejectV2MessageCode, body |-> LaidTradeCaptureReportRejectV2Message[1].value]],
+         sent  |-> Placed(1, 2) \o <<216, 0, 49>> \o Placed(6, 5) \o LaidTradeCaptureReportRejectV2Message[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> TradeCaptureConfirmV2MessageCode, body |-> LaidTradeCaptureConfirmV2Message[1].value]],
+         sent  |-> Placed(1, 2) \o <<19, 1, 50>> \o Placed(6, 5) \o LaidTradeCaptureConfirmV2Message[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> TradeCaptureReportDeclineV2MessageCode, body |-> LaidTradeCaptureReportDeclineV2Message[1].value]],
+         sent  |-> Placed(1, 2) \o <<4, 1, 51>> \o Placed(6, 5) \o LaidTradeCaptureReportDeclineV2Message[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> QuoteStatusV2MessageCode, body |-> LaidQuoteStatusV2Message[1].value]],
+         sent  |-> Placed(1, 2) \o <<107, 0, 63>> \o Placed(6, 5) \o LaidQuoteStatusV2Message[1].sent ],
+       [ value |-> [first EXCEPT !.message = [tag |-> QuoteRejectV2MessageCode, body |-> LaidQuoteRejectV2Message[1].value]],
+         sent  |-> Placed(1, 2) \o <<167, 0, 64>> \o Placed(6, 5) \o LaidQuoteRejectV2Message[1].sent ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

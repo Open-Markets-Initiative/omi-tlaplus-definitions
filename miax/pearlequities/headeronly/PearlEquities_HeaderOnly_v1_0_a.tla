@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -815,6 +816,266 @@ FramesEsesmTcpPacket ==
     \A message \in CheckedEsesmTcpPacket :
         LET bytes == EncodeEsesmTcpPacket(message)
         IN  DecodeUIntLE(SubSeq(bytes, 1, 2)) = Len(bytes) - 2
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Sequenced Data Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidSequencedDataPacket ==
+    << [ value |-> [ sequenceNumber       |-> Placed(1, 8),
+                     matchingEngineId     |-> Placed(9, 1),
+                     sequencedMessageType |-> Placed(10, 2),
+                     sequencedMessage     |-> Placed(12, 3) ],
+         sent  |-> Placed(1, 14) ] >>
+
+(* Sequenced Data Packet writes every byte where the model places it, and reads it from there *)
+LayoutSequencedDataPacket ==
+    \A at \in DOMAIN LaidSequencedDataPacket :
+        LET laid == LaidSequencedDataPacket[at]
+            read == DecodeSequencedDataPacket(laid.sent)
+        IN  /\ EncodeSequencedDataPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Unsequenced Data Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidUnsequencedDataPacket ==
+    << [ value |-> [ unsequencedMessageType |-> Placed(1, 2),
+                     unsequencedMessage     |-> Placed(3, 3) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* Unsequenced Data Packet writes every byte where the model places it, and reads it from there *)
+LayoutUnsequencedDataPacket ==
+    \A at \in DOMAIN LaidUnsequencedDataPacket :
+        LET laid == LaidUnsequencedDataPacket[at]
+            read == DecodeUnsequencedDataPacket(laid.sent)
+        IN  /\ EncodeUnsequencedDataPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Requested Matching Engine laid out: what each field holds, and the bytes the model sends it as *)
+LaidRequestedMatchingEngine ==
+    << [ value |-> [ requestedTradingSessionId |-> Placed(1, 1),
+                     requestedSequenceNumber   |-> Placed(2, 8) ],
+         sent  |-> Placed(1, 9) ] >>
+
+(* Requested Matching Engine writes every byte where the model places it, and reads it from there *)
+LayoutRequestedMatchingEngine ==
+    \A at \in DOMAIN LaidRequestedMatchingEngine :
+        LET laid == LaidRequestedMatchingEngine[at]
+            read == DecodeRequestedMatchingEngine(laid.sent)
+        IN  /\ EncodeRequestedMatchingEngine(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Login Request laid out: what each field holds, and the bytes the model sends it as *)
+LaidLoginRequest ==
+    << [ value |-> [ esesmVersion            |-> Placed(1, 5),
+                     username                |-> Placed(6, 5),
+                     computerId              |-> Placed(11, 8),
+                     applicationProtocol     |-> Placed(19, 8),
+                     requestedMatchingEngine |-> <<LaidRequestedMatchingEngine[1].value, LaidRequestedMatchingEngine[1].value>> ],
+         sent  |-> Placed(1, 26) \o <<2>> \o LaidRequestedMatchingEngine[1].sent \o LaidRequestedMatchingEngine[1].sent ] >>
+
+(* Login Request writes every byte where the model places it, and reads it from there *)
+LayoutLoginRequest ==
+    \A at \in DOMAIN LaidLoginRequest :
+        LET laid == LaidLoginRequest[at]
+            read == DecodeLoginRequest(laid.sent)
+        IN  /\ EncodeLoginRequest(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Login Matching Engine laid out: what each field holds, and the bytes the model sends it as *)
+LaidLoginMatchingEngine ==
+    << [ value |-> [ loginStatus           |-> Placed(1, 1),
+                     tradingSessionId      |-> Placed(2, 1),
+                     highestSequenceNumber |-> Placed(3, 8) ],
+         sent  |-> Placed(1, 10) ] >>
+
+(* Login Matching Engine writes every byte where the model places it, and reads it from there *)
+LayoutLoginMatchingEngine ==
+    \A at \in DOMAIN LaidLoginMatchingEngine :
+        LET laid == LaidLoginMatchingEngine[at]
+            read == DecodeLoginMatchingEngine(laid.sent)
+        IN  /\ EncodeLoginMatchingEngine(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Login Response laid out: what each field holds, and the bytes the model sends it as *)
+LaidLoginResponse ==
+    << [ value |-> [ loginMatchingEngine |-> <<LaidLoginMatchingEngine[1].value, LaidLoginMatchingEngine[1].value>> ],
+         sent  |-> <<2>> \o LaidLoginMatchingEngine[1].sent \o LaidLoginMatchingEngine[1].sent ] >>
+
+(* Login Response writes every byte where the model places it, and reads it from there *)
+LayoutLoginResponse ==
+    \A at \in DOMAIN LaidLoginResponse :
+        LET laid == LaidLoginResponse[at]
+            read == DecodeLoginResponse(laid.sent)
+        IN  /\ EncodeLoginResponse(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Synchronization Complete laid out: what each field holds, and the bytes the model sends it as *)
+LaidSynchronizationComplete ==
+    << [ value |-> [ matchingEngineId |-> Placed(1, 1) ],
+         sent  |-> Placed(1, 1) ] >>
+
+(* Synchronization Complete writes every byte where the model places it, and reads it from there *)
+LayoutSynchronizationComplete ==
+    \A at \in DOMAIN LaidSynchronizationComplete :
+        LET laid == LaidSynchronizationComplete[at]
+            read == DecodeSynchronizationComplete(laid.sent)
+        IN  /\ EncodeSynchronizationComplete(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Retransmission Request laid out: what each field holds, and the bytes the model sends it as *)
+LaidRetransmissionRequest ==
+    << [ value |-> [ startSequenceNumber |-> Placed(1, 8),
+                     endSequenceNumber   |-> Placed(9, 8) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Retransmission Request writes every byte where the model places it, and reads it from there *)
+LayoutRetransmissionRequest ==
+    \A at \in DOMAIN LaidRetransmissionRequest :
+        LET laid == LaidRetransmissionRequest[at]
+            read == DecodeRetransmissionRequest(laid.sent)
+        IN  /\ EncodeRetransmissionRequest(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Logout Request laid out: what each field holds, and the bytes the model sends it as *)
+LaidLogoutRequest ==
+    << [ value |-> [ logoutReason |-> Placed(1, 1),
+                     logoutText   |-> Placed(2, 3) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Logout Request writes every byte where the model places it, and reads it from there *)
+LayoutLogoutRequest ==
+    \A at \in DOMAIN LaidLogoutRequest :
+        LET laid == LaidLogoutRequest[at]
+            read == DecodeLogoutRequest(laid.sent)
+        IN  /\ EncodeLogoutRequest(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Goodbye Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidGoodbyePacket ==
+    << [ value |-> [ goodbyeReason |-> Placed(1, 1),
+                     logoutText    |-> Placed(2, 3) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Goodbye Packet writes every byte where the model places it, and reads it from there *)
+LayoutGoodbyePacket ==
+    \A at \in DOMAIN LaidGoodbyePacket :
+        LET laid == LaidGoodbyePacket[at]
+            read == DecodeGoodbyePacket(laid.sent)
+        IN  /\ EncodeGoodbyePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trading Session Update laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradingSessionUpdate ==
+    << [ value |-> [ matchingEngineId |-> Placed(1, 1),
+                     tradingSessionId |-> Placed(2, 1) ],
+         sent  |-> Placed(1, 2) ] >>
+
+(* Trading Session Update writes every byte where the model places it, and reads it from there *)
+LayoutTradingSessionUpdate ==
+    \A at \in DOMAIN LaidTradingSessionUpdate :
+        LET laid == LaidTradingSessionUpdate[at]
+            read == DecodeTradingSessionUpdate(laid.sent)
+        IN  /\ EncodeTradingSessionUpdate(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Test Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidTestPacket ==
+    << [ value |-> [ testText |-> Placed(1, 3) ],
+         sent  |-> Placed(1, 3) ] >>
+
+(* Test Packet writes every byte where the model places it, and reads it from there *)
+LayoutTestPacket ==
+    \A at \in DOMAIN LaidTestPacket :
+        LET laid == LaidTestPacket[at]
+            read == DecodeTestPacket(laid.sent)
+        IN  /\ EncodeTestPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Esesm Tcp Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidEsesmTcpPacket ==
+    << [ value |-> [ esesmPayload |-> [tag |-> SequencedDataPacketCode, body |-> LaidSequencedDataPacket[1].value] ],
+         sent  |-> <<15, 0, 115>> \o LaidSequencedDataPacket[1].sent ],
+       [ value |-> [ esesmPayload |-> [tag |-> UnsequencedDataPacketCode, body |-> LaidUnsequencedDataPacket[1].value] ],
+         sent  |-> <<6, 0, 85>> \o LaidUnsequencedDataPacket[1].sent ],
+       [ value |-> [ esesmPayload |-> [tag |-> LoginRequestCode, body |-> LaidLoginRequest[1].value] ],
+         sent  |-> <<46, 0, 108>> \o LaidLoginRequest[1].sent ],
+       [ value |-> [ esesmPayload |-> [tag |-> LoginResponseCode, body |-> LaidLoginResponse[1].value] ],
+         sent  |-> <<22, 0, 114>> \o LaidLoginResponse[1].sent ],
+       [ value |-> [ esesmPayload |-> [tag |-> SynchronizationCompleteCode, body |-> LaidSynchronizationComplete[1].value] ],
+         sent  |-> <<2, 0, 99>> \o LaidSynchronizationComplete[1].sent ],
+       [ value |-> [ esesmPayload |-> [tag |-> RetransmissionRequestCode, body |-> LaidRetransmissionRequest[1].value] ],
+         sent  |-> <<17, 0, 97>> \o LaidRetransmissionRequest[1].sent ],
+       [ value |-> [ esesmPayload |-> [tag |-> LogoutRequestCode, body |-> LaidLogoutRequest[1].value] ],
+         sent  |-> <<5, 0, 88>> \o LaidLogoutRequest[1].sent ],
+       [ value |-> [ esesmPayload |-> [tag |-> GoodbyePacketCode, body |-> LaidGoodbyePacket[1].value] ],
+         sent  |-> <<5, 0, 71>> \o LaidGoodbyePacket[1].sent ],
+       [ value |-> [ esesmPayload |-> [tag |-> TradingSessionUpdateCode, body |-> LaidTradingSessionUpdate[1].value] ],
+         sent  |-> <<3, 0, 117>> \o LaidTradingSessionUpdate[1].sent ],
+       [ value |-> [ esesmPayload |-> [tag |-> ServerHeartbeatCode, body |-> [empty |-> 0]] ],
+         sent  |-> <<1, 0, 48>> ],
+       [ value |-> [ esesmPayload |-> [tag |-> ClientHeartbeatCode, body |-> [empty |-> 0]] ],
+         sent  |-> <<1, 0, 49>> ],
+       [ value |-> [ esesmPayload |-> [tag |-> TestPacketCode, body |-> LaidTestPacket[1].value] ],
+         sent  |-> <<4, 0, 84>> \o LaidTestPacket[1].sent ] >>
+
+(* Esesm Tcp Packet writes every byte where the model places it, and reads it from there *)
+LayoutEsesmTcpPacket ==
+    \A at \in DOMAIN LaidEsesmTcpPacket :
+        LET laid == LaidEsesmTcpPacket[at]
+            read == DecodeEsesmTcpPacket(laid.sent)
+        IN  /\ EncodeEsesmTcpPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    << [ value |-> [ esesmTcpPacket |-> <<LaidEsesmTcpPacket[1].value, LaidEsesmTcpPacket[2].value>> ],
+         sent  |-> LaidEsesmTcpPacket[1].sent \o LaidEsesmTcpPacket[2].sent ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

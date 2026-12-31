@@ -5,8 +5,8 @@
 
 | Division | [Protocol][Omi.Bjse.Protocol.Definitions] | [Encoding][Omi.Encoding.Definitions] | Version | Date | Size | [Deployment][Omi.Glossary.Deployment] | [Testing][Omi.Glossary.Testing] | [Documentation][Omi.Bjse.Specifications] |
 | --- | --- | --- | --- | ---: | ---: | --- | --- | --- |
-| [BjseSecurities][BjseSecurities.Exchange] | [OrderEntry][Bjse.BjseSecurities.OrderEntry] | [BjseBinary][Omi.Encoding.BjseBinary] | [1.1][Bjse.BjseSecurities.OrderEntry.BjseBinary.v1.1.Definition] | 12/31/2025 | 7,545 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Bjse.BjseSecurities.OrderEntry.BjseBinary.v1.1.Url] - [pdf][Bjse.BjseSecurities.OrderEntry.BjseBinary.v1.1.Pdf] |
-| [BjseSecurities][BjseSecurities.Exchange] | [TcpMarketData][Bjse.BjseSecurities.TcpMarketData] | [BjseBinary][Omi.Encoding.BjseBinary] | [1.1][Bjse.BjseSecurities.TcpMarketData.BjseBinary.v1.1.Definition] | 12/31/2025 | 2,133 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Bjse.BjseSecurities.TcpMarketData.BjseBinary.v1.1.Url] - [pdf][Bjse.BjseSecurities.TcpMarketData.BjseBinary.v1.1.Pdf] |
+| [BjseSecurities][BjseSecurities.Exchange] | [OrderEntry][Bjse.BjseSecurities.OrderEntry] | [BjseBinary][Omi.Encoding.BjseBinary] | [1.1][Bjse.BjseSecurities.OrderEntry.BjseBinary.v1.1.Definition] | 12/31/2025 | 9,333 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Bjse.BjseSecurities.OrderEntry.BjseBinary.v1.1.Url] - [pdf][Bjse.BjseSecurities.OrderEntry.BjseBinary.v1.1.Pdf] |
+| [BjseSecurities][BjseSecurities.Exchange] | [TcpMarketData][Bjse.BjseSecurities.TcpMarketData] | [BjseBinary][Omi.Encoding.BjseBinary] | [1.1][Bjse.BjseSecurities.TcpMarketData.BjseBinary.v1.1.Definition] | 12/31/2025 | 2,738 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Bjse.BjseSecurities.TcpMarketData.BjseBinary.v1.1.Url] - [pdf][Bjse.BjseSecurities.TcpMarketData.BjseBinary.v1.1.Pdf] |
 
 
 <p align="center"><a href="https://www.bse.cn" title="Beijing Stock Exchange Website"><img src="https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/raw/main/About/Icons/Website.png" alt="Website" width="32" height="32"></a></p>
@@ -25,7 +25,7 @@
 [Omi.Glossary.Testing.Beta]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol has not been tested and structure is speculative"
 [Omi.Glossary.Testing.Untested]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol has not been tested on live data"
 [Omi.Glossary.Testing.Unavailable]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol does not state a testing status"
-[Omi.Encoding.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Protocols/ReadMe.md "Encoding Directory"
+[Omi.Encoding.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Protocols/README.md "Encoding Directory"
 [Omi.Bjse.Protocol.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Bjse/Protocols "Bjse Protocol Directory"
 [Omi.Bjse.Specifications]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Bjse/Specifications "Bjse Specifications Directory"
 [Omi.Encoding.BjseBinary]: https://github.com/Open-Markets-Initiative/Directory/blob/main/Protocols/BjseBinary.md "BjseBinary Encoding"

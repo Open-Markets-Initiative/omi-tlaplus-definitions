@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -1873,6 +1874,661 @@ SelectsClientData ==
         LET sent == EncodeClientData(message)
             read == DecodeClientData(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Login Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLoginRequestMessage ==
+    << [ value |-> [ tokenType |-> Placed(1, 1),
+                     token     |-> Placed(2, 3) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Login Request Message writes every byte where the model places it, and reads it from there *)
+LayoutLoginRequestMessage ==
+    \A at \in DOMAIN LaidLoginRequestMessage :
+        LET laid == LaidLoginRequestMessage[at]
+            read == DecodeLoginRequestMessage(laid.sent)
+        IN  /\ EncodeLoginRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Replay Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidReplayRequestMessage ==
+    << [ value |-> [ sessionId          |-> Placed(1, 8),
+                     nextSequenceNumber |-> Placed(9, 8),
+                     count              |-> Placed(17, 4) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Replay Request Message writes every byte where the model places it, and reads it from there *)
+LayoutReplayRequestMessage ==
+    \A at \in DOMAIN LaidReplayRequestMessage :
+        LET laid == LaidReplayRequestMessage[at]
+            read == DecodeReplayRequestMessage(laid.sent)
+        IN  /\ EncodeReplayRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Replay All Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidReplayAllRequestMessage ==
+    << [ value |-> [ sessionId |-> Placed(1, 8) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Replay All Request Message writes every byte where the model places it, and reads it from there *)
+LayoutReplayAllRequestMessage ==
+    \A at \in DOMAIN LaidReplayAllRequestMessage :
+        LET laid == LaidReplayAllRequestMessage[at]
+            read == DecodeReplayAllRequestMessage(laid.sent)
+        IN  /\ EncodeReplayAllRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Stream Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidStreamRequestMessage ==
+    << [ value |-> [ sessionId          |-> Placed(1, 8),
+                     nextSequenceNumber |-> Placed(9, 8) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Stream Request Message writes every byte where the model places it, and reads it from there *)
+LayoutStreamRequestMessage ==
+    \A at \in DOMAIN LaidStreamRequestMessage :
+        LET laid == LaidStreamRequestMessage[at]
+            read == DecodeStreamRequestMessage(laid.sent)
+        IN  /\ EncodeStreamRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Risk Settings Query Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRiskSettingsQueryMessage ==
+    << [ value |-> [ clordid |-> Placed(1, 20) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Risk Settings Query Message writes every byte where the model places it, and reads it from there *)
+LayoutRiskSettingsQueryMessage ==
+    \A at \in DOMAIN LaidRiskSettingsQueryMessage :
+        LET laid == LaidRiskSettingsQueryMessage[at]
+            read == DecodeRiskSettingsQueryMessage(laid.sent)
+        IN  /\ EncodeRiskSettingsQueryMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Active Risk Threshold Change Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidActiveRiskThresholdChangeRequestMessage ==
+    << [ value |-> [ clordid           |-> Placed(1, 20),
+                     underlierOptional |-> Placed(21, 6),
+                     efidOptional      |-> Placed(27, 4),
+                     thresholdQuantity |-> Placed(31, 4) ],
+         sent  |-> Placed(1, 34) ] >>
+
+(* Active Risk Threshold Change Request Message writes every byte where the model places it, and reads it from there *)
+LayoutActiveRiskThresholdChangeRequestMessage ==
+    \A at \in DOMAIN LaidActiveRiskThresholdChangeRequestMessage :
+        LET laid == LaidActiveRiskThresholdChangeRequestMessage[at]
+            read == DecodeActiveRiskThresholdChangeRequestMessage(laid.sent)
+        IN  /\ EncodeActiveRiskThresholdChangeRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Active Risk Acknowledgement Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidActiveRiskAcknowledgementRequestMessage ==
+    << [ value |-> [ clordid   |-> Placed(1, 20),
+                     underlier |-> Placed(21, 6),
+                     efid      |-> Placed(27, 4),
+                     quantity  |-> Placed(31, 4) ],
+         sent  |-> Placed(1, 34) ] >>
+
+(* Active Risk Acknowledgement Request Message writes every byte where the model places it, and reads it from there *)
+LayoutActiveRiskAcknowledgementRequestMessage ==
+    \A at \in DOMAIN LaidActiveRiskAcknowledgementRequestMessage :
+        LET laid == LaidActiveRiskAcknowledgementRequestMessage[at]
+            read == DecodeActiveRiskAcknowledgementRequestMessage(laid.sent)
+        IN  /\ EncodeActiveRiskAcknowledgementRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Cp Volume Threshold Change Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidCpVolumeThresholdChangeRequestMessage ==
+    << [ value |-> [ clordid              |-> Placed(1, 20),
+                     underlierOptional    |-> Placed(21, 6),
+                     efidOptional         |-> Placed(27, 4),
+                     riskGroupId          |-> Placed(31, 2),
+                     volume               |-> Placed(33, 8),
+                     periodInMilliSeconds |-> Placed(41, 4) ],
+         sent  |-> Placed(1, 44) ] >>
+
+(* Cp Volume Threshold Change Request Message writes every byte where the model places it, and reads it from there *)
+LayoutCpVolumeThresholdChangeRequestMessage ==
+    \A at \in DOMAIN LaidCpVolumeThresholdChangeRequestMessage :
+        LET laid == LaidCpVolumeThresholdChangeRequestMessage[at]
+            read == DecodeCpVolumeThresholdChangeRequestMessage(laid.sent)
+        IN  /\ EncodeCpVolumeThresholdChangeRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Cp Executed Notional Threshold Change Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidCpExecutedNotionalThresholdChangeRequestMessage ==
+    << [ value |-> [ clordid              |-> Placed(1, 20),
+                     underlierOptional    |-> Placed(21, 6),
+                     efidOptional         |-> Placed(27, 4),
+                     riskGroupId          |-> Placed(31, 2),
+                     priceInDollars       |-> Placed(33, 8),
+                     periodInMilliSeconds |-> Placed(41, 4) ],
+         sent  |-> Placed(1, 44) ] >>
+
+(* Cp Executed Notional Threshold Change Request Message writes every byte where the model places it, and reads it from there *)
+LayoutCpExecutedNotionalThresholdChangeRequestMessage ==
+    \A at \in DOMAIN LaidCpExecutedNotionalThresholdChangeRequestMessage :
+        LET laid == LaidCpExecutedNotionalThresholdChangeRequestMessage[at]
+            read == DecodeCpExecutedNotionalThresholdChangeRequestMessage(laid.sent)
+        IN  /\ EncodeCpExecutedNotionalThresholdChangeRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Cp Total Executions Threshold Change Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidCpTotalExecutionsThresholdChangeRequestMessage ==
+    << [ value |-> [ clordid              |-> Placed(1, 20),
+                     underlierOptional    |-> Placed(21, 6),
+                     efidOptional         |-> Placed(27, 4),
+                     riskGroupId          |-> Placed(31, 2),
+                     totalExecutions      |-> Placed(33, 4),
+                     periodInMilliSeconds |-> Placed(37, 4) ],
+         sent  |-> Placed(1, 40) ] >>
+
+(* Cp Total Executions Threshold Change Request Message writes every byte where the model places it, and reads it from there *)
+LayoutCpTotalExecutionsThresholdChangeRequestMessage ==
+    \A at \in DOMAIN LaidCpTotalExecutionsThresholdChangeRequestMessage :
+        LET laid == LaidCpTotalExecutionsThresholdChangeRequestMessage[at]
+            read == DecodeCpTotalExecutionsThresholdChangeRequestMessage(laid.sent)
+        IN  /\ EncodeCpTotalExecutionsThresholdChangeRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Cp Percent Outstanding Contracts Threshold Change Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidCpPercentOutstandingContractsThresholdChangeRequestMessage ==
+    << [ value |-> [ clordid              |-> Placed(1, 20),
+                     underlierOptional    |-> Placed(21, 6),
+                     efidOptional         |-> Placed(27, 4),
+                     percent              |-> Placed(31, 4),
+                     periodInMilliSeconds |-> Placed(35, 4) ],
+         sent  |-> Placed(1, 38) ] >>
+
+(* Cp Percent Outstanding Contracts Threshold Change Request Message writes every byte where the model places it, and reads it from there *)
+LayoutCpPercentOutstandingContractsThresholdChangeRequestMessage ==
+    \A at \in DOMAIN LaidCpPercentOutstandingContractsThresholdChangeRequestMessage :
+        LET laid == LaidCpPercentOutstandingContractsThresholdChangeRequestMessage[at]
+            read == DecodeCpPercentOutstandingContractsThresholdChangeRequestMessage(laid.sent)
+        IN  /\ EncodeCpPercentOutstandingContractsThresholdChangeRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Cp Breach Count Threshold Change Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidCpBreachCountThresholdChangeRequestMessage ==
+    << [ value |-> [ clordid              |-> Placed(1, 20),
+                     underlierOptional    |-> Placed(21, 6),
+                     efidOptional         |-> Placed(27, 4),
+                     riskGroupId          |-> Placed(31, 2),
+                     count                |-> Placed(33, 4),
+                     periodInMilliSeconds |-> Placed(37, 4) ],
+         sent  |-> Placed(1, 40) ] >>
+
+(* Cp Breach Count Threshold Change Request Message writes every byte where the model places it, and reads it from there *)
+LayoutCpBreachCountThresholdChangeRequestMessage ==
+    \A at \in DOMAIN LaidCpBreachCountThresholdChangeRequestMessage :
+        LET laid == LaidCpBreachCountThresholdChangeRequestMessage[at]
+            read == DecodeCpBreachCountThresholdChangeRequestMessage(laid.sent)
+        IN  /\ EncodeCpBreachCountThresholdChangeRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Manual Cp Breach Trigger Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidManualCpBreachTriggerRequestMessage ==
+    << [ value |-> [ clordid           |-> Placed(1, 20),
+                     underlierOptional |-> Placed(21, 6),
+                     efidOptional      |-> Placed(27, 4),
+                     riskGroupId       |-> Placed(31, 2),
+                     sendCancels       |-> Placed(33, 1) ],
+         sent  |-> Placed(1, 33) ] >>
+
+(* Manual Cp Breach Trigger Request Message writes every byte where the model places it, and reads it from there *)
+LayoutManualCpBreachTriggerRequestMessage ==
+    \A at \in DOMAIN LaidManualCpBreachTriggerRequestMessage :
+        LET laid == LaidManualCpBreachTriggerRequestMessage[at]
+            read == DecodeManualCpBreachTriggerRequestMessage(laid.sent)
+        IN  /\ EncodeManualCpBreachTriggerRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Cp Clear Breach Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidCpClearBreachRequestMessage ==
+    << [ value |-> [ clordid  |-> Placed(1, 20),
+                     breachId |-> Placed(21, 8) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Cp Clear Breach Request Message writes every byte where the model places it, and reads it from there *)
+LayoutCpClearBreachRequestMessage ==
+    \A at \in DOMAIN LaidCpClearBreachRequestMessage :
+        LET laid == LaidCpClearBreachRequestMessage[at]
+            read == DecodeCpClearBreachRequestMessage(laid.sent)
+        IN  /\ EncodeCpClearBreachRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Single Order Allow Iso Orders Change Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSingleOrderAllowIsoOrdersChangeRequestMessage ==
+    << [ value |-> [ clordid           |-> Placed(1, 20),
+                     underlierOptional |-> Placed(21, 6),
+                     efidOptional      |-> Placed(27, 4),
+                     riskGroupId       |-> Placed(31, 2),
+                     allowIsoOrders    |-> Placed(33, 1) ],
+         sent  |-> Placed(1, 33) ] >>
+
+(* Single Order Allow Iso Orders Change Request Message writes every byte where the model places it, and reads it from there *)
+LayoutSingleOrderAllowIsoOrdersChangeRequestMessage ==
+    \A at \in DOMAIN LaidSingleOrderAllowIsoOrdersChangeRequestMessage :
+        LET laid == LaidSingleOrderAllowIsoOrdersChangeRequestMessage[at]
+            read == DecodeSingleOrderAllowIsoOrdersChangeRequestMessage(laid.sent)
+        IN  /\ EncodeSingleOrderAllowIsoOrdersChangeRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Single Order Allow Orders In Crossed Market Change Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSingleOrderAllowOrdersInCrossedMarketChangeRequestMessage ==
+    << [ value |-> [ clordid           |-> Placed(1, 20),
+                     underlierOptional |-> Placed(21, 6),
+                     efidOptional      |-> Placed(27, 4),
+                     riskGroupId       |-> Placed(31, 2),
+                     allowOrders       |-> Placed(33, 1) ],
+         sent  |-> Placed(1, 33) ] >>
+
+(* Single Order Allow Orders In Crossed Market Change Request Message writes every byte where the model places it, and reads it from there *)
+LayoutSingleOrderAllowOrdersInCrossedMarketChangeRequestMessage ==
+    \A at \in DOMAIN LaidSingleOrderAllowOrdersInCrossedMarketChangeRequestMessage :
+        LET laid == LaidSingleOrderAllowOrdersInCrossedMarketChangeRequestMessage[at]
+            read == DecodeSingleOrderAllowOrdersInCrossedMarketChangeRequestMessage(laid.sent)
+        IN  /\ EncodeSingleOrderAllowOrdersInCrossedMarketChangeRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Single Order Max Notional Change Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSingleOrderMaxNotionalChangeRequestMessage ==
+    << [ value |-> [ clordid              |-> Placed(1, 20),
+                     underlierOptional    |-> Placed(21, 6),
+                     efidOptional         |-> Placed(27, 4),
+                     riskGroupId          |-> Placed(31, 2),
+                     maxNotionalInDollars |-> Placed(33, 8) ],
+         sent  |-> Placed(1, 40) ] >>
+
+(* Single Order Max Notional Change Request Message writes every byte where the model places it, and reads it from there *)
+LayoutSingleOrderMaxNotionalChangeRequestMessage ==
+    \A at \in DOMAIN LaidSingleOrderMaxNotionalChangeRequestMessage :
+        LET laid == LaidSingleOrderMaxNotionalChangeRequestMessage[at]
+            read == DecodeSingleOrderMaxNotionalChangeRequestMessage(laid.sent)
+        IN  /\ EncodeSingleOrderMaxNotionalChangeRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Single Order Max Contracts Change Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSingleOrderMaxContractsChangeRequestMessage ==
+    << [ value |-> [ clordid           |-> Placed(1, 20),
+                     underlierOptional |-> Placed(21, 6),
+                     efidOptional      |-> Placed(27, 4),
+                     riskGroupId       |-> Placed(31, 2),
+                     maxContracts      |-> Placed(33, 4) ],
+         sent  |-> Placed(1, 36) ] >>
+
+(* Single Order Max Contracts Change Request Message writes every byte where the model places it, and reads it from there *)
+LayoutSingleOrderMaxContractsChangeRequestMessage ==
+    \A at \in DOMAIN LaidSingleOrderMaxContractsChangeRequestMessage :
+        LET laid == LaidSingleOrderMaxContractsChangeRequestMessage[at]
+            read == DecodeSingleOrderMaxContractsChangeRequestMessage(laid.sent)
+        IN  /\ EncodeSingleOrderMaxContractsChangeRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Single Order Allow Market Orders Change Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSingleOrderAllowMarketOrdersChangeRequestMessage ==
+    << [ value |-> [ clordid           |-> Placed(1, 20),
+                     underlierOptional |-> Placed(21, 6),
+                     efidOptional      |-> Placed(27, 4),
+                     riskGroupId       |-> Placed(31, 2),
+                     allowMarketOrders |-> Placed(33, 1) ],
+         sent  |-> Placed(1, 33) ] >>
+
+(* Single Order Allow Market Orders Change Request Message writes every byte where the model places it, and reads it from there *)
+LayoutSingleOrderAllowMarketOrdersChangeRequestMessage ==
+    \A at \in DOMAIN LaidSingleOrderAllowMarketOrdersChangeRequestMessage :
+        LET laid == LaidSingleOrderAllowMarketOrdersChangeRequestMessage[at]
+            read == DecodeSingleOrderAllowMarketOrdersChangeRequestMessage(laid.sent)
+        IN  /\ EncodeSingleOrderAllowMarketOrdersChangeRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Single Order Restricted Underlier Change Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSingleOrderRestrictedUnderlierChangeRequestMessage ==
+    << [ value |-> [ clordid      |-> Placed(1, 20),
+                     underlier    |-> Placed(21, 6),
+                     efidOptional |-> Placed(27, 4),
+                     riskGroupId  |-> Placed(31, 2),
+                     restricted   |-> Placed(33, 1) ],
+         sent  |-> Placed(1, 33) ] >>
+
+(* Single Order Restricted Underlier Change Request Message writes every byte where the model places it, and reads it from there *)
+LayoutSingleOrderRestrictedUnderlierChangeRequestMessage ==
+    \A at \in DOMAIN LaidSingleOrderRestrictedUnderlierChangeRequestMessage :
+        LET laid == LaidSingleOrderRestrictedUnderlierChangeRequestMessage[at]
+            read == DecodeSingleOrderRestrictedUnderlierChangeRequestMessage(laid.sent)
+        IN  /\ EncodeSingleOrderRestrictedUnderlierChangeRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Cp Gross Notional Threshold Change Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidCpGrossNotionalThresholdChangeRequestMessage ==
+    << [ value |-> [ clordid           |-> Placed(1, 20),
+                     underlierOptional |-> Placed(21, 6),
+                     efidOptional      |-> Placed(27, 4),
+                     riskGroupId       |-> Placed(31, 2),
+                     priceInDollars    |-> Placed(33, 8) ],
+         sent  |-> Placed(1, 40) ] >>
+
+(* Cp Gross Notional Threshold Change Request Message writes every byte where the model places it, and reads it from there *)
+LayoutCpGrossNotionalThresholdChangeRequestMessage ==
+    \A at \in DOMAIN LaidCpGrossNotionalThresholdChangeRequestMessage :
+        LET laid == LaidCpGrossNotionalThresholdChangeRequestMessage[at]
+            read == DecodeCpGrossNotionalThresholdChangeRequestMessage(laid.sent)
+        IN  /\ EncodeCpGrossNotionalThresholdChangeRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Cp Market Order Gross Notional Threshold Change Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidCpMarketOrderGrossNotionalThresholdChangeRequestMessage ==
+    << [ value |-> [ clordid           |-> Placed(1, 20),
+                     underlierOptional |-> Placed(21, 6),
+                     efidOptional      |-> Placed(27, 4),
+                     riskGroupId       |-> Placed(31, 2),
+                     priceInDollars    |-> Placed(33, 8) ],
+         sent  |-> Placed(1, 40) ] >>
+
+(* Cp Market Order Gross Notional Threshold Change Request Message writes every byte where the model places it, and reads it from there *)
+LayoutCpMarketOrderGrossNotionalThresholdChangeRequestMessage ==
+    \A at \in DOMAIN LaidCpMarketOrderGrossNotionalThresholdChangeRequestMessage :
+        LET laid == LaidCpMarketOrderGrossNotionalThresholdChangeRequestMessage[at]
+            read == DecodeCpMarketOrderGrossNotionalThresholdChangeRequestMessage(laid.sent)
+        IN  /\ EncodeCpMarketOrderGrossNotionalThresholdChangeRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Cp Net Notional Threshold Change Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidCpNetNotionalThresholdChangeRequestMessage ==
+    << [ value |-> [ clordid           |-> Placed(1, 20),
+                     underlierOptional |-> Placed(21, 6),
+                     efidOptional      |-> Placed(27, 4),
+                     riskGroupId       |-> Placed(31, 2),
+                     priceInDollars    |-> Placed(33, 8) ],
+         sent  |-> Placed(1, 40) ] >>
+
+(* Cp Net Notional Threshold Change Request Message writes every byte where the model places it, and reads it from there *)
+LayoutCpNetNotionalThresholdChangeRequestMessage ==
+    \A at \in DOMAIN LaidCpNetNotionalThresholdChangeRequestMessage :
+        LET laid == LaidCpNetNotionalThresholdChangeRequestMessage[at]
+            read == DecodeCpNetNotionalThresholdChangeRequestMessage(laid.sent)
+        IN  /\ EncodeCpNetNotionalThresholdChangeRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Cp Market Order Net Notional Threshold Change Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidCpMarketOrderNetNotionalThresholdChangeRequestMessage ==
+    << [ value |-> [ clordid           |-> Placed(1, 20),
+                     underlierOptional |-> Placed(21, 6),
+                     efidOptional      |-> Placed(27, 4),
+                     riskGroupId       |-> Placed(31, 2),
+                     priceInDollars    |-> Placed(33, 8) ],
+         sent  |-> Placed(1, 40) ] >>
+
+(* Cp Market Order Net Notional Threshold Change Request Message writes every byte where the model places it, and reads it from there *)
+LayoutCpMarketOrderNetNotionalThresholdChangeRequestMessage ==
+    \A at \in DOMAIN LaidCpMarketOrderNetNotionalThresholdChangeRequestMessage :
+        LET laid == LaidCpMarketOrderNetNotionalThresholdChangeRequestMessage[at]
+            read == DecodeCpMarketOrderNetNotionalThresholdChangeRequestMessage(laid.sent)
+        IN  /\ EncodeCpMarketOrderNetNotionalThresholdChangeRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Cp Duplicate Order Threshold Change Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidCpDuplicateOrderThresholdChangeRequestMessage ==
+    << [ value |-> [ clordid                         |-> Placed(1, 20),
+                     underlierOptional               |-> Placed(21, 6),
+                     efidOptional                    |-> Placed(27, 4),
+                     riskGroupId                     |-> Placed(31, 2),
+                     maxDupOrders                    |-> Placed(33, 4),
+                     useOrderPriceInDupCheckOptional |-> Placed(37, 1),
+                     periodInMilliSeconds            |-> Placed(38, 4) ],
+         sent  |-> Placed(1, 41) ] >>
+
+(* Cp Duplicate Order Threshold Change Request Message writes every byte where the model places it, and reads it from there *)
+LayoutCpDuplicateOrderThresholdChangeRequestMessage ==
+    \A at \in DOMAIN LaidCpDuplicateOrderThresholdChangeRequestMessage :
+        LET laid == LaidCpDuplicateOrderThresholdChangeRequestMessage[at]
+            read == DecodeCpDuplicateOrderThresholdChangeRequestMessage(laid.sent)
+        IN  /\ EncodeCpDuplicateOrderThresholdChangeRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Cp Order Rate Threshold Change Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidCpOrderRateThresholdChangeRequestMessage ==
+    << [ value |-> [ clordid              |-> Placed(1, 20),
+                     underlierOptional    |-> Placed(21, 6),
+                     efidOptional         |-> Placed(27, 4),
+                     riskGroupId          |-> Placed(31, 2),
+                     maxOrderMsgs         |-> Placed(33, 4),
+                     periodInMilliSeconds |-> Placed(37, 4) ],
+         sent  |-> Placed(1, 40) ] >>
+
+(* Cp Order Rate Threshold Change Request Message writes every byte where the model places it, and reads it from there *)
+LayoutCpOrderRateThresholdChangeRequestMessage ==
+    \A at \in DOMAIN LaidCpOrderRateThresholdChangeRequestMessage :
+        LET laid == LaidCpOrderRateThresholdChangeRequestMessage[at]
+            read == DecodeCpOrderRateThresholdChangeRequestMessage(laid.sent)
+        IN  /\ EncodeCpOrderRateThresholdChangeRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Cp Clear All Breaches Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidCpClearAllBreachesRequestMessage ==
+    << [ value |-> [ clordid |-> Placed(1, 20) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Cp Clear All Breaches Request Message writes every byte where the model places it, and reads it from there *)
+LayoutCpClearAllBreachesRequestMessage ==
+    \A at \in DOMAIN LaidCpClearAllBreachesRequestMessage :
+        LET laid == LaidCpClearAllBreachesRequestMessage[at]
+            read == DecodeCpClearAllBreachesRequestMessage(laid.sent)
+        IN  /\ EncodeCpClearAllBreachesRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Cp Clear All Breaches By Efid Or Underlier Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidCpClearAllBreachesByEfidOrUnderlierRequestMessage ==
+    << [ value |-> [ clordid           |-> Placed(1, 20),
+                     underlierOptional |-> Placed(21, 6),
+                     efidOptional      |-> Placed(27, 4) ],
+         sent  |-> Placed(1, 30) ] >>
+
+(* Cp Clear All Breaches By Efid Or Underlier Request Message writes every byte where the model places it, and reads it from there *)
+LayoutCpClearAllBreachesByEfidOrUnderlierRequestMessage ==
+    \A at \in DOMAIN LaidCpClearAllBreachesByEfidOrUnderlierRequestMessage :
+        LET laid == LaidCpClearAllBreachesByEfidOrUnderlierRequestMessage[at]
+            read == DecodeCpClearAllBreachesByEfidOrUnderlierRequestMessage(laid.sent)
+        IN  /\ EncodeCpClearAllBreachesByEfidOrUnderlierRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Active Risk Acknowledge All Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidActiveRiskAcknowledgeAllRequestMessage ==
+    << [ value |-> [ clordid   |-> Placed(1, 20),
+                     underlier |-> Placed(21, 6),
+                     efid      |-> Placed(27, 4) ],
+         sent  |-> Placed(1, 30) ] >>
+
+(* Active Risk Acknowledge All Request Message writes every byte where the model places it, and reads it from there *)
+LayoutActiveRiskAcknowledgeAllRequestMessage ==
+    \A at \in DOMAIN LaidActiveRiskAcknowledgeAllRequestMessage :
+        LET laid == LaidActiveRiskAcknowledgeAllRequestMessage[at]
+            read == DecodeActiveRiskAcknowledgeAllRequestMessage(laid.sent)
+        IN  /\ EncodeActiveRiskAcknowledgeAllRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Client Sbe Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidClientSbeMessage ==
+    LET first ==
+            [ blockLength   |-> Placed(1, 2),
+              schemaId      |-> Placed(4, 1),
+              version       |-> Placed(5, 2),
+              clientPayload |-> [tag |-> RiskSettingsQueryMessageCode, body |-> LaidRiskSettingsQueryMessage[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 2) \o <<1>> \o Placed(4, 3) \o LaidRiskSettingsQueryMessage[1].sent ],
+       [ value |-> [first EXCEPT !.clientPayload = [tag |-> ActiveRiskThresholdChangeRequestMessageCode, body |-> LaidActiveRiskThresholdChangeRequestMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<2>> \o Placed(4, 3) \o LaidActiveRiskThresholdChangeRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.clientPayload = [tag |-> ActiveRiskAcknowledgementRequestMessageCode, body |-> LaidActiveRiskAcknowledgementRequestMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<3>> \o Placed(4, 3) \o LaidActiveRiskAcknowledgementRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.clientPayload = [tag |-> CpVolumeThresholdChangeRequestMessageCode, body |-> LaidCpVolumeThresholdChangeRequestMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<4>> \o Placed(4, 3) \o LaidCpVolumeThresholdChangeRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.clientPayload = [tag |-> CpExecutedNotionalThresholdChangeRequestMessageCode, body |-> LaidCpExecutedNotionalThresholdChangeRequestMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<5>> \o Placed(4, 3) \o LaidCpExecutedNotionalThresholdChangeRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.clientPayload = [tag |-> CpTotalExecutionsThresholdChangeRequestMessageCode, body |-> LaidCpTotalExecutionsThresholdChangeRequestMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<6>> \o Placed(4, 3) \o LaidCpTotalExecutionsThresholdChangeRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.clientPayload = [tag |-> CpPercentOutstandingContractsThresholdChangeRequestMessageCode, body |-> LaidCpPercentOutstandingContractsThresholdChangeRequestMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<7>> \o Placed(4, 3) \o LaidCpPercentOutstandingContractsThresholdChangeRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.clientPayload = [tag |-> CpBreachCountThresholdChangeRequestMessageCode, body |-> LaidCpBreachCountThresholdChangeRequestMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<8>> \o Placed(4, 3) \o LaidCpBreachCountThresholdChangeRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.clientPayload = [tag |-> ManualCpBreachTriggerRequestMessageCode, body |-> LaidManualCpBreachTriggerRequestMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<9>> \o Placed(4, 3) \o LaidManualCpBreachTriggerRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.clientPayload = [tag |-> CpClearBreachRequestMessageCode, body |-> LaidCpClearBreachRequestMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<10>> \o Placed(4, 3) \o LaidCpClearBreachRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.clientPayload = [tag |-> SingleOrderAllowIsoOrdersChangeRequestMessageCode, body |-> LaidSingleOrderAllowIsoOrdersChangeRequestMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<11>> \o Placed(4, 3) \o LaidSingleOrderAllowIsoOrdersChangeRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.clientPayload = [tag |-> SingleOrderAllowOrdersInCrossedMarketChangeRequestMessageCode, body |-> LaidSingleOrderAllowOrdersInCrossedMarketChangeRequestMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<12>> \o Placed(4, 3) \o LaidSingleOrderAllowOrdersInCrossedMarketChangeRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.clientPayload = [tag |-> SingleOrderMaxNotionalChangeRequestMessageCode, body |-> LaidSingleOrderMaxNotionalChangeRequestMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<13>> \o Placed(4, 3) \o LaidSingleOrderMaxNotionalChangeRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.clientPayload = [tag |-> SingleOrderMaxContractsChangeRequestMessageCode, body |-> LaidSingleOrderMaxContractsChangeRequestMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<14>> \o Placed(4, 3) \o LaidSingleOrderMaxContractsChangeRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.clientPayload = [tag |-> SingleOrderAllowMarketOrdersChangeRequestMessageCode, body |-> LaidSingleOrderAllowMarketOrdersChangeRequestMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<15>> \o Placed(4, 3) \o LaidSingleOrderAllowMarketOrdersChangeRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.clientPayload = [tag |-> SingleOrderRestrictedUnderlierChangeRequestMessageCode, body |-> LaidSingleOrderRestrictedUnderlierChangeRequestMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<16>> \o Placed(4, 3) \o LaidSingleOrderRestrictedUnderlierChangeRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.clientPayload = [tag |-> CpGrossNotionalThresholdChangeRequestMessageCode, body |-> LaidCpGrossNotionalThresholdChangeRequestMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<18>> \o Placed(4, 3) \o LaidCpGrossNotionalThresholdChangeRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.clientPayload = [tag |-> CpMarketOrderGrossNotionalThresholdChangeRequestMessageCode, body |-> LaidCpMarketOrderGrossNotionalThresholdChangeRequestMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<19>> \o Placed(4, 3) \o LaidCpMarketOrderGrossNotionalThresholdChangeRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.clientPayload = [tag |-> CpNetNotionalThresholdChangeRequestMessageCode, body |-> LaidCpNetNotionalThresholdChangeRequestMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<20>> \o Placed(4, 3) \o LaidCpNetNotionalThresholdChangeRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.clientPayload = [tag |-> CpMarketOrderNetNotionalThresholdChangeRequestMessageCode, body |-> LaidCpMarketOrderNetNotionalThresholdChangeRequestMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<21>> \o Placed(4, 3) \o LaidCpMarketOrderNetNotionalThresholdChangeRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.clientPayload = [tag |-> CpDuplicateOrderThresholdChangeRequestMessageCode, body |-> LaidCpDuplicateOrderThresholdChangeRequestMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<22>> \o Placed(4, 3) \o LaidCpDuplicateOrderThresholdChangeRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.clientPayload = [tag |-> CpOrderRateThresholdChangeRequestMessageCode, body |-> LaidCpOrderRateThresholdChangeRequestMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<23>> \o Placed(4, 3) \o LaidCpOrderRateThresholdChangeRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.clientPayload = [tag |-> CpClearAllBreachesRequestMessageCode, body |-> LaidCpClearAllBreachesRequestMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<24>> \o Placed(4, 3) \o LaidCpClearAllBreachesRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.clientPayload = [tag |-> CpClearAllBreachesByEfidOrUnderlierRequestMessageCode, body |-> LaidCpClearAllBreachesByEfidOrUnderlierRequestMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<25>> \o Placed(4, 3) \o LaidCpClearAllBreachesByEfidOrUnderlierRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.clientPayload = [tag |-> ActiveRiskAcknowledgeAllRequestMessageCode, body |-> LaidActiveRiskAcknowledgeAllRequestMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<26>> \o Placed(4, 3) \o LaidActiveRiskAcknowledgeAllRequestMessage[1].sent ] >>
+
+(* Client Sbe Message writes every byte where the model places it, and reads it from there *)
+LayoutClientSbeMessage ==
+    \A at \in DOMAIN LaidClientSbeMessage :
+        LET laid == LaidClientSbeMessage[at]
+            read == DecodeClientSbeMessage(laid.sent)
+        IN  /\ EncodeClientSbeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Unsequenced Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidUnsequencedMessage ==
+    << [ value |-> [ clientSbeMessage |-> LaidClientSbeMessage[1].value ],
+         sent  |-> LaidClientSbeMessage[1].sent ] >>
+
+(* Unsequenced Message writes every byte where the model places it, and reads it from there *)
+LayoutUnsequencedMessage ==
+    \A at \in DOMAIN LaidUnsequencedMessage :
+        LET laid == LaidUnsequencedMessage[at]
+            read == DecodeUnsequencedMessage(laid.sent)
+        IN  /\ EncodeUnsequencedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Client Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidClientPacket ==
+    LET first ==
+            [ messageLength |-> 515,
+              clientData    |-> [tag |-> HeartbeatMessageCode, body |-> [empty |-> 0]] ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<0, 2, 3>> ],
+       [ value |-> [first EXCEPT !.clientData = [tag |-> LoginRequestMessageCode, body |-> LaidLoginRequestMessage[1].value]],
+         sent  |-> <<100, 2, 3>> \o LaidLoginRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.clientData = [tag |-> ReplayRequestMessageCode, body |-> LaidReplayRequestMessage[1].value]],
+         sent  |-> <<101, 2, 3>> \o LaidReplayRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.clientData = [tag |-> ReplayAllRequestMessageCode, body |-> LaidReplayAllRequestMessage[1].value]],
+         sent  |-> <<102, 2, 3>> \o LaidReplayAllRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.clientData = [tag |-> StreamRequestMessageCode, body |-> LaidStreamRequestMessage[1].value]],
+         sent  |-> <<103, 2, 3>> \o LaidStreamRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.clientData = [tag |-> UnsequencedMessageCode, body |-> LaidUnsequencedMessage[1].value]],
+         sent  |-> <<104, 2, 3>> \o LaidUnsequencedMessage[1].sent ] >>
+
+(* Client Packet writes every byte where the model places it, and reads it from there *)
+LayoutClientPacket ==
+    \A at \in DOMAIN LaidClientPacket :
+        LET laid == LaidClientPacket[at]
+            read == DecodeClientPacket(laid.sent)
+        IN  /\ EncodeClientPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

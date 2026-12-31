@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -1522,6 +1523,365 @@ SelectsPayload ==
         LET sent == EncodePayload(message)
             read == DecodePayload(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* The same bytes, each holding which 256 its position is in *)
+Paged(first, width) == [index \in 1 .. width |-> (first + index - 2) \div 256]
+
+(* Polling Data Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidPollingDataMessage ==
+    << [ value |-> [ currentTime1MinuteInterval |-> Placed(1, 4),
+                     endKeyword                 |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Polling Data Message writes every byte where the model places it, and reads it from there *)
+LayoutPollingDataMessage ==
+    \A at \in DOMAIN LaidPollingDataMessage :
+        LET laid == LaidPollingDataMessage[at]
+            read == DecodePollingDataMessage(laid.sent)
+        IN  /\ EncodePollingDataMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Securities Quote Mm Lp Quotes Included 3 Level Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSecuritiesQuoteMmLpQuotesIncluded3LevelMessage ==
+    << [ value |-> [ messageSequenceNumber                          |-> Placed(1, 4),
+                     boardId                                        |-> Placed(5, 2),
+                     sessionId                                      |-> Placed(7, 2),
+                     isinCode                                       |-> Placed(9, 12),
+                     aDesignatedNumberForAnIssueFromKrx             |-> Placed(21, 4),
+                     processingTimeOfTradingSystem                  |-> Placed(25, 12),
+                     askLevel1Price                                 |-> Placed(37, 8),
+                     bidLevel1Price                                 |-> Placed(45, 8),
+                     askLevel1Volume                                |-> Placed(53, 8),
+                     bidLevel1Volume                                |-> Placed(61, 8),
+                     lpAskLevel1Volume                              |-> Placed(69, 8),
+                     lpBidLevel1Volume                              |-> Placed(77, 8),
+                     askLevel2Price                                 |-> Placed(85, 8),
+                     bidLevel2Price                                 |-> Placed(93, 8),
+                     askLevel2Volume                                |-> Placed(101, 8),
+                     bidLevel2Volume                                |-> Placed(109, 8),
+                     lpAskLevel2Volume                              |-> Placed(117, 8),
+                     lpBidLevel2Volume                              |-> Placed(125, 8),
+                     askLevel3Price                                 |-> Placed(133, 8),
+                     bidLevel3Price                                 |-> Placed(141, 8),
+                     askLevel3Volume                                |-> Placed(149, 8),
+                     bidLevel3Volume                                |-> Placed(157, 8),
+                     lpAskLevel3Volume                              |-> Placed(165, 8),
+                     lpBidLevel3Volume                              |-> Placed(173, 8),
+                     totalAskVolume                                 |-> Placed(181, 8),
+                     totalBidVolume                                 |-> Placed(189, 8),
+                     estimatedTradingPrice                          |-> Placed(197, 8),
+                     estimatedTradingVolume                         |-> Placed(205, 8),
+                     midPrice                                       |-> Placed(213, 8),
+                     totalMidPriceAskVolumeTotalAskVolumeOnMidPrice |-> Placed(221, 8),
+                     totalMidPriceBidVolumeTotalBidVolumeOnMidPrice |-> Placed(229, 8),
+                     endKeyword                                     |-> Placed(237, 4) ],
+         sent  |-> Placed(1, 240) ] >>
+
+(* Securities Quote Mm Lp Quotes Included 3 Level Message writes every byte where the model places it, and reads it from there *)
+LayoutSecuritiesQuoteMmLpQuotesIncluded3LevelMessage ==
+    \A at \in DOMAIN LaidSecuritiesQuoteMmLpQuotesIncluded3LevelMessage :
+        LET laid == LaidSecuritiesQuoteMmLpQuotesIncluded3LevelMessage[at]
+            read == DecodeSecuritiesQuoteMmLpQuotesIncluded3LevelMessage(laid.sent)
+        IN  /\ EncodeSecuritiesQuoteMmLpQuotesIncluded3LevelMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Securities Order Filled Plus Quote Mm Lp Quotes Included 3 Level Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSecuritiesOrderFilledPlusQuoteMmLpQuotesIncluded3LevelMessage ==
+    LET first ==
+            [ messageSequenceNumber                          |-> Placed(1, 4),
+              boardId                                        |-> Placed(5, 2),
+              sessionId                                      |-> Placed(7, 2),
+              isinCode                                       |-> Placed(9, 12),
+              aDesignatedNumberForAnIssueFromKrx             |-> Placed(21, 4),
+              processingTimeOfTradingSystem                  |-> Placed(25, 12),
+              priceChangeAgainstPreviousDay                  |-> Placed(37, 1),
+              aPriceChangeAgainstThePreviousDay              |-> Placed(38, 8),
+              tradingPrice                                   |-> Placed(46, 8),
+              tradingVolume                                  |-> Placed(54, 8),
+              openingPrice                                   |-> Placed(62, 8),
+              todaysHigh                                     |-> Placed(70, 8),
+              todaysLow                                      |-> Placed(78, 8),
+              accumulatedTradingVolume                       |-> Placed(86, 8),
+              accumulatedTradingValue                        |-> Placed(94, 16),
+              finalAskBidTypeCode                            |-> Placed(110, 1),
+              lpHoldingQuantity                              |-> Placed(111, 8),
+              askLevel1Price                                 |-> Placed(119, 8),
+              bidLevel1Price                                 |-> Placed(127, 8),
+              askLevel1Volume                                |-> Placed(135, 8),
+              bidLevel1Volume                                |-> Placed(143, 8),
+              lpAskLevel1Volume                              |-> Placed(151, 8),
+              lpBidLevel1Volume                              |-> Placed(159, 8),
+              askLevel2Price                                 |-> Placed(167, 8),
+              bidLevel2Price                                 |-> Placed(175, 8),
+              askLevel2Volume                                |-> Placed(183, 8),
+              bidLevel2Volume                                |-> Placed(191, 8),
+              lpAskLevel2Volume                              |-> Placed(199, 8),
+              lpBidLevel2Volume                              |-> Placed(207, 8),
+              askLevel3Price                                 |-> Placed(215, 8),
+              bidLevel3Price                                 |-> Placed(223, 8),
+              askLevel3Volume                                |-> Placed(231, 8),
+              bidLevel3Volume                                |-> Placed(239, 8),
+              lpAskLevel3Volume                              |-> Placed(247, 8),
+              lpBidLevel3Volume                              |-> Placed(255, 8),
+              totalAskVolumeLevel10                          |-> Placed(263, 8),
+              totalBidVolumeLevel10                          |-> Placed(271, 8),
+              midPrice                                       |-> Placed(279, 8),
+              totalMidPriceAskVolumeTotalAskVolumeOnMidPrice |-> Placed(287, 8),
+              totalMidPriceBidVolumeTotalBidVolumeOnMidPrice |-> Placed(295, 8),
+              endKeyword                                     |-> Placed(303, 4) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 306) ],
+       [ value |-> [first EXCEPT !.messageSequenceNumber = Paged(1, 4), !.boardId = Paged(5, 2), !.sessionId = Paged(7, 2), !.isinCode = Paged(9, 12), !.aDesignatedNumberForAnIssueFromKrx = Paged(21, 4), !.processingTimeOfTradingSystem = Paged(25, 12), !.priceChangeAgainstPreviousDay = Paged(37, 1), !.aPriceChangeAgainstThePreviousDay = Paged(38, 8), !.tradingPrice = Paged(46, 8), !.tradingVolume = Paged(54, 8), !.openingPrice = Paged(62, 8), !.todaysHigh = Paged(70, 8), !.todaysLow = Paged(78, 8), !.accumulatedTradingVolume = Paged(86, 8), !.accumulatedTradingValue = Paged(94, 16), !.finalAskBidTypeCode = Paged(110, 1), !.lpHoldingQuantity = Paged(111, 8), !.askLevel1Price = Paged(119, 8), !.bidLevel1Price = Paged(127, 8), !.askLevel1Volume = Paged(135, 8), !.bidLevel1Volume = Paged(143, 8), !.lpAskLevel1Volume = Paged(151, 8), !.lpBidLevel1Volume = Paged(159, 8), !.askLevel2Price = Paged(167, 8), !.bidLevel2Price = Paged(175, 8), !.askLevel2Volume = Paged(183, 8), !.bidLevel2Volume = Paged(191, 8), !.lpAskLevel2Volume = Paged(199, 8), !.lpBidLevel2Volume = Paged(207, 8), !.askLevel3Price = Paged(215, 8), !.bidLevel3Price = Paged(223, 8), !.askLevel3Volume = Paged(231, 8), !.bidLevel3Volume = Paged(239, 8), !.lpAskLevel3Volume = Paged(247, 8), !.lpBidLevel3Volume = Paged(255, 8), !.totalAskVolumeLevel10 = Paged(263, 8), !.totalBidVolumeLevel10 = Paged(271, 8), !.midPrice = Paged(279, 8), !.totalMidPriceAskVolumeTotalAskVolumeOnMidPrice = Paged(287, 8), !.totalMidPriceBidVolumeTotalBidVolumeOnMidPrice = Paged(295, 8), !.endKeyword = Paged(303, 4)],
+         sent  |-> Paged(1, 306) ] >>
+
+(* Securities Order Filled Plus Quote Mm Lp Quotes Included 3 Level Message writes every byte where the model places it, and reads it from there *)
+LayoutSecuritiesOrderFilledPlusQuoteMmLpQuotesIncluded3LevelMessage ==
+    \A at \in DOMAIN LaidSecuritiesOrderFilledPlusQuoteMmLpQuotesIncluded3LevelMessage :
+        LET laid == LaidSecuritiesOrderFilledPlusQuoteMmLpQuotesIncluded3LevelMessage[at]
+            read == DecodeSecuritiesOrderFilledPlusQuoteMmLpQuotesIncluded3LevelMessage(laid.sent)
+        IN  /\ EncodeSecuritiesOrderFilledPlusQuoteMmLpQuotesIncluded3LevelMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market Operation Ts Plus Quote Mm Lp Quotes Included 3 Level Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketOperationTsPlusQuoteMmLpQuotesIncluded3LevelMessage ==
+    LET first ==
+            [ messageSequenceNumber                          |-> Placed(1, 4),
+              boardId                                        |-> Placed(5, 2),
+              sessionId                                      |-> Placed(7, 2),
+              isinCode                                       |-> Placed(9, 12),
+              aDesignatedNumberForAnIssueFromKrx             |-> Placed(21, 4),
+              processingTimeOfTradingSystem                  |-> Placed(25, 12),
+              boardEventId                                   |-> Placed(37, 3),
+              startTimeOfABoardEvent                         |-> Placed(40, 9),
+              boardEventGroupCode                            |-> Placed(49, 4),
+              tradingHaltReasonCode                          |-> Placed(53, 3),
+              askLevel1Price                                 |-> Placed(56, 8),
+              bidLevel1Price                                 |-> Placed(64, 8),
+              askLevel1Volume                                |-> Placed(72, 8),
+              bidLevel1Volume                                |-> Placed(80, 8),
+              lpAskLevel1Volume                              |-> Placed(88, 8),
+              lpBidLevel1Volume                              |-> Placed(96, 8),
+              askLevel2Price                                 |-> Placed(104, 8),
+              bidLevel2Price                                 |-> Placed(112, 8),
+              askLevel2Volume                                |-> Placed(120, 8),
+              bidLevel2Volume                                |-> Placed(128, 8),
+              lpAskLevel2Volume                              |-> Placed(136, 8),
+              lpBidLevel2Volume                              |-> Placed(144, 8),
+              askLevel3Price                                 |-> Placed(152, 8),
+              bidLevel3Price                                 |-> Placed(160, 8),
+              askLevel3Volume                                |-> Placed(168, 8),
+              bidLevel3Volume                                |-> Placed(176, 8),
+              lpAskLevel3Volume                              |-> Placed(184, 8),
+              lpBidLevel3Volume                              |-> Placed(192, 8),
+              totalAskVolumeLevel10                          |-> Placed(200, 8),
+              totalBidVolumeLevel10                          |-> Placed(208, 8),
+              estimatedTradingPrice                          |-> Placed(216, 8),
+              estimatedTradingVolume                         |-> Placed(224, 8),
+              midPrice                                       |-> Placed(232, 8),
+              totalMidPriceAskVolumeTotalAskVolumeOnMidPrice |-> Placed(240, 8),
+              totalMidPriceBidVolumeTotalBidVolumeOnMidPrice |-> Placed(248, 8),
+              endKeyword                                     |-> Placed(256, 4) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 259) ],
+       [ value |-> [first EXCEPT !.messageSequenceNumber = Paged(1, 4), !.boardId = Paged(5, 2), !.sessionId = Paged(7, 2), !.isinCode = Paged(9, 12), !.aDesignatedNumberForAnIssueFromKrx = Paged(21, 4), !.processingTimeOfTradingSystem = Paged(25, 12), !.boardEventId = Paged(37, 3), !.startTimeOfABoardEvent = Paged(40, 9), !.boardEventGroupCode = Paged(49, 4), !.tradingHaltReasonCode = Paged(53, 3), !.askLevel1Price = Paged(56, 8), !.bidLevel1Price = Paged(64, 8), !.askLevel1Volume = Paged(72, 8), !.bidLevel1Volume = Paged(80, 8), !.lpAskLevel1Volume = Paged(88, 8), !.lpBidLevel1Volume = Paged(96, 8), !.askLevel2Price = Paged(104, 8), !.bidLevel2Price = Paged(112, 8), !.askLevel2Volume = Paged(120, 8), !.bidLevel2Volume = Paged(128, 8), !.lpAskLevel2Volume = Paged(136, 8), !.lpBidLevel2Volume = Paged(144, 8), !.askLevel3Price = Paged(152, 8), !.bidLevel3Price = Paged(160, 8), !.askLevel3Volume = Paged(168, 8), !.bidLevel3Volume = Paged(176, 8), !.lpAskLevel3Volume = Paged(184, 8), !.lpBidLevel3Volume = Paged(192, 8), !.totalAskVolumeLevel10 = Paged(200, 8), !.totalBidVolumeLevel10 = Paged(208, 8), !.estimatedTradingPrice = Paged(216, 8), !.estimatedTradingVolume = Paged(224, 8), !.midPrice = Paged(232, 8), !.totalMidPriceAskVolumeTotalAskVolumeOnMidPrice = Paged(240, 8), !.totalMidPriceBidVolumeTotalBidVolumeOnMidPrice = Paged(248, 8), !.endKeyword = Paged(256, 4)],
+         sent  |-> Paged(1, 259) ] >>
+
+(* Market Operation Ts Plus Quote Mm Lp Quotes Included 3 Level Message writes every byte where the model places it, and reads it from there *)
+LayoutMarketOperationTsPlusQuoteMmLpQuotesIncluded3LevelMessage ==
+    \A at \in DOMAIN LaidMarketOperationTsPlusQuoteMmLpQuotesIncluded3LevelMessage :
+        LET laid == LaidMarketOperationTsPlusQuoteMmLpQuotesIncluded3LevelMessage[at]
+            read == DecodeMarketOperationTsPlusQuoteMmLpQuotesIncluded3LevelMessage(laid.sent)
+        IN  /\ EncodeMarketOperationTsPlusQuoteMmLpQuotesIncluded3LevelMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Securities Order Filled Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSecuritiesOrderFilledMessage ==
+    << [ value |-> [ messageSequenceNumber              |-> Placed(1, 4),
+                     boardId                            |-> Placed(5, 2),
+                     sessionId                          |-> Placed(7, 2),
+                     isinCode                           |-> Placed(9, 12),
+                     aDesignatedNumberForAnIssueFromKrx |-> Placed(21, 4),
+                     processingTimeOfTradingSystem      |-> Placed(25, 12),
+                     priceChangeAgainstPreviousDay      |-> Placed(37, 1),
+                     aPriceChangeAgainstThePreviousDay  |-> Placed(38, 8),
+                     tradingPrice                       |-> Placed(46, 8),
+                     tradingVolume                      |-> Placed(54, 8),
+                     openingPrice                       |-> Placed(62, 8),
+                     todaysHigh                         |-> Placed(70, 8),
+                     todaysLow                          |-> Placed(78, 8),
+                     accumulatedTradingVolume           |-> Placed(86, 8),
+                     accumulatedTradingValue            |-> Placed(94, 16),
+                     finalAskBidTypeCode                |-> Placed(110, 1),
+                     lpHoldingQuantity                  |-> Placed(111, 8),
+                     theBestAsk                         |-> Placed(119, 8),
+                     theBestBid                         |-> Placed(127, 8),
+                     endKeyword                         |-> Placed(135, 4) ],
+         sent  |-> Placed(1, 138) ] >>
+
+(* Securities Order Filled Message writes every byte where the model places it, and reads it from there *)
+LayoutSecuritiesOrderFilledMessage ==
+    \A at \in DOMAIN LaidSecuritiesOrderFilledMessage :
+        LET laid == LaidSecuritiesOrderFilledMessage[at]
+            read == DecodeSecuritiesOrderFilledMessage(laid.sent)
+        IN  /\ EncodeSecuritiesOrderFilledMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market Operation Ts Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketOperationTsMessage ==
+    << [ value |-> [ messageSequenceNumber              |-> Placed(1, 4),
+                     boardId                            |-> Placed(5, 2),
+                     sessionId                          |-> Placed(7, 2),
+                     isinCode                           |-> Placed(9, 12),
+                     aDesignatedNumberForAnIssueFromKrx |-> Placed(21, 4),
+                     processingTimeOfTradingSystem      |-> Placed(25, 12),
+                     boardEventId                       |-> Placed(37, 3),
+                     startTimeOfABoardEvent             |-> Placed(40, 9),
+                     boardEventGroupCode                |-> Placed(49, 4),
+                     tradingHaltReasonCode              |-> Placed(53, 3),
+                     endKeyword                         |-> Placed(56, 4) ],
+         sent  |-> Placed(1, 59) ] >>
+
+(* Market Operation Ts Message writes every byte where the model places it, and reads it from there *)
+LayoutMarketOperationTsMessage ==
+    \A at \in DOMAIN LaidMarketOperationTsMessage :
+        LET laid == LaidMarketOperationTsMessage[at]
+            read == DecodeMarketOperationTsMessage(laid.sent)
+        IN  /\ EncodeMarketOperationTsMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Issue Closing Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidIssueClosingMessage ==
+    << [ value |-> [ messageSequenceNumber                                    |-> Placed(1, 4),
+                     boardId                                                  |-> Placed(5, 2),
+                     isinCode                                                 |-> Placed(7, 12),
+                     aDesignatedNumberForAnIssueFromKrx                       |-> Placed(19, 4),
+                     closingPrice                                             |-> Placed(23, 8),
+                     closingPriceTypeCode                                     |-> Placed(31, 1),
+                     upperLimitPriceOnTheSinglePriceTradeInTheOffHoursSession |-> Placed(32, 8),
+                     lowerLimitPriceOnTheSinglePriceTradeInTheOffHoursSession |-> Placed(40, 8),
+                     closingPriceWeightedStockPriceAverage                    |-> Placed(48, 8),
+                     closingPriceBasePriceOfBuyIn                             |-> Placed(56, 8),
+                     closingPriceUpperLimitOfBuyIn                            |-> Placed(64, 8),
+                     closingPriceLowerLimitOfBuyIn                            |-> Placed(72, 8),
+                     endKeyword                                               |-> Placed(80, 4) ],
+         sent  |-> Placed(1, 83) ] >>
+
+(* Issue Closing Message writes every byte where the model places it, and reads it from there *)
+LayoutIssueClosingMessage ==
+    \A at \in DOMAIN LaidIssueClosingMessage :
+        LET laid == LaidIssueClosingMessage[at]
+            read == DecodeIssueClosingMessage(laid.sent)
+        IN  /\ EncodeIssueClosingMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Triggering Removing Vi Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTriggeringRemovingViMessage ==
+    << [ value |-> [ messageSequenceNumber              |-> Placed(1, 4),
+                     boardId                            |-> Placed(5, 2),
+                     isinCode                           |-> Placed(7, 12),
+                     aDesignatedNumberForAnIssueFromKrx |-> Placed(19, 4),
+                     processingTimeOfTradingSystem      |-> Placed(23, 12),
+                     theTimeEndingVi                    |-> Placed(35, 9),
+                     viStatusCode                       |-> Placed(44, 1),
+                     viTypeCode                         |-> Placed(45, 1),
+                     aBasePriceToTriggerStaticVi        |-> Placed(46, 8),
+                     aBasePriceToTriggerDynamicVi       |-> Placed(54, 8),
+                     viTriggeringPrice                  |-> Placed(62, 8),
+                     disparateRatioToTriggerStaticVi    |-> Placed(70, 8),
+                     disparateRatioToTriggerDynamicVi   |-> Placed(78, 8),
+                     endKeyword                         |-> Placed(86, 4) ],
+         sent  |-> Placed(1, 89) ] >>
+
+(* Triggering Removing Vi Message writes every byte where the model places it, and reads it from there *)
+LayoutTriggeringRemovingViMessage ==
+    \A at \in DOMAIN LaidTriggeringRemovingViMessage :
+        LET laid == LaidTriggeringRemovingViMessage[at]
+            read == DecodeTriggeringRemovingViMessage(laid.sent)
+        IN  /\ EncodeTriggeringRemovingViMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Closing Price Trading Quote Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidClosingPriceTradingQuoteMessage ==
+    << [ value |-> [ messageSequenceNumber              |-> Placed(1, 4),
+                     boardId                            |-> Placed(5, 2),
+                     isinCode                           |-> Placed(7, 12),
+                     aDesignatedNumberForAnIssueFromKrx |-> Placed(19, 4),
+                     totalAskVolume                     |-> Placed(23, 8),
+                     totalBidVolume                     |-> Placed(31, 8),
+                     endKeyword                         |-> Placed(39, 4) ],
+         sent  |-> Placed(1, 42) ] >>
+
+(* Closing Price Trading Quote Message writes every byte where the model places it, and reads it from there *)
+LayoutClosingPriceTradingQuoteMessage ==
+    \A at \in DOMAIN LaidClosingPriceTradingQuoteMessage :
+        LET laid == LaidClosingPriceTradingQuoteMessage[at]
+            read == DecodeClosingPriceTradingQuoteMessage(laid.sent)
+        IN  /\ EncodeClosingPriceTradingQuoteMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    << [ value |-> [ payload |-> [tag |-> PollingDataMessageCode, body |-> LaidPollingDataMessage[1].value] ],
+         sent  |-> <<73, 50, 53, 48, 48>> \o LaidPollingDataMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesQuoteMmLpQuotesIncluded3LevelMessageCode, body |-> LaidSecuritiesQuoteMmLpQuotesIncluded3LevelMessage[1].value] ],
+         sent  |-> <<66, 55, 53, 51, 83>> \o LaidSecuritiesQuoteMmLpQuotesIncluded3LevelMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesOrderFilledPlusQuoteMmLpQuotesIncluded3LevelMessageCode, body |-> LaidSecuritiesOrderFilledPlusQuoteMmLpQuotesIncluded3LevelMessage[1].value] ],
+         sent  |-> <<71, 55, 53, 51, 83>> \o LaidSecuritiesOrderFilledPlusQuoteMmLpQuotesIncluded3LevelMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> MarketOperationTsPlusQuoteMmLpQuotesIncluded3LevelMessageCode, body |-> LaidMarketOperationTsPlusQuoteMmLpQuotesIncluded3LevelMessage[1].value] ],
+         sent  |-> <<82, 49, 53, 51, 83>> \o LaidMarketOperationTsPlusQuoteMmLpQuotesIncluded3LevelMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecuritiesOrderFilledMessageCode, body |-> LaidSecuritiesOrderFilledMessage[1].value] ],
+         sent  |-> <<65, 51, 53, 51, 83>> \o LaidSecuritiesOrderFilledMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> MarketOperationTsMessageCode, body |-> LaidMarketOperationTsMessage[1].value] ],
+         sent  |-> <<65, 55, 53, 51, 83>> \o LaidMarketOperationTsMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> IssueClosingMessageCode, body |-> LaidIssueClosingMessage[1].value] ],
+         sent  |-> <<65, 54, 53, 51, 83>> \o LaidIssueClosingMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> TriggeringRemovingViMessageCode, body |-> LaidTriggeringRemovingViMessage[1].value] ],
+         sent  |-> <<82, 56, 53, 51, 83>> \o LaidTriggeringRemovingViMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> ClosingPriceTradingQuoteMessageCode, body |-> LaidClosingPriceTradingQuoteMessage[1].value] ],
+         sent  |-> <<69, 49, 53, 51, 83>> \o LaidClosingPriceTradingQuoteMessage[1].sent ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

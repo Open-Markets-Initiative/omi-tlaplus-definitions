@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -2420,6 +2421,807 @@ FramesServerRakeTcpMessage ==
     \A message \in CheckedServerRakeTcpMessage :
         LET bytes == EncodeServerRakeTcpMessage(message)
         IN  DecodeUIntLE(SubSeq(bytes, 1, 2)) = Len(bytes) - 2
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Debug Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDebugMessage ==
+    << [ value |-> [ text |-> Placed(1, 3) ],
+         sent  |-> Placed(1, 3) ] >>
+
+(* Debug Message writes every byte where the model places it, and reads it from there *)
+LayoutDebugMessage ==
+    \A at \in DOMAIN LaidDebugMessage :
+        LET laid == LaidDebugMessage[at]
+            read == DecodeDebugMessage(laid.sent)
+        IN  /\ EncodeDebugMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Logon Response Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLogonResponseMessage ==
+    << [ value |-> [ session                    |-> Placed(1, 8),
+                     nextSequenceNumber         |-> Placed(9, 8),
+                     highestKnownSequenceNumber |-> Placed(17, 8),
+                     logonResponseCode          |-> Placed(25, 1),
+                     numberStreamIds            |-> Placed(26, 1),
+                     instance                   |-> Placed(27, 4) ],
+         sent  |-> Placed(1, 30) ] >>
+
+(* Logon Response Message writes every byte where the model places it, and reads it from there *)
+LayoutLogonResponseMessage ==
+    \A at \in DOMAIN LaidLogonResponseMessage :
+        LET laid == LaidLogonResponseMessage[at]
+            read == DecodeLogonResponseMessage(laid.sent)
+        IN  /\ EncodeLogonResponseMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trading Session Status Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradingSessionStatusMessage ==
+    LET first ==
+            [ tradingSessionStatusPresenceBits          |-> 3,
+              transactTime                              |-> Placed(2, 8),
+              marketHoursState                          |-> Placed(10, 1),
+              sessionTradingState                       |-> Placed(11, 1),
+              tradingSessionStatusOperationalHaltReason |-> <<Placed(12, 1)>>,
+              tradingSessionStatusRegulatoryHaltReason  |-> <<Placed(13, 1)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<3>> \o Placed(2, 12) ],
+       [ value |-> [first EXCEPT !.tradingSessionStatusPresenceBits = 0, !.tradingSessionStatusOperationalHaltReason = << >>, !.tradingSessionStatusRegulatoryHaltReason = << >>],
+         sent  |-> <<0>> \o Placed(2, 10) ],
+       [ value |-> [first EXCEPT !.tradingSessionStatusPresenceBits = 1, !.tradingSessionStatusRegulatoryHaltReason = << >>],
+         sent  |-> <<1>> \o Placed(2, 11) ],
+       [ value |-> [first EXCEPT !.tradingSessionStatusPresenceBits = 2, !.tradingSessionStatusOperationalHaltReason = << >>, !.tradingSessionStatusRegulatoryHaltReason = <<Placed(12, 1)>>],
+         sent  |-> <<2>> \o Placed(2, 11) ] >>
+
+(* Trading Session Status Message writes every byte where the model places it, and reads it from there *)
+LayoutTradingSessionStatusMessage ==
+    \A at \in DOMAIN LaidTradingSessionStatusMessage :
+        LET laid == LaidTradingSessionStatusMessage[at]
+            read == DecodeTradingSessionStatusMessage(laid.sent)
+        IN  /\ EncodeTradingSessionStatusMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Define Symbol Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDefineSymbolMessageTail ==
+    << [ value |-> [ listingMarket |-> Placed(1, 1) ],
+         sent  |-> Placed(1, 1) ] >>
+
+(* Define Symbol Message writes every byte where the model places it, and reads it from there *)
+LayoutDefineSymbolMessageTail ==
+    \A at \in DOMAIN LaidDefineSymbolMessageTail :
+        LET laid == LaidDefineSymbolMessageTail[at]
+            read == DecodeDefineSymbolMessageTail(laid.sent)
+        IN  /\ EncodeDefineSymbolMessageTail(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Define Symbol Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDefineSymbolMessage ==
+    LET first ==
+            [ transactTime            |-> Placed(1, 8),
+              symbolId                |-> Placed(9, 2),
+              symbol                  |-> Placed(11, 8),
+              suffix                  |-> Placed(19, 8),
+              matchingEngineId        |-> Placed(27, 1),
+              defineSymbolBitFields   |-> Placed(28, 1),
+              lotSize                 |-> Placed(29, 4),
+              defineSymbolMessageTail |-> [there |-> TRUE, value |-> LaidDefineSymbolMessageTail[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 32) \o LaidDefineSymbolMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.defineSymbolMessageTail = WithoutDefineSymbolMessageTail],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Define Symbol Message writes every byte where the model places it, and reads it from there *)
+LayoutDefineSymbolMessage ==
+    \A at \in DOMAIN LaidDefineSymbolMessage :
+        LET laid == LaidDefineSymbolMessage[at]
+            read == DecodeDefineSymbolMessage(laid.sent)
+        IN  /\ EncodeDefineSymbolMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Symbol Status Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSymbolStatusMessage ==
+    LET first ==
+            [ symbolStatusPresenceBits          |-> 3,
+              transactTime                      |-> Placed(2, 8),
+              symbolId                          |-> Placed(10, 2),
+              symbolTradingState                |-> Placed(12, 1),
+              shortSaleRestrictionState         |-> Placed(13, 1),
+              symbolStatusOperationalHaltReason |-> <<Placed(14, 1)>>,
+              symbolStatusRegulatoryHaltReason  |-> <<Placed(15, 1)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<3>> \o Placed(2, 14) ],
+       [ value |-> [first EXCEPT !.symbolStatusPresenceBits = 0, !.symbolStatusOperationalHaltReason = << >>, !.symbolStatusRegulatoryHaltReason = << >>],
+         sent  |-> <<0>> \o Placed(2, 12) ],
+       [ value |-> [first EXCEPT !.symbolStatusPresenceBits = 1, !.symbolStatusRegulatoryHaltReason = << >>],
+         sent  |-> <<1>> \o Placed(2, 13) ],
+       [ value |-> [first EXCEPT !.symbolStatusPresenceBits = 2, !.symbolStatusOperationalHaltReason = << >>, !.symbolStatusRegulatoryHaltReason = <<Placed(14, 1)>>],
+         sent  |-> <<2>> \o Placed(2, 13) ] >>
+
+(* Symbol Status Message writes every byte where the model places it, and reads it from there *)
+LayoutSymbolStatusMessage ==
+    \A at \in DOMAIN LaidSymbolStatusMessage :
+        LET laid == LaidSymbolStatusMessage[at]
+            read == DecodeSymbolStatusMessage(laid.sent)
+        IN  /\ EncodeSymbolStatusMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Limit Order Accepted Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLimitOrderAcceptedMessage ==
+    LET first ==
+            [ limitOrderAcceptedPresenceBits          |-> 32767,
+              transactTime                            |-> Placed(5, 8),
+              orderId                                 |-> Placed(13, 8),
+              clOrdId                                 |-> Placed(21, 8),
+              orderQty                                |-> Placed(29, 4),
+              limitOrderAcceptedBitFields             |-> Placed(33, 4),
+              symbolId                                |-> Placed(37, 2),
+              price                                   |-> Placed(39, 8),
+              limitOrderAcceptedSelfMatchScope        |-> <<Placed(47, 1)>>,
+              limitOrderAcceptedSelfMatchInstruction  |-> <<Placed(48, 1)>>,
+              limitOrderAcceptedPriceSlideInstruction |-> <<Placed(49, 1)>>,
+              limitOrderAcceptedMinQty                |-> <<Placed(50, 4)>>,
+              limitOrderAcceptedMaxFloorQty           |-> <<Placed(54, 4)>>,
+              limitOrderAcceptedMaxReplenishQtyRange  |-> <<Placed(58, 4)>>,
+              limitOrderAcceptedMaxReplenishTimeRange |-> <<Placed(62, 8)>>,
+              limitOrderAcceptedReferencePriceTarget  |-> <<Placed(70, 2)>>,
+              limitOrderAcceptedExpireTime            |-> <<Placed(72, 8)>>,
+              limitOrderAcceptedUserData              |-> <<Placed(80, 8)>>,
+              limitOrderAcceptedMpid                  |-> <<Placed(88, 4)>>,
+              limitOrderAcceptedMemberGroup           |-> <<Placed(92, 2)>>,
+              limitOrderAcceptedLocateBroker          |-> <<Placed(94, 4)>>,
+              limitOrderAcceptedRankPrice             |-> <<Placed(98, 8)>>,
+              limitOrderAcceptedDisplayPrice          |-> <<Placed(106, 8)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<255, 127, 0, 0>> \o Placed(5, 109) ],
+       [ value |-> [first EXCEPT !.limitOrderAcceptedPresenceBits = 0, !.limitOrderAcceptedSelfMatchScope = << >>, !.limitOrderAcceptedSelfMatchInstruction = << >>, !.limitOrderAcceptedPriceSlideInstruction = << >>, !.limitOrderAcceptedMinQty = << >>, !.limitOrderAcceptedMaxFloorQty = << >>, !.limitOrderAcceptedMaxReplenishQtyRange = << >>, !.limitOrderAcceptedMaxReplenishTimeRange = << >>, !.limitOrderAcceptedReferencePriceTarget = << >>, !.limitOrderAcceptedExpireTime = << >>, !.limitOrderAcceptedUserData = << >>, !.limitOrderAcceptedMpid = << >>, !.limitOrderAcceptedMemberGroup = << >>, !.limitOrderAcceptedLocateBroker = << >>, !.limitOrderAcceptedRankPrice = << >>, !.limitOrderAcceptedDisplayPrice = << >>],
+         sent  |-> <<0, 0, 0, 0>> \o Placed(5, 42) ],
+       [ value |-> [first EXCEPT !.limitOrderAcceptedPresenceBits = 21845, !.limitOrderAcceptedSelfMatchInstruction = << >>, !.limitOrderAcceptedPriceSlideInstruction = <<Placed(48, 1)>>, !.limitOrderAcceptedMinQty = << >>, !.limitOrderAcceptedMaxFloorQty = <<Placed(49, 4)>>, !.limitOrderAcceptedMaxReplenishQtyRange = << >>, !.limitOrderAcceptedMaxReplenishTimeRange = <<Placed(53, 8)>>, !.limitOrderAcceptedReferencePriceTarget = << >>, !.limitOrderAcceptedExpireTime = <<Placed(61, 8)>>, !.limitOrderAcceptedUserData = << >>, !.limitOrderAcceptedMpid = <<Placed(69, 4)>>, !.limitOrderAcceptedMemberGroup = << >>, !.limitOrderAcceptedLocateBroker = <<Placed(73, 4)>>, !.limitOrderAcceptedRankPrice = << >>, !.limitOrderAcceptedDisplayPrice = <<Placed(77, 8)>>],
+         sent  |-> <<85, 85, 0, 0>> \o Placed(5, 80) ],
+       [ value |-> [first EXCEPT !.limitOrderAcceptedPresenceBits = 26214, !.limitOrderAcceptedSelfMatchScope = << >>, !.limitOrderAcceptedSelfMatchInstruction = <<Placed(47, 1)>>, !.limitOrderAcceptedPriceSlideInstruction = <<Placed(48, 1)>>, !.limitOrderAcceptedMinQty = << >>, !.limitOrderAcceptedMaxFloorQty = << >>, !.limitOrderAcceptedMaxReplenishQtyRange = <<Placed(49, 4)>>, !.limitOrderAcceptedMaxReplenishTimeRange = <<Placed(53, 8)>>, !.limitOrderAcceptedReferencePriceTarget = << >>, !.limitOrderAcceptedExpireTime = << >>, !.limitOrderAcceptedUserData = <<Placed(61, 8)>>, !.limitOrderAcceptedMpid = <<Placed(69, 4)>>, !.limitOrderAcceptedMemberGroup = << >>, !.limitOrderAcceptedLocateBroker = << >>, !.limitOrderAcceptedRankPrice = <<Placed(73, 8)>>, !.limitOrderAcceptedDisplayPrice = <<Placed(81, 8)>>],
+         sent  |-> <<102, 102, 0, 0>> \o Placed(5, 84) ],
+       [ value |-> [first EXCEPT !.limitOrderAcceptedPresenceBits = 30840, !.limitOrderAcceptedSelfMatchScope = << >>, !.limitOrderAcceptedSelfMatchInstruction = << >>, !.limitOrderAcceptedPriceSlideInstruction = << >>, !.limitOrderAcceptedMinQty = <<Placed(47, 4)>>, !.limitOrderAcceptedMaxFloorQty = <<Placed(51, 4)>>, !.limitOrderAcceptedMaxReplenishQtyRange = <<Placed(55, 4)>>, !.limitOrderAcceptedMaxReplenishTimeRange = <<Placed(59, 8)>>, !.limitOrderAcceptedReferencePriceTarget = << >>, !.limitOrderAcceptedExpireTime = << >>, !.limitOrderAcceptedUserData = << >>, !.limitOrderAcceptedMpid = << >>, !.limitOrderAcceptedMemberGroup = <<Placed(67, 2)>>, !.limitOrderAcceptedLocateBroker = <<Placed(69, 4)>>, !.limitOrderAcceptedRankPrice = <<Placed(73, 8)>>, !.limitOrderAcceptedDisplayPrice = <<Placed(81, 8)>>],
+         sent  |-> <<120, 120, 0, 0>> \o Placed(5, 84) ],
+       [ value |-> [first EXCEPT !.limitOrderAcceptedPresenceBits = 32640, !.limitOrderAcceptedSelfMatchScope = << >>, !.limitOrderAcceptedSelfMatchInstruction = << >>, !.limitOrderAcceptedPriceSlideInstruction = << >>, !.limitOrderAcceptedMinQty = << >>, !.limitOrderAcceptedMaxFloorQty = << >>, !.limitOrderAcceptedMaxReplenishQtyRange = << >>, !.limitOrderAcceptedMaxReplenishTimeRange = << >>, !.limitOrderAcceptedReferencePriceTarget = <<Placed(47, 2)>>, !.limitOrderAcceptedExpireTime = <<Placed(49, 8)>>, !.limitOrderAcceptedUserData = <<Placed(57, 8)>>, !.limitOrderAcceptedMpid = <<Placed(65, 4)>>, !.limitOrderAcceptedMemberGroup = <<Placed(69, 2)>>, !.limitOrderAcceptedLocateBroker = <<Placed(71, 4)>>, !.limitOrderAcceptedRankPrice = <<Placed(75, 8)>>, !.limitOrderAcceptedDisplayPrice = <<Placed(83, 8)>>],
+         sent  |-> <<128, 127, 0, 0>> \o Placed(5, 86) ] >>
+
+(* Limit Order Accepted Message writes every byte where the model places it, and reads it from there *)
+LayoutLimitOrderAcceptedMessage ==
+    \A at \in DOMAIN LaidLimitOrderAcceptedMessage :
+        LET laid == LaidLimitOrderAcceptedMessage[at]
+            read == DecodeLimitOrderAcceptedMessage(laid.sent)
+        IN  /\ EncodeLimitOrderAcceptedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Limit Order Rejected Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLimitOrderRejectedMessage ==
+    LET first ==
+            [ limitOrderRejectedPresenceBits          |-> 8191,
+              transactTime                            |-> Placed(5, 8),
+              clOrdId                                 |-> Placed(13, 8),
+              orderQty                                |-> Placed(21, 4),
+              limitOrderRejectedBitFields             |-> Placed(25, 4),
+              symbolId                                |-> Placed(29, 2),
+              price                                   |-> Placed(31, 8),
+              limitOrderRejectedReason                |-> Placed(39, 1),
+              limitOrderRejectedSelfMatchScope        |-> <<Placed(40, 1)>>,
+              limitOrderRejectedSelfMatchInstruction  |-> <<Placed(41, 1)>>,
+              limitOrderRejectedPriceSlideInstruction |-> <<Placed(42, 1)>>,
+              limitOrderRejectedMinQty                |-> <<Placed(43, 4)>>,
+              limitOrderRejectedMaxFloorQty           |-> <<Placed(47, 4)>>,
+              limitOrderRejectedMaxReplenishQtyRange  |-> <<Placed(51, 4)>>,
+              limitOrderRejectedMaxReplenishTimeRange |-> <<Placed(55, 8)>>,
+              limitOrderRejectedReferencePriceTarget  |-> <<Placed(63, 2)>>,
+              limitOrderRejectedExpireTime            |-> <<Placed(65, 8)>>,
+              limitOrderRejectedUserData              |-> <<Placed(73, 8)>>,
+              limitOrderRejectedMpid                  |-> <<Placed(81, 4)>>,
+              limitOrderRejectedMemberGroup           |-> <<Placed(85, 2)>>,
+              limitOrderRejectedLocateBroker          |-> <<Placed(87, 4)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<255, 31, 0, 0>> \o Placed(5, 86) ],
+       [ value |-> [first EXCEPT !.limitOrderRejectedPresenceBits = 0, !.limitOrderRejectedSelfMatchScope = << >>, !.limitOrderRejectedSelfMatchInstruction = << >>, !.limitOrderRejectedPriceSlideInstruction = << >>, !.limitOrderRejectedMinQty = << >>, !.limitOrderRejectedMaxFloorQty = << >>, !.limitOrderRejectedMaxReplenishQtyRange = << >>, !.limitOrderRejectedMaxReplenishTimeRange = << >>, !.limitOrderRejectedReferencePriceTarget = << >>, !.limitOrderRejectedExpireTime = << >>, !.limitOrderRejectedUserData = << >>, !.limitOrderRejectedMpid = << >>, !.limitOrderRejectedMemberGroup = << >>, !.limitOrderRejectedLocateBroker = << >>],
+         sent  |-> <<0, 0, 0, 0>> \o Placed(5, 35) ],
+       [ value |-> [first EXCEPT !.limitOrderRejectedPresenceBits = 5461, !.limitOrderRejectedSelfMatchInstruction = << >>, !.limitOrderRejectedPriceSlideInstruction = <<Placed(41, 1)>>, !.limitOrderRejectedMinQty = << >>, !.limitOrderRejectedMaxFloorQty = <<Placed(42, 4)>>, !.limitOrderRejectedMaxReplenishQtyRange = << >>, !.limitOrderRejectedMaxReplenishTimeRange = <<Placed(46, 8)>>, !.limitOrderRejectedReferencePriceTarget = << >>, !.limitOrderRejectedExpireTime = <<Placed(54, 8)>>, !.limitOrderRejectedUserData = << >>, !.limitOrderRejectedMpid = <<Placed(62, 4)>>, !.limitOrderRejectedMemberGroup = << >>, !.limitOrderRejectedLocateBroker = <<Placed(66, 4)>>],
+         sent  |-> <<85, 21, 0, 0>> \o Placed(5, 65) ],
+       [ value |-> [first EXCEPT !.limitOrderRejectedPresenceBits = 1638, !.limitOrderRejectedSelfMatchScope = << >>, !.limitOrderRejectedSelfMatchInstruction = <<Placed(40, 1)>>, !.limitOrderRejectedPriceSlideInstruction = <<Placed(41, 1)>>, !.limitOrderRejectedMinQty = << >>, !.limitOrderRejectedMaxFloorQty = << >>, !.limitOrderRejectedMaxReplenishQtyRange = <<Placed(42, 4)>>, !.limitOrderRejectedMaxReplenishTimeRange = <<Placed(46, 8)>>, !.limitOrderRejectedReferencePriceTarget = << >>, !.limitOrderRejectedExpireTime = << >>, !.limitOrderRejectedUserData = <<Placed(54, 8)>>, !.limitOrderRejectedMpid = <<Placed(62, 4)>>, !.limitOrderRejectedMemberGroup = << >>, !.limitOrderRejectedLocateBroker = << >>],
+         sent  |-> <<102, 6, 0, 0>> \o Placed(5, 61) ],
+       [ value |-> [first EXCEPT !.limitOrderRejectedPresenceBits = 6264, !.limitOrderRejectedSelfMatchScope = << >>, !.limitOrderRejectedSelfMatchInstruction = << >>, !.limitOrderRejectedPriceSlideInstruction = << >>, !.limitOrderRejectedMinQty = <<Placed(40, 4)>>, !.limitOrderRejectedMaxFloorQty = <<Placed(44, 4)>>, !.limitOrderRejectedMaxReplenishQtyRange = <<Placed(48, 4)>>, !.limitOrderRejectedMaxReplenishTimeRange = <<Placed(52, 8)>>, !.limitOrderRejectedReferencePriceTarget = << >>, !.limitOrderRejectedExpireTime = << >>, !.limitOrderRejectedUserData = << >>, !.limitOrderRejectedMpid = << >>, !.limitOrderRejectedMemberGroup = <<Placed(60, 2)>>, !.limitOrderRejectedLocateBroker = <<Placed(62, 4)>>],
+         sent  |-> <<120, 24, 0, 0>> \o Placed(5, 61) ],
+       [ value |-> [first EXCEPT !.limitOrderRejectedPresenceBits = 8064, !.limitOrderRejectedSelfMatchScope = << >>, !.limitOrderRejectedSelfMatchInstruction = << >>, !.limitOrderRejectedPriceSlideInstruction = << >>, !.limitOrderRejectedMinQty = << >>, !.limitOrderRejectedMaxFloorQty = << >>, !.limitOrderRejectedMaxReplenishQtyRange = << >>, !.limitOrderRejectedMaxReplenishTimeRange = << >>, !.limitOrderRejectedReferencePriceTarget = <<Placed(40, 2)>>, !.limitOrderRejectedExpireTime = <<Placed(42, 8)>>, !.limitOrderRejectedUserData = <<Placed(50, 8)>>, !.limitOrderRejectedMpid = <<Placed(58, 4)>>, !.limitOrderRejectedMemberGroup = <<Placed(62, 2)>>, !.limitOrderRejectedLocateBroker = <<Placed(64, 4)>>],
+         sent  |-> <<128, 31, 0, 0>> \o Placed(5, 63) ] >>
+
+(* Limit Order Rejected Message writes every byte where the model places it, and reads it from there *)
+LayoutLimitOrderRejectedMessage ==
+    \A at \in DOMAIN LaidLimitOrderRejectedMessage :
+        LET laid == LaidLimitOrderRejectedMessage[at]
+            read == DecodeLimitOrderRejectedMessage(laid.sent)
+        IN  /\ EncodeLimitOrderRejectedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market Order Accepted Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketOrderAcceptedMessage ==
+    LET first ==
+            [ marketOrderAcceptedPresenceBits         |-> 63,
+              transactTime                            |-> Placed(3, 8),
+              orderId                                 |-> Placed(11, 8),
+              clOrdId                                 |-> Placed(19, 8),
+              orderQty                                |-> Placed(27, 4),
+              marketOrderAcceptedBitFields            |-> Placed(31, 2),
+              symbolId                                |-> Placed(33, 2),
+              marketOrderAcceptedSelfMatchScope       |-> <<Placed(35, 1)>>,
+              marketOrderAcceptedSelfMatchInstruction |-> <<Placed(36, 1)>>,
+              marketOrderAcceptedUserData             |-> <<Placed(37, 8)>>,
+              marketOrderAcceptedMpid                 |-> <<Placed(45, 4)>>,
+              marketOrderAcceptedMemberGroup          |-> <<Placed(49, 2)>>,
+              marketOrderAcceptedLocateBroker         |-> <<Placed(51, 4)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<63, 0>> \o Placed(3, 52) ],
+       [ value |-> [first EXCEPT !.marketOrderAcceptedPresenceBits = 0, !.marketOrderAcceptedSelfMatchScope = << >>, !.marketOrderAcceptedSelfMatchInstruction = << >>, !.marketOrderAcceptedUserData = << >>, !.marketOrderAcceptedMpid = << >>, !.marketOrderAcceptedMemberGroup = << >>, !.marketOrderAcceptedLocateBroker = << >>],
+         sent  |-> <<0, 0>> \o Placed(3, 32) ],
+       [ value |-> [first EXCEPT !.marketOrderAcceptedPresenceBits = 21, !.marketOrderAcceptedSelfMatchInstruction = << >>, !.marketOrderAcceptedUserData = <<Placed(36, 8)>>, !.marketOrderAcceptedMpid = << >>, !.marketOrderAcceptedMemberGroup = <<Placed(44, 2)>>, !.marketOrderAcceptedLocateBroker = << >>],
+         sent  |-> <<21, 0>> \o Placed(3, 43) ],
+       [ value |-> [first EXCEPT !.marketOrderAcceptedPresenceBits = 38, !.marketOrderAcceptedSelfMatchScope = << >>, !.marketOrderAcceptedSelfMatchInstruction = <<Placed(35, 1)>>, !.marketOrderAcceptedUserData = <<Placed(36, 8)>>, !.marketOrderAcceptedMpid = << >>, !.marketOrderAcceptedMemberGroup = << >>, !.marketOrderAcceptedLocateBroker = <<Placed(44, 4)>>],
+         sent  |-> <<38, 0>> \o Placed(3, 45) ],
+       [ value |-> [first EXCEPT !.marketOrderAcceptedPresenceBits = 56, !.marketOrderAcceptedSelfMatchScope = << >>, !.marketOrderAcceptedSelfMatchInstruction = << >>, !.marketOrderAcceptedUserData = << >>, !.marketOrderAcceptedMpid = <<Placed(35, 4)>>, !.marketOrderAcceptedMemberGroup = <<Placed(39, 2)>>, !.marketOrderAcceptedLocateBroker = <<Placed(41, 4)>>],
+         sent  |-> <<56, 0>> \o Placed(3, 42) ] >>
+
+(* Market Order Accepted Message writes every byte where the model places it, and reads it from there *)
+LayoutMarketOrderAcceptedMessage ==
+    \A at \in DOMAIN LaidMarketOrderAcceptedMessage :
+        LET laid == LaidMarketOrderAcceptedMessage[at]
+            read == DecodeMarketOrderAcceptedMessage(laid.sent)
+        IN  /\ EncodeMarketOrderAcceptedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market Order Rejected Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketOrderRejectedMessage ==
+    LET first ==
+            [ marketOrderRejectedPresenceBits         |-> 63,
+              transactTime                            |-> Placed(3, 8),
+              clOrdId                                 |-> Placed(11, 8),
+              orderQty                                |-> Placed(19, 4),
+              marketOrderRejectedBitFields            |-> Placed(23, 2),
+              symbolId                                |-> Placed(25, 2),
+              marketOrderRejectedReason               |-> Placed(27, 1),
+              marketOrderRejectedSelfMatchScope       |-> <<Placed(28, 1)>>,
+              marketOrderRejectedSelfMatchInstruction |-> <<Placed(29, 1)>>,
+              marketOrderRejectedUserData             |-> <<Placed(30, 8)>>,
+              marketOrderRejectedMpid                 |-> <<Placed(38, 4)>>,
+              marketOrderRejectedMemberGroup          |-> <<Placed(42, 2)>>,
+              marketOrderRejectedLocateBroker         |-> <<Placed(44, 4)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<63, 0>> \o Placed(3, 45) ],
+       [ value |-> [first EXCEPT !.marketOrderRejectedPresenceBits = 0, !.marketOrderRejectedSelfMatchScope = << >>, !.marketOrderRejectedSelfMatchInstruction = << >>, !.marketOrderRejectedUserData = << >>, !.marketOrderRejectedMpid = << >>, !.marketOrderRejectedMemberGroup = << >>, !.marketOrderRejectedLocateBroker = << >>],
+         sent  |-> <<0, 0>> \o Placed(3, 25) ],
+       [ value |-> [first EXCEPT !.marketOrderRejectedPresenceBits = 21, !.marketOrderRejectedSelfMatchInstruction = << >>, !.marketOrderRejectedUserData = <<Placed(29, 8)>>, !.marketOrderRejectedMpid = << >>, !.marketOrderRejectedMemberGroup = <<Placed(37, 2)>>, !.marketOrderRejectedLocateBroker = << >>],
+         sent  |-> <<21, 0>> \o Placed(3, 36) ],
+       [ value |-> [first EXCEPT !.marketOrderRejectedPresenceBits = 38, !.marketOrderRejectedSelfMatchScope = << >>, !.marketOrderRejectedSelfMatchInstruction = <<Placed(28, 1)>>, !.marketOrderRejectedUserData = <<Placed(29, 8)>>, !.marketOrderRejectedMpid = << >>, !.marketOrderRejectedMemberGroup = << >>, !.marketOrderRejectedLocateBroker = <<Placed(37, 4)>>],
+         sent  |-> <<38, 0>> \o Placed(3, 38) ],
+       [ value |-> [first EXCEPT !.marketOrderRejectedPresenceBits = 56, !.marketOrderRejectedSelfMatchScope = << >>, !.marketOrderRejectedSelfMatchInstruction = << >>, !.marketOrderRejectedUserData = << >>, !.marketOrderRejectedMpid = <<Placed(28, 4)>>, !.marketOrderRejectedMemberGroup = <<Placed(32, 2)>>, !.marketOrderRejectedLocateBroker = <<Placed(34, 4)>>],
+         sent  |-> <<56, 0>> \o Placed(3, 35) ] >>
+
+(* Market Order Rejected Message writes every byte where the model places it, and reads it from there *)
+LayoutMarketOrderRejectedMessage ==
+    \A at \in DOMAIN LaidMarketOrderRejectedMessage :
+        LET laid == LaidMarketOrderRejectedMessage[at]
+            read == DecodeMarketOrderRejectedMessage(laid.sent)
+        IN  /\ EncodeMarketOrderRejectedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Canceled Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderCanceledMessage ==
+    << [ value |-> [ transactTime |-> Placed(1, 8),
+                     orderId      |-> Placed(9, 8),
+                     origClOrdId  |-> Placed(17, 8),
+                     cancelReason |-> Placed(25, 1) ],
+         sent  |-> Placed(1, 25) ] >>
+
+(* Order Canceled Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderCanceledMessage ==
+    \A at \in DOMAIN LaidOrderCanceledMessage :
+        LET laid == LaidOrderCanceledMessage[at]
+            read == DecodeOrderCanceledMessage(laid.sent)
+        IN  /\ EncodeOrderCanceledMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Cancel Rejected Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidCancelRejectedMessage ==
+    << [ value |-> [ transactTime         |-> Placed(1, 8),
+                     origClOrdId          |-> Placed(9, 8),
+                     cancelRejectedReason |-> Placed(17, 1) ],
+         sent  |-> Placed(1, 17) ] >>
+
+(* Cancel Rejected Message writes every byte where the model places it, and reads it from there *)
+LayoutCancelRejectedMessage ==
+    \A at \in DOMAIN LaidCancelRejectedMessage :
+        LET laid == LaidCancelRejectedMessage[at]
+            read == DecodeCancelRejectedMessage(laid.sent)
+        IN  /\ EncodeCancelRejectedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Modified Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderModifiedMessage ==
+    LET first ==
+            [ orderModifiedPresenceBits |-> 7,
+              transactTime              |-> Placed(2, 8),
+              orderId                   |-> Placed(10, 8),
+              clOrdId                   |-> Placed(18, 8),
+              origClOrdId               |-> Placed(26, 8),
+              leavesQty                 |-> Placed(34, 4),
+              orderModifiedOrderQty     |-> <<Placed(38, 4)>>,
+              orderModifiedBitFields    |-> <<Placed(42, 1)>>,
+              orderModifiedLocateBroker |-> <<Placed(43, 4)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<7>> \o Placed(2, 45) ],
+       [ value |-> [first EXCEPT !.orderModifiedPresenceBits = 0, !.orderModifiedOrderQty = << >>, !.orderModifiedBitFields = << >>, !.orderModifiedLocateBroker = << >>],
+         sent  |-> <<0>> \o Placed(2, 36) ],
+       [ value |-> [first EXCEPT !.orderModifiedPresenceBits = 5, !.orderModifiedBitFields = << >>, !.orderModifiedLocateBroker = <<Placed(42, 4)>>],
+         sent  |-> <<5>> \o Placed(2, 44) ],
+       [ value |-> [first EXCEPT !.orderModifiedPresenceBits = 6, !.orderModifiedOrderQty = << >>, !.orderModifiedBitFields = <<Placed(38, 1)>>, !.orderModifiedLocateBroker = <<Placed(39, 4)>>],
+         sent  |-> <<6>> \o Placed(2, 41) ] >>
+
+(* Order Modified Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderModifiedMessage ==
+    \A at \in DOMAIN LaidOrderModifiedMessage :
+        LET laid == LaidOrderModifiedMessage[at]
+            read == DecodeOrderModifiedMessage(laid.sent)
+        IN  /\ EncodeOrderModifiedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Modify Rejected Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidModifyRejectedMessage ==
+    LET first ==
+            [ modifyRejectedPresenceBits |-> 7,
+              transactTime               |-> Placed(2, 8),
+              clOrdId                    |-> Placed(10, 8),
+              origClOrdId                |-> Placed(18, 8),
+              modifyRejectedReason       |-> Placed(26, 1),
+              modifyRejectedOrderQty     |-> <<Placed(27, 4)>>,
+              modifyRejectedBitFields    |-> <<Placed(31, 1)>>,
+              modifyRejectedLocateBroker |-> <<Placed(32, 4)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<7>> \o Placed(2, 34) ],
+       [ value |-> [first EXCEPT !.modifyRejectedPresenceBits = 0, !.modifyRejectedOrderQty = << >>, !.modifyRejectedBitFields = << >>, !.modifyRejectedLocateBroker = << >>],
+         sent  |-> <<0>> \o Placed(2, 25) ],
+       [ value |-> [first EXCEPT !.modifyRejectedPresenceBits = 5, !.modifyRejectedBitFields = << >>, !.modifyRejectedLocateBroker = <<Placed(31, 4)>>],
+         sent  |-> <<5>> \o Placed(2, 33) ],
+       [ value |-> [first EXCEPT !.modifyRejectedPresenceBits = 6, !.modifyRejectedOrderQty = << >>, !.modifyRejectedBitFields = <<Placed(27, 1)>>, !.modifyRejectedLocateBroker = <<Placed(28, 4)>>],
+         sent  |-> <<6>> \o Placed(2, 30) ] >>
+
+(* Modify Rejected Message writes every byte where the model places it, and reads it from there *)
+LayoutModifyRejectedMessage ==
+    \A at \in DOMAIN LaidModifyRejectedMessage :
+        LET laid == LaidModifyRejectedMessage[at]
+            read == DecodeModifyRejectedMessage(laid.sent)
+        IN  /\ EncodeModifyRejectedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Replaced Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderReplacedMessage ==
+    LET first ==
+            [ orderReplacedPresenceBits          |-> 1023,
+              transactTime                       |-> Placed(3, 8),
+              orderId                            |-> Placed(11, 8),
+              clOrdId                            |-> Placed(19, 8),
+              origClOrdId                        |-> Placed(27, 8),
+              orderReplacedBitFields             |-> Placed(35, 2),
+              leavesQty                          |-> Placed(37, 4),
+              orderReplacedPrice                 |-> <<Placed(41, 8)>>,
+              orderReplacedOrderQty              |-> <<Placed(49, 4)>>,
+              orderReplacedMaxFloorQty           |-> <<Placed(53, 4)>>,
+              orderReplacedSelfMatchScope        |-> <<Placed(57, 1)>>,
+              orderReplacedSelfMatchInstruction  |-> <<Placed(58, 1)>>,
+              orderReplacedPriceSlideInstruction |-> <<Placed(59, 1)>>,
+              orderReplacedReferencePriceTarget  |-> <<Placed(60, 2)>>,
+              orderReplacedLocateBroker          |-> <<Placed(62, 4)>>,
+              orderReplacedRankPrice             |-> <<Placed(66, 8)>>,
+              orderReplacedDisplayPrice          |-> <<Placed(74, 8)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<255, 3>> \o Placed(3, 79) ],
+       [ value |-> [first EXCEPT !.orderReplacedPresenceBits = 0, !.orderReplacedPrice = << >>, !.orderReplacedOrderQty = << >>, !.orderReplacedMaxFloorQty = << >>, !.orderReplacedSelfMatchScope = << >>, !.orderReplacedSelfMatchInstruction = << >>, !.orderReplacedPriceSlideInstruction = << >>, !.orderReplacedReferencePriceTarget = << >>, !.orderReplacedLocateBroker = << >>, !.orderReplacedRankPrice = << >>, !.orderReplacedDisplayPrice = << >>],
+         sent  |-> <<0, 0>> \o Placed(3, 38) ],
+       [ value |-> [first EXCEPT !.orderReplacedPresenceBits = 341, !.orderReplacedOrderQty = << >>, !.orderReplacedMaxFloorQty = <<Placed(49, 4)>>, !.orderReplacedSelfMatchScope = << >>, !.orderReplacedSelfMatchInstruction = <<Placed(53, 1)>>, !.orderReplacedPriceSlideInstruction = << >>, !.orderReplacedReferencePriceTarget = <<Placed(54, 2)>>, !.orderReplacedLocateBroker = << >>, !.orderReplacedRankPrice = <<Placed(56, 8)>>, !.orderReplacedDisplayPrice = << >>],
+         sent  |-> <<85, 1>> \o Placed(3, 61) ],
+       [ value |-> [first EXCEPT !.orderReplacedPresenceBits = 614, !.orderReplacedPrice = << >>, !.orderReplacedOrderQty = <<Placed(41, 4)>>, !.orderReplacedMaxFloorQty = <<Placed(45, 4)>>, !.orderReplacedSelfMatchScope = << >>, !.orderReplacedSelfMatchInstruction = << >>, !.orderReplacedPriceSlideInstruction = <<Placed(49, 1)>>, !.orderReplacedReferencePriceTarget = <<Placed(50, 2)>>, !.orderReplacedLocateBroker = << >>, !.orderReplacedRankPrice = << >>, !.orderReplacedDisplayPrice = <<Placed(52, 8)>>],
+         sent  |-> <<102, 2>> \o Placed(3, 57) ],
+       [ value |-> [first EXCEPT !.orderReplacedPresenceBits = 120, !.orderReplacedPrice = << >>, !.orderReplacedOrderQty = << >>, !.orderReplacedMaxFloorQty = << >>, !.orderReplacedSelfMatchScope = <<Placed(41, 1)>>, !.orderReplacedSelfMatchInstruction = <<Placed(42, 1)>>, !.orderReplacedPriceSlideInstruction = <<Placed(43, 1)>>, !.orderReplacedReferencePriceTarget = <<Placed(44, 2)>>, !.orderReplacedLocateBroker = << >>, !.orderReplacedRankPrice = << >>, !.orderReplacedDisplayPrice = << >>],
+         sent  |-> <<120, 0>> \o Placed(3, 43) ],
+       [ value |-> [first EXCEPT !.orderReplacedPresenceBits = 896, !.orderReplacedPrice = << >>, !.orderReplacedOrderQty = << >>, !.orderReplacedMaxFloorQty = << >>, !.orderReplacedSelfMatchScope = << >>, !.orderReplacedSelfMatchInstruction = << >>, !.orderReplacedPriceSlideInstruction = << >>, !.orderReplacedReferencePriceTarget = << >>, !.orderReplacedLocateBroker = <<Placed(41, 4)>>, !.orderReplacedRankPrice = <<Placed(45, 8)>>, !.orderReplacedDisplayPrice = <<Placed(53, 8)>>],
+         sent  |-> <<128, 3>> \o Placed(3, 58) ] >>
+
+(* Order Replaced Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderReplacedMessage ==
+    \A at \in DOMAIN LaidOrderReplacedMessage :
+        LET laid == LaidOrderReplacedMessage[at]
+            read == DecodeOrderReplacedMessage(laid.sent)
+        IN  /\ EncodeOrderReplacedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Replace Rejected Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidReplaceRejectedMessage ==
+    LET first ==
+            [ replaceRejectedPresenceBits          |-> 255,
+              transactTime                         |-> Placed(3, 8),
+              clOrdId                              |-> Placed(11, 8),
+              origClOrdId                          |-> Placed(19, 8),
+              replaceRejectedBitFields             |-> Placed(27, 2),
+              replaceRejectedReason                |-> Placed(29, 1),
+              replaceRejectedPrice                 |-> <<Placed(30, 8)>>,
+              replaceRejectedOrderQty              |-> <<Placed(38, 4)>>,
+              replaceRejectedMaxFloorQty           |-> <<Placed(42, 4)>>,
+              replaceRejectedSelfMatchScope        |-> <<Placed(46, 1)>>,
+              replaceRejectedSelfMatchInstruction  |-> <<Placed(47, 1)>>,
+              replaceRejectedPriceSlideInstruction |-> <<Placed(48, 1)>>,
+              replaceRejectedReferencePriceTarget  |-> <<Placed(49, 2)>>,
+              replaceRejectedLocateBroker          |-> <<Placed(51, 4)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<255, 0>> \o Placed(3, 52) ],
+       [ value |-> [first EXCEPT !.replaceRejectedPresenceBits = 0, !.replaceRejectedPrice = << >>, !.replaceRejectedOrderQty = << >>, !.replaceRejectedMaxFloorQty = << >>, !.replaceRejectedSelfMatchScope = << >>, !.replaceRejectedSelfMatchInstruction = << >>, !.replaceRejectedPriceSlideInstruction = << >>, !.replaceRejectedReferencePriceTarget = << >>, !.replaceRejectedLocateBroker = << >>],
+         sent  |-> <<0, 0>> \o Placed(3, 27) ],
+       [ value |-> [first EXCEPT !.replaceRejectedPresenceBits = 85, !.replaceRejectedOrderQty = << >>, !.replaceRejectedMaxFloorQty = <<Placed(38, 4)>>, !.replaceRejectedSelfMatchScope = << >>, !.replaceRejectedSelfMatchInstruction = <<Placed(42, 1)>>, !.replaceRejectedPriceSlideInstruction = << >>, !.replaceRejectedReferencePriceTarget = <<Placed(43, 2)>>, !.replaceRejectedLocateBroker = << >>],
+         sent  |-> <<85, 0>> \o Placed(3, 42) ],
+       [ value |-> [first EXCEPT !.replaceRejectedPresenceBits = 102, !.replaceRejectedPrice = << >>, !.replaceRejectedOrderQty = <<Placed(30, 4)>>, !.replaceRejectedMaxFloorQty = <<Placed(34, 4)>>, !.replaceRejectedSelfMatchScope = << >>, !.replaceRejectedSelfMatchInstruction = << >>, !.replaceRejectedPriceSlideInstruction = <<Placed(38, 1)>>, !.replaceRejectedReferencePriceTarget = <<Placed(39, 2)>>, !.replaceRejectedLocateBroker = << >>],
+         sent  |-> <<102, 0>> \o Placed(3, 38) ],
+       [ value |-> [first EXCEPT !.replaceRejectedPresenceBits = 120, !.replaceRejectedPrice = << >>, !.replaceRejectedOrderQty = << >>, !.replaceRejectedMaxFloorQty = << >>, !.replaceRejectedSelfMatchScope = <<Placed(30, 1)>>, !.replaceRejectedSelfMatchInstruction = <<Placed(31, 1)>>, !.replaceRejectedPriceSlideInstruction = <<Placed(32, 1)>>, !.replaceRejectedReferencePriceTarget = <<Placed(33, 2)>>, !.replaceRejectedLocateBroker = << >>],
+         sent  |-> <<120, 0>> \o Placed(3, 32) ],
+       [ value |-> [first EXCEPT !.replaceRejectedPresenceBits = 128, !.replaceRejectedPrice = << >>, !.replaceRejectedOrderQty = << >>, !.replaceRejectedMaxFloorQty = << >>, !.replaceRejectedSelfMatchScope = << >>, !.replaceRejectedSelfMatchInstruction = << >>, !.replaceRejectedPriceSlideInstruction = << >>, !.replaceRejectedReferencePriceTarget = << >>, !.replaceRejectedLocateBroker = <<Placed(30, 4)>>],
+         sent  |-> <<128, 0>> \o Placed(3, 31) ] >>
+
+(* Replace Rejected Message writes every byte where the model places it, and reads it from there *)
+LayoutReplaceRejectedMessage ==
+    \A at \in DOMAIN LaidReplaceRejectedMessage :
+        LET laid == LaidReplaceRejectedMessage[at]
+            read == DecodeReplaceRejectedMessage(laid.sent)
+        IN  /\ EncodeReplaceRejectedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Executed Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderExecutedMessageTail ==
+    << [ value |-> [ liquidityIndicator |-> Placed(1, 1) ],
+         sent  |-> Placed(1, 1) ] >>
+
+(* Order Executed Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderExecutedMessageTail ==
+    \A at \in DOMAIN LaidOrderExecutedMessageTail :
+        LET laid == LaidOrderExecutedMessageTail[at]
+            read == DecodeOrderExecutedMessageTail(laid.sent)
+        IN  /\ EncodeOrderExecutedMessageTail(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Executed Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderExecutedMessage ==
+    LET first ==
+            [ transactTime             |-> Placed(1, 8),
+              orderId                  |-> Placed(9, 8),
+              clOrdId                  |-> Placed(17, 8),
+              execPrice                |-> Placed(25, 8),
+              execId                   |-> Placed(33, 8),
+              execQty                  |-> Placed(41, 4),
+              leavesQty                |-> Placed(45, 4),
+              orderExecutedMessageTail |-> [there |-> TRUE, value |-> LaidOrderExecutedMessageTail[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 48) \o LaidOrderExecutedMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.orderExecutedMessageTail = WithoutOrderExecutedMessageTail],
+         sent  |-> Placed(1, 48) ] >>
+
+(* Order Executed Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderExecutedMessage ==
+    \A at \in DOMAIN LaidOrderExecutedMessage :
+        LET laid == LaidOrderExecutedMessage[at]
+            read == DecodeOrderExecutedMessage(laid.sent)
+        IN  /\ EncodeOrderExecutedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Restated Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderRestatedMessage ==
+    LET first ==
+            [ orderRestatedPresenceBits |-> 7,
+              transactTime              |-> Placed(2, 8),
+              orderId                   |-> Placed(10, 8),
+              clOrdId                   |-> Placed(18, 8),
+              restatementReason         |-> Placed(26, 1),
+              orderRestatedRankPrice    |-> <<Placed(27, 8)>>,
+              orderRestatedDisplayPrice |-> <<Placed(35, 8)>>,
+              displayQty                |-> <<Placed(43, 4)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<7>> \o Placed(2, 45) ],
+       [ value |-> [first EXCEPT !.orderRestatedPresenceBits = 0, !.orderRestatedRankPrice = << >>, !.orderRestatedDisplayPrice = << >>, !.displayQty = << >>],
+         sent  |-> <<0>> \o Placed(2, 25) ],
+       [ value |-> [first EXCEPT !.orderRestatedPresenceBits = 5, !.orderRestatedDisplayPrice = << >>, !.displayQty = <<Placed(35, 4)>>],
+         sent  |-> <<5>> \o Placed(2, 37) ],
+       [ value |-> [first EXCEPT !.orderRestatedPresenceBits = 6, !.orderRestatedRankPrice = << >>, !.orderRestatedDisplayPrice = <<Placed(27, 8)>>, !.displayQty = <<Placed(35, 4)>>],
+         sent  |-> <<6>> \o Placed(2, 37) ] >>
+
+(* Order Restated Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderRestatedMessage ==
+    \A at \in DOMAIN LaidOrderRestatedMessage :
+        LET laid == LaidOrderRestatedMessage[at]
+            read == DecodeOrderRestatedMessage(laid.sent)
+        IN  /\ EncodeOrderRestatedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Self Match Prevented Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSelfMatchPreventedMessageTail ==
+    << [ value |-> [ liquidityIndicator |-> Placed(1, 1) ],
+         sent  |-> Placed(1, 1) ] >>
+
+(* Self Match Prevented Message writes every byte where the model places it, and reads it from there *)
+LayoutSelfMatchPreventedMessageTail ==
+    \A at \in DOMAIN LaidSelfMatchPreventedMessageTail :
+        LET laid == LaidSelfMatchPreventedMessageTail[at]
+            read == DecodeSelfMatchPreventedMessageTail(laid.sent)
+        IN  /\ EncodeSelfMatchPreventedMessageTail(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Self Match Prevented Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSelfMatchPreventedMessage ==
+    LET first ==
+            [ transactTime                  |-> Placed(1, 8),
+              orderId                       |-> Placed(9, 8),
+              clOrdId                       |-> Placed(17, 8),
+              execPrice                     |-> Placed(25, 8),
+              execId                        |-> Placed(33, 8),
+              execQty                       |-> Placed(41, 4),
+              canceledQty                   |-> Placed(45, 4),
+              leavesQty                     |-> Placed(49, 4),
+              selfMatchPreventedMessageTail |-> [there |-> TRUE, value |-> LaidSelfMatchPreventedMessageTail[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 52) \o LaidSelfMatchPreventedMessageTail[1].sent ],
+       [ value |-> [first EXCEPT !.selfMatchPreventedMessageTail = WithoutSelfMatchPreventedMessageTail],
+         sent  |-> Placed(1, 52) ] >>
+
+(* Self Match Prevented Message writes every byte where the model places it, and reads it from there *)
+LayoutSelfMatchPreventedMessage ==
+    \A at \in DOMAIN LaidSelfMatchPreventedMessage :
+        LET laid == LaidSelfMatchPreventedMessage[at]
+            read == DecodeSelfMatchPreventedMessage(laid.sent)
+        IN  /\ EncodeSelfMatchPreventedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Mass Cancel Accepted Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMassCancelAcceptedMessage ==
+    LET first ==
+            [ massCancelAcceptedPresenceBits |-> 15,
+              transactTime                   |-> Placed(2, 8),
+              massCancelRequestId            |-> Placed(10, 8),
+              massCancelAcceptedScope        |-> Placed(18, 1),
+              massCancelAcceptedBitFields    |-> Placed(19, 1),
+              massCancelId                   |-> Placed(20, 8),
+              massCancelAcceptedMpid         |-> <<Placed(28, 4)>>,
+              massCancelAcceptedSenderComp   |-> <<Placed(32, 8)>>,
+              massCancelAcceptedMemberGroup  |-> <<Placed(40, 2)>>,
+              massCancelAcceptedClOrdId      |-> <<Placed(42, 8)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<15>> \o Placed(2, 48) ],
+       [ value |-> [first EXCEPT !.massCancelAcceptedPresenceBits = 0, !.massCancelAcceptedMpid = << >>, !.massCancelAcceptedSenderComp = << >>, !.massCancelAcceptedMemberGroup = << >>, !.massCancelAcceptedClOrdId = << >>],
+         sent  |-> <<0>> \o Placed(2, 26) ],
+       [ value |-> [first EXCEPT !.massCancelAcceptedPresenceBits = 5, !.massCancelAcceptedSenderComp = << >>, !.massCancelAcceptedMemberGroup = <<Placed(32, 2)>>, !.massCancelAcceptedClOrdId = << >>],
+         sent  |-> <<5>> \o Placed(2, 32) ],
+       [ value |-> [first EXCEPT !.massCancelAcceptedPresenceBits = 6, !.massCancelAcceptedMpid = << >>, !.massCancelAcceptedSenderComp = <<Placed(28, 8)>>, !.massCancelAcceptedMemberGroup = <<Placed(36, 2)>>, !.massCancelAcceptedClOrdId = << >>],
+         sent  |-> <<6>> \o Placed(2, 36) ],
+       [ value |-> [first EXCEPT !.massCancelAcceptedPresenceBits = 8, !.massCancelAcceptedMpid = << >>, !.massCancelAcceptedSenderComp = << >>, !.massCancelAcceptedMemberGroup = << >>, !.massCancelAcceptedClOrdId = <<Placed(28, 8)>>],
+         sent  |-> <<8>> \o Placed(2, 34) ] >>
+
+(* Mass Cancel Accepted Message writes every byte where the model places it, and reads it from there *)
+LayoutMassCancelAcceptedMessage ==
+    \A at \in DOMAIN LaidMassCancelAcceptedMessage :
+        LET laid == LaidMassCancelAcceptedMessage[at]
+            read == DecodeMassCancelAcceptedMessage(laid.sent)
+        IN  /\ EncodeMassCancelAcceptedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Mass Cancel Rejected Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMassCancelRejectedMessage ==
+    LET first ==
+            [ massCancelRejectedPresenceBits |-> 15,
+              transactTime                   |-> Placed(2, 8),
+              massCancelRequestId            |-> Placed(10, 8),
+              massCancelRejectedScope        |-> Placed(18, 1),
+              massCancelRejectedBitFields    |-> Placed(19, 1),
+              massCancelRejectedReason       |-> Placed(20, 1),
+              massCancelRejectedMpid         |-> <<Placed(21, 4)>>,
+              massCancelRejectedSenderComp   |-> <<Placed(25, 8)>>,
+              massCancelRejectedMemberGroup  |-> <<Placed(33, 2)>>,
+              massCancelRejectedClOrdId      |-> <<Placed(35, 8)>> ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<15>> \o Placed(2, 41) ],
+       [ value |-> [first EXCEPT !.massCancelRejectedPresenceBits = 0, !.massCancelRejectedMpid = << >>, !.massCancelRejectedSenderComp = << >>, !.massCancelRejectedMemberGroup = << >>, !.massCancelRejectedClOrdId = << >>],
+         sent  |-> <<0>> \o Placed(2, 19) ],
+       [ value |-> [first EXCEPT !.massCancelRejectedPresenceBits = 5, !.massCancelRejectedSenderComp = << >>, !.massCancelRejectedMemberGroup = <<Placed(25, 2)>>, !.massCancelRejectedClOrdId = << >>],
+         sent  |-> <<5>> \o Placed(2, 25) ],
+       [ value |-> [first EXCEPT !.massCancelRejectedPresenceBits = 6, !.massCancelRejectedMpid = << >>, !.massCancelRejectedSenderComp = <<Placed(21, 8)>>, !.massCancelRejectedMemberGroup = <<Placed(29, 2)>>, !.massCancelRejectedClOrdId = << >>],
+         sent  |-> <<6>> \o Placed(2, 29) ],
+       [ value |-> [first EXCEPT !.massCancelRejectedPresenceBits = 8, !.massCancelRejectedMpid = << >>, !.massCancelRejectedSenderComp = << >>, !.massCancelRejectedMemberGroup = << >>, !.massCancelRejectedClOrdId = <<Placed(21, 8)>>],
+         sent  |-> <<8>> \o Placed(2, 27) ] >>
+
+(* Mass Cancel Rejected Message writes every byte where the model places it, and reads it from there *)
+LayoutMassCancelRejectedMessage ==
+    \A at \in DOMAIN LaidMassCancelRejectedMessage :
+        LET laid == LaidMassCancelRejectedMessage[at]
+            read == DecodeMassCancelRejectedMessage(laid.sent)
+        IN  /\ EncodeMassCancelRejectedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Mass Cancel Result Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMassCancelResultMessage ==
+    << [ value |-> [ transactTime        |-> Placed(1, 8),
+                     massCancelRequestId |-> Placed(9, 8),
+                     massCancelId        |-> Placed(17, 8),
+                     canceledCount       |-> Placed(25, 4) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Mass Cancel Result Message writes every byte where the model places it, and reads it from there *)
+LayoutMassCancelResultMessage ==
+    \A at \in DOMAIN LaidMassCancelResultMessage :
+        LET laid == LaidMassCancelResultMessage[at]
+            read == DecodeMassCancelResultMessage(laid.sent)
+        IN  /\ EncodeMassCancelResultMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Tcp Sequenced Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTcpSequencedMessage ==
+    LET first ==
+            [ streamId         |-> Placed(1, 1),
+              sequencedMessage |-> [tag |-> TradingSessionStatusMessageCode, body |-> LaidTradingSessionStatusMessage[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 1) \o <<105>> \o LaidTradingSessionStatusMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> DefineSymbolMessageCode, body |-> LaidDefineSymbolMessage[1].value]],
+         sent  |-> Placed(1, 1) \o <<115>> \o LaidDefineSymbolMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> SymbolStatusMessageCode, body |-> LaidSymbolStatusMessage[1].value]],
+         sent  |-> Placed(1, 1) \o <<121>> \o LaidSymbolStatusMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> LimitOrderAcceptedMessageCode, body |-> LaidLimitOrderAcceptedMessage[1].value]],
+         sent  |-> Placed(1, 1) \o <<73>> \o LaidLimitOrderAcceptedMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> LimitOrderRejectedMessageCode, body |-> LaidLimitOrderRejectedMessage[1].value]],
+         sent  |-> Placed(1, 1) \o <<85>> \o LaidLimitOrderRejectedMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> MarketOrderAcceptedMessageCode, body |-> LaidMarketOrderAcceptedMessage[1].value]],
+         sent  |-> Placed(1, 1) \o <<68>> \o LaidMarketOrderAcceptedMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> MarketOrderRejectedMessageCode, body |-> LaidMarketOrderRejectedMessage[1].value]],
+         sent  |-> Placed(1, 1) \o <<84>> \o LaidMarketOrderRejectedMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> OrderCanceledMessageCode, body |-> LaidOrderCanceledMessage[1].value]],
+         sent  |-> Placed(1, 1) \o <<88>> \o LaidOrderCanceledMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> CancelRejectedMessageCode, body |-> LaidCancelRejectedMessage[1].value]],
+         sent  |-> Placed(1, 1) \o <<87>> \o LaidCancelRejectedMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> OrderModifiedMessageCode, body |-> LaidOrderModifiedMessage[1].value]],
+         sent  |-> Placed(1, 1) \o <<89>> \o LaidOrderModifiedMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> ModifyRejectedMessageCode, body |-> LaidModifyRejectedMessage[1].value]],
+         sent  |-> Placed(1, 1) \o <<78>> \o LaidModifyRejectedMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> OrderReplacedMessageCode, body |-> LaidOrderReplacedMessage[1].value]],
+         sent  |-> Placed(1, 1) \o <<74>> \o LaidOrderReplacedMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> ReplaceRejectedMessageCode, body |-> LaidReplaceRejectedMessage[1].value]],
+         sent  |-> Placed(1, 1) \o <<75>> \o LaidReplaceRejectedMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> OrderExecutedMessageCode, body |-> LaidOrderExecutedMessage[1].value]],
+         sent  |-> Placed(1, 1) \o <<69>> \o LaidOrderExecutedMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> OrderRestatedMessageCode, body |-> LaidOrderRestatedMessage[1].value]],
+         sent  |-> Placed(1, 1) \o <<70>> \o LaidOrderRestatedMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> SelfMatchPreventedMessageCode, body |-> LaidSelfMatchPreventedMessage[1].value]],
+         sent  |-> Placed(1, 1) \o <<90>> \o LaidSelfMatchPreventedMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> MassCancelAcceptedMessageCode, body |-> LaidMassCancelAcceptedMessage[1].value]],
+         sent  |-> Placed(1, 1) \o <<79>> \o LaidMassCancelAcceptedMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> MassCancelRejectedMessageCode, body |-> LaidMassCancelRejectedMessage[1].value]],
+         sent  |-> Placed(1, 1) \o <<80>> \o LaidMassCancelRejectedMessage[1].sent ],
+       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> MassCancelResultMessageCode, body |-> LaidMassCancelResultMessage[1].value]],
+         sent  |-> Placed(1, 1) \o <<81>> \o LaidMassCancelResultMessage[1].sent ] >>
+
+(* Tcp Sequenced Message writes every byte where the model places it, and reads it from there *)
+LayoutTcpSequencedMessage ==
+    \A at \in DOMAIN LaidTcpSequencedMessage :
+        LET laid == LaidTcpSequencedMessage[at]
+            read == DecodeTcpSequencedMessage(laid.sent)
+        IN  /\ EncodeTcpSequencedMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Rake Tcp Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerRakeTcpMessage ==
+    << [ value |-> [ serverPayload |-> [tag |-> DebugMessageCode, body |-> LaidDebugMessage[1].value] ],
+         sent  |-> <<4, 0, 48>> \o LaidDebugMessage[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> EndOfSessionMessageCode, body |-> [empty |-> 0]] ],
+         sent  |-> <<1, 0, 52>> ],
+       [ value |-> [ serverPayload |-> [tag |-> LogonResponseMessageCode, body |-> LaidLogonResponseMessage[1].value] ],
+         sent  |-> <<31, 0, 49>> \o LaidLogonResponseMessage[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> TcpSequencedMessageCode, body |-> LaidTcpSequencedMessage[1].value] ],
+         sent  |-> <<16, 0, 50>> \o LaidTcpSequencedMessage[1].sent ] >>
+
+(* Server Rake Tcp Message writes every byte where the model places it, and reads it from there *)
+LayoutServerRakeTcpMessage ==
+    \A at \in DOMAIN LaidServerRakeTcpMessage :
+        LET laid == LaidServerRakeTcpMessage[at]
+            read == DecodeServerRakeTcpMessage(laid.sent)
+        IN  /\ EncodeServerRakeTcpMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerPacket ==
+    << [ value |-> [ serverRakeTcpMessage |-> <<LaidServerRakeTcpMessage[1].value, LaidServerRakeTcpMessage[2].value>> ],
+         sent  |-> LaidServerRakeTcpMessage[1].sent \o LaidServerRakeTcpMessage[2].sent ] >>
+
+(* Server Packet writes every byte where the model places it, and reads it from there *)
+LayoutServerPacket ==
+    \A at \in DOMAIN LaidServerPacket :
+        LET laid == LaidServerPacket[at]
+            read == DecodeServerPacket(laid.sent)
+        IN  /\ EncodeServerPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

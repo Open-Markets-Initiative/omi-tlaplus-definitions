@@ -7,9 +7,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -283,6 +284,82 @@ SelectsResponsePayload ==
         LET sent == EncodeResponsePayload(message)
             read == DecodeResponsePayload(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Stream Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidStreamHeader ==
+    << [ value |-> [ messageLength  |-> Placed(1, 2),
+                     streamId       |-> Placed(3, 2),
+                     sequenceNumber |-> Placed(5, 4) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Stream Header writes every byte where the model places it, and reads it from there *)
+LayoutStreamHeader ==
+    \A at \in DOMAIN LaidStreamHeader :
+        LET laid == LaidStreamHeader[at]
+            read == DecodeStreamHeader(laid.sent)
+        IN  /\ EncodeStreamHeader(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Book Snapshot Recovery Response Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderBookSnapshotRecoveryResponseMessage ==
+    << [ value |-> [ requestStatus |-> Placed(1, 1) ],
+         sent  |-> Placed(1, 1) ] >>
+
+(* Order Book Snapshot Recovery Response Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderBookSnapshotRecoveryResponseMessage ==
+    \A at \in DOMAIN LaidOrderBookSnapshotRecoveryResponseMessage :
+        LET laid == LaidOrderBookSnapshotRecoveryResponseMessage[at]
+            read == DecodeOrderBookSnapshotRecoveryResponseMessage(laid.sent)
+        IN  /\ EncodeOrderBookSnapshotRecoveryResponseMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Response Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidResponseMessage ==
+    << [ value |-> [ responsePayload |-> [tag |-> OrderBookSnapshotRecoveryResponseMessageCode, body |-> LaidOrderBookSnapshotRecoveryResponseMessage[1].value] ],
+         sent  |-> <<66>> \o LaidOrderBookSnapshotRecoveryResponseMessage[1].sent ] >>
+
+(* Response Message writes every byte where the model places it, and reads it from there *)
+LayoutResponseMessage ==
+    \A at \in DOMAIN LaidResponseMessage :
+        LET laid == LaidResponseMessage[at]
+            read == DecodeResponseMessage(laid.sent)
+        IN  /\ EncodeResponseMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Response Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidResponsePacket ==
+    << [ value |-> [ streamHeader    |-> LaidStreamHeader[1].value,
+                     responseMessage |-> LaidResponseMessage[1].value ],
+         sent  |-> LaidStreamHeader[1].sent \o LaidResponseMessage[1].sent ] >>
+
+(* Response Packet writes every byte where the model places it, and reads it from there *)
+LayoutResponsePacket ==
+    \A at \in DOMAIN LaidResponsePacket :
+        LET laid == LaidResponsePacket[at]
+            read == DecodeResponsePacket(laid.sent)
+        IN  /\ EncodeResponsePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

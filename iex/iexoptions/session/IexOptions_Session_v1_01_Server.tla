@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -615,6 +616,194 @@ FramesServerSbeMessage ==
     \A message \in CheckedServerSbeMessage :
         LET bytes == EncodeServerSbeMessage(message)
         IN  DecodeUIntLE(SubSeq(bytes, 1, 2)) = Len(bytes) - 0
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Login Response Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLoginResponseMessage ==
+    << [ value |-> [ logonId |-> Placed(1, 16),
+                     status  |-> Placed(17, 1) ],
+         sent  |-> Placed(1, 17) ] >>
+
+(* Login Response Message writes every byte where the model places it, and reads it from there *)
+LayoutLoginResponseMessage ==
+    \A at \in DOMAIN LaidLoginResponseMessage :
+        LET laid == LaidLoginResponseMessage[at]
+            read == DecodeLoginResponseMessage(laid.sent)
+        IN  /\ EncodeLoginResponseMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sub Sessions Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidSubSessionsGroup ==
+    << [ value |-> [ subsessionType |-> Placed(1, 1),
+                     subsessionId   |-> Placed(2, 8),
+                     joined         |-> Placed(10, 1),
+                     nextSeqNo      |-> Placed(11, 4) ],
+         sent  |-> Placed(1, 14) ] >>
+
+(* Sub Sessions Group writes every byte where the model places it, and reads it from there *)
+LayoutSubSessionsGroup ==
+    \A at \in DOMAIN LaidSubSessionsGroup :
+        LET laid == LaidSubSessionsGroup[at]
+            read == DecodeSubSessionsGroup(laid.sent)
+        IN  /\ EncodeSubSessionsGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sub Sessions Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidSubSessionsGroups ==
+    << [ value |-> [ blockLengthShort |-> Placed(1, 1),
+                     subSessionsGroup |-> <<LaidSubSessionsGroup[1].value, LaidSubSessionsGroup[1].value>> ],
+         sent  |-> Placed(1, 1) \o <<2>> \o LaidSubSessionsGroup[1].sent \o LaidSubSessionsGroup[1].sent ] >>
+
+(* Sub Sessions Groups writes every byte where the model places it, and reads it from there *)
+LayoutSubSessionsGroups ==
+    \A at \in DOMAIN LaidSubSessionsGroups :
+        LET laid == LaidSubSessionsGroups[at]
+            read == DecodeSubSessionsGroups(laid.sent)
+        IN  /\ EncodeSubSessionsGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Gateway Heartbeat Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidGatewayHeartbeatMessage ==
+    << [ value |-> [ keepAlive         |-> Placed(1, 1),
+                     subSessionsGroups |-> LaidSubSessionsGroups[1].value ],
+         sent  |-> Placed(1, 1) \o LaidSubSessionsGroups[1].sent ] >>
+
+(* Gateway Heartbeat Message writes every byte where the model places it, and reads it from there *)
+LayoutGatewayHeartbeatMessage ==
+    \A at \in DOMAIN LaidGatewayHeartbeatMessage :
+        LET laid == LaidGatewayHeartbeatMessage[at]
+            read == DecodeGatewayHeartbeatMessage(laid.sent)
+        IN  /\ EncodeGatewayHeartbeatMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Terminate Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTerminateMessage ==
+    << [ value |-> [ reason |-> Placed(1, 1) ],
+         sent  |-> Placed(1, 1) ] >>
+
+(* Terminate Message writes every byte where the model places it, and reads it from there *)
+LayoutTerminateMessage ==
+    \A at \in DOMAIN LaidTerminateMessage :
+        LET laid == LaidTerminateMessage[at]
+            read == DecodeTerminateMessage(laid.sent)
+        IN  /\ EncodeTerminateMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sequenced Message Header Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSequencedMessageHeaderMessage ==
+    << [ value |-> [ subsessionId |-> Placed(1, 8),
+                     sequence     |-> Placed(9, 4),
+                     timestamp    |-> Placed(13, 8) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Sequenced Message Header Message writes every byte where the model places it, and reads it from there *)
+LayoutSequencedMessageHeaderMessage ==
+    \A at \in DOMAIN LaidSequencedMessageHeaderMessage :
+        LET laid == LaidSequencedMessageHeaderMessage[at]
+            read == DecodeSequencedMessageHeaderMessage(laid.sent)
+        IN  /\ EncodeSequencedMessageHeaderMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Subsession Join Response Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSubsessionJoinResponseMessage ==
+    << [ value |-> [ subsessionId |-> Placed(1, 8),
+                     status       |-> Placed(9, 1) ],
+         sent  |-> Placed(1, 9) ] >>
+
+(* Subsession Join Response Message writes every byte where the model places it, and reads it from there *)
+LayoutSubsessionJoinResponseMessage ==
+    \A at \in DOMAIN LaidSubsessionJoinResponseMessage :
+        LET laid == LaidSubsessionJoinResponseMessage[at]
+            read == DecodeSubsessionJoinResponseMessage(laid.sent)
+        IN  /\ EncodeSubsessionJoinResponseMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Subsession Leave Response Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSubsessionLeaveResponseMessage ==
+    << [ value |-> [ subsessionId |-> Placed(1, 8),
+                     reason       |-> Placed(9, 1) ],
+         sent  |-> Placed(1, 9) ] >>
+
+(* Subsession Leave Response Message writes every byte where the model places it, and reads it from there *)
+LayoutSubsessionLeaveResponseMessage ==
+    \A at \in DOMAIN LaidSubsessionLeaveResponseMessage :
+        LET laid == LaidSubsessionLeaveResponseMessage[at]
+            read == DecodeSubsessionLeaveResponseMessage(laid.sent)
+        IN  /\ EncodeSubsessionLeaveResponseMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Sbe Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerSbeMessage ==
+    LET first ==
+            [ blockLength   |-> Placed(3, 2),
+              version       |-> Placed(9, 2),
+              serverPayload |-> [tag |-> LoginResponseMessageCode, body |-> LaidLoginResponseMessage[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<27, 0>> \o Placed(3, 2) \o <<2, 0, 32, 78>> \o Placed(9, 2) \o LaidLoginResponseMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverPayload = [tag |-> GatewayHeartbeatMessageCode, body |-> LaidGatewayHeartbeatMessage[1].value]],
+         sent  |-> <<41, 0>> \o Placed(3, 2) \o <<3, 0, 32, 78>> \o Placed(9, 2) \o LaidGatewayHeartbeatMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverPayload = [tag |-> TerminateMessageCode, body |-> LaidTerminateMessage[1].value]],
+         sent  |-> <<11, 0>> \o Placed(3, 2) \o <<6, 0, 32, 78>> \o Placed(9, 2) \o LaidTerminateMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverPayload = [tag |-> SequencedMessageHeaderMessageCode, body |-> LaidSequencedMessageHeaderMessage[1].value]],
+         sent  |-> <<30, 0>> \o Placed(3, 2) \o <<7, 0, 32, 78>> \o Placed(9, 2) \o LaidSequencedMessageHeaderMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverPayload = [tag |-> SubsessionJoinResponseMessageCode, body |-> LaidSubsessionJoinResponseMessage[1].value]],
+         sent  |-> <<19, 0>> \o Placed(3, 2) \o <<9, 0, 32, 78>> \o Placed(9, 2) \o LaidSubsessionJoinResponseMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverPayload = [tag |-> SubsessionLeaveResponseMessageCode, body |-> LaidSubsessionLeaveResponseMessage[1].value]],
+         sent  |-> <<19, 0>> \o Placed(3, 2) \o <<11, 0, 32, 78>> \o Placed(9, 2) \o LaidSubsessionLeaveResponseMessage[1].sent ] >>
+
+(* Server Sbe Message writes every byte where the model places it, and reads it from there *)
+LayoutServerSbeMessage ==
+    \A at \in DOMAIN LaidServerSbeMessage :
+        LET laid == LaidServerSbeMessage[at]
+            read == DecodeServerSbeMessage(laid.sent)
+        IN  /\ EncodeServerSbeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerPacket ==
+    << [ value |-> [ serverSbeMessage |-> <<LaidServerSbeMessage[1].value, LaidServerSbeMessage[2].value>> ],
+         sent  |-> LaidServerSbeMessage[1].sent \o LaidServerSbeMessage[2].sent ] >>
+
+(* Server Packet writes every byte where the model places it, and reads it from there *)
+LayoutServerPacket ==
+    \A at \in DOMAIN LaidServerPacket :
+        LET laid == LaidServerPacket[at]
+            read == DecodeServerPacket(laid.sent)
+        IN  /\ EncodeServerPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -4157,6 +4158,1453 @@ SelectsPayload ==
         LET sent == EncodePayload(message)
             read == DecodePayload(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Message Serial No laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessageSerialNo ==
+    << [ value |-> [ multicastGroupNumber |-> Placed(1, 3),
+                     sequenceNumber       |-> Placed(4, 8) ],
+         sent  |-> Placed(1, 11) ] >>
+
+(* Message Serial No writes every byte where the model places it, and reads it from there *)
+LayoutMessageSerialNo ==
+    \A at \in DOMAIN LaidMessageSerialNo :
+        LET laid == LaidMessageSerialNo[at]
+            read == DecodeMessageSerialNo(laid.sent)
+        IN  /\ EncodeMessageSerialNo(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message Type laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessageType ==
+    << [ value |-> [ messageTypeLargeClassification  |-> 1,
+                     messageTypeMediumClassification |-> Placed(2, 2) ],
+         sent  |-> <<1>> \o Placed(2, 2) ] >>
+
+(* Message Type writes every byte where the model places it, and reads it from there *)
+LayoutMessageType ==
+    \A at \in DOMAIN LaidMessageType :
+        LET laid == LaidMessageType[at]
+            read == DecodeMessageType(laid.sent)
+        IN  /\ EncodeMessageType(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Stock Issue Code laid out: what each field holds, and the bytes the model sends it as *)
+LaidStockIssueCode ==
+    << [ value |-> [ stockSpace          |-> Placed(1, 7),
+                     stockProperNameCode |-> Placed(8, 4),
+                     stockReservedCode   |-> Placed(12, 1) ],
+         sent  |-> Placed(1, 12) ] >>
+
+(* Stock Issue Code writes every byte where the model places it, and reads it from there *)
+LayoutStockIssueCode ==
+    \A at \in DOMAIN LaidStockIssueCode :
+        LET laid == LaidStockIssueCode[at]
+            read == DecodeStockIssueCode(laid.sent)
+        IN  /\ EncodeStockIssueCode(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* CB Issue Code laid out: what each field holds, and the bytes the model sends it as *)
+LaidCbIssueCode ==
+    << [ value |-> [ cbSpace          |-> Placed(1, 3),
+                     cbReservedCode   |-> Placed(4, 1),
+                     timeSymbol       |-> Placed(5, 4),
+                     cbProperNameCode |-> Placed(9, 4) ],
+         sent  |-> Placed(1, 12) ] >>
+
+(* CB Issue Code writes every byte where the model places it, and reads it from there *)
+LayoutCbIssueCode ==
+    \A at \in DOMAIN LaidCbIssueCode :
+        LET laid == LaidCbIssueCode[at]
+            read == DecodeCbIssueCode(laid.sent)
+        IN  /\ EncodeCbIssueCode(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Blank Issue Code laid out: what each field holds, and the bytes the model sends it as *)
+LaidBlankIssueCode ==
+    << [ value |-> [ blankIssueCode |-> Placed(1, 12) ],
+         sent  |-> Placed(1, 12) ] >>
+
+(* Blank Issue Code writes every byte where the model places it, and reads it from there *)
+LayoutBlankIssueCode ==
+    \A at \in DOMAIN LaidBlankIssueCode :
+        LET laid == LaidBlankIssueCode[at]
+            read == DecodeBlankIssueCode(laid.sent)
+        IN  /\ EncodeBlankIssueCode(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Other Issue Code laid out: what each field holds, and the bytes the model sends it as *)
+LaidOtherIssueCode ==
+    << [ value |-> [ otherIssueCode |-> Placed(1, 12) ],
+         sent  |-> Placed(1, 12) ] >>
+
+(* Other Issue Code writes every byte where the model places it, and reads it from there *)
+LayoutOtherIssueCode ==
+    \A at \in DOMAIN LaidOtherIssueCode :
+        LET laid == LaidOtherIssueCode[at]
+            read == DecodeOtherIssueCode(laid.sent)
+        IN  /\ EncodeOtherIssueCode(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Service Header laid out: what each field holds, and the bytes the model sends it as *)
+LaidServiceHeader ==
+    LET first ==
+            [ messageLength                           |-> Placed(1, 6),
+              messageSerialNo                         |-> LaidMessageSerialNo[1].value,
+              messageType                             |-> LaidMessageType[1].value,
+              exchangeCode                            |-> Placed(21, 1),
+              sessionDistinction                      |-> Placed(22, 2),
+              issueClassificationMediumClassification |-> Placed(26, 2),
+              issueCode                               |-> [tag |-> StockIssueCodeCode, body |-> LaidStockIssueCode[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 6) \o LaidMessageSerialNo[1].sent \o LaidMessageType[1].sent \o Placed(21, 3) \o <<48, 49>> \o Placed(26, 2) \o LaidStockIssueCode[1].sent ],
+       [ value |-> [first EXCEPT !.issueCode = [tag |-> CbIssueCodeCode, body |-> LaidCbIssueCode[1].value]],
+         sent  |-> Placed(1, 6) \o LaidMessageSerialNo[1].sent \o LaidMessageType[1].sent \o Placed(21, 3) \o <<48, 50>> \o Placed(26, 2) \o LaidCbIssueCode[1].sent ],
+       [ value |-> [first EXCEPT !.issueCode = [tag |-> BlankIssueCodeCode, body |-> LaidBlankIssueCode[1].value]],
+         sent  |-> Placed(1, 6) \o LaidMessageSerialNo[1].sent \o LaidMessageType[1].sent \o Placed(21, 3) \o <<32, 32>> \o Placed(26, 2) \o LaidBlankIssueCode[1].sent ],
+       [ value |-> [first EXCEPT !.issueCode = [tag |-> 6169, body |-> LaidOtherIssueCode[1].value]],
+         sent  |-> Placed(1, 6) \o LaidMessageSerialNo[1].sent \o LaidMessageType[1].sent \o Placed(21, 3) \o <<24, 25>> \o Placed(26, 2) \o LaidOtherIssueCode[1].sent ] >>
+
+(* Service Header writes every byte where the model places it, and reads it from there *)
+LayoutServiceHeader ==
+    \A at \in DOMAIN LaidServiceHeader :
+        LET laid == LaidServiceHeader[at]
+            read == DecodeServiceHeader(laid.sent)
+        IN  /\ EncodeServiceHeader(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Total Market Value laid out: what each field holds, and the bytes the model sends it as *)
+LaidTotalMarketValue ==
+    << [ value |-> [ tradingVolumeTurnoverUnitFlag |-> Placed(1, 1),
+                     totalMarketValueAmount        |-> Placed(2, 14) ],
+         sent  |-> Placed(1, 15) ] >>
+
+(* Total Market Value writes every byte where the model places it, and reads it from there *)
+LayoutTotalMarketValue ==
+    \A at \in DOMAIN LaidTotalMarketValue :
+        LET laid == LaidTotalMarketValue[at]
+            read == DecodeTotalMarketValue(laid.sent)
+        IN  /\ EncodeTotalMarketValue(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market Value Day On Day Comparison laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketValueDayOnDayComparison ==
+    << [ value |-> [ tradingVolumeTurnoverUnitFlag |-> Placed(1, 1),
+                     dayOnDayComparison            |-> Placed(2, 14),
+                     sign                          |-> Placed(16, 1) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Market Value Day On Day Comparison writes every byte where the model places it, and reads it from there *)
+LayoutMarketValueDayOnDayComparison ==
+    \A at \in DOMAIN LaidMarketValueDayOnDayComparison :
+        LET laid == LaidMarketValueDayOnDayComparison[at]
+            read == DecodeMarketValueDayOnDayComparison(laid.sent)
+        IN  /\ EncodeMarketValueDayOnDayComparison(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market Value Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketValueMessage ==
+    << [ value |-> [ reserved2                     |-> Placed(1, 2),
+                     timeC6Hhmm                    |-> Placed(3, 6),
+                     issueClassificationCode       |-> Placed(9, 4),
+                     totalMarketValue              |-> LaidTotalMarketValue[1].value,
+                     marketValueDayOnDayComparison |-> LaidMarketValueDayOnDayComparison[1].value ],
+         sent  |-> Placed(1, 12) \o LaidTotalMarketValue[1].sent \o LaidMarketValueDayOnDayComparison[1].sent ] >>
+
+(* Market Value Message writes every byte where the model places it, and reads it from there *)
+LayoutMarketValueMessage ==
+    \A at \in DOMAIN LaidMarketValueMessage :
+        LET laid == LaidMarketValueMessage[at]
+            read == DecodeMarketValueMessage(laid.sent)
+        IN  /\ EncodeMarketValueMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Simple Yield laid out: what each field holds, and the bytes the model sends it as *)
+LaidSimpleYield ==
+    << [ value |-> [ simpleYieldValue |-> Placed(1, 8),
+                     sign             |-> Placed(9, 1) ],
+         sent  |-> Placed(1, 9) ] >>
+
+(* Simple Yield writes every byte where the model places it, and reads it from there *)
+LayoutSimpleYield ==
+    \A at \in DOMAIN LaidSimpleYield :
+        LET laid == LaidSimpleYield[at]
+            read == DecodeSimpleYield(laid.sent)
+        IN  /\ EncodeSimpleYield(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Yield Day On Day Comparison laid out: what each field holds, and the bytes the model sends it as *)
+LaidYieldDayOnDayComparison ==
+    << [ value |-> [ dayOnDayComparisonRate |-> Placed(1, 8),
+                     sign                   |-> Placed(9, 1) ],
+         sent  |-> Placed(1, 9) ] >>
+
+(* Yield Day On Day Comparison writes every byte where the model places it, and reads it from there *)
+LayoutYieldDayOnDayComparison ==
+    \A at \in DOMAIN LaidYieldDayOnDayComparison :
+        LET laid == LaidYieldDayOnDayComparison[at]
+            read == DecodeYieldDayOnDayComparison(laid.sent)
+        IN  /\ EncodeYieldDayOnDayComparison(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Simple Yield Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSimpleYieldMessage ==
+    << [ value |-> [ reserved2               |-> Placed(1, 2),
+                     timeC6Hhmm              |-> Placed(3, 6),
+                     issueClassificationCode |-> Placed(9, 4),
+                     simpleYield             |-> LaidSimpleYield[1].value,
+                     yieldDayOnDayComparison |-> LaidYieldDayOnDayComparison[1].value ],
+         sent  |-> Placed(1, 12) \o LaidSimpleYield[1].sent \o LaidYieldDayOnDayComparison[1].sent ] >>
+
+(* Simple Yield Message writes every byte where the model places it, and reads it from there *)
+LayoutSimpleYieldMessage ==
+    \A at \in DOMAIN LaidSimpleYieldMessage :
+        LET laid == LaidSimpleYieldMessage[at]
+            read == DecodeSimpleYieldMessage(laid.sent)
+        IN  /\ EncodeSimpleYieldMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Weighted Yield laid out: what each field holds, and the bytes the model sends it as *)
+LaidWeightedYield ==
+    << [ value |-> [ weightedYieldValue |-> Placed(1, 8),
+                     sign               |-> Placed(9, 1) ],
+         sent  |-> Placed(1, 9) ] >>
+
+(* Weighted Yield writes every byte where the model places it, and reads it from there *)
+LayoutWeightedYield ==
+    \A at \in DOMAIN LaidWeightedYield :
+        LET laid == LaidWeightedYield[at]
+            read == DecodeWeightedYield(laid.sent)
+        IN  /\ EncodeWeightedYield(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Yield Day On Day Comparison laid out: what each field holds, and the bytes the model sends it as *)
+LaidYieldDayOnDayComparison2 ==
+    << [ value |-> [ dayOnDayComparisonRate |-> Placed(1, 8),
+                     sign                   |-> Placed(9, 1) ],
+         sent  |-> Placed(1, 9) ] >>
+
+(* Yield Day On Day Comparison writes every byte where the model places it, and reads it from there *)
+LayoutYieldDayOnDayComparison2 ==
+    \A at \in DOMAIN LaidYieldDayOnDayComparison2 :
+        LET laid == LaidYieldDayOnDayComparison2[at]
+            read == DecodeYieldDayOnDayComparison2(laid.sent)
+        IN  /\ EncodeYieldDayOnDayComparison2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Weighted Yield Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidWeightedYieldMessage ==
+    << [ value |-> [ reserved2               |-> Placed(1, 2),
+                     timeC6Hhmm              |-> Placed(3, 6),
+                     issueClassificationCode |-> Placed(9, 4),
+                     weightedYield           |-> LaidWeightedYield[1].value,
+                     yieldDayOnDayComparison |-> LaidYieldDayOnDayComparison2[1].value ],
+         sent  |-> Placed(1, 12) \o LaidWeightedYield[1].sent \o LaidYieldDayOnDayComparison2[1].sent ] >>
+
+(* Weighted Yield Message writes every byte where the model places it, and reads it from there *)
+LayoutWeightedYieldMessage ==
+    \A at \in DOMAIN LaidWeightedYieldMessage :
+        LET laid == LaidWeightedYieldMessage[at]
+            read == DecodeWeightedYieldMessage(laid.sent)
+        IN  /\ EncodeWeightedYieldMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Simple Stock Price Average laid out: what each field holds, and the bytes the model sends it as *)
+LaidSimpleStockPriceAverage ==
+    << [ value |-> [ unitFlag                     |-> Placed(1, 1),
+                     simpleStockPriceAverageValue |-> Placed(2, 14),
+                     sign                         |-> Placed(16, 1) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Simple Stock Price Average writes every byte where the model places it, and reads it from there *)
+LayoutSimpleStockPriceAverage ==
+    \A at \in DOMAIN LaidSimpleStockPriceAverage :
+        LET laid == LaidSimpleStockPriceAverage[at]
+            read == DecodeSimpleStockPriceAverage(laid.sent)
+        IN  /\ EncodeSimpleStockPriceAverage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Stock Price Average Day On Day Comparison laid out: what each field holds, and the bytes the model sends it as *)
+LaidStockPriceAverageDayOnDayComparison ==
+    << [ value |-> [ unitFlag           |-> Placed(1, 1),
+                     dayOnDayComparison |-> Placed(2, 14),
+                     sign               |-> Placed(16, 1) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Stock Price Average Day On Day Comparison writes every byte where the model places it, and reads it from there *)
+LayoutStockPriceAverageDayOnDayComparison ==
+    \A at \in DOMAIN LaidStockPriceAverageDayOnDayComparison :
+        LET laid == LaidStockPriceAverageDayOnDayComparison[at]
+            read == DecodeStockPriceAverageDayOnDayComparison(laid.sent)
+        IN  /\ EncodeStockPriceAverageDayOnDayComparison(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Simple Stock Price Average Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSimpleStockPriceAverageMessage ==
+    << [ value |-> [ reserved2                           |-> Placed(1, 2),
+                     outputTime                          |-> Placed(3, 6),
+                     issueClassificationCode             |-> Placed(9, 4),
+                     simpleStockPriceAverage             |-> LaidSimpleStockPriceAverage[1].value,
+                     stockPriceAverageDayOnDayComparison |-> LaidStockPriceAverageDayOnDayComparison[1].value ],
+         sent  |-> Placed(1, 12) \o LaidSimpleStockPriceAverage[1].sent \o LaidStockPriceAverageDayOnDayComparison[1].sent ] >>
+
+(* Simple Stock Price Average Message writes every byte where the model places it, and reads it from there *)
+LayoutSimpleStockPriceAverageMessage ==
+    \A at \in DOMAIN LaidSimpleStockPriceAverageMessage :
+        LET laid == LaidSimpleStockPriceAverageMessage[at]
+            read == DecodeSimpleStockPriceAverageMessage(laid.sent)
+        IN  /\ EncodeSimpleStockPriceAverageMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Weighted Stock Price Average laid out: what each field holds, and the bytes the model sends it as *)
+LaidWeightedStockPriceAverage ==
+    << [ value |-> [ unitFlag                       |-> Placed(1, 1),
+                     weightedStockPriceAverageValue |-> Placed(2, 14),
+                     sign                           |-> Placed(16, 1) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Weighted Stock Price Average writes every byte where the model places it, and reads it from there *)
+LayoutWeightedStockPriceAverage ==
+    \A at \in DOMAIN LaidWeightedStockPriceAverage :
+        LET laid == LaidWeightedStockPriceAverage[at]
+            read == DecodeWeightedStockPriceAverage(laid.sent)
+        IN  /\ EncodeWeightedStockPriceAverage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Stock Price Average Day On Day Comparison laid out: what each field holds, and the bytes the model sends it as *)
+LaidStockPriceAverageDayOnDayComparison2 ==
+    << [ value |-> [ unitFlag           |-> Placed(1, 1),
+                     dayOnDayComparison |-> Placed(2, 14),
+                     sign               |-> Placed(16, 1) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Stock Price Average Day On Day Comparison writes every byte where the model places it, and reads it from there *)
+LayoutStockPriceAverageDayOnDayComparison2 ==
+    \A at \in DOMAIN LaidStockPriceAverageDayOnDayComparison2 :
+        LET laid == LaidStockPriceAverageDayOnDayComparison2[at]
+            read == DecodeStockPriceAverageDayOnDayComparison2(laid.sent)
+        IN  /\ EncodeStockPriceAverageDayOnDayComparison2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Weighted Stock Price Average Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidWeightedStockPriceAverageMessage ==
+    << [ value |-> [ reserved2                           |-> Placed(1, 2),
+                     outputTime                          |-> Placed(3, 6),
+                     issueClassificationCode             |-> Placed(9, 4),
+                     weightedStockPriceAverage           |-> LaidWeightedStockPriceAverage[1].value,
+                     stockPriceAverageDayOnDayComparison |-> LaidStockPriceAverageDayOnDayComparison2[1].value ],
+         sent  |-> Placed(1, 12) \o LaidWeightedStockPriceAverage[1].sent \o LaidStockPriceAverageDayOnDayComparison2[1].sent ] >>
+
+(* Weighted Stock Price Average Message writes every byte where the model places it, and reads it from there *)
+LayoutWeightedStockPriceAverageMessage ==
+    \A at \in DOMAIN LaidWeightedStockPriceAverageMessage :
+        LET laid == LaidWeightedStockPriceAverageMessage[at]
+            read == DecodeWeightedStockPriceAverageMessage(laid.sent)
+        IN  /\ EncodeWeightedStockPriceAverageMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Simple Stock Price Average laid out: what each field holds, and the bytes the model sends it as *)
+LaidSimpleStockPriceAverage2 ==
+    << [ value |-> [ unitFlag                     |-> Placed(1, 1),
+                     simpleStockPriceAverageValue |-> Placed(2, 14),
+                     sign                         |-> Placed(16, 1) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Simple Stock Price Average writes every byte where the model places it, and reads it from there *)
+LayoutSimpleStockPriceAverage2 ==
+    \A at \in DOMAIN LaidSimpleStockPriceAverage2 :
+        LET laid == LaidSimpleStockPriceAverage2[at]
+            read == DecodeSimpleStockPriceAverage2(laid.sent)
+        IN  /\ EncodeSimpleStockPriceAverage2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Stock Price Average Day On Day Comparison laid out: what each field holds, and the bytes the model sends it as *)
+LaidStockPriceAverageDayOnDayComparison3 ==
+    << [ value |-> [ unitFlag           |-> Placed(1, 1),
+                     dayOnDayComparison |-> Placed(2, 14),
+                     sign               |-> Placed(16, 1) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Stock Price Average Day On Day Comparison writes every byte where the model places it, and reads it from there *)
+LayoutStockPriceAverageDayOnDayComparison3 ==
+    \A at \in DOMAIN LaidStockPriceAverageDayOnDayComparison3 :
+        LET laid == LaidStockPriceAverageDayOnDayComparison3[at]
+            read == DecodeStockPriceAverageDayOnDayComparison3(laid.sent)
+        IN  /\ EncodeStockPriceAverageDayOnDayComparison3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Simple Stock Price Average By Industry Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSimpleStockPriceAverageByIndustryMessage ==
+    << [ value |-> [ reserved2                           |-> Placed(1, 2),
+                     outputTime                          |-> Placed(3, 6),
+                     industryCode                        |-> Placed(9, 4),
+                     simpleStockPriceAverage             |-> LaidSimpleStockPriceAverage2[1].value,
+                     stockPriceAverageDayOnDayComparison |-> LaidStockPriceAverageDayOnDayComparison3[1].value ],
+         sent  |-> Placed(1, 12) \o LaidSimpleStockPriceAverage2[1].sent \o LaidStockPriceAverageDayOnDayComparison3[1].sent ] >>
+
+(* Simple Stock Price Average By Industry Message writes every byte where the model places it, and reads it from there *)
+LayoutSimpleStockPriceAverageByIndustryMessage ==
+    \A at \in DOMAIN LaidSimpleStockPriceAverageByIndustryMessage :
+        LET laid == LaidSimpleStockPriceAverageByIndustryMessage[at]
+            read == DecodeSimpleStockPriceAverageByIndustryMessage(laid.sent)
+        IN  /\ EncodeSimpleStockPriceAverageByIndustryMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Overall Simple Average laid out: what each field holds, and the bytes the model sends it as *)
+LaidOverallSimpleAverage ==
+    << [ value |-> [ unitFlag           |-> Placed(1, 1),
+                     simpleAverageValue |-> Placed(2, 14),
+                     sign               |-> Placed(16, 1),
+                     secondUnitFlag     |-> Placed(17, 1),
+                     dayOnDayComparison |-> Placed(18, 14),
+                     secondSign         |-> Placed(32, 1) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Overall Simple Average writes every byte where the model places it, and reads it from there *)
+LayoutOverallSimpleAverage ==
+    \A at \in DOMAIN LaidOverallSimpleAverage :
+        LET laid == LaidOverallSimpleAverage[at]
+            read == DecodeOverallSimpleAverage(laid.sent)
+        IN  /\ EncodeOverallSimpleAverage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Overall Divergence Average laid out: what each field holds, and the bytes the model sends it as *)
+LaidOverallDivergenceAverage ==
+    << [ value |-> [ divergenceAverageValue |-> Placed(1, 8),
+                     sign                   |-> Placed(9, 1),
+                     dayOnDayComparisonRate |-> Placed(10, 8),
+                     secondSign             |-> Placed(18, 1) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Overall Divergence Average writes every byte where the model places it, and reads it from there *)
+LayoutOverallDivergenceAverage ==
+    \A at \in DOMAIN LaidOverallDivergenceAverage :
+        LET laid == LaidOverallDivergenceAverage[at]
+            read == DecodeOverallDivergenceAverage(laid.sent)
+        IN  /\ EncodeOverallDivergenceAverage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Overall Parity Average laid out: what each field holds, and the bytes the model sends it as *)
+LaidOverallParityAverage ==
+    << [ value |-> [ unitFlag           |-> Placed(1, 1),
+                     parityAverageValue |-> Placed(2, 14),
+                     sign               |-> Placed(16, 1),
+                     secondUnitFlag     |-> Placed(17, 1),
+                     dayOnDayComparison |-> Placed(18, 14),
+                     secondSign         |-> Placed(32, 1) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Overall Parity Average writes every byte where the model places it, and reads it from there *)
+LayoutOverallParityAverage ==
+    \A at \in DOMAIN LaidOverallParityAverage :
+        LET laid == LaidOverallParityAverage[at]
+            read == DecodeOverallParityAverage(laid.sent)
+        IN  /\ EncodeOverallParityAverage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Overall Direct Yield Average laid out: what each field holds, and the bytes the model sends it as *)
+LaidOverallDirectYieldAverage ==
+    << [ value |-> [ directYieldAverageValue |-> Placed(1, 8),
+                     sign                    |-> Placed(9, 1),
+                     dayOnDayComparisonRate  |-> Placed(10, 8),
+                     secondSign              |-> Placed(18, 1) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Overall Direct Yield Average writes every byte where the model places it, and reads it from there *)
+LayoutOverallDirectYieldAverage ==
+    \A at \in DOMAIN LaidOverallDirectYieldAverage :
+        LET laid == LaidOverallDirectYieldAverage[at]
+            read == DecodeOverallDirectYieldAverage(laid.sent)
+        IN  /\ EncodeOverallDirectYieldAverage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Overall laid out: what each field holds, and the bytes the model sends it as *)
+LaidOverall ==
+    << [ value |-> [ overallSimpleAverage      |-> LaidOverallSimpleAverage[1].value,
+                     overallDivergenceAverage  |-> LaidOverallDivergenceAverage[1].value,
+                     overallParityAverage      |-> LaidOverallParityAverage[1].value,
+                     overallDirectYieldAverage |-> LaidOverallDirectYieldAverage[1].value ],
+         sent  |-> LaidOverallSimpleAverage[1].sent \o LaidOverallDivergenceAverage[1].sent \o LaidOverallParityAverage[1].sent \o LaidOverallDirectYieldAverage[1].sent ] >>
+
+(* Overall writes every byte where the model places it, and reads it from there *)
+LayoutOverall ==
+    \A at \in DOMAIN LaidOverall :
+        LET laid == LaidOverall[at]
+            read == DecodeOverall(laid.sent)
+        IN  /\ EncodeOverall(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Simple Average laid out: what each field holds, and the bytes the model sends it as *)
+LaidSimpleAverage ==
+    << [ value |-> [ unitFlag           |-> Placed(1, 1),
+                     simpleAverageValue |-> Placed(2, 14),
+                     sign               |-> Placed(16, 1) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Simple Average writes every byte where the model places it, and reads it from there *)
+LayoutSimpleAverage ==
+    \A at \in DOMAIN LaidSimpleAverage :
+        LET laid == LaidSimpleAverage[at]
+            read == DecodeSimpleAverage(laid.sent)
+        IN  /\ EncodeSimpleAverage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Divergence Average laid out: what each field holds, and the bytes the model sends it as *)
+LaidDivergenceAverage ==
+    << [ value |-> [ divergenceAverageValue |-> Placed(1, 8),
+                     sign                   |-> Placed(9, 1) ],
+         sent  |-> Placed(1, 9) ] >>
+
+(* Divergence Average writes every byte where the model places it, and reads it from there *)
+LayoutDivergenceAverage ==
+    \A at \in DOMAIN LaidDivergenceAverage :
+        LET laid == LaidDivergenceAverage[at]
+            read == DecodeDivergenceAverage(laid.sent)
+        IN  /\ EncodeDivergenceAverage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Parity Average laid out: what each field holds, and the bytes the model sends it as *)
+LaidParityAverage ==
+    << [ value |-> [ unitFlag           |-> Placed(1, 1),
+                     parityAverageValue |-> Placed(2, 14),
+                     sign               |-> Placed(16, 1) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Parity Average writes every byte where the model places it, and reads it from there *)
+LayoutParityAverage ==
+    \A at \in DOMAIN LaidParityAverage :
+        LET laid == LaidParityAverage[at]
+            read == DecodeParityAverage(laid.sent)
+        IN  /\ EncodeParityAverage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Direct Yield Average laid out: what each field holds, and the bytes the model sends it as *)
+LaidDirectYieldAverage ==
+    << [ value |-> [ directYieldAverageValue |-> Placed(1, 8),
+                     sign                    |-> Placed(9, 1) ],
+         sent  |-> Placed(1, 9) ] >>
+
+(* Direct Yield Average writes every byte where the model places it, and reads it from there *)
+LayoutDirectYieldAverage ==
+    \A at \in DOMAIN LaidDirectYieldAverage :
+        LET laid == LaidDirectYieldAverage[at]
+            read == DecodeDirectYieldAverage(laid.sent)
+        IN  /\ EncodeDirectYieldAverage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Parity 100 Or Higher laid out: what each field holds, and the bytes the model sends it as *)
+LaidParity100OrHigher ==
+    << [ value |-> [ simpleAverage      |-> LaidSimpleAverage[1].value,
+                     divergenceAverage  |-> LaidDivergenceAverage[1].value,
+                     parityAverage      |-> LaidParityAverage[1].value,
+                     directYieldAverage |-> LaidDirectYieldAverage[1].value ],
+         sent  |-> LaidSimpleAverage[1].sent \o LaidDivergenceAverage[1].sent \o LaidParityAverage[1].sent \o LaidDirectYieldAverage[1].sent ] >>
+
+(* Parity 100 Or Higher writes every byte where the model places it, and reads it from there *)
+LayoutParity100OrHigher ==
+    \A at \in DOMAIN LaidParity100OrHigher :
+        LET laid == LaidParity100OrHigher[at]
+            read == DecodeParity100OrHigher(laid.sent)
+        IN  /\ EncodeParity100OrHigher(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Simple Average laid out: what each field holds, and the bytes the model sends it as *)
+LaidSimpleAverage2 ==
+    << [ value |-> [ unitFlag           |-> Placed(1, 1),
+                     simpleAverageValue |-> Placed(2, 14),
+                     sign               |-> Placed(16, 1) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Simple Average writes every byte where the model places it, and reads it from there *)
+LayoutSimpleAverage2 ==
+    \A at \in DOMAIN LaidSimpleAverage2 :
+        LET laid == LaidSimpleAverage2[at]
+            read == DecodeSimpleAverage2(laid.sent)
+        IN  /\ EncodeSimpleAverage2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Divergence Average laid out: what each field holds, and the bytes the model sends it as *)
+LaidDivergenceAverage2 ==
+    << [ value |-> [ divergenceAverageValue |-> Placed(1, 8),
+                     sign                   |-> Placed(9, 1) ],
+         sent  |-> Placed(1, 9) ] >>
+
+(* Divergence Average writes every byte where the model places it, and reads it from there *)
+LayoutDivergenceAverage2 ==
+    \A at \in DOMAIN LaidDivergenceAverage2 :
+        LET laid == LaidDivergenceAverage2[at]
+            read == DecodeDivergenceAverage2(laid.sent)
+        IN  /\ EncodeDivergenceAverage2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Parity Average laid out: what each field holds, and the bytes the model sends it as *)
+LaidParityAverage2 ==
+    << [ value |-> [ unitFlag           |-> Placed(1, 1),
+                     parityAverageValue |-> Placed(2, 14),
+                     sign               |-> Placed(16, 1) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Parity Average writes every byte where the model places it, and reads it from there *)
+LayoutParityAverage2 ==
+    \A at \in DOMAIN LaidParityAverage2 :
+        LET laid == LaidParityAverage2[at]
+            read == DecodeParityAverage2(laid.sent)
+        IN  /\ EncodeParityAverage2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Direct Yield Average laid out: what each field holds, and the bytes the model sends it as *)
+LaidDirectYieldAverage2 ==
+    << [ value |-> [ directYieldAverageValue |-> Placed(1, 8),
+                     sign                    |-> Placed(9, 1) ],
+         sent  |-> Placed(1, 9) ] >>
+
+(* Direct Yield Average writes every byte where the model places it, and reads it from there *)
+LayoutDirectYieldAverage2 ==
+    \A at \in DOMAIN LaidDirectYieldAverage2 :
+        LET laid == LaidDirectYieldAverage2[at]
+            read == DecodeDirectYieldAverage2(laid.sent)
+        IN  /\ EncodeDirectYieldAverage2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Parity Less Than 100 laid out: what each field holds, and the bytes the model sends it as *)
+LaidParityLessThan100 ==
+    << [ value |-> [ simpleAverage      |-> LaidSimpleAverage2[1].value,
+                     divergenceAverage  |-> LaidDivergenceAverage2[1].value,
+                     parityAverage      |-> LaidParityAverage2[1].value,
+                     directYieldAverage |-> LaidDirectYieldAverage2[1].value ],
+         sent  |-> LaidSimpleAverage2[1].sent \o LaidDivergenceAverage2[1].sent \o LaidParityAverage2[1].sent \o LaidDirectYieldAverage2[1].sent ] >>
+
+(* Parity Less Than 100 writes every byte where the model places it, and reads it from there *)
+LayoutParityLessThan100 ==
+    \A at \in DOMAIN LaidParityLessThan100 :
+        LET laid == LaidParityLessThan100[at]
+            read == DecodeParityLessThan100(laid.sent)
+        IN  /\ EncodeParityLessThan100(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Japanese Yen Cb Indicator Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidJapaneseYenCbIndicatorMessage ==
+    << [ value |-> [ reserved2         |-> Placed(1, 2),
+                     outputTime        |-> Placed(3, 6),
+                     overall           |-> LaidOverall[1].value,
+                     parity100OrHigher |-> LaidParity100OrHigher[1].value,
+                     parityLessThan100 |-> LaidParityLessThan100[1].value ],
+         sent  |-> Placed(1, 8) \o LaidOverall[1].sent \o LaidParity100OrHigher[1].sent \o LaidParityLessThan100[1].sent ] >>
+
+(* Japanese Yen Cb Indicator Message writes every byte where the model places it, and reads it from there *)
+LayoutJapaneseYenCbIndicatorMessage ==
+    \A at \in DOMAIN LaidJapaneseYenCbIndicatorMessage :
+        LET laid == LaidJapaneseYenCbIndicatorMessage[at]
+            read == DecodeJapaneseYenCbIndicatorMessage(laid.sent)
+        IN  /\ EncodeJapaneseYenCbIndicatorMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Number Of Active Issues laid out: what each field holds, and the bytes the model sends it as *)
+LaidNumberOfActiveIssues ==
+    << [ value |-> [ numberOfIssues |-> Placed(1, 5),
+                     ratio          |-> Placed(6, 5) ],
+         sent  |-> Placed(1, 10) ] >>
+
+(* Number Of Active Issues writes every byte where the model places it, and reads it from there *)
+LayoutNumberOfActiveIssues ==
+    \A at \in DOMAIN LaidNumberOfActiveIssues :
+        LET laid == LaidNumberOfActiveIssues[at]
+            read == DecodeNumberOfActiveIssues(laid.sent)
+        IN  /\ EncodeNumberOfActiveIssues(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Number Of Gainers laid out: what each field holds, and the bytes the model sends it as *)
+LaidNumberOfGainers ==
+    << [ value |-> [ numberOfIssues |-> Placed(1, 5),
+                     ratio          |-> Placed(6, 5) ],
+         sent  |-> Placed(1, 10) ] >>
+
+(* Number Of Gainers writes every byte where the model places it, and reads it from there *)
+LayoutNumberOfGainers ==
+    \A at \in DOMAIN LaidNumberOfGainers :
+        LET laid == LaidNumberOfGainers[at]
+            read == DecodeNumberOfGainers(laid.sent)
+        IN  /\ EncodeNumberOfGainers(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Number Of Decliners laid out: what each field holds, and the bytes the model sends it as *)
+LaidNumberOfDecliners ==
+    << [ value |-> [ numberOfIssues |-> Placed(1, 5),
+                     ratio          |-> Placed(6, 5) ],
+         sent  |-> Placed(1, 10) ] >>
+
+(* Number Of Decliners writes every byte where the model places it, and reads it from there *)
+LayoutNumberOfDecliners ==
+    \A at \in DOMAIN LaidNumberOfDecliners :
+        LET laid == LaidNumberOfDecliners[at]
+            read == DecodeNumberOfDecliners(laid.sent)
+        IN  /\ EncodeNumberOfDecliners(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Number Of Issues With No Change laid out: what each field holds, and the bytes the model sends it as *)
+LaidNumberOfIssuesWithNoChange ==
+    << [ value |-> [ numberOfIssues |-> Placed(1, 5),
+                     ratio          |-> Placed(6, 5) ],
+         sent  |-> Placed(1, 10) ] >>
+
+(* Number Of Issues With No Change writes every byte where the model places it, and reads it from there *)
+LayoutNumberOfIssuesWithNoChange ==
+    \A at \in DOMAIN LaidNumberOfIssuesWithNoChange :
+        LET laid == LaidNumberOfIssuesWithNoChange[at]
+            read == DecodeNumberOfIssuesWithNoChange(laid.sent)
+        IN  /\ EncodeNumberOfIssuesWithNoChange(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Number Of Issues With No Comparison laid out: what each field holds, and the bytes the model sends it as *)
+LaidNumberOfIssuesWithNoComparison ==
+    << [ value |-> [ numberOfIssues |-> Placed(1, 5),
+                     ratio          |-> Placed(6, 5) ],
+         sent  |-> Placed(1, 10) ] >>
+
+(* Number Of Issues With No Comparison writes every byte where the model places it, and reads it from there *)
+LayoutNumberOfIssuesWithNoComparison ==
+    \A at \in DOMAIN LaidNumberOfIssuesWithNoComparison :
+        LET laid == LaidNumberOfIssuesWithNoComparison[at]
+            read == DecodeNumberOfIssuesWithNoComparison(laid.sent)
+        IN  /\ EncodeNumberOfIssuesWithNoComparison(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Number Of Inactive Issues laid out: what each field holds, and the bytes the model sends it as *)
+LaidNumberOfInactiveIssues ==
+    << [ value |-> [ numberOfIssues |-> Placed(1, 5),
+                     ratio          |-> Placed(6, 5) ],
+         sent  |-> Placed(1, 10) ] >>
+
+(* Number Of Inactive Issues writes every byte where the model places it, and reads it from there *)
+LayoutNumberOfInactiveIssues ==
+    \A at \in DOMAIN LaidNumberOfInactiveIssues :
+        LET laid == LaidNumberOfInactiveIssues[at]
+            read == DecodeNumberOfInactiveIssues(laid.sent)
+        IN  /\ EncodeNumberOfInactiveIssues(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Number Of Gainers Decliners Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidNumberOfGainersDeclinersMessage ==
+    << [ value |-> [ reserved2                      |-> Placed(1, 2),
+                     outputTime                     |-> Placed(3, 6),
+                     issueClassificationCode        |-> Placed(9, 4),
+                     numberOfListedCompanies        |-> Placed(13, 5),
+                     numberOfListedIssues           |-> Placed(18, 5),
+                     numberOfActiveIssues           |-> LaidNumberOfActiveIssues[1].value,
+                     numberOfGainers                |-> LaidNumberOfGainers[1].value,
+                     numberOfDecliners              |-> LaidNumberOfDecliners[1].value,
+                     numberOfIssuesWithNoChange     |-> LaidNumberOfIssuesWithNoChange[1].value,
+                     numberOfIssuesWithNoComparison |-> LaidNumberOfIssuesWithNoComparison[1].value,
+                     numberOfInactiveIssues         |-> LaidNumberOfInactiveIssues[1].value ],
+         sent  |-> Placed(1, 22) \o LaidNumberOfActiveIssues[1].sent \o LaidNumberOfGainers[1].sent \o LaidNumberOfDecliners[1].sent \o LaidNumberOfIssuesWithNoChange[1].sent \o LaidNumberOfIssuesWithNoComparison[1].sent \o LaidNumberOfInactiveIssues[1].sent ] >>
+
+(* Number Of Gainers Decliners Message writes every byte where the model places it, and reads it from there *)
+LayoutNumberOfGainersDeclinersMessage ==
+    \A at \in DOMAIN LaidNumberOfGainersDeclinersMessage :
+        LET laid == LaidNumberOfGainersDeclinersMessage[at]
+            read == DecodeNumberOfGainersDeclinersMessage(laid.sent)
+        IN  /\ EncodeNumberOfGainersDeclinersMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Estimated Total Trading Volume laid out: what each field holds, and the bytes the model sends it as *)
+LaidEstimatedTotalTradingVolume ==
+    << [ value |-> [ tradingVolumeTurnoverUnitFlag    |-> Placed(1, 1),
+                     estimatedTotalTradingVolumeValue |-> Placed(2, 14) ],
+         sent  |-> Placed(1, 15) ] >>
+
+(* Estimated Total Trading Volume writes every byte where the model places it, and reads it from there *)
+LayoutEstimatedTotalTradingVolume ==
+    \A at \in DOMAIN LaidEstimatedTotalTradingVolume :
+        LET laid == LaidEstimatedTotalTradingVolume[at]
+            read == DecodeEstimatedTotalTradingVolume(laid.sent)
+        IN  /\ EncodeEstimatedTotalTradingVolume(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Estimated Total Trading Volume Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidEstimatedTotalTradingVolumeMessage ==
+    << [ value |-> [ reserved2                   |-> Placed(1, 2),
+                     outputTime                  |-> Placed(3, 6),
+                     issueClassificationCode     |-> Placed(9, 4),
+                     otherClassificationCode     |-> Placed(13, 2),
+                     estimatedTotalTradingVolume |-> LaidEstimatedTotalTradingVolume[1].value ],
+         sent  |-> Placed(1, 14) \o LaidEstimatedTotalTradingVolume[1].sent ] >>
+
+(* Estimated Total Trading Volume Message writes every byte where the model places it, and reads it from there *)
+LayoutEstimatedTotalTradingVolumeMessage ==
+    \A at \in DOMAIN LaidEstimatedTotalTradingVolumeMessage :
+        LET laid == LaidEstimatedTotalTradingVolumeMessage[at]
+            read == DecodeEstimatedTotalTradingVolumeMessage(laid.sent)
+        IN  /\ EncodeEstimatedTotalTradingVolumeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Estimated Total Turnover laid out: what each field holds, and the bytes the model sends it as *)
+LaidEstimatedTotalTurnover ==
+    << [ value |-> [ tradingVolumeTurnoverUnitFlag |-> Placed(1, 1),
+                     estimatedTotalTurnoverValue   |-> Placed(2, 14),
+                     reserved1                     |-> Placed(16, 1) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Estimated Total Turnover writes every byte where the model places it, and reads it from there *)
+LayoutEstimatedTotalTurnover ==
+    \A at \in DOMAIN LaidEstimatedTotalTurnover :
+        LET laid == LaidEstimatedTotalTurnover[at]
+            read == DecodeEstimatedTotalTurnover(laid.sent)
+        IN  /\ EncodeEstimatedTotalTurnover(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Estimated Total Turnover Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidEstimatedTotalTurnoverMessage ==
+    << [ value |-> [ reserved2               |-> Placed(1, 2),
+                     outputTime              |-> Placed(3, 6),
+                     issueClassificationCode |-> Placed(9, 4),
+                     otherClassificationFlag |-> Placed(13, 2),
+                     estimatedTotalTurnover  |-> LaidEstimatedTotalTurnover[1].value ],
+         sent  |-> Placed(1, 14) \o LaidEstimatedTotalTurnover[1].sent ] >>
+
+(* Estimated Total Turnover Message writes every byte where the model places it, and reads it from there *)
+LayoutEstimatedTotalTurnoverMessage ==
+    \A at \in DOMAIN LaidEstimatedTotalTurnoverMessage :
+        LET laid == LaidEstimatedTotalTurnoverMessage[at]
+            read == DecodeEstimatedTotalTurnoverMessage(laid.sent)
+        IN  /\ EncodeEstimatedTotalTurnoverMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Vwap By Market laid out: what each field holds, and the bytes the model sends it as *)
+LaidVwapByMarket ==
+    << [ value |-> [ unitFlag           |-> Placed(1, 1),
+                     vwapByMarketValue  |-> Placed(2, 14),
+                     sign               |-> Placed(16, 1),
+                     reserved1          |-> Placed(17, 1),
+                     secondUnitFlag     |-> Placed(18, 1),
+                     dayOnDayComparison |-> Placed(19, 14),
+                     secondSign         |-> Placed(33, 1) ],
+         sent  |-> Placed(1, 33) ] >>
+
+(* Vwap By Market writes every byte where the model places it, and reads it from there *)
+LayoutVwapByMarket ==
+    \A at \in DOMAIN LaidVwapByMarket :
+        LET laid == LaidVwapByMarket[at]
+            read == DecodeVwapByMarket(laid.sent)
+        IN  /\ EncodeVwapByMarket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Vwap By Market Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidVwapByMarketMessage ==
+    << [ value |-> [ reserved2               |-> Placed(1, 2),
+                     outputTime              |-> Placed(3, 6),
+                     issueClassificationCode |-> Placed(9, 4),
+                     vwapByMarket            |-> LaidVwapByMarket[1].value ],
+         sent  |-> Placed(1, 12) \o LaidVwapByMarket[1].sent ] >>
+
+(* Vwap By Market Message writes every byte where the model places it, and reads it from there *)
+LayoutVwapByMarketMessage ==
+    \A at \in DOMAIN LaidVwapByMarketMessage :
+        LET laid == LaidVwapByMarketMessage[at]
+            read == DecodeVwapByMarketMessage(laid.sent)
+        IN  /\ EncodeVwapByMarketMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Top Rank By Trading Volume laid out: what each field holds, and the bytes the model sends it as *)
+LaidTopRankByTradingVolume ==
+    << [ value |-> [ rank                          |-> Placed(1, 2),
+                     rankedIssueCode               |-> Placed(3, 12),
+                     reserved1                     |-> Placed(15, 1),
+                     tradingVolumeTurnoverUnitFlag |-> Placed(16, 1),
+                     tradingVolumeValue            |-> Placed(17, 14) ],
+         sent  |-> Placed(1, 30) ] >>
+
+(* Top Rank By Trading Volume writes every byte where the model places it, and reads it from there *)
+LayoutTopRankByTradingVolume ==
+    \A at \in DOMAIN LaidTopRankByTradingVolume :
+        LET laid == LaidTopRankByTradingVolume[at]
+            read == DecodeTopRankByTradingVolume(laid.sent)
+        IN  /\ EncodeTopRankByTradingVolume(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ranking By Trading Volume Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRankingByTradingVolumeMessage ==
+    << [ value |-> [ reserved2               |-> Placed(1, 2),
+                     outputTime              |-> Placed(3, 6),
+                     issueClassificationCode |-> Placed(9, 4),
+                     topRankByTradingVolume  |-> <<LaidTopRankByTradingVolume[1].value, LaidTopRankByTradingVolume[1].value, LaidTopRankByTradingVolume[1].value, LaidTopRankByTradingVolume[1].value, LaidTopRankByTradingVolume[1].value, LaidTopRankByTradingVolume[1].value, LaidTopRankByTradingVolume[1].value, LaidTopRankByTradingVolume[1].value, LaidTopRankByTradingVolume[1].value, LaidTopRankByTradingVolume[1].value, LaidTopRankByTradingVolume[1].value, LaidTopRankByTradingVolume[1].value, LaidTopRankByTradingVolume[1].value, LaidTopRankByTradingVolume[1].value, LaidTopRankByTradingVolume[1].value, LaidTopRankByTradingVolume[1].value, LaidTopRankByTradingVolume[1].value, LaidTopRankByTradingVolume[1].value, LaidTopRankByTradingVolume[1].value, LaidTopRankByTradingVolume[1].value, LaidTopRankByTradingVolume[1].value, LaidTopRankByTradingVolume[1].value, LaidTopRankByTradingVolume[1].value, LaidTopRankByTradingVolume[1].value, LaidTopRankByTradingVolume[1].value, LaidTopRankByTradingVolume[1].value, LaidTopRankByTradingVolume[1].value, LaidTopRankByTradingVolume[1].value, LaidTopRankByTradingVolume[1].value, LaidTopRankByTradingVolume[1].value>> ],
+         sent  |-> Placed(1, 12) \o LaidTopRankByTradingVolume[1].sent \o LaidTopRankByTradingVolume[1].sent \o LaidTopRankByTradingVolume[1].sent \o LaidTopRankByTradingVolume[1].sent \o LaidTopRankByTradingVolume[1].sent \o LaidTopRankByTradingVolume[1].sent \o LaidTopRankByTradingVolume[1].sent \o LaidTopRankByTradingVolume[1].sent \o LaidTopRankByTradingVolume[1].sent \o LaidTopRankByTradingVolume[1].sent \o LaidTopRankByTradingVolume[1].sent \o LaidTopRankByTradingVolume[1].sent \o LaidTopRankByTradingVolume[1].sent \o LaidTopRankByTradingVolume[1].sent \o LaidTopRankByTradingVolume[1].sent \o LaidTopRankByTradingVolume[1].sent \o LaidTopRankByTradingVolume[1].sent \o LaidTopRankByTradingVolume[1].sent \o LaidTopRankByTradingVolume[1].sent \o LaidTopRankByTradingVolume[1].sent \o LaidTopRankByTradingVolume[1].sent \o LaidTopRankByTradingVolume[1].sent \o LaidTopRankByTradingVolume[1].sent \o LaidTopRankByTradingVolume[1].sent \o LaidTopRankByTradingVolume[1].sent \o LaidTopRankByTradingVolume[1].sent \o LaidTopRankByTradingVolume[1].sent \o LaidTopRankByTradingVolume[1].sent \o LaidTopRankByTradingVolume[1].sent \o LaidTopRankByTradingVolume[1].sent ] >>
+
+(* Ranking By Trading Volume Message writes every byte where the model places it, and reads it from there *)
+LayoutRankingByTradingVolumeMessage ==
+    \A at \in DOMAIN LaidRankingByTradingVolumeMessage :
+        LET laid == LaidRankingByTradingVolumeMessage[at]
+            read == DecodeRankingByTradingVolumeMessage(laid.sent)
+        IN  /\ EncodeRankingByTradingVolumeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Top Rank By Turnover laid out: what each field holds, and the bytes the model sends it as *)
+LaidTopRankByTurnover ==
+    << [ value |-> [ rank                          |-> Placed(1, 2),
+                     rankedIssueCode               |-> Placed(3, 12),
+                     reserved1                     |-> Placed(15, 1),
+                     tradingVolumeTurnoverUnitFlag |-> Placed(16, 1),
+                     turnoverValue                 |-> Placed(17, 14) ],
+         sent  |-> Placed(1, 30) ] >>
+
+(* Top Rank By Turnover writes every byte where the model places it, and reads it from there *)
+LayoutTopRankByTurnover ==
+    \A at \in DOMAIN LaidTopRankByTurnover :
+        LET laid == LaidTopRankByTurnover[at]
+            read == DecodeTopRankByTurnover(laid.sent)
+        IN  /\ EncodeTopRankByTurnover(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ranking By Turnover Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRankingByTurnoverMessage ==
+    << [ value |-> [ reserved2               |-> Placed(1, 2),
+                     outputTime              |-> Placed(3, 6),
+                     issueClassificationCode |-> Placed(9, 4),
+                     topRankByTurnover       |-> <<LaidTopRankByTurnover[1].value, LaidTopRankByTurnover[1].value, LaidTopRankByTurnover[1].value, LaidTopRankByTurnover[1].value, LaidTopRankByTurnover[1].value, LaidTopRankByTurnover[1].value, LaidTopRankByTurnover[1].value, LaidTopRankByTurnover[1].value, LaidTopRankByTurnover[1].value, LaidTopRankByTurnover[1].value, LaidTopRankByTurnover[1].value, LaidTopRankByTurnover[1].value, LaidTopRankByTurnover[1].value, LaidTopRankByTurnover[1].value, LaidTopRankByTurnover[1].value, LaidTopRankByTurnover[1].value, LaidTopRankByTurnover[1].value, LaidTopRankByTurnover[1].value, LaidTopRankByTurnover[1].value, LaidTopRankByTurnover[1].value, LaidTopRankByTurnover[1].value, LaidTopRankByTurnover[1].value, LaidTopRankByTurnover[1].value, LaidTopRankByTurnover[1].value, LaidTopRankByTurnover[1].value, LaidTopRankByTurnover[1].value, LaidTopRankByTurnover[1].value, LaidTopRankByTurnover[1].value, LaidTopRankByTurnover[1].value, LaidTopRankByTurnover[1].value>> ],
+         sent  |-> Placed(1, 12) \o LaidTopRankByTurnover[1].sent \o LaidTopRankByTurnover[1].sent \o LaidTopRankByTurnover[1].sent \o LaidTopRankByTurnover[1].sent \o LaidTopRankByTurnover[1].sent \o LaidTopRankByTurnover[1].sent \o LaidTopRankByTurnover[1].sent \o LaidTopRankByTurnover[1].sent \o LaidTopRankByTurnover[1].sent \o LaidTopRankByTurnover[1].sent \o LaidTopRankByTurnover[1].sent \o LaidTopRankByTurnover[1].sent \o LaidTopRankByTurnover[1].sent \o LaidTopRankByTurnover[1].sent \o LaidTopRankByTurnover[1].sent \o LaidTopRankByTurnover[1].sent \o LaidTopRankByTurnover[1].sent \o LaidTopRankByTurnover[1].sent \o LaidTopRankByTurnover[1].sent \o LaidTopRankByTurnover[1].sent \o LaidTopRankByTurnover[1].sent \o LaidTopRankByTurnover[1].sent \o LaidTopRankByTurnover[1].sent \o LaidTopRankByTurnover[1].sent \o LaidTopRankByTurnover[1].sent \o LaidTopRankByTurnover[1].sent \o LaidTopRankByTurnover[1].sent \o LaidTopRankByTurnover[1].sent \o LaidTopRankByTurnover[1].sent \o LaidTopRankByTurnover[1].sent ] >>
+
+(* Ranking By Turnover Message writes every byte where the model places it, and reads it from there *)
+LayoutRankingByTurnoverMessage ==
+    \A at \in DOMAIN LaidRankingByTurnoverMessage :
+        LET laid == LaidRankingByTurnoverMessage[at]
+            read == DecodeRankingByTurnoverMessage(laid.sent)
+        IN  /\ EncodeRankingByTurnoverMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Top Rank By Net Change laid out: what each field holds, and the bytes the model sends it as *)
+LaidTopRankByNetChange ==
+    << [ value |-> [ rank              |-> Placed(1, 2),
+                     rankedIssueCode   |-> Placed(3, 12),
+                     stateSign         |-> Placed(15, 1),
+                     unitFlag          |-> Placed(16, 1),
+                     currentPriceValue |-> Placed(17, 14),
+                     sign              |-> Placed(31, 1),
+                     comparisonType    |-> Placed(32, 1),
+                     secondUnitFlag    |-> Placed(33, 1),
+                     netChange         |-> Placed(34, 14),
+                     secondSign        |-> Placed(48, 1) ],
+         sent  |-> Placed(1, 48) ] >>
+
+(* Top Rank By Net Change writes every byte where the model places it, and reads it from there *)
+LayoutTopRankByNetChange ==
+    \A at \in DOMAIN LaidTopRankByNetChange :
+        LET laid == LaidTopRankByNetChange[at]
+            read == DecodeTopRankByNetChange(laid.sent)
+        IN  /\ EncodeTopRankByNetChange(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ranking By Net Change Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRankingByNetChangeMessage ==
+    << [ value |-> [ reserved2               |-> Placed(1, 2),
+                     outputTime              |-> Placed(3, 6),
+                     issueClassificationCode |-> Placed(9, 4),
+                     netChangeDistinction    |-> Placed(13, 1),
+                     topRankByNetChange      |-> <<LaidTopRankByNetChange[1].value, LaidTopRankByNetChange[1].value, LaidTopRankByNetChange[1].value, LaidTopRankByNetChange[1].value, LaidTopRankByNetChange[1].value, LaidTopRankByNetChange[1].value, LaidTopRankByNetChange[1].value, LaidTopRankByNetChange[1].value, LaidTopRankByNetChange[1].value, LaidTopRankByNetChange[1].value, LaidTopRankByNetChange[1].value, LaidTopRankByNetChange[1].value, LaidTopRankByNetChange[1].value, LaidTopRankByNetChange[1].value, LaidTopRankByNetChange[1].value, LaidTopRankByNetChange[1].value, LaidTopRankByNetChange[1].value, LaidTopRankByNetChange[1].value, LaidTopRankByNetChange[1].value, LaidTopRankByNetChange[1].value, LaidTopRankByNetChange[1].value, LaidTopRankByNetChange[1].value, LaidTopRankByNetChange[1].value, LaidTopRankByNetChange[1].value, LaidTopRankByNetChange[1].value, LaidTopRankByNetChange[1].value, LaidTopRankByNetChange[1].value, LaidTopRankByNetChange[1].value, LaidTopRankByNetChange[1].value, LaidTopRankByNetChange[1].value>> ],
+         sent  |-> Placed(1, 13) \o LaidTopRankByNetChange[1].sent \o LaidTopRankByNetChange[1].sent \o LaidTopRankByNetChange[1].sent \o LaidTopRankByNetChange[1].sent \o LaidTopRankByNetChange[1].sent \o LaidTopRankByNetChange[1].sent \o LaidTopRankByNetChange[1].sent \o LaidTopRankByNetChange[1].sent \o LaidTopRankByNetChange[1].sent \o LaidTopRankByNetChange[1].sent \o LaidTopRankByNetChange[1].sent \o LaidTopRankByNetChange[1].sent \o LaidTopRankByNetChange[1].sent \o LaidTopRankByNetChange[1].sent \o LaidTopRankByNetChange[1].sent \o LaidTopRankByNetChange[1].sent \o LaidTopRankByNetChange[1].sent \o LaidTopRankByNetChange[1].sent \o LaidTopRankByNetChange[1].sent \o LaidTopRankByNetChange[1].sent \o LaidTopRankByNetChange[1].sent \o LaidTopRankByNetChange[1].sent \o LaidTopRankByNetChange[1].sent \o LaidTopRankByNetChange[1].sent \o LaidTopRankByNetChange[1].sent \o LaidTopRankByNetChange[1].sent \o LaidTopRankByNetChange[1].sent \o LaidTopRankByNetChange[1].sent \o LaidTopRankByNetChange[1].sent \o LaidTopRankByNetChange[1].sent ] >>
+
+(* Ranking By Net Change Message writes every byte where the model places it, and reads it from there *)
+LayoutRankingByNetChangeMessage ==
+    \A at \in DOMAIN LaidRankingByNetChangeMessage :
+        LET laid == LaidRankingByNetChangeMessage[at]
+            read == DecodeRankingByNetChangeMessage(laid.sent)
+        IN  /\ EncodeRankingByNetChangeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Top Rank By Net Change Rate laid out: what each field holds, and the bytes the model sends it as *)
+LaidTopRankByNetChangeRate ==
+    << [ value |-> [ rank              |-> Placed(1, 2),
+                     rankedIssueCode   |-> Placed(3, 12),
+                     stateSign         |-> Placed(15, 1),
+                     unitFlag          |-> Placed(16, 1),
+                     currentPriceValue |-> Placed(17, 14),
+                     sign              |-> Placed(31, 1),
+                     comparisonType    |-> Placed(32, 1),
+                     netChangeRate     |-> Placed(33, 8),
+                     secondSign        |-> Placed(41, 1) ],
+         sent  |-> Placed(1, 41) ] >>
+
+(* Top Rank By Net Change Rate writes every byte where the model places it, and reads it from there *)
+LayoutTopRankByNetChangeRate ==
+    \A at \in DOMAIN LaidTopRankByNetChangeRate :
+        LET laid == LaidTopRankByNetChangeRate[at]
+            read == DecodeTopRankByNetChangeRate(laid.sent)
+        IN  /\ EncodeTopRankByNetChangeRate(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ranking By Net Change Rate Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRankingByNetChangeRateMessage ==
+    << [ value |-> [ reserved2               |-> Placed(1, 2),
+                     outputTime              |-> Placed(3, 6),
+                     issueClassificationCode |-> Placed(9, 4),
+                     netChangeDistinction    |-> Placed(13, 1),
+                     topRankByNetChangeRate  |-> <<LaidTopRankByNetChangeRate[1].value, LaidTopRankByNetChangeRate[1].value, LaidTopRankByNetChangeRate[1].value, LaidTopRankByNetChangeRate[1].value, LaidTopRankByNetChangeRate[1].value, LaidTopRankByNetChangeRate[1].value, LaidTopRankByNetChangeRate[1].value, LaidTopRankByNetChangeRate[1].value, LaidTopRankByNetChangeRate[1].value, LaidTopRankByNetChangeRate[1].value, LaidTopRankByNetChangeRate[1].value, LaidTopRankByNetChangeRate[1].value, LaidTopRankByNetChangeRate[1].value, LaidTopRankByNetChangeRate[1].value, LaidTopRankByNetChangeRate[1].value, LaidTopRankByNetChangeRate[1].value, LaidTopRankByNetChangeRate[1].value, LaidTopRankByNetChangeRate[1].value, LaidTopRankByNetChangeRate[1].value, LaidTopRankByNetChangeRate[1].value, LaidTopRankByNetChangeRate[1].value, LaidTopRankByNetChangeRate[1].value, LaidTopRankByNetChangeRate[1].value, LaidTopRankByNetChangeRate[1].value, LaidTopRankByNetChangeRate[1].value, LaidTopRankByNetChangeRate[1].value, LaidTopRankByNetChangeRate[1].value, LaidTopRankByNetChangeRate[1].value, LaidTopRankByNetChangeRate[1].value, LaidTopRankByNetChangeRate[1].value>> ],
+         sent  |-> Placed(1, 13) \o LaidTopRankByNetChangeRate[1].sent \o LaidTopRankByNetChangeRate[1].sent \o LaidTopRankByNetChangeRate[1].sent \o LaidTopRankByNetChangeRate[1].sent \o LaidTopRankByNetChangeRate[1].sent \o LaidTopRankByNetChangeRate[1].sent \o LaidTopRankByNetChangeRate[1].sent \o LaidTopRankByNetChangeRate[1].sent \o LaidTopRankByNetChangeRate[1].sent \o LaidTopRankByNetChangeRate[1].sent \o LaidTopRankByNetChangeRate[1].sent \o LaidTopRankByNetChangeRate[1].sent \o LaidTopRankByNetChangeRate[1].sent \o LaidTopRankByNetChangeRate[1].sent \o LaidTopRankByNetChangeRate[1].sent \o LaidTopRankByNetChangeRate[1].sent \o LaidTopRankByNetChangeRate[1].sent \o LaidTopRankByNetChangeRate[1].sent \o LaidTopRankByNetChangeRate[1].sent \o LaidTopRankByNetChangeRate[1].sent \o LaidTopRankByNetChangeRate[1].sent \o LaidTopRankByNetChangeRate[1].sent \o LaidTopRankByNetChangeRate[1].sent \o LaidTopRankByNetChangeRate[1].sent \o LaidTopRankByNetChangeRate[1].sent \o LaidTopRankByNetChangeRate[1].sent \o LaidTopRankByNetChangeRate[1].sent \o LaidTopRankByNetChangeRate[1].sent \o LaidTopRankByNetChangeRate[1].sent \o LaidTopRankByNetChangeRate[1].sent ] >>
+
+(* Ranking By Net Change Rate Message writes every byte where the model places it, and reads it from there *)
+LayoutRankingByNetChangeRateMessage ==
+    \A at \in DOMAIN LaidRankingByNetChangeRateMessage :
+        LET laid == LaidRankingByNetChangeRateMessage[at]
+            read == DecodeRankingByNetChangeRateMessage(laid.sent)
+        IN  /\ EncodeRankingByNetChangeRateMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trading Volume laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradingVolume ==
+    << [ value |-> [ tradingVolumeTurnoverUnitFlag       |-> Placed(1, 1),
+                     singleIssueTransaction              |-> Placed(2, 14),
+                     secondTradingVolumeturnoverUnitFlag |-> Placed(16, 1),
+                     closingPriceTransaction             |-> Placed(17, 14),
+                     thirdTradingVolumeturnoverUnitFlag  |-> Placed(31, 1),
+                     basketTransaction                   |-> Placed(32, 14),
+                     fourthTradingVolumeturnoverUnitFlag |-> Placed(46, 1),
+                     aggregateTradingVolume              |-> Placed(47, 14) ],
+         sent  |-> Placed(1, 60) ] >>
+
+(* Trading Volume writes every byte where the model places it, and reads it from there *)
+LayoutTradingVolume ==
+    \A at \in DOMAIN LaidTradingVolume :
+        LET laid == LaidTradingVolume[at]
+            read == DecodeTradingVolume(laid.sent)
+        IN  /\ EncodeTradingVolume(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Turnover laid out: what each field holds, and the bytes the model sends it as *)
+LaidTurnover ==
+    << [ value |-> [ tradingVolumeTurnoverUnitFlag       |-> Placed(1, 1),
+                     singleIssueTransaction              |-> Placed(2, 14),
+                     secondTradingVolumeturnoverUnitFlag |-> Placed(16, 1),
+                     closingPriceTransaction             |-> Placed(17, 14),
+                     thirdTradingVolumeturnoverUnitFlag  |-> Placed(31, 1),
+                     basketTransaction                   |-> Placed(32, 14),
+                     fourthTradingVolumeturnoverUnitFlag |-> Placed(46, 1),
+                     aggregateTurnover                   |-> Placed(47, 14) ],
+         sent  |-> Placed(1, 60) ] >>
+
+(* Turnover writes every byte where the model places it, and reads it from there *)
+LayoutTurnover ==
+    \A at \in DOMAIN LaidTurnover :
+        LET laid == LaidTurnover[at]
+            read == DecodeTurnover(laid.sent)
+        IN  /\ EncodeTurnover(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Number Of Transactions laid out: what each field holds, and the bytes the model sends it as *)
+LaidNumberOfTransactions ==
+    << [ value |-> [ singleIssueTransactionCount |-> Placed(1, 8),
+                     basketTransactionCount      |-> Placed(9, 8) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Number Of Transactions writes every byte where the model places it, and reads it from there *)
+LayoutNumberOfTransactions ==
+    \A at \in DOMAIN LaidNumberOfTransactions :
+        LET laid == LaidNumberOfTransactions[at]
+            read == DecodeNumberOfTransactions(laid.sent)
+        IN  /\ EncodeNumberOfTransactions(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* ToSTNeT Statistics Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTostnetStatisticsMessage ==
+    << [ value |-> [ reserved2               |-> Placed(1, 2),
+                     outputTime              |-> Placed(3, 6),
+                     otherClassificationFlag |-> Placed(9, 2),
+                     tradingVolume           |-> LaidTradingVolume[1].value,
+                     turnover                |-> LaidTurnover[1].value,
+                     numberOfTransactions    |-> LaidNumberOfTransactions[1].value ],
+         sent  |-> Placed(1, 10) \o LaidTradingVolume[1].sent \o LaidTurnover[1].sent \o LaidNumberOfTransactions[1].sent ] >>
+
+(* ToSTNeT Statistics Message writes every byte where the model places it, and reads it from there *)
+LayoutTostnetStatisticsMessage ==
+    \A at \in DOMAIN LaidTostnetStatisticsMessage :
+        LET laid == LaidTostnetStatisticsMessage[at]
+            read == DecodeTostnetStatisticsMessage(laid.sent)
+        IN  /\ EncodeTostnetStatisticsMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Open laid out: what each field holds, and the bytes the model sends it as *)
+LaidOpen ==
+    << [ value |-> [ unitFlag     |-> Placed(1, 1),
+                     indexValue   |-> Placed(2, 14),
+                     sign         |-> Placed(16, 1),
+                     timeC6Hhmmss |-> Placed(17, 6),
+                     flag         |-> Placed(23, 1) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Open writes every byte where the model places it, and reads it from there *)
+LayoutOpen ==
+    \A at \in DOMAIN LaidOpen :
+        LET laid == LaidOpen[at]
+            read == DecodeOpen(laid.sent)
+        IN  /\ EncodeOpen(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Highest laid out: what each field holds, and the bytes the model sends it as *)
+LaidHighest ==
+    << [ value |-> [ unitFlag     |-> Placed(1, 1),
+                     indexValue   |-> Placed(2, 14),
+                     sign         |-> Placed(16, 1),
+                     timeC6Hhmmss |-> Placed(17, 6),
+                     flag         |-> Placed(23, 1) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Highest writes every byte where the model places it, and reads it from there *)
+LayoutHighest ==
+    \A at \in DOMAIN LaidHighest :
+        LET laid == LaidHighest[at]
+            read == DecodeHighest(laid.sent)
+        IN  /\ EncodeHighest(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Lowest laid out: what each field holds, and the bytes the model sends it as *)
+LaidLowest ==
+    << [ value |-> [ unitFlag     |-> Placed(1, 1),
+                     indexValue   |-> Placed(2, 14),
+                     sign         |-> Placed(16, 1),
+                     timeC6Hhmmss |-> Placed(17, 6),
+                     flag         |-> Placed(23, 1) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Lowest writes every byte where the model places it, and reads it from there *)
+LayoutLowest ==
+    \A at \in DOMAIN LaidLowest :
+        LET laid == LaidLowest[at]
+            read == DecodeLowest(laid.sent)
+        IN  /\ EncodeLowest(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Current Price laid out: what each field holds, and the bytes the model sends it as *)
+LaidCurrentPrice ==
+    << [ value |-> [ unitFlag     |-> Placed(1, 1),
+                     indexValue   |-> Placed(2, 14),
+                     sign         |-> Placed(16, 1),
+                     timeC6Hhmmss |-> Placed(17, 6),
+                     flag         |-> Placed(23, 1) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Current Price writes every byte where the model places it, and reads it from there *)
+LayoutCurrentPrice ==
+    \A at \in DOMAIN LaidCurrentPrice :
+        LET laid == LaidCurrentPrice[at]
+            read == DecodeCurrentPrice(laid.sent)
+        IN  /\ EncodeCurrentPrice(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Index Day On Day Comparison laid out: what each field holds, and the bytes the model sends it as *)
+LaidIndexDayOnDayComparison ==
+    << [ value |-> [ netChangeRate |-> Placed(1, 8),
+                     sign          |-> Placed(9, 1),
+                     unitFlag      |-> Placed(10, 1),
+                     netChange     |-> Placed(11, 14),
+                     secondSign    |-> Placed(25, 1) ],
+         sent  |-> Placed(1, 25) ] >>
+
+(* Index Day On Day Comparison writes every byte where the model places it, and reads it from there *)
+LayoutIndexDayOnDayComparison ==
+    \A at \in DOMAIN LaidIndexDayOnDayComparison :
+        LET laid == LaidIndexDayOnDayComparison[at]
+            read == DecodeIndexDayOnDayComparison(laid.sent)
+        IN  /\ EncodeIndexDayOnDayComparison(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Index Open High Low And Closing Prices Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidIndexOpenHighLowAndClosingPricesMessage ==
+    << [ value |-> [ reserved2               |-> Placed(1, 2),
+                     indexType               |-> Placed(3, 4),
+                     open                    |-> LaidOpen[1].value,
+                     highest                 |-> LaidHighest[1].value,
+                     lowest                  |-> LaidLowest[1].value,
+                     currentPrice            |-> LaidCurrentPrice[1].value,
+                     indexDayOnDayComparison |-> LaidIndexDayOnDayComparison[1].value ],
+         sent  |-> Placed(1, 6) \o LaidOpen[1].sent \o LaidHighest[1].sent \o LaidLowest[1].sent \o LaidCurrentPrice[1].sent \o LaidIndexDayOnDayComparison[1].sent ] >>
+
+(* Index Open High Low And Closing Prices Message writes every byte where the model places it, and reads it from there *)
+LayoutIndexOpenHighLowAndClosingPricesMessage ==
+    \A at \in DOMAIN LaidIndexOpenHighLowAndClosingPricesMessage :
+        LET laid == LaidIndexOpenHighLowAndClosingPricesMessage[at]
+            read == DecodeIndexOpenHighLowAndClosingPricesMessage(laid.sent)
+        IN  /\ EncodeIndexOpenHighLowAndClosingPricesMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Index laid out: what each field holds, and the bytes the model sends it as *)
+LaidIndex ==
+    << [ value |-> [ unitFlag     |-> Placed(1, 1),
+                     indexValue   |-> Placed(2, 14),
+                     sign         |-> Placed(16, 1),
+                     timeC6Hhmmss |-> Placed(17, 6) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Index writes every byte where the model places it, and reads it from there *)
+LayoutIndex ==
+    \A at \in DOMAIN LaidIndex :
+        LET laid == LaidIndex[at]
+            read == DecodeIndex(laid.sent)
+        IN  /\ EncodeIndex(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Special Quotation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSpecialQuotationMessage ==
+    << [ value |-> [ reserved2 |-> Placed(1, 2),
+                     sqType    |-> Placed(3, 4),
+                     index     |-> LaidIndex[1].value,
+                     reserved1 |-> Placed(29, 1) ],
+         sent  |-> Placed(1, 6) \o LaidIndex[1].sent \o Placed(29, 1) ] >>
+
+(* Special Quotation Message writes every byte where the model places it, and reads it from there *)
+LayoutSpecialQuotationMessage ==
+    \A at \in DOMAIN LaidSpecialQuotationMessage :
+        LET laid == LaidSpecialQuotationMessage[at]
+            read == DecodeSpecialQuotationMessage(laid.sent)
+        IN  /\ EncodeSpecialQuotationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Control Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidControlMessage ==
+    << [ value |-> [ reserved2    |-> Placed(1, 2),
+                     testModeFlag |-> Placed(3, 1),
+                     startendFlag |-> Placed(4, 1),
+                     timeC6Hhmm   |-> Placed(5, 6) ],
+         sent  |-> Placed(1, 10) ] >>
+
+(* Control Message writes every byte where the model places it, and reads it from there *)
+LayoutControlMessage ==
+    \A at \in DOMAIN LaidControlMessage :
+        LET laid == LaidControlMessage[at]
+            read == DecodeControlMessage(laid.sent)
+        IN  /\ EncodeControlMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Tag Information laid out: what each field holds, and the bytes the model sends it as *)
+LaidTagInformation ==
+    LET first ==
+            [ payload         |-> [tag |-> MarketValueMessageCode, body |-> LaidMarketValueMessage[1].value],
+              separationOfTag |-> Placed(46, 1) ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<77, 86>> \o LaidMarketValueMessage[1].sent \o Placed(46, 1) ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> SimpleYieldMessageCode, body |-> LaidSimpleYieldMessage[1].value], !.separationOfTag = Placed(33, 1)],
+         sent  |-> <<89, 83>> \o LaidSimpleYieldMessage[1].sent \o Placed(33, 1) ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> WeightedYieldMessageCode, body |-> LaidWeightedYieldMessage[1].value], !.separationOfTag = Placed(33, 1)],
+         sent  |-> <<89, 87>> \o LaidWeightedYieldMessage[1].sent \o Placed(33, 1) ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> SimpleStockPriceAverageMessageCode, body |-> LaidSimpleStockPriceAverageMessage[1].value], !.separationOfTag = Placed(47, 1)],
+         sent  |-> <<65, 80>> \o LaidSimpleStockPriceAverageMessage[1].sent \o Placed(47, 1) ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> WeightedStockPriceAverageMessageCode, body |-> LaidWeightedStockPriceAverageMessage[1].value], !.separationOfTag = Placed(47, 1)],
+         sent  |-> <<65, 87>> \o LaidWeightedStockPriceAverageMessage[1].sent \o Placed(47, 1) ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> SimpleStockPriceAverageByIndustryMessageCode, body |-> LaidSimpleStockPriceAverageByIndustryMessage[1].value], !.separationOfTag = Placed(47, 1)],
+         sent  |-> <<65, 84>> \o LaidSimpleStockPriceAverageByIndustryMessage[1].sent \o Placed(47, 1) ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> JapaneseYenCbIndicatorMessageCode, body |-> LaidJapaneseYenCbIndicatorMessage[1].value], !.separationOfTag = Placed(211, 1)],
+         sent  |-> <<73, 89>> \o LaidJapaneseYenCbIndicatorMessage[1].sent \o Placed(211, 1) ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> NumberOfGainersDeclinersMessageCode, body |-> LaidNumberOfGainersDeclinersMessage[1].value], !.separationOfTag = Placed(85, 1)],
+         sent  |-> <<78, 67>> \o LaidNumberOfGainersDeclinersMessage[1].sent \o Placed(85, 1) ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> EstimatedTotalTradingVolumeMessageCode, body |-> LaidEstimatedTotalTradingVolumeMessage[1].value], !.separationOfTag = Placed(32, 1)],
+         sent  |-> <<84, 86>> \o LaidEstimatedTotalTradingVolumeMessage[1].sent \o Placed(32, 1) ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> EstimatedTotalTurnoverMessageCode, body |-> LaidEstimatedTotalTurnoverMessage[1].value], !.separationOfTag = Placed(33, 1)],
+         sent  |-> <<84, 65>> \o LaidEstimatedTotalTurnoverMessage[1].sent \o Placed(33, 1) ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> VwapByMarketMessageCode, body |-> LaidVwapByMarketMessage[1].value], !.separationOfTag = Placed(48, 1)],
+         sent  |-> <<86, 83>> \o LaidVwapByMarketMessage[1].sent \o Placed(48, 1) ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> RankingByTradingVolumeMessageCode, body |-> LaidRankingByTradingVolumeMessage[1].value], !.separationOfTag = Placed(915, 1)],
+         sent  |-> <<82, 79>> \o LaidRankingByTradingVolumeMessage[1].sent \o Placed(915, 1) ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> RankingByTurnoverMessageCode, body |-> LaidRankingByTurnoverMessage[1].value], !.separationOfTag = Placed(915, 1)],
+         sent  |-> <<82, 65>> \o LaidRankingByTurnoverMessage[1].sent \o Placed(915, 1) ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> RankingByNetChangeMessageCode, body |-> LaidRankingByNetChangeMessage[1].value], !.separationOfTag = Placed(1456, 1)],
+         sent  |-> <<82, 67>> \o LaidRankingByNetChangeMessage[1].sent \o Placed(1456, 1) ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> RankingByNetChangeRateMessageCode, body |-> LaidRankingByNetChangeRateMessage[1].value], !.separationOfTag = Placed(1246, 1)],
+         sent  |-> <<82, 80>> \o LaidRankingByNetChangeRateMessage[1].sent \o Placed(1246, 1) ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> TostnetStatisticsMessageCode, body |-> LaidTostnetStatisticsMessage[1].value], !.separationOfTag = Placed(149, 1)],
+         sent  |-> <<84, 83>> \o LaidTostnetStatisticsMessage[1].sent \o Placed(149, 1) ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> IndexOpenHighLowAndClosingPricesMessageCode, body |-> LaidIndexOpenHighLowAndClosingPricesMessage[1].value], !.separationOfTag = Placed(126, 1)],
+         sent  |-> <<52, 73>> \o LaidIndexOpenHighLowAndClosingPricesMessage[1].sent \o Placed(126, 1) ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> SpecialQuotationMessageCode, body |-> LaidSpecialQuotationMessage[1].value], !.separationOfTag = Placed(32, 1)],
+         sent  |-> <<83, 81>> \o LaidSpecialQuotationMessage[1].sent \o Placed(32, 1) ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> ControlMessageCode, body |-> LaidControlMessage[1].value], !.separationOfTag = Placed(13, 1)],
+         sent  |-> <<76, 67>> \o LaidControlMessage[1].sent \o Placed(13, 1) ] >>
+
+(* Tag Information writes every byte where the model places it, and reads it from there *)
+LayoutTagInformation ==
+    \A at \in DOMAIN LaidTagInformation :
+        LET laid == LaidTagInformation[at]
+            read == DecodeTagInformation(laid.sent)
+        IN  /\ EncodeTagInformation(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Udp Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidUdpPacket ==
+    << [ value |-> [ startOfMessage                               |-> Placed(1, 1),
+                     serviceHeader                                |-> LaidServiceHeader[1].value,
+                     separationBetweenServiceHeaderAndDataSection |-> Placed(41, 1),
+                     tagInformation                               |-> <<LaidTagInformation[1].value, LaidTagInformation[2].value>> ],
+         sent  |-> Placed(1, 1) \o LaidServiceHeader[1].sent \o Placed(41, 1) \o LaidTagInformation[1].sent \o LaidTagInformation[2].sent ] >>
+
+(* Udp Packet writes every byte where the model places it, and reads it from there *)
+LayoutUdpPacket ==
+    \A at \in DOMAIN LaidUdpPacket :
+        LET laid == LaidUdpPacket[at]
+            read == DecodeUdpPacket(laid.sent)
+        IN  /\ EncodeUdpPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

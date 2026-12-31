@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -1575,6 +1576,374 @@ SelectsFirmMessage ==
         LET sent == EncodeFirmMessage(message)
             read == DecodeFirmMessage(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* The same bytes, each holding which 256 its position is in *)
+Paged(first, width) == [index \in 1 .. width |-> (first + index - 2) \div 256]
+
+(* Unit Sequence laid out: what each field holds, and the bytes the model sends it as *)
+LaidUnitSequence ==
+    << [ value |-> [ unitNumber     |-> Placed(1, 1),
+                     sequenceNumber |-> Placed(2, 4) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* Unit Sequence writes every byte where the model places it, and reads it from there *)
+LayoutUnitSequence ==
+    \A at \in DOMAIN LaidUnitSequence :
+        LET laid == LaidUnitSequence[at]
+            read == DecodeUnitSequence(laid.sent)
+        IN  /\ EncodeUnitSequence(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Login Request Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLoginRequestMessage ==
+    << [ value |-> [ sessionId             |-> Placed(1, 4),
+                     sessionSubId          |-> Placed(5, 4),
+                     password              |-> Placed(9, 10),
+                     replayUnspecifiedUnit |-> Placed(19, 1),
+                     unitSequence          |-> <<LaidUnitSequence[1].value, LaidUnitSequence[1].value>> ],
+         sent  |-> Placed(1, 19) \o <<2>> \o LaidUnitSequence[1].sent \o LaidUnitSequence[1].sent ] >>
+
+(* Login Request Message writes every byte where the model places it, and reads it from there *)
+LayoutLoginRequestMessage ==
+    \A at \in DOMAIN LaidLoginRequestMessage :
+        LET laid == LaidLoginRequestMessage[at]
+            read == DecodeLoginRequestMessage(laid.sent)
+        IN  /\ EncodeLoginRequestMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* New Order Ca Equities V 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidNewOrderCaEquitiesV1 ==
+    << [ value |-> [ account                        |-> Placed(1, 16),
+                     clOrdId                        |-> Placed(17, 20),
+                     brokerId                       |-> Placed(37, 2),
+                     execInst                       |-> Placed(39, 1),
+                     handlingInst                   |-> Placed(40, 1),
+                     orderQty                       |-> Placed(41, 4),
+                     ordType                        |-> Placed(45, 1),
+                     price                          |-> Placed(46, 8),
+                     stopPx                         |-> Placed(54, 8),
+                     side                           |-> Placed(62, 1),
+                     symbol                         |-> Placed(63, 14),
+                     timeInForce                    |-> Placed(77, 1),
+                     settlementType                 |-> Placed(78, 1),
+                     futSettlDate                   |-> Placed(79, 4),
+                     exDestination                  |-> Placed(83, 1),
+                     maxFloor                       |-> Placed(84, 4),
+                     expireTime                     |-> Placed(88, 8),
+                     expireDate                     |-> Placed(96, 4),
+                     leiOrderOrigin                 |-> Placed(100, 1),
+                     leiRoutingArrangementIndicator |-> Placed(101, 1),
+                     umirAccountType                |-> Placed(102, 1),
+                     umirUserId                     |-> Placed(103, 12),
+                     basketTrade                    |-> Placed(115, 4),
+                     programTrade                   |-> Placed(119, 1),
+                     jitney                         |-> Placed(120, 2),
+                     anonymous                      |-> Placed(122, 1),
+                     umirRegulationId               |-> Placed(123, 1),
+                     nonResident                    |-> Placed(124, 1),
+                     bypass                         |-> Placed(125, 1),
+                     ncib                           |-> Placed(126, 1),
+                     noTradeFeat                    |-> Placed(127, 1),
+                     noTradeKey                     |-> Placed(128, 6),
+                     shortMarkingExempt             |-> Placed(134, 1),
+                     leiCustomerAccount             |-> Placed(135, 20),
+                     leiAlgorithmId                 |-> Placed(155, 20),
+                     customerLei                    |-> Placed(175, 52),
+                     brokerLei                      |-> Placed(227, 20),
+                     routingInst                    |-> Placed(247, 1),
+                     displayIndicator               |-> Placed(248, 1),
+                     matchingStateParticipation     |-> Placed(249, 1),
+                     trueMinQty                     |-> Placed(250, 4) ],
+         sent  |-> Placed(1, 253) ] >>
+
+(* New Order Ca Equities V 1 writes every byte where the model places it, and reads it from there *)
+LayoutNewOrderCaEquitiesV1 ==
+    \A at \in DOMAIN LaidNewOrderCaEquitiesV1 :
+        LET laid == LaidNewOrderCaEquitiesV1[at]
+            read == DecodeNewOrderCaEquitiesV1(laid.sent)
+        IN  /\ EncodeNewOrderCaEquitiesV1(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* New Order Ca Equities V 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidNewOrderCaEquitiesV2 ==
+    LET first ==
+            [ account                        |-> Placed(1, 16),
+              clOrdId                        |-> Placed(17, 20),
+              brokerId                       |-> Placed(37, 2),
+              execInst                       |-> Placed(39, 1),
+              handlingInst                   |-> Placed(40, 1),
+              orderQty                       |-> Placed(41, 4),
+              ordType                        |-> Placed(45, 1),
+              price                          |-> Placed(46, 8),
+              stopPx                         |-> Placed(54, 8),
+              side                           |-> Placed(62, 1),
+              symbol                         |-> Placed(63, 14),
+              timeInForce                    |-> Placed(77, 1),
+              settlementType                 |-> Placed(78, 1),
+              futSettlDate                   |-> Placed(79, 4),
+              exDestination                  |-> Placed(83, 1),
+              maxFloor                       |-> Placed(84, 4),
+              expireTime                     |-> Placed(88, 8),
+              expireDate                     |-> Placed(96, 4),
+              leiOrderOrigin                 |-> Placed(100, 1),
+              leiRoutingArrangementIndicator |-> Placed(101, 1),
+              umirAccountType                |-> Placed(102, 1),
+              umirUserId                     |-> Placed(103, 12),
+              basketTrade                    |-> Placed(115, 4),
+              programTrade                   |-> Placed(119, 1),
+              jitney                         |-> Placed(120, 2),
+              anonymous                      |-> Placed(122, 1),
+              umirRegulationId               |-> Placed(123, 1),
+              nonResident                    |-> Placed(124, 1),
+              bypass                         |-> Placed(125, 1),
+              ncib                           |-> Placed(126, 1),
+              noTradeFeat                    |-> Placed(127, 1),
+              noTradeKey                     |-> Placed(128, 6),
+              shortMarkingExempt             |-> Placed(134, 1),
+              leiCustomerAccount             |-> Placed(135, 20),
+              leiAlgorithmId                 |-> Placed(155, 20),
+              customerLei                    |-> Placed(175, 52),
+              brokerLei                      |-> Placed(227, 20),
+              routingInst                    |-> Placed(247, 1),
+              displayIndicator               |-> Placed(248, 1),
+              matchingStateParticipation     |-> Placed(249, 1),
+              trueMinQty                     |-> Placed(250, 4),
+              pegDifference                  |-> Placed(254, 8) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 261) ],
+       [ value |-> [first EXCEPT !.account = Paged(1, 16), !.clOrdId = Paged(17, 20), !.brokerId = Paged(37, 2), !.execInst = Paged(39, 1), !.handlingInst = Paged(40, 1), !.orderQty = Paged(41, 4), !.ordType = Paged(45, 1), !.price = Paged(46, 8), !.stopPx = Paged(54, 8), !.side = Paged(62, 1), !.symbol = Paged(63, 14), !.timeInForce = Paged(77, 1), !.settlementType = Paged(78, 1), !.futSettlDate = Paged(79, 4), !.exDestination = Paged(83, 1), !.maxFloor = Paged(84, 4), !.expireTime = Paged(88, 8), !.expireDate = Paged(96, 4), !.leiOrderOrigin = Paged(100, 1), !.leiRoutingArrangementIndicator = Paged(101, 1), !.umirAccountType = Paged(102, 1), !.umirUserId = Paged(103, 12), !.basketTrade = Paged(115, 4), !.programTrade = Paged(119, 1), !.jitney = Paged(120, 2), !.anonymous = Paged(122, 1), !.umirRegulationId = Paged(123, 1), !.nonResident = Paged(124, 1), !.bypass = Paged(125, 1), !.ncib = Paged(126, 1), !.noTradeFeat = Paged(127, 1), !.noTradeKey = Paged(128, 6), !.shortMarkingExempt = Paged(134, 1), !.leiCustomerAccount = Paged(135, 20), !.leiAlgorithmId = Paged(155, 20), !.customerLei = Paged(175, 52), !.brokerLei = Paged(227, 20), !.routingInst = Paged(247, 1), !.displayIndicator = Paged(248, 1), !.matchingStateParticipation = Paged(249, 1), !.trueMinQty = Paged(250, 4), !.pegDifference = Paged(254, 8)],
+         sent  |-> Paged(1, 261) ] >>
+
+(* New Order Ca Equities V 2 writes every byte where the model places it, and reads it from there *)
+LayoutNewOrderCaEquitiesV2 ==
+    \A at \in DOMAIN LaidNewOrderCaEquitiesV2 :
+        LET laid == LaidNewOrderCaEquitiesV2[at]
+            read == DecodeNewOrderCaEquitiesV2(laid.sent)
+        IN  /\ EncodeNewOrderCaEquitiesV2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Modify Order Ca Equities V 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidModifyOrderCaEquitiesV1 ==
+    << [ value |-> [ clOrdId                        |-> Placed(1, 20),
+                     origClOrdId                    |-> Placed(21, 20),
+                     brokerId                       |-> Placed(41, 2),
+                     account                        |-> Placed(43, 16),
+                     orderQty                       |-> Placed(59, 4),
+                     price                          |-> Placed(63, 8),
+                     stopPx                         |-> Placed(71, 8),
+                     timeInForce                    |-> Placed(79, 1),
+                     maxFloor                       |-> Placed(80, 4),
+                     expireDate                     |-> Placed(84, 4),
+                     leiOrderOrigin                 |-> Placed(88, 1),
+                     leiRoutingArrangementIndicator |-> Placed(89, 1),
+                     umirAccountType                |-> Placed(90, 1),
+                     leiCustomerAccount             |-> Placed(91, 20),
+                     leiAlgorithmId                 |-> Placed(111, 20),
+                     customerLei                    |-> Placed(131, 52),
+                     brokerLei                      |-> Placed(183, 20),
+                     cancelOrigOnReject             |-> Placed(203, 1),
+                     trueMinQty                     |-> Placed(204, 4),
+                     expireTime                     |-> Placed(208, 8) ],
+         sent  |-> Placed(1, 215) ] >>
+
+(* Modify Order Ca Equities V 1 writes every byte where the model places it, and reads it from there *)
+LayoutModifyOrderCaEquitiesV1 ==
+    \A at \in DOMAIN LaidModifyOrderCaEquitiesV1 :
+        LET laid == LaidModifyOrderCaEquitiesV1[at]
+            read == DecodeModifyOrderCaEquitiesV1(laid.sent)
+        IN  /\ EncodeModifyOrderCaEquitiesV1(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Cancel Order Ca Equities V 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidCancelOrderCaEquitiesV1 ==
+    << [ value |-> [ brokerId    |-> Placed(1, 2),
+                     origClOrdId |-> Placed(3, 20) ],
+         sent  |-> Placed(1, 22) ] >>
+
+(* Cancel Order Ca Equities V 1 writes every byte where the model places it, and reads it from there *)
+LayoutCancelOrderCaEquitiesV1 ==
+    \A at \in DOMAIN LaidCancelOrderCaEquitiesV1 :
+        LET laid == LaidCancelOrderCaEquitiesV1[at]
+            read == DecodeCancelOrderCaEquitiesV1(laid.sent)
+        IN  /\ EncodeCancelOrderCaEquitiesV1(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* New Order Cross Ca Equities V 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidNewOrderCrossCaEquitiesV1 ==
+    LET first ==
+            [ brokerId                           |-> Placed(1, 2),
+              crossClOrdId                       |-> Placed(3, 18),
+              crossType                          |-> Placed(21, 1),
+              price                              |-> Placed(22, 8),
+              orderQty                           |-> Placed(30, 4),
+              symbol                             |-> Placed(34, 14),
+              settlementType                     |-> Placed(48, 1),
+              futSettlDate                       |-> Placed(49, 4),
+              umirUserId                         |-> Placed(53, 12),
+              basketTrade                        |-> Placed(65, 4),
+              programTrade                       |-> Placed(69, 1),
+              nonResident                        |-> Placed(70, 1),
+              bypass                             |-> Placed(71, 1),
+              ncib                               |-> Placed(72, 1),
+              crossSide                          |-> Placed(73, 1),
+              shortMarkingExempt                 |-> Placed(74, 1),
+              buyUmirAccountType                 |-> Placed(75, 1),
+              buyAccount                         |-> Placed(76, 16),
+              buyUmirRegulationId                |-> Placed(92, 1),
+              buyJitney                          |-> Placed(93, 2),
+              buyLeiCustomerAccount              |-> Placed(95, 20),
+              buyLeiAlgorithmId                  |-> Placed(115, 20),
+              buyCustomerLei                     |-> Placed(135, 52),
+              buyBrokerLei                       |-> Placed(187, 20),
+              buyLeiOrderOrigin                  |-> Placed(207, 1),
+              buyLeiRoutingArrangemeantIndicator |-> Placed(208, 1),
+              sellUmirAccountType                |-> Placed(209, 1),
+              sellAccount                        |-> Placed(210, 16),
+              sellUmirRegulationId               |-> Placed(226, 1),
+              sellJitney                         |-> Placed(227, 2),
+              sellLeiCustomerAccount             |-> Placed(229, 20),
+              sellLeiAlgorithmId                 |-> Placed(249, 20),
+              sellCustomerLei                    |-> Placed(269, 52),
+              sellBrokerLei                      |-> Placed(321, 20),
+              sellLeiOrderOrigin                 |-> Placed(341, 1),
+              sellLeiRoutingArrangementIndicator |-> Placed(342, 1) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 342) ],
+       [ value |-> [first EXCEPT !.brokerId = Paged(1, 2), !.crossClOrdId = Paged(3, 18), !.crossType = Paged(21, 1), !.price = Paged(22, 8), !.orderQty = Paged(30, 4), !.symbol = Paged(34, 14), !.settlementType = Paged(48, 1), !.futSettlDate = Paged(49, 4), !.umirUserId = Paged(53, 12), !.basketTrade = Paged(65, 4), !.programTrade = Paged(69, 1), !.nonResident = Paged(70, 1), !.bypass = Paged(71, 1), !.ncib = Paged(72, 1), !.crossSide = Paged(73, 1), !.shortMarkingExempt = Paged(74, 1), !.buyUmirAccountType = Paged(75, 1), !.buyAccount = Paged(76, 16), !.buyUmirRegulationId = Paged(92, 1), !.buyJitney = Paged(93, 2), !.buyLeiCustomerAccount = Paged(95, 20), !.buyLeiAlgorithmId = Paged(115, 20), !.buyCustomerLei = Paged(135, 52), !.buyBrokerLei = Paged(187, 20), !.buyLeiOrderOrigin = Paged(207, 1), !.buyLeiRoutingArrangemeantIndicator = Paged(208, 1), !.sellUmirAccountType = Paged(209, 1), !.sellAccount = Paged(210, 16), !.sellUmirRegulationId = Paged(226, 1), !.sellJitney = Paged(227, 2), !.sellLeiCustomerAccount = Paged(229, 20), !.sellLeiAlgorithmId = Paged(249, 20), !.sellCustomerLei = Paged(269, 52), !.sellBrokerLei = Paged(321, 20), !.sellLeiOrderOrigin = Paged(341, 1), !.sellLeiRoutingArrangementIndicator = Paged(342, 1)],
+         sent  |-> Paged(1, 342) ] >>
+
+(* New Order Cross Ca Equities V 1 writes every byte where the model places it, and reads it from there *)
+LayoutNewOrderCrossCaEquitiesV1 ==
+    \A at \in DOMAIN LaidNewOrderCrossCaEquitiesV1 :
+        LET laid == LaidNewOrderCrossCaEquitiesV1[at]
+            read == DecodeNewOrderCrossCaEquitiesV1(laid.sent)
+        IN  /\ EncodeNewOrderCrossCaEquitiesV1(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* New Order Cross Ca Equities V 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidNewOrderCrossCaEquitiesV2 ==
+    LET first ==
+            [ brokerId                           |-> Placed(1, 2),
+              crossClOrdId                       |-> Placed(3, 18),
+              crossType                          |-> Placed(21, 1),
+              price                              |-> Placed(22, 8),
+              orderQty                           |-> Placed(30, 4),
+              symbol                             |-> Placed(34, 14),
+              settlementType                     |-> Placed(48, 1),
+              futSettlDate                       |-> Placed(49, 4),
+              umirUserId                         |-> Placed(53, 12),
+              basketTrade                        |-> Placed(65, 4),
+              programTrade                       |-> Placed(69, 1),
+              nonResident                        |-> Placed(70, 1),
+              bypass                             |-> Placed(71, 1),
+              ncib                               |-> Placed(72, 1),
+              crossSide                          |-> Placed(73, 1),
+              shortMarkingExempt                 |-> Placed(74, 1),
+              buyUmirAccountType                 |-> Placed(75, 1),
+              buyAccount                         |-> Placed(76, 16),
+              buyUmirRegulationId                |-> Placed(92, 1),
+              buyJitney                          |-> Placed(93, 2),
+              buyLeiCustomerAccount              |-> Placed(95, 20),
+              buyLeiAlgorithmId                  |-> Placed(115, 20),
+              buyCustomerLei                     |-> Placed(135, 52),
+              buyBrokerLei                       |-> Placed(187, 20),
+              buyLeiOrderOrigin                  |-> Placed(207, 1),
+              buyLeiRoutingArrangementIndicator  |-> Placed(208, 1),
+              sellUmirAccountType                |-> Placed(209, 1),
+              sellAccount                        |-> Placed(210, 16),
+              sellUmirRegulationId               |-> Placed(226, 1),
+              sellJitney                         |-> Placed(227, 2),
+              sellLeiCustomerAccount             |-> Placed(229, 20),
+              sellLeiAlgorithmId                 |-> Placed(249, 20),
+              sellCustomerLei                    |-> Placed(269, 52),
+              sellBrokerLei                      |-> Placed(321, 20),
+              sellLeiOrderOrigin                 |-> Placed(341, 1),
+              sellLeiRoutingArrangementIndicator |-> Placed(342, 1),
+              anonymous                          |-> Placed(343, 1),
+              reserved                           |-> Placed(344, 4) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 347) ],
+       [ value |-> [first EXCEPT !.brokerId = Paged(1, 2), !.crossClOrdId = Paged(3, 18), !.crossType = Paged(21, 1), !.price = Paged(22, 8), !.orderQty = Paged(30, 4), !.symbol = Paged(34, 14), !.settlementType = Paged(48, 1), !.futSettlDate = Paged(49, 4), !.umirUserId = Paged(53, 12), !.basketTrade = Paged(65, 4), !.programTrade = Paged(69, 1), !.nonResident = Paged(70, 1), !.bypass = Paged(71, 1), !.ncib = Paged(72, 1), !.crossSide = Paged(73, 1), !.shortMarkingExempt = Paged(74, 1), !.buyUmirAccountType = Paged(75, 1), !.buyAccount = Paged(76, 16), !.buyUmirRegulationId = Paged(92, 1), !.buyJitney = Paged(93, 2), !.buyLeiCustomerAccount = Paged(95, 20), !.buyLeiAlgorithmId = Paged(115, 20), !.buyCustomerLei = Paged(135, 52), !.buyBrokerLei = Paged(187, 20), !.buyLeiOrderOrigin = Paged(207, 1), !.buyLeiRoutingArrangementIndicator = Paged(208, 1), !.sellUmirAccountType = Paged(209, 1), !.sellAccount = Paged(210, 16), !.sellUmirRegulationId = Paged(226, 1), !.sellJitney = Paged(227, 2), !.sellLeiCustomerAccount = Paged(229, 20), !.sellLeiAlgorithmId = Paged(249, 20), !.sellCustomerLei = Paged(269, 52), !.sellBrokerLei = Paged(321, 20), !.sellLeiOrderOrigin = Paged(341, 1), !.sellLeiRoutingArrangementIndicator = Paged(342, 1), !.anonymous = Paged(343, 1), !.reserved = Paged(344, 4)],
+         sent  |-> Paged(1, 347) ] >>
+
+(* New Order Cross Ca Equities V 2 writes every byte where the model places it, and reads it from there *)
+LayoutNewOrderCrossCaEquitiesV2 ==
+    \A at \in DOMAIN LaidNewOrderCrossCaEquitiesV2 :
+        LET laid == LaidNewOrderCrossCaEquitiesV2[at]
+            read == DecodeNewOrderCrossCaEquitiesV2(laid.sent)
+        IN  /\ EncodeNewOrderCrossCaEquitiesV2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Firm Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidFirmPacket ==
+    LET first ==
+            [ startOfMessage |-> Placed(1, 2),
+              messageLength  |-> Placed(3, 2),
+              matchingUnit   |-> Placed(7, 1),
+              reservedField  |-> Placed(8, 1),
+              sequenceNumber |-> Placed(9, 4),
+              firmMessage    |-> [tag |-> LoginRequestMessageCode, body |-> LaidLoginRequestMessage[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 4) \o <<1, 0>> \o Placed(7, 6) \o LaidLoginRequestMessage[1].sent ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> LogoutRequestCode, body |-> [empty |-> 0]]],
+         sent  |-> Placed(1, 4) \o <<2, 0>> \o Placed(7, 6) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> ClientHeartbeatCode, body |-> [empty |-> 0]]],
+         sent  |-> Placed(1, 4) \o <<3, 0>> \o Placed(7, 6) ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> NewOrderCaEquitiesV1Code, body |-> LaidNewOrderCaEquitiesV1[1].value]],
+         sent  |-> Placed(1, 4) \o <<113, 23>> \o Placed(7, 6) \o LaidNewOrderCaEquitiesV1[1].sent ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> NewOrderCaEquitiesV2Code, body |-> LaidNewOrderCaEquitiesV2[1].value]],
+         sent  |-> Placed(1, 4) \o <<118, 23>> \o Placed(7, 6) \o LaidNewOrderCaEquitiesV2[1].sent ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> ModifyOrderCaEquitiesV1Code, body |-> LaidModifyOrderCaEquitiesV1[1].value]],
+         sent  |-> Placed(1, 4) \o <<114, 23>> \o Placed(7, 6) \o LaidModifyOrderCaEquitiesV1[1].sent ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> CancelOrderCaEquitiesV1Code, body |-> LaidCancelOrderCaEquitiesV1[1].value]],
+         sent  |-> Placed(1, 4) \o <<115, 23>> \o Placed(7, 6) \o LaidCancelOrderCaEquitiesV1[1].sent ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> NewOrderCrossCaEquitiesV1Code, body |-> LaidNewOrderCrossCaEquitiesV1[1].value]],
+         sent  |-> Placed(1, 4) \o <<116, 23>> \o Placed(7, 6) \o LaidNewOrderCrossCaEquitiesV1[1].sent ],
+       [ value |-> [first EXCEPT !.firmMessage = [tag |-> NewOrderCrossCaEquitiesV2Code, body |-> LaidNewOrderCrossCaEquitiesV2[1].value]],
+         sent  |-> Placed(1, 4) \o <<117, 23>> \o Placed(7, 6) \o LaidNewOrderCrossCaEquitiesV2[1].sent ] >>
+
+(* Firm Packet writes every byte where the model places it, and reads it from there *)
+LayoutFirmPacket ==
+    \A at \in DOMAIN LaidFirmPacket :
+        LET laid == LaidFirmPacket[at]
+            read == DecodeFirmPacket(laid.sent)
+        IN  /\ EncodeFirmPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

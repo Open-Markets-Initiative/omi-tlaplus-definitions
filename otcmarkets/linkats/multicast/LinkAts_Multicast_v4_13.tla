@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -2794,6 +2795,791 @@ FramesMessage ==
     \A message \in CheckedMessage :
         LET bytes == EncodeMessage(message)
         IN  DecodeUIntBE(SubSeq(bytes, 1, 2)) = Len(bytes) - 0
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Start Of Spin Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidStartOfSpinMessage ==
+    << [ value |-> [ channelSeqNum      |-> Placed(1, 4),
+                     spinType           |-> Placed(5, 1),
+                     spinStartTimeMilli |-> Placed(6, 8),
+                     spinLastSeqNum     |-> Placed(14, 4) ],
+         sent  |-> Placed(1, 17) ] >>
+
+(* Start Of Spin Message writes every byte where the model places it, and reads it from there *)
+LayoutStartOfSpinMessage ==
+    \A at \in DOMAIN LaidStartOfSpinMessage :
+        LET laid == LaidStartOfSpinMessage[at]
+            read == DecodeStartOfSpinMessage(laid.sent)
+        IN  /\ EncodeStartOfSpinMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* End Of Spin Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidEndOfSpinMessage ==
+    << [ value |-> [ channelSeqNum    |-> Placed(1, 4),
+                     spinType         |-> Placed(5, 1),
+                     spinMsgCt        |-> Placed(6, 4),
+                     spinEndTimeMilli |-> Placed(10, 8),
+                     spinLastSeqNum   |-> Placed(18, 4) ],
+         sent  |-> Placed(1, 21) ] >>
+
+(* End Of Spin Message writes every byte where the model places it, and reads it from there *)
+LayoutEndOfSpinMessage ==
+    \A at \in DOMAIN LaidEndOfSpinMessage :
+        LET laid == LaidEndOfSpinMessage[at]
+            read == DecodeEndOfSpinMessage(laid.sent)
+        IN  /\ EncodeEndOfSpinMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market Open Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketOpenMessage ==
+    << [ value |-> [ channelSeqNum |-> Placed(1, 4),
+                     marketOpen    |-> Placed(5, 8),
+                     marketClose   |-> Placed(13, 8) ],
+         sent  |-> Placed(1, 20) ] >>
+
+(* Market Open Message writes every byte where the model places it, and reads it from there *)
+LayoutMarketOpenMessage ==
+    \A at \in DOMAIN LaidMarketOpenMessage :
+        LET laid == LaidMarketOpenMessage[at]
+            read == DecodeMarketOpenMessage(laid.sent)
+        IN  /\ EncodeMarketOpenMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market Close Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketCloseMessage ==
+    << [ value |-> [ channelSeqNum        |-> Placed(1, 4),
+                     marketCloseTimeMilli |-> Placed(5, 8),
+                     marketMsgCt          |-> Placed(13, 4) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Market Close Message writes every byte where the model places it, and reads it from there *)
+LayoutMarketCloseMessage ==
+    \A at \in DOMAIN LaidMarketCloseMessage :
+        LET laid == LaidMarketCloseMessage[at]
+            read == DecodeMarketCloseMessage(laid.sent)
+        IN  /\ EncodeMarketCloseMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Security Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSecurityMessage ==
+    << [ value |-> [ channelSeqNum   |-> Placed(1, 4),
+                     symbol          |-> Placed(5, 10),
+                     lastUpdateMilli |-> Placed(15, 8),
+                     securityAction  |-> Placed(23, 1),
+                     assetClass      |-> Placed(24, 1),
+                     securityId      |-> Placed(25, 4),
+                     securityFlags   |-> Placed(29, 1),
+                     tier            |-> Placed(30, 1),
+                     reportingStatus |-> Placed(31, 1),
+                     securityStatus  |-> Placed(32, 1) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Security Message writes every byte where the model places it, and reads it from there *)
+LayoutSecurityMessage ==
+    \A at \in DOMAIN LaidSecurityMessage :
+        LET laid == LaidSecurityMessage[at]
+            read == DecodeSecurityMessage(laid.sent)
+        IN  /\ EncodeSecurityMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteMessage ==
+    << [ value |-> [ channelSeqNum           |-> Placed(1, 4),
+                     quoteId                 |-> Placed(5, 4),
+                     quoteAction             |-> Placed(9, 1),
+                     quoteFlags              |-> Placed(10, 1),
+                     securityId              |-> Placed(11, 4),
+                     mpid                    |-> Placed(15, 4),
+                     askPrice                |-> Placed(19, 8),
+                     askSizeUnsignedInteger4 |-> Placed(27, 4),
+                     askQap                  |-> Placed(31, 1),
+                     askTimeMilli            |-> Placed(32, 8),
+                     bidPrice                |-> Placed(40, 8),
+                     bidSizeUnsignedInteger4 |-> Placed(48, 4),
+                     bidQap                  |-> Placed(52, 1),
+                     bidTimeMilli            |-> Placed(53, 8),
+                     quoteReferenceId        |-> Placed(61, 2),
+                     extendedQuoteFlags      |-> Placed(63, 1) ],
+         sent  |-> Placed(1, 63) ] >>
+
+(* Quote Message writes every byte where the model places it, and reads it from there *)
+LayoutQuoteMessage ==
+    \A at \in DOMAIN LaidQuoteMessage :
+        LET laid == LaidQuoteMessage[at]
+            read == DecodeQuoteMessage(laid.sent)
+        IN  /\ EncodeQuoteMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Quote Update Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidQuoteUpdateMessage ==
+    << [ value |-> [ channelSeqNum        |-> Placed(1, 4),
+                     quoteId              |-> Placed(5, 4),
+                     quoteFlags           |-> Placed(9, 1),
+                     price                |-> Placed(10, 8),
+                     sizeUnsignedInteger4 |-> Placed(18, 4),
+                     qap                  |-> Placed(22, 1),
+                     quoteTimeMilli       |-> Placed(23, 8),
+                     quoteReferenceId     |-> Placed(31, 2),
+                     extendedQuoteFlags   |-> Placed(33, 1) ],
+         sent  |-> Placed(1, 33) ] >>
+
+(* Quote Update Message writes every byte where the model places it, and reads it from there *)
+LayoutQuoteUpdateMessage ==
+    \A at \in DOMAIN LaidQuoteUpdateMessage :
+        LET laid == LaidQuoteUpdateMessage[at]
+            read == DecodeQuoteUpdateMessage(laid.sent)
+        IN  /\ EncodeQuoteUpdateMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Inside Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidInsideMessage ==
+    << [ value |-> [ channelSeqNum           |-> Placed(1, 4),
+                     insideId                |-> Placed(5, 4),
+                     insideAction            |-> Placed(9, 1),
+                     quoteFlags              |-> Placed(10, 1),
+                     securityId              |-> Placed(11, 4),
+                     askPrice                |-> Placed(15, 8),
+                     askSizeUnsignedInteger4 |-> Placed(23, 4),
+                     askTimeMilli            |-> Placed(27, 8),
+                     bidPrice                |-> Placed(35, 8),
+                     bidSizeUnsignedInteger4 |-> Placed(43, 4),
+                     bidTimeMilli            |-> Placed(47, 8),
+                     askNumPricedMp          |-> Placed(55, 1),
+                     bidNumPricedMp          |-> Placed(56, 1) ],
+         sent  |-> Placed(1, 56) ] >>
+
+(* Inside Message writes every byte where the model places it, and reads it from there *)
+LayoutInsideMessage ==
+    \A at \in DOMAIN LaidInsideMessage :
+        LET laid == LaidInsideMessage[at]
+            read == DecodeInsideMessage(laid.sent)
+        IN  /\ EncodeInsideMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Inside Update Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidInsideUpdateMessage ==
+    << [ value |-> [ channelSeqNum        |-> Placed(1, 4),
+                     insideId             |-> Placed(5, 4),
+                     quoteFlags           |-> Placed(9, 1),
+                     price                |-> Placed(10, 8),
+                     sizeUnsignedInteger4 |-> Placed(18, 4),
+                     insideTimeMilli      |-> Placed(22, 8),
+                     numPricedMp          |-> Placed(30, 1) ],
+         sent  |-> Placed(1, 30) ] >>
+
+(* Inside Update Message writes every byte where the model places it, and reads it from there *)
+LayoutInsideUpdateMessage ==
+    \A at \in DOMAIN LaidInsideUpdateMessage :
+        LET laid == LaidInsideUpdateMessage[at]
+            read == DecodeInsideUpdateMessage(laid.sent)
+        IN  /\ EncodeInsideUpdateMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Reference Price Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidReferencePriceMessage ==
+    << [ value |-> [ channelSeqNum           |-> Placed(1, 4),
+                     referencePriceId        |-> Placed(5, 4),
+                     referencePriceAction    |-> Placed(9, 1),
+                     quoteFlags              |-> Placed(10, 1),
+                     securityId              |-> Placed(11, 4),
+                     askPrice                |-> Placed(15, 8),
+                     askSizeUnsignedInteger4 |-> Placed(23, 4),
+                     askTimeMilli            |-> Placed(27, 8),
+                     bidPrice                |-> Placed(35, 8),
+                     bidSizeUnsignedInteger4 |-> Placed(43, 4),
+                     bidTimeMilli            |-> Placed(47, 8) ],
+         sent  |-> Placed(1, 54) ] >>
+
+(* Reference Price Message writes every byte where the model places it, and reads it from there *)
+LayoutReferencePriceMessage ==
+    \A at \in DOMAIN LaidReferencePriceMessage :
+        LET laid == LaidReferencePriceMessage[at]
+            read == DecodeReferencePriceMessage(laid.sent)
+        IN  /\ EncodeReferencePriceMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Reference Price Update Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidReferencePriceUpdateMessage ==
+    << [ value |-> [ channelSeqNum        |-> Placed(1, 4),
+                     referencePriceId     |-> Placed(5, 4),
+                     quoteFlags           |-> Placed(9, 1),
+                     price                |-> Placed(10, 8),
+                     sizeUnsignedInteger4 |-> Placed(18, 4),
+                     timeMilli            |-> Placed(22, 8) ],
+         sent  |-> Placed(1, 29) ] >>
+
+(* Reference Price Update Message writes every byte where the model places it, and reads it from there *)
+LayoutReferencePriceUpdateMessage ==
+    \A at \in DOMAIN LaidReferencePriceUpdateMessage :
+        LET laid == LaidReferencePriceUpdateMessage[at]
+            read == DecodeReferencePriceUpdateMessage(laid.sent)
+        IN  /\ EncodeReferencePriceUpdateMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Security Detail laid out: what each field holds, and the bytes the model sends it as *)
+LaidSecurityDetail ==
+    << [ value |-> [ securityDetailName |-> Placed(2, 3) ],
+         sent  |-> <<3>> \o Placed(2, 3) ] >>
+
+(* Security Detail writes every byte where the model places it, and reads it from there *)
+LayoutSecurityDetail ==
+    \A at \in DOMAIN LaidSecurityDetail :
+        LET laid == LaidSecurityDetail[at]
+            read == DecodeSecurityDetail(laid.sent)
+        IN  /\ EncodeSecurityDetail(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Issuer laid out: what each field holds, and the bytes the model sends it as *)
+LaidIssuer ==
+    << [ value |-> [ issuerName |-> Placed(2, 3) ],
+         sent  |-> <<3>> \o Placed(2, 3) ] >>
+
+(* Issuer writes every byte where the model places it, and reads it from there *)
+LayoutIssuer ==
+    \A at \in DOMAIN LaidIssuer :
+        LET laid == LaidIssuer[at]
+            read == DecodeIssuer(laid.sent)
+        IN  /\ EncodeIssuer(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Extended Security Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidExtendedSecurityMessage ==
+    << [ value |-> [ channelSeqNum         |-> Placed(1, 4),
+                     symbol                |-> Placed(5, 10),
+                     lastUpdateMilli       |-> Placed(15, 8),
+                     securityAction        |-> Placed(23, 1),
+                     otcIssuerId           |-> Placed(24, 4),
+                     securityDesc          |-> Placed(28, 25),
+                     shortName             |-> Placed(53, 25),
+                     assetClass            |-> Placed(78, 1),
+                     securityType          |-> Placed(79, 5),
+                     primaryMarket         |-> Placed(84, 3),
+                     securityId            |-> Placed(87, 4),
+                     extendedSecurityFlags |-> Placed(91, 2),
+                     tier                  |-> Placed(93, 1),
+                     reportingStatus       |-> Placed(94, 1),
+                     disclosureStatus      |-> Placed(95, 1),
+                     securityStatus        |-> Placed(96, 1),
+                     parValue              |-> Placed(97, 8),
+                     coupon                |-> Placed(105, 8),
+                     maturityDateMilli     |-> Placed(113, 8),
+                     callableDateMilli     |-> Placed(121, 8),
+                     adrRatio              |-> Placed(129, 8),
+                     adrLevel              |-> Placed(137, 15),
+                     securityDetail        |-> LaidSecurityDetail[1].value,
+                     issuer                |-> LaidIssuer[1].value,
+                     cusip                 |-> Placed(160, 9) ],
+         sent  |-> Placed(1, 151) \o LaidSecurityDetail[1].sent \o LaidIssuer[1].sent \o Placed(160, 9) ] >>
+
+(* Extended Security Message writes every byte where the model places it, and reads it from there *)
+LayoutExtendedSecurityMessage ==
+    \A at \in DOMAIN LaidExtendedSecurityMessage :
+        LET laid == LaidExtendedSecurityMessage[at]
+            read == DecodeExtendedSecurityMessage(laid.sent)
+        IN  /\ EncodeExtendedSecurityMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Security Detail laid out: what each field holds, and the bytes the model sends it as *)
+LaidSecurityDetail2 ==
+    << [ value |-> [ securityDetailName |-> Placed(2, 3) ],
+         sent  |-> <<3>> \o Placed(2, 3) ] >>
+
+(* Security Detail writes every byte where the model places it, and reads it from there *)
+LayoutSecurityDetail2 ==
+    \A at \in DOMAIN LaidSecurityDetail2 :
+        LET laid == LaidSecurityDetail2[at]
+            read == DecodeSecurityDetail2(laid.sent)
+        IN  /\ EncodeSecurityDetail2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Issuer laid out: what each field holds, and the bytes the model sends it as *)
+LaidIssuer2 ==
+    << [ value |-> [ issuerName |-> Placed(2, 3) ],
+         sent  |-> <<3>> \o Placed(2, 3) ] >>
+
+(* Issuer writes every byte where the model places it, and reads it from there *)
+LayoutIssuer2 ==
+    \A at \in DOMAIN LaidIssuer2 :
+        LET laid == LaidIssuer2[at]
+            read == DecodeIssuer2(laid.sent)
+        IN  /\ EncodeIssuer2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Extended Security No Cusip Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidExtendedSecurityNoCusipMessage ==
+    << [ value |-> [ channelSeqNum         |-> Placed(1, 4),
+                     symbol                |-> Placed(5, 10),
+                     lastUpdateMilli       |-> Placed(15, 8),
+                     securityAction        |-> Placed(23, 1),
+                     otcIssuerId           |-> Placed(24, 4),
+                     securityDesc          |-> Placed(28, 25),
+                     shortName             |-> Placed(53, 25),
+                     assetClass            |-> Placed(78, 1),
+                     securityType          |-> Placed(79, 5),
+                     primaryMarket         |-> Placed(84, 3),
+                     securityId            |-> Placed(87, 4),
+                     extendedSecurityFlags |-> Placed(91, 2),
+                     tier                  |-> Placed(93, 1),
+                     reportingStatus       |-> Placed(94, 1),
+                     disclosureStatus      |-> Placed(95, 1),
+                     securityStatus        |-> Placed(96, 1),
+                     parValue              |-> Placed(97, 8),
+                     coupon                |-> Placed(105, 8),
+                     maturityDateMilli     |-> Placed(113, 8),
+                     callableDateMilli     |-> Placed(121, 8),
+                     adrRatio              |-> Placed(129, 8),
+                     adrLevel              |-> Placed(137, 15),
+                     securityDetail        |-> LaidSecurityDetail2[1].value,
+                     issuer                |-> LaidIssuer2[1].value ],
+         sent  |-> Placed(1, 151) \o LaidSecurityDetail2[1].sent \o LaidIssuer2[1].sent ] >>
+
+(* Extended Security No Cusip Message writes every byte where the model places it, and reads it from there *)
+LayoutExtendedSecurityNoCusipMessage ==
+    \A at \in DOMAIN LaidExtendedSecurityNoCusipMessage :
+        LET laid == LaidExtendedSecurityNoCusipMessage[at]
+            read == DecodeExtendedSecurityNoCusipMessage(laid.sent)
+        IN  /\ EncodeExtendedSecurityNoCusipMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeMessage ==
+    << [ value |-> [ channelSeqNum             |-> Placed(1, 4),
+                     tradeIdUnsignedInteger4   |-> Placed(5, 4),
+                     tradeAction               |-> Placed(9, 1),
+                     tradeFlags                |-> Placed(10, 1),
+                     securityId                |-> Placed(11, 4),
+                     tradeStatus               |-> Placed(15, 1),
+                     venue                     |-> Placed(16, 3),
+                     deprecatedUtf85           |-> Placed(19, 5),
+                     tradePrice                |-> Placed(24, 8),
+                     tradeSizeUnsignedInteger4 |-> Placed(32, 4),
+                     tradeTimeMilli            |-> Placed(36, 8) ],
+         sent  |-> Placed(1, 43) ] >>
+
+(* Trade Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeMessage ==
+    \A at \in DOMAIN LaidTradeMessage :
+        LET laid == LaidTradeMessage[at]
+            read == DecodeTradeMessage(laid.sent)
+        IN  /\ EncodeTradeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Extended Trade Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidExtendedTradeMessage ==
+    << [ value |-> [ channelSeqNum             |-> Placed(1, 4),
+                     tradeIdUnsignedInteger8   |-> Placed(5, 8),
+                     tradeAction               |-> Placed(13, 1),
+                     tradeFlags                |-> Placed(14, 1),
+                     securityId                |-> Placed(15, 4),
+                     tradeStatus               |-> Placed(19, 1),
+                     venue                     |-> Placed(20, 3),
+                     deprecatedUtf85           |-> Placed(23, 5),
+                     extendedTradePrice        |-> Placed(28, 8),
+                     tradeSizeUnsignedInteger8 |-> Placed(36, 8),
+                     tradeTimeMilli            |-> Placed(44, 8) ],
+         sent  |-> Placed(1, 51) ] >>
+
+(* Extended Trade Message writes every byte where the model places it, and reads it from there *)
+LayoutExtendedTradeMessage ==
+    \A at \in DOMAIN LaidExtendedTradeMessage :
+        LET laid == LaidExtendedTradeMessage[at]
+            read == DecodeExtendedTradeMessage(laid.sent)
+        IN  /\ EncodeExtendedTradeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Fractional Quote Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidFractionalQuoteMessage ==
+    << [ value |-> [ channelSeqNum           |-> Placed(1, 4),
+                     quoteId                 |-> Placed(5, 4),
+                     quoteAction             |-> Placed(9, 1),
+                     quoteFlags              |-> Placed(10, 1),
+                     securityId              |-> Placed(11, 4),
+                     mpid                    |-> Placed(15, 4),
+                     fractionalAskPrice      |-> Placed(19, 8),
+                     askSizeUnsignedInteger8 |-> Placed(27, 8),
+                     askQap                  |-> Placed(35, 1),
+                     askTimeMilli            |-> Placed(36, 8),
+                     fractionalBidPrice      |-> Placed(44, 8),
+                     bidSizeUnsignedInteger8 |-> Placed(52, 8),
+                     bidQap                  |-> Placed(60, 1),
+                     bidTimeMilli            |-> Placed(61, 8),
+                     quoteReferenceId        |-> Placed(69, 2),
+                     extendedQuoteFlags      |-> Placed(71, 1) ],
+         sent  |-> Placed(1, 71) ] >>
+
+(* Fractional Quote Message writes every byte where the model places it, and reads it from there *)
+LayoutFractionalQuoteMessage ==
+    \A at \in DOMAIN LaidFractionalQuoteMessage :
+        LET laid == LaidFractionalQuoteMessage[at]
+            read == DecodeFractionalQuoteMessage(laid.sent)
+        IN  /\ EncodeFractionalQuoteMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Fractional Quote Update Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidFractionalQuoteUpdateMessage ==
+    << [ value |-> [ channelSeqNum        |-> Placed(1, 4),
+                     quoteId              |-> Placed(5, 4),
+                     quoteFlags           |-> Placed(9, 1),
+                     fractionalPrice      |-> Placed(10, 8),
+                     sizeUnsignedInteger8 |-> Placed(18, 8),
+                     qap                  |-> Placed(26, 1),
+                     quoteTimeMilli       |-> Placed(27, 8),
+                     quoteReferenceId     |-> Placed(35, 2),
+                     extendedQuoteFlags   |-> Placed(37, 1) ],
+         sent  |-> Placed(1, 37) ] >>
+
+(* Fractional Quote Update Message writes every byte where the model places it, and reads it from there *)
+LayoutFractionalQuoteUpdateMessage ==
+    \A at \in DOMAIN LaidFractionalQuoteUpdateMessage :
+        LET laid == LaidFractionalQuoteUpdateMessage[at]
+            read == DecodeFractionalQuoteUpdateMessage(laid.sent)
+        IN  /\ EncodeFractionalQuoteUpdateMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Fractional Inside Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidFractionalInsideMessage ==
+    << [ value |-> [ channelSeqNum           |-> Placed(1, 4),
+                     insideId                |-> Placed(5, 4),
+                     insideAction            |-> Placed(9, 1),
+                     quoteFlags              |-> Placed(10, 1),
+                     securityId              |-> Placed(11, 4),
+                     fractionalAskPrice      |-> Placed(15, 8),
+                     askSizeUnsignedInteger8 |-> Placed(23, 8),
+                     askTimeMilli            |-> Placed(31, 8),
+                     fractionalBidPrice      |-> Placed(39, 8),
+                     bidSizeUnsignedInteger8 |-> Placed(47, 8),
+                     bidTimeMilli            |-> Placed(55, 8),
+                     askNumPricedMp          |-> Placed(63, 1),
+                     bidNumPricedMp          |-> Placed(64, 1) ],
+         sent  |-> Placed(1, 64) ] >>
+
+(* Fractional Inside Message writes every byte where the model places it, and reads it from there *)
+LayoutFractionalInsideMessage ==
+    \A at \in DOMAIN LaidFractionalInsideMessage :
+        LET laid == LaidFractionalInsideMessage[at]
+            read == DecodeFractionalInsideMessage(laid.sent)
+        IN  /\ EncodeFractionalInsideMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Fractional Inside Update Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidFractionalInsideUpdateMessage ==
+    << [ value |-> [ channelSeqNum        |-> Placed(1, 4),
+                     insideId             |-> Placed(5, 4),
+                     quoteFlags           |-> Placed(9, 1),
+                     fractionalPrice      |-> Placed(10, 8),
+                     sizeUnsignedInteger8 |-> Placed(18, 8),
+                     insideTimeMilli      |-> Placed(26, 8),
+                     numPricedMp          |-> Placed(34, 1) ],
+         sent  |-> Placed(1, 34) ] >>
+
+(* Fractional Inside Update Message writes every byte where the model places it, and reads it from there *)
+LayoutFractionalInsideUpdateMessage ==
+    \A at \in DOMAIN LaidFractionalInsideUpdateMessage :
+        LET laid == LaidFractionalInsideUpdateMessage[at]
+            read == DecodeFractionalInsideUpdateMessage(laid.sent)
+        IN  /\ EncodeFractionalInsideUpdateMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Fractional Security Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidFractionalSecurityMessage ==
+    << [ value |-> [ channelSeqNum    |-> Placed(1, 4),
+                     symbol           |-> Placed(5, 10),
+                     lastUpdateMilli  |-> Placed(15, 8),
+                     securityAction   |-> Placed(23, 1),
+                     assetClass       |-> Placed(24, 1),
+                     securityId       |-> Placed(25, 4),
+                     securityFlags    |-> Placed(29, 1),
+                     tier             |-> Placed(30, 1),
+                     reportingStatus  |-> Placed(31, 1),
+                     securityStatus   |-> Placed(32, 1),
+                     minNotionalValue |-> Placed(33, 4),
+                     minQuoteSize     |-> Placed(37, 4) ],
+         sent  |-> Placed(1, 40) ] >>
+
+(* Fractional Security Message writes every byte where the model places it, and reads it from there *)
+LayoutFractionalSecurityMessage ==
+    \A at \in DOMAIN LaidFractionalSecurityMessage :
+        LET laid == LaidFractionalSecurityMessage[at]
+            read == DecodeFractionalSecurityMessage(laid.sent)
+        IN  /\ EncodeFractionalSecurityMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Security Detail laid out: what each field holds, and the bytes the model sends it as *)
+LaidSecurityDetail3 ==
+    << [ value |-> [ securityDetailName |-> Placed(2, 3) ],
+         sent  |-> <<3>> \o Placed(2, 3) ] >>
+
+(* Security Detail writes every byte where the model places it, and reads it from there *)
+LayoutSecurityDetail3 ==
+    \A at \in DOMAIN LaidSecurityDetail3 :
+        LET laid == LaidSecurityDetail3[at]
+            read == DecodeSecurityDetail3(laid.sent)
+        IN  /\ EncodeSecurityDetail3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Issuer laid out: what each field holds, and the bytes the model sends it as *)
+LaidIssuer3 ==
+    << [ value |-> [ issuerName |-> Placed(2, 3) ],
+         sent  |-> <<3>> \o Placed(2, 3) ] >>
+
+(* Issuer writes every byte where the model places it, and reads it from there *)
+LayoutIssuer3 ==
+    \A at \in DOMAIN LaidIssuer3 :
+        LET laid == LaidIssuer3[at]
+            read == DecodeIssuer3(laid.sent)
+        IN  /\ EncodeIssuer3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Fractional Extended Security Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidFractionalExtendedSecurityMessage ==
+    << [ value |-> [ channelSeqNum         |-> Placed(1, 4),
+                     symbol                |-> Placed(5, 10),
+                     lastUpdateMilli       |-> Placed(15, 8),
+                     securityAction        |-> Placed(23, 1),
+                     otcIssuerId           |-> Placed(24, 4),
+                     securityDesc          |-> Placed(28, 25),
+                     shortName             |-> Placed(53, 25),
+                     assetClass            |-> Placed(78, 1),
+                     securityType          |-> Placed(79, 5),
+                     primaryMarket         |-> Placed(84, 3),
+                     securityId            |-> Placed(87, 4),
+                     extendedSecurityFlags |-> Placed(91, 2),
+                     tier                  |-> Placed(93, 1),
+                     reportingStatus       |-> Placed(94, 1),
+                     disclosureStatus      |-> Placed(95, 1),
+                     securityStatus        |-> Placed(96, 1),
+                     parValue              |-> Placed(97, 8),
+                     coupon                |-> Placed(105, 8),
+                     maturityDateMilli     |-> Placed(113, 8),
+                     callableDateMilli     |-> Placed(121, 8),
+                     adrRatio              |-> Placed(129, 8),
+                     adrLevel              |-> Placed(137, 15),
+                     securityDetail        |-> LaidSecurityDetail3[1].value,
+                     issuer                |-> LaidIssuer3[1].value,
+                     cusip                 |-> Placed(160, 9),
+                     minNotionalValue      |-> Placed(169, 4),
+                     minQuoteSize          |-> Placed(173, 4) ],
+         sent  |-> Placed(1, 151) \o LaidSecurityDetail3[1].sent \o LaidIssuer3[1].sent \o Placed(160, 17) ] >>
+
+(* Fractional Extended Security Message writes every byte where the model places it, and reads it from there *)
+LayoutFractionalExtendedSecurityMessage ==
+    \A at \in DOMAIN LaidFractionalExtendedSecurityMessage :
+        LET laid == LaidFractionalExtendedSecurityMessage[at]
+            read == DecodeFractionalExtendedSecurityMessage(laid.sent)
+        IN  /\ EncodeFractionalExtendedSecurityMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Security Detail laid out: what each field holds, and the bytes the model sends it as *)
+LaidSecurityDetail4 ==
+    << [ value |-> [ securityDetailName |-> Placed(2, 3) ],
+         sent  |-> <<3>> \o Placed(2, 3) ] >>
+
+(* Security Detail writes every byte where the model places it, and reads it from there *)
+LayoutSecurityDetail4 ==
+    \A at \in DOMAIN LaidSecurityDetail4 :
+        LET laid == LaidSecurityDetail4[at]
+            read == DecodeSecurityDetail4(laid.sent)
+        IN  /\ EncodeSecurityDetail4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Issuer laid out: what each field holds, and the bytes the model sends it as *)
+LaidIssuer4 ==
+    << [ value |-> [ issuerName |-> Placed(2, 3) ],
+         sent  |-> <<3>> \o Placed(2, 3) ] >>
+
+(* Issuer writes every byte where the model places it, and reads it from there *)
+LayoutIssuer4 ==
+    \A at \in DOMAIN LaidIssuer4 :
+        LET laid == LaidIssuer4[at]
+            read == DecodeIssuer4(laid.sent)
+        IN  /\ EncodeIssuer4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Fractional Extended Security No Cusip Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidFractionalExtendedSecurityNoCusipMessage ==
+    << [ value |-> [ channelSeqNum         |-> Placed(1, 4),
+                     symbol                |-> Placed(5, 10),
+                     lastUpdateMilli       |-> Placed(15, 8),
+                     securityAction        |-> Placed(23, 1),
+                     otcIssuerId           |-> Placed(24, 4),
+                     securityDesc          |-> Placed(28, 25),
+                     shortName             |-> Placed(53, 25),
+                     assetClass            |-> Placed(78, 1),
+                     securityType          |-> Placed(79, 5),
+                     primaryMarket         |-> Placed(84, 3),
+                     securityId            |-> Placed(87, 4),
+                     extendedSecurityFlags |-> Placed(91, 2),
+                     tier                  |-> Placed(93, 1),
+                     reportingStatus       |-> Placed(94, 1),
+                     disclosureStatus      |-> Placed(95, 1),
+                     securityStatus        |-> Placed(96, 1),
+                     parValue              |-> Placed(97, 8),
+                     coupon                |-> Placed(105, 8),
+                     maturityDateMilli     |-> Placed(113, 8),
+                     callableDateMilli     |-> Placed(121, 8),
+                     adrRatio              |-> Placed(129, 8),
+                     adrLevel              |-> Placed(137, 15),
+                     securityDetail        |-> LaidSecurityDetail4[1].value,
+                     issuer                |-> LaidIssuer4[1].value,
+                     minNotionalValue      |-> Placed(160, 4),
+                     minQuoteSize          |-> Placed(164, 4) ],
+         sent  |-> Placed(1, 151) \o LaidSecurityDetail4[1].sent \o LaidIssuer4[1].sent \o Placed(160, 8) ] >>
+
+(* Fractional Extended Security No Cusip Message writes every byte where the model places it, and reads it from there *)
+LayoutFractionalExtendedSecurityNoCusipMessage ==
+    \A at \in DOMAIN LaidFractionalExtendedSecurityNoCusipMessage :
+        LET laid == LaidFractionalExtendedSecurityNoCusipMessage[at]
+            read == DecodeFractionalExtendedSecurityNoCusipMessage(laid.sent)
+        IN  /\ EncodeFractionalExtendedSecurityNoCusipMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessage ==
+    << [ value |-> [ payload |-> [tag |-> StartOfSpinMessageCode, body |-> LaidStartOfSpinMessage[1].value] ],
+         sent  |-> <<0, 20, 11>> \o LaidStartOfSpinMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> EndOfSpinMessageCode, body |-> LaidEndOfSpinMessage[1].value] ],
+         sent  |-> <<0, 24, 12>> \o LaidEndOfSpinMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> MarketOpenMessageCode, body |-> LaidMarketOpenMessage[1].value] ],
+         sent  |-> <<0, 23, 13>> \o LaidMarketOpenMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> MarketCloseMessageCode, body |-> LaidMarketCloseMessage[1].value] ],
+         sent  |-> <<0, 19, 14>> \o LaidMarketCloseMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> SecurityMessageCode, body |-> LaidSecurityMessage[1].value] ],
+         sent  |-> <<0, 35, 9>> \o LaidSecurityMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> QuoteMessageCode, body |-> LaidQuoteMessage[1].value] ],
+         sent  |-> <<0, 66, 1>> \o LaidQuoteMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> QuoteUpdateMessageCode, body |-> LaidQuoteUpdateMessage[1].value] ],
+         sent  |-> <<0, 36, 2>> \o LaidQuoteUpdateMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> InsideMessageCode, body |-> LaidInsideMessage[1].value] ],
+         sent  |-> <<0, 59, 3>> \o LaidInsideMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> InsideUpdateMessageCode, body |-> LaidInsideUpdateMessage[1].value] ],
+         sent  |-> <<0, 33, 4>> \o LaidInsideUpdateMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> ReferencePriceMessageCode, body |-> LaidReferencePriceMessage[1].value] ],
+         sent  |-> <<0, 57, 7>> \o LaidReferencePriceMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> ReferencePriceUpdateMessageCode, body |-> LaidReferencePriceUpdateMessage[1].value] ],
+         sent  |-> <<0, 32, 8>> \o LaidReferencePriceUpdateMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> ExtendedSecurityMessageCode, body |-> LaidExtendedSecurityMessage[1].value] ],
+         sent  |-> <<0, 171, 15>> \o LaidExtendedSecurityMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> ExtendedSecurityNoCusipMessageCode, body |-> LaidExtendedSecurityNoCusipMessage[1].value] ],
+         sent  |-> <<0, 162, 16>> \o LaidExtendedSecurityNoCusipMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> TradeMessageCode, body |-> LaidTradeMessage[1].value] ],
+         sent  |-> <<0, 46, 17>> \o LaidTradeMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> ExtendedTradeMessageCode, body |-> LaidExtendedTradeMessage[1].value] ],
+         sent  |-> <<0, 54, 18>> \o LaidExtendedTradeMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> FractionalQuoteMessageCode, body |-> LaidFractionalQuoteMessage[1].value] ],
+         sent  |-> <<0, 74, 19>> \o LaidFractionalQuoteMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> FractionalQuoteUpdateMessageCode, body |-> LaidFractionalQuoteUpdateMessage[1].value] ],
+         sent  |-> <<0, 40, 20>> \o LaidFractionalQuoteUpdateMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> FractionalInsideMessageCode, body |-> LaidFractionalInsideMessage[1].value] ],
+         sent  |-> <<0, 67, 21>> \o LaidFractionalInsideMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> FractionalInsideUpdateMessageCode, body |-> LaidFractionalInsideUpdateMessage[1].value] ],
+         sent  |-> <<0, 37, 22>> \o LaidFractionalInsideUpdateMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> FractionalSecurityMessageCode, body |-> LaidFractionalSecurityMessage[1].value] ],
+         sent  |-> <<0, 43, 23>> \o LaidFractionalSecurityMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> FractionalExtendedSecurityMessageCode, body |-> LaidFractionalExtendedSecurityMessage[1].value] ],
+         sent  |-> <<0, 179, 24>> \o LaidFractionalExtendedSecurityMessage[1].sent ],
+       [ value |-> [ payload |-> [tag |-> FractionalExtendedSecurityNoCusipMessageCode, body |-> LaidFractionalExtendedSecurityNoCusipMessage[1].value] ],
+         sent  |-> <<0, 170, 25>> \o LaidFractionalExtendedSecurityNoCusipMessage[1].sent ] >>
+
+(* Message writes every byte where the model places it, and reads it from there *)
+LayoutMessage ==
+    \A at \in DOMAIN LaidMessage :
+        LET laid == LaidMessage[at]
+            read == DecodeMessage(laid.sent)
+        IN  /\ EncodeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    << [ value |-> [ packetSize  |-> Placed(1, 2),
+                     seqNum      |-> Placed(3, 4),
+                     packetFlag  |-> Placed(7, 1),
+                     packetMilli |-> Placed(9, 4),
+                     message     |-> <<LaidMessage[1].value, LaidMessage[2].value>> ],
+         sent  |-> Placed(1, 7) \o <<2>> \o Placed(9, 4) \o LaidMessage[1].sent \o LaidMessage[2].sent ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

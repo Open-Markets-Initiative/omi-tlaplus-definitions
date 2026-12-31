@@ -5,10 +5,10 @@
 
 | Division | [Protocol][Omi.Cnsx.Protocol.Definitions] | [Encoding][Omi.Encoding.Definitions] | Version | Date | Size | [Deployment][Omi.Glossary.Deployment] | [Testing][Omi.Glossary.Testing] | [Documentation][Omi.Cnsx.Specifications] |
 | --- | --- | --- | --- | ---: | ---: | --- | --- | --- |
-| [Cse][Cse.Exchange] | [Multicast][Cnsx.Cse.Multicast] | [Mmd][Omi.Encoding.Mmd] | [2.8][Cnsx.Cse.Multicast.Mmd.v2.8.Definition] | 11/7/2025 | 1,547 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Cnsx.Cse.Multicast.Mmd.v2.8.Url] |
-| [Cse][Cse.Exchange] | [Retransmission][Cnsx.Cse.Retransmission] | [Mmd][Omi.Encoding.Mmd] | [2.8][Cnsx.Cse.Retransmission.Mmd.v2.8.Definition] | 11/7/2025 | 1,903 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Cnsx.Cse.Retransmission.Mmd.v2.8.Url] |
-| [Cse2][Cse2.Exchange] | [Multicast][Cnsx.Cse2.Multicast] | [Mmd][Omi.Encoding.Mmd] | [1.6][Cnsx.Cse2.Multicast.Mmd.v1.6.Definition] | 11/7/2025 | 1,289 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Cnsx.Cse2.Multicast.Mmd.v1.6.Url] |
-| [Cse2][Cse2.Exchange] | [Retransmission][Cnsx.Cse2.Retransmission] | [Mmd][Omi.Encoding.Mmd] | [1.6][Cnsx.Cse2.Retransmission.Mmd.v1.6.Definition] | 11/7/2025 | 1,645 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Cnsx.Cse2.Retransmission.Mmd.v1.6.Url] |
+| [Cse][Cse.Exchange] | [Multicast][Cnsx.Cse.Multicast] | [Mmd][Omi.Encoding.Mmd] | [2.8][Cnsx.Cse.Multicast.Mmd.v2.8.Definition] | 11/7/2025 | 1,998 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Cnsx.Cse.Multicast.Mmd.v2.8.Url] |
+| [Cse][Cse.Exchange] | [Retransmission][Cnsx.Cse.Retransmission] | [Mmd][Omi.Encoding.Mmd] | [2.8][Cnsx.Cse.Retransmission.Mmd.v2.8.Definition] | 11/7/2025 | 2,493 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Cnsx.Cse.Retransmission.Mmd.v2.8.Url] |
+| [Cse2][Cse2.Exchange] | [Multicast][Cnsx.Cse2.Multicast] | [Mmd][Omi.Encoding.Mmd] | [1.6][Cnsx.Cse2.Multicast.Mmd.v1.6.Definition] | 11/7/2025 | 1,668 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Cnsx.Cse2.Multicast.Mmd.v1.6.Url] |
+| [Cse2][Cse2.Exchange] | [Retransmission][Cnsx.Cse2.Retransmission] | [Mmd][Omi.Encoding.Mmd] | [1.6][Cnsx.Cse2.Retransmission.Mmd.v1.6.Definition] | 11/7/2025 | 2,163 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Cnsx.Cse2.Retransmission.Mmd.v1.6.Url] |
 
 
 <p align="center"><a href="https://thecse.com" title="Canadian Securities Exchange Website"><img src="https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/raw/main/About/Icons/Website.png" alt="Website" width="32" height="32"></a>&nbsp;&nbsp;<a href="https://en.wikipedia.org/wiki/Canadian_Securities_Exchange" title="Canadian Securities Exchange on Wikipedia"><img src="https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/raw/main/About/Icons/Wikipedia.png" alt="Wikipedia" width="32" height="32"></a></p>
@@ -27,7 +27,7 @@
 [Omi.Glossary.Testing.Beta]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol has not been tested and structure is speculative"
 [Omi.Glossary.Testing.Untested]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol has not been tested on live data"
 [Omi.Glossary.Testing.Unavailable]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol does not state a testing status"
-[Omi.Encoding.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Protocols/ReadMe.md "Encoding Directory"
+[Omi.Encoding.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Protocols/README.md "Encoding Directory"
 [Omi.Cnsx.Protocol.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Cnsx/Protocols "Cnsx Protocol Directory"
 [Omi.Cnsx.Specifications]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Cnsx/Specifications "Cnsx Specifications Directory"
 [Omi.Encoding.Mmd]: https://github.com/Open-Markets-Initiative/Directory/blob/main/Protocols/Mmd.md "Mmd Encoding"

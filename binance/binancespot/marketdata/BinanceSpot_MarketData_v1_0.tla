@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -1128,6 +1129,369 @@ SelectsPayload ==
         LET sent == EncodePayload(message)
             read == DecodePayload(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Trades Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradesGroup ==
+    << [ value |-> [ id           |-> Placed(1, 8),
+                     price        |-> Placed(9, 8),
+                     qty          |-> Placed(17, 8),
+                     isBuyerMaker |-> Placed(25, 1) ],
+         sent  |-> Placed(1, 25) ] >>
+
+(* Trades Group writes every byte where the model places it, and reads it from there *)
+LayoutTradesGroup ==
+    \A at \in DOMAIN LaidTradesGroup :
+        LET laid == LaidTradesGroup[at]
+            read == DecodeTradesGroup(laid.sent)
+        IN  /\ EncodeTradesGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trades Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradesGroups ==
+    << [ value |-> [ blockLength |-> Placed(1, 2),
+                     tradesGroup |-> <<LaidTradesGroup[1].value, LaidTradesGroup[1].value>> ],
+         sent  |-> Placed(1, 2) \o <<2, 0, 0, 0>> \o LaidTradesGroup[1].sent \o LaidTradesGroup[1].sent ] >>
+
+(* Trades Groups writes every byte where the model places it, and reads it from there *)
+LayoutTradesGroups ==
+    \A at \in DOMAIN LaidTradesGroups :
+        LET laid == LaidTradesGroups[at]
+            read == DecodeTradesGroups(laid.sent)
+        IN  /\ EncodeTradesGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Symbol laid out: what each field holds, and the bytes the model sends it as *)
+LaidSymbol ==
+    << [ value |-> [ symbolData |-> Placed(2, 3) ],
+         sent  |-> <<3>> \o Placed(2, 3) ] >>
+
+(* Symbol writes every byte where the model places it, and reads it from there *)
+LayoutSymbol ==
+    \A at \in DOMAIN LaidSymbol :
+        LET laid == LaidSymbol[at]
+            read == DecodeSymbol(laid.sent)
+        IN  /\ EncodeSymbol(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trades Stream Event Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradesStreamEventMessage ==
+    << [ value |-> [ eventTime     |-> Placed(1, 8),
+                     transactTime  |-> Placed(9, 8),
+                     priceExponent |-> Placed(17, 1),
+                     qtyExponent   |-> Placed(18, 1),
+                     tradesGroups  |-> LaidTradesGroups[1].value,
+                     symbol        |-> LaidSymbol[1].value ],
+         sent  |-> Placed(1, 18) \o LaidTradesGroups[1].sent \o LaidSymbol[1].sent ] >>
+
+(* Trades Stream Event Message writes every byte where the model places it, and reads it from there *)
+LayoutTradesStreamEventMessage ==
+    \A at \in DOMAIN LaidTradesStreamEventMessage :
+        LET laid == LaidTradesStreamEventMessage[at]
+            read == DecodeTradesStreamEventMessage(laid.sent)
+        IN  /\ EncodeTradesStreamEventMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Symbol laid out: what each field holds, and the bytes the model sends it as *)
+LaidSymbol2 ==
+    << [ value |-> [ symbolData |-> Placed(2, 3) ],
+         sent  |-> <<3>> \o Placed(2, 3) ] >>
+
+(* Symbol writes every byte where the model places it, and reads it from there *)
+LayoutSymbol2 ==
+    \A at \in DOMAIN LaidSymbol2 :
+        LET laid == LaidSymbol2[at]
+            read == DecodeSymbol2(laid.sent)
+        IN  /\ EncodeSymbol2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Best Bid Ask Stream Event Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidBestBidAskStreamEventMessage ==
+    << [ value |-> [ eventTime     |-> Placed(1, 8),
+                     bookUpdateId  |-> Placed(9, 8),
+                     priceExponent |-> Placed(17, 1),
+                     qtyExponent   |-> Placed(18, 1),
+                     bidPrice      |-> Placed(19, 8),
+                     bidQty        |-> Placed(27, 8),
+                     askPrice      |-> Placed(35, 8),
+                     askQty        |-> Placed(43, 8),
+                     symbol        |-> LaidSymbol2[1].value ],
+         sent  |-> Placed(1, 50) \o LaidSymbol2[1].sent ] >>
+
+(* Best Bid Ask Stream Event Message writes every byte where the model places it, and reads it from there *)
+LayoutBestBidAskStreamEventMessage ==
+    \A at \in DOMAIN LaidBestBidAskStreamEventMessage :
+        LET laid == LaidBestBidAskStreamEventMessage[at]
+            read == DecodeBestBidAskStreamEventMessage(laid.sent)
+        IN  /\ EncodeBestBidAskStreamEventMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bids Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidBidsGroup ==
+    << [ value |-> [ price |-> Placed(1, 8),
+                     qty   |-> Placed(9, 8) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Bids Group writes every byte where the model places it, and reads it from there *)
+LayoutBidsGroup ==
+    \A at \in DOMAIN LaidBidsGroup :
+        LET laid == LaidBidsGroup[at]
+            read == DecodeBidsGroup(laid.sent)
+        IN  /\ EncodeBidsGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bids Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidBidsGroups ==
+    << [ value |-> [ blockLength |-> Placed(1, 2),
+                     bidsGroup   |-> <<LaidBidsGroup[1].value, LaidBidsGroup[1].value>> ],
+         sent  |-> Placed(1, 2) \o <<2, 0>> \o LaidBidsGroup[1].sent \o LaidBidsGroup[1].sent ] >>
+
+(* Bids Groups writes every byte where the model places it, and reads it from there *)
+LayoutBidsGroups ==
+    \A at \in DOMAIN LaidBidsGroups :
+        LET laid == LaidBidsGroups[at]
+            read == DecodeBidsGroups(laid.sent)
+        IN  /\ EncodeBidsGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Asks Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidAsksGroup ==
+    << [ value |-> [ price |-> Placed(1, 8),
+                     qty   |-> Placed(9, 8) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Asks Group writes every byte where the model places it, and reads it from there *)
+LayoutAsksGroup ==
+    \A at \in DOMAIN LaidAsksGroup :
+        LET laid == LaidAsksGroup[at]
+            read == DecodeAsksGroup(laid.sent)
+        IN  /\ EncodeAsksGroup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Asks Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidAsksGroups ==
+    << [ value |-> [ blockLength |-> Placed(1, 2),
+                     asksGroup   |-> <<LaidAsksGroup[1].value, LaidAsksGroup[1].value>> ],
+         sent  |-> Placed(1, 2) \o <<2, 0>> \o LaidAsksGroup[1].sent \o LaidAsksGroup[1].sent ] >>
+
+(* Asks Groups writes every byte where the model places it, and reads it from there *)
+LayoutAsksGroups ==
+    \A at \in DOMAIN LaidAsksGroups :
+        LET laid == LaidAsksGroups[at]
+            read == DecodeAsksGroups(laid.sent)
+        IN  /\ EncodeAsksGroups(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Symbol laid out: what each field holds, and the bytes the model sends it as *)
+LaidSymbol3 ==
+    << [ value |-> [ symbolData |-> Placed(2, 3) ],
+         sent  |-> <<3>> \o Placed(2, 3) ] >>
+
+(* Symbol writes every byte where the model places it, and reads it from there *)
+LayoutSymbol3 ==
+    \A at \in DOMAIN LaidSymbol3 :
+        LET laid == LaidSymbol3[at]
+            read == DecodeSymbol3(laid.sent)
+        IN  /\ EncodeSymbol3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Depth Snapshot Stream Event Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDepthSnapshotStreamEventMessage ==
+    << [ value |-> [ eventTime     |-> Placed(1, 8),
+                     bookUpdateId  |-> Placed(9, 8),
+                     priceExponent |-> Placed(17, 1),
+                     qtyExponent   |-> Placed(18, 1),
+                     bidsGroups    |-> LaidBidsGroups[1].value,
+                     asksGroups    |-> LaidAsksGroups[1].value,
+                     symbol        |-> LaidSymbol3[1].value ],
+         sent  |-> Placed(1, 18) \o LaidBidsGroups[1].sent \o LaidAsksGroups[1].sent \o LaidSymbol3[1].sent ] >>
+
+(* Depth Snapshot Stream Event Message writes every byte where the model places it, and reads it from there *)
+LayoutDepthSnapshotStreamEventMessage ==
+    \A at \in DOMAIN LaidDepthSnapshotStreamEventMessage :
+        LET laid == LaidDepthSnapshotStreamEventMessage[at]
+            read == DecodeDepthSnapshotStreamEventMessage(laid.sent)
+        IN  /\ EncodeDepthSnapshotStreamEventMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bids Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidBidsGroup2 ==
+    << [ value |-> [ price |-> Placed(1, 8),
+                     qty   |-> Placed(9, 8) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Bids Group writes every byte where the model places it, and reads it from there *)
+LayoutBidsGroup2 ==
+    \A at \in DOMAIN LaidBidsGroup2 :
+        LET laid == LaidBidsGroup2[at]
+            read == DecodeBidsGroup2(laid.sent)
+        IN  /\ EncodeBidsGroup2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bids Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidBidsGroups2 ==
+    << [ value |-> [ blockLength |-> Placed(1, 2),
+                     bidsGroup   |-> <<LaidBidsGroup2[1].value, LaidBidsGroup2[1].value>> ],
+         sent  |-> Placed(1, 2) \o <<2, 0>> \o LaidBidsGroup2[1].sent \o LaidBidsGroup2[1].sent ] >>
+
+(* Bids Groups writes every byte where the model places it, and reads it from there *)
+LayoutBidsGroups2 ==
+    \A at \in DOMAIN LaidBidsGroups2 :
+        LET laid == LaidBidsGroups2[at]
+            read == DecodeBidsGroups2(laid.sent)
+        IN  /\ EncodeBidsGroups2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Asks Group laid out: what each field holds, and the bytes the model sends it as *)
+LaidAsksGroup2 ==
+    << [ value |-> [ price |-> Placed(1, 8),
+                     qty   |-> Placed(9, 8) ],
+         sent  |-> Placed(1, 16) ] >>
+
+(* Asks Group writes every byte where the model places it, and reads it from there *)
+LayoutAsksGroup2 ==
+    \A at \in DOMAIN LaidAsksGroup2 :
+        LET laid == LaidAsksGroup2[at]
+            read == DecodeAsksGroup2(laid.sent)
+        IN  /\ EncodeAsksGroup2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Asks Groups laid out: what each field holds, and the bytes the model sends it as *)
+LaidAsksGroups2 ==
+    << [ value |-> [ blockLength |-> Placed(1, 2),
+                     asksGroup   |-> <<LaidAsksGroup2[1].value, LaidAsksGroup2[1].value>> ],
+         sent  |-> Placed(1, 2) \o <<2, 0>> \o LaidAsksGroup2[1].sent \o LaidAsksGroup2[1].sent ] >>
+
+(* Asks Groups writes every byte where the model places it, and reads it from there *)
+LayoutAsksGroups2 ==
+    \A at \in DOMAIN LaidAsksGroups2 :
+        LET laid == LaidAsksGroups2[at]
+            read == DecodeAsksGroups2(laid.sent)
+        IN  /\ EncodeAsksGroups2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Symbol laid out: what each field holds, and the bytes the model sends it as *)
+LaidSymbol4 ==
+    << [ value |-> [ symbolData |-> Placed(2, 3) ],
+         sent  |-> <<3>> \o Placed(2, 3) ] >>
+
+(* Symbol writes every byte where the model places it, and reads it from there *)
+LayoutSymbol4 ==
+    \A at \in DOMAIN LaidSymbol4 :
+        LET laid == LaidSymbol4[at]
+            read == DecodeSymbol4(laid.sent)
+        IN  /\ EncodeSymbol4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Depth Diff Stream Event Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDepthDiffStreamEventMessage ==
+    << [ value |-> [ eventTime         |-> Placed(1, 8),
+                     firstBookUpdateId |-> Placed(9, 8),
+                     lastBookUpdateId  |-> Placed(17, 8),
+                     priceExponent     |-> Placed(25, 1),
+                     qtyExponent       |-> Placed(26, 1),
+                     bidsGroups        |-> LaidBidsGroups2[1].value,
+                     asksGroups        |-> LaidAsksGroups2[1].value,
+                     symbol            |-> LaidSymbol4[1].value ],
+         sent  |-> Placed(1, 26) \o LaidBidsGroups2[1].sent \o LaidAsksGroups2[1].sent \o LaidSymbol4[1].sent ] >>
+
+(* Depth Diff Stream Event Message writes every byte where the model places it, and reads it from there *)
+LayoutDepthDiffStreamEventMessage ==
+    \A at \in DOMAIN LaidDepthDiffStreamEventMessage :
+        LET laid == LaidDepthDiffStreamEventMessage[at]
+            read == DecodeDepthDiffStreamEventMessage(laid.sent)
+        IN  /\ EncodeDepthDiffStreamEventMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sbe Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSbeMessage ==
+    LET first ==
+            [ blockLength |-> Placed(1, 2),
+              schemaId    |-> Placed(5, 2),
+              version     |-> Placed(7, 2),
+              payload     |-> [tag |-> TradesStreamEventMessageCode, body |-> LaidTradesStreamEventMessage[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 2) \o <<16, 39>> \o Placed(5, 4) \o LaidTradesStreamEventMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> BestBidAskStreamEventMessageCode, body |-> LaidBestBidAskStreamEventMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<17, 39>> \o Placed(5, 4) \o LaidBestBidAskStreamEventMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> DepthSnapshotStreamEventMessageCode, body |-> LaidDepthSnapshotStreamEventMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<18, 39>> \o Placed(5, 4) \o LaidDepthSnapshotStreamEventMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> DepthDiffStreamEventMessageCode, body |-> LaidDepthDiffStreamEventMessage[1].value]],
+         sent  |-> Placed(1, 2) \o <<19, 39>> \o Placed(5, 4) \o LaidDepthDiffStreamEventMessage[1].sent ] >>
+
+(* Sbe Message writes every byte where the model places it, and reads it from there *)
+LayoutSbeMessage ==
+    \A at \in DOMAIN LaidSbeMessage :
+        LET laid == LaidSbeMessage[at]
+            read == DecodeSbeMessage(laid.sent)
+        IN  /\ EncodeSbeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Frame laid out: what each field holds, and the bytes the model sends it as *)
+LaidFrame ==
+    << [ value |-> [ sbeMessage |-> LaidSbeMessage[1].value ],
+         sent  |-> LaidSbeMessage[1].sent ] >>
+
+(* Frame writes every byte where the model places it, and reads it from there *)
+LayoutFrame ==
+    \A at \in DOMAIN LaidFrame :
+        LET laid == LaidFrame[at]
+            read == DecodeFrame(laid.sent)
+        IN  /\ EncodeFrame(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

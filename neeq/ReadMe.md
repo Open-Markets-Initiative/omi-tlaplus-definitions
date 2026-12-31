@@ -5,8 +5,8 @@
 
 | Division | [Protocol][Omi.Neeq.Protocol.Definitions] | [Encoding][Omi.Encoding.Definitions] | Version | Date | Size | [Deployment][Omi.Glossary.Deployment] | [Testing][Omi.Glossary.Testing] | [Documentation][Omi.Neeq.Specifications] |
 | --- | --- | --- | --- | ---: | ---: | --- | --- | --- |
-| [NeeqSecurities][NeeqSecurities.Exchange] | [OrderEntry][Neeq.NeeqSecurities.OrderEntry] | [BjseBinary][Omi.Encoding.BjseBinary] | [1.1][Neeq.NeeqSecurities.OrderEntry.BjseBinary.v1.1.Definition] | 12/31/2025 | 7,545 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Neeq.NeeqSecurities.OrderEntry.BjseBinary.v1.1.Url] - [pdf][Neeq.NeeqSecurities.OrderEntry.BjseBinary.v1.1.Pdf] |
-| [NeeqSecurities][NeeqSecurities.Exchange] | [TcpMarketData][Neeq.NeeqSecurities.TcpMarketData] | [BjseBinary][Omi.Encoding.BjseBinary] | [1.1][Neeq.NeeqSecurities.TcpMarketData.BjseBinary.v1.1.Definition] | 12/31/2025 | 2,133 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Neeq.NeeqSecurities.TcpMarketData.BjseBinary.v1.1.Url] - [pdf][Neeq.NeeqSecurities.TcpMarketData.BjseBinary.v1.1.Pdf] |
+| [NeeqSecurities][NeeqSecurities.Exchange] | [OrderEntry][Neeq.NeeqSecurities.OrderEntry] | [BjseBinary][Omi.Encoding.BjseBinary] | [1.1][Neeq.NeeqSecurities.OrderEntry.BjseBinary.v1.1.Definition] | 12/31/2025 | 9,333 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Neeq.NeeqSecurities.OrderEntry.BjseBinary.v1.1.Url] - [pdf][Neeq.NeeqSecurities.OrderEntry.BjseBinary.v1.1.Pdf] |
+| [NeeqSecurities][NeeqSecurities.Exchange] | [TcpMarketData][Neeq.NeeqSecurities.TcpMarketData] | [BjseBinary][Omi.Encoding.BjseBinary] | [1.1][Neeq.NeeqSecurities.TcpMarketData.BjseBinary.v1.1.Definition] | 12/31/2025 | 2,738 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Neeq.NeeqSecurities.TcpMarketData.BjseBinary.v1.1.Url] - [pdf][Neeq.NeeqSecurities.TcpMarketData.BjseBinary.v1.1.Pdf] |
 
 
 <p align="center"><a href="https://www.neeq.com.cn" title="National Equities Exchange and Quotations Website"><img src="https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/raw/main/About/Icons/Website.png" alt="Website" width="32" height="32"></a></p>
@@ -25,7 +25,7 @@
 [Omi.Glossary.Testing.Beta]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol has not been tested and structure is speculative"
 [Omi.Glossary.Testing.Untested]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol has not been tested on live data"
 [Omi.Glossary.Testing.Unavailable]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol does not state a testing status"
-[Omi.Encoding.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Protocols/ReadMe.md "Encoding Directory"
+[Omi.Encoding.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Protocols/README.md "Encoding Directory"
 [Omi.Neeq.Protocol.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Neeq/Protocols "Neeq Protocol Directory"
 [Omi.Neeq.Specifications]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Neeq/Specifications "Neeq Specifications Directory"
 [Omi.Encoding.BjseBinary]: https://github.com/Open-Markets-Initiative/Directory/blob/main/Protocols/BjseBinary.md "BjseBinary Encoding"

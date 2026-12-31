@@ -5,8 +5,8 @@
 
 | Division | [Protocol][Omi.Sgx.Protocol.Definitions] | [Encoding][Omi.Encoding.Definitions] | Version | Transport | Date | Size | [Deployment][Omi.Glossary.Deployment] | [Testing][Omi.Glossary.Testing] | [Documentation][Omi.Sgx.Specifications] |
 | --- | --- | --- | --- | --- | ---: | ---: | --- | --- | --- |
-| [TitanDt][TitanDt.Platform] | [DepthOfBook][Sgx.TitanDt.DepthOfBook] | [Glimpse][Omi.Encoding.Glimpse] | 1.4 | [Client][Sgx.TitanDt.DepthOfBook.Glimpse.v1.4.Client.Definition] [Server][Sgx.TitanDt.DepthOfBook.Glimpse.v1.4.Server.Definition] | 5/10/2016 | 1,463 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Sgx.TitanDt.DepthOfBook.Glimpse.v1.4.Url] |
-| [TitanDt][TitanDt.Platform] | [DepthOfBook][Sgx.TitanDt.DepthOfBook] | [Itch][Omi.Encoding.Itch] | [1.4][Sgx.TitanDt.DepthOfBook.Itch.v1.4.Definition] |  | 5/10/2016 | 1,328 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Sgx.TitanDt.DepthOfBook.Itch.v1.4.Url] |
+| [TitanDt][TitanDt.Platform] | [DepthOfBook][Sgx.TitanDt.DepthOfBook] | [Glimpse][Omi.Encoding.Glimpse] | 1.4 | [Client][Sgx.TitanDt.DepthOfBook.Glimpse.v1.4.Client.Definition] [Server][Sgx.TitanDt.DepthOfBook.Glimpse.v1.4.Server.Definition] | 5/10/2016 | 1,854 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Sgx.TitanDt.DepthOfBook.Glimpse.v1.4.Url] |
+| [TitanDt][TitanDt.Platform] | [DepthOfBook][Sgx.TitanDt.DepthOfBook] | [Itch][Omi.Encoding.Itch] | [1.4][Sgx.TitanDt.DepthOfBook.Itch.v1.4.Definition] |  | 5/10/2016 | 1,699 | [Active][Omi.Glossary.Deployment.Active] | [Untested][Omi.Glossary.Testing.Untested] | [url][Sgx.TitanDt.DepthOfBook.Itch.v1.4.Url] |
 
 
 <p align="center"><a href="https://www.sgx.com" title="Singapore Exchange Website"><img src="https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/raw/main/About/Icons/Website.png" alt="Website" width="32" height="32"></a>&nbsp;&nbsp;<a href="https://www.linkedin.com/company/sgxgroup" title="Singapore Exchange on LinkedIn"><img src="https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/raw/main/About/Icons/LinkedIn.png" alt="LinkedIn" width="32" height="32"></a>&nbsp;&nbsp;<a href="https://en.wikipedia.org/wiki/Singapore_Exchange" title="Singapore Exchange on Wikipedia"><img src="https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/raw/main/About/Icons/Wikipedia.png" alt="Wikipedia" width="32" height="32"></a></p>
@@ -25,7 +25,7 @@
 [Omi.Glossary.Testing.Beta]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol has not been tested and structure is speculative"
 [Omi.Glossary.Testing.Untested]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol has not been tested on live data"
 [Omi.Glossary.Testing.Unavailable]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Glossary/Testing.md "Testing Status: Protocol does not state a testing status"
-[Omi.Encoding.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Protocols/ReadMe.md "Encoding Directory"
+[Omi.Encoding.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/blob/main/Protocols/README.md "Encoding Directory"
 [Omi.Sgx.Protocol.Definitions]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Sgx/Protocols "Sgx Protocol Directory"
 [Omi.Sgx.Specifications]: https://github.com/Open-Markets-Initiative/Open-Markets-Initiative/tree/main/Organizations/Sgx/Specifications "Sgx Specifications Directory"
 [Omi.Encoding.Glimpse]: https://github.com/Open-Markets-Initiative/Directory/blob/main/Protocols/Glimpse.md "Glimpse Encoding"

@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -509,6 +510,137 @@ SelectsPayload ==
         LET sent == EncodePayload(message)
             read == DecodePayload(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Sequence Reset Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSequenceResetMessage ==
+    << [ value |-> [ newSeqNo |-> Placed(1, 4) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Sequence Reset Message writes every byte where the model places it, and reads it from there *)
+LayoutSequenceResetMessage ==
+    \A at \in DOMAIN LaidSequenceResetMessage :
+        LET laid == LaidSequenceResetMessage[at]
+            read == DecodeSequenceResetMessage(laid.sent)
+        IN  /\ EncodeSequenceResetMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Legs laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeLegs ==
+    << [ value |-> [ legPrice                 |-> Placed(1, 8),
+                     legVolume                |-> Placed(9, 4),
+                     legMatchId               |-> Placed(13, 8),
+                     legTradeAtReferencePrice |-> Placed(21, 1) ],
+         sent  |-> Placed(1, 21) ] >>
+
+(* Trade Legs writes every byte where the model places it, and reads it from there *)
+LayoutTradeLegs ==
+    \A at \in DOMAIN LaidTradeLegs :
+        LET laid == LaidTradeLegs[at]
+            read == DecodeTradeLegs(laid.sent)
+        IN  /\ EncodeTradeLegs(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market Data Trade Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketDataTradeMessage ==
+    << [ value |-> [ timeOfEvent               |-> Placed(1, 8),
+                     tradableInstrumentId      |-> Placed(9, 8),
+                     tradingVenue              |-> Placed(17, 2),
+                     matchedTime               |-> Placed(19, 8),
+                     ringSession               |-> Placed(27, 2),
+                     tradeCancelFlag           |-> Placed(29, 1),
+                     price                     |-> Placed(30, 8),
+                     volume                    |-> Placed(38, 4),
+                     matchId                   |-> Placed(42, 8),
+                     tradeAtReferencePriceType |-> Placed(50, 1),
+                     subTypeOfTrade            |-> Placed(51, 1),
+                     remainingRecords          |-> Placed(52, 2),
+                     strategyLegCount          |-> Placed(56, 4),
+                     tradeLegs                 |-> <<LaidTradeLegs[1].value, LaidTradeLegs[1].value>> ],
+         sent  |-> Placed(1, 53) \o <<2, 0>> \o Placed(56, 4) \o LaidTradeLegs[1].sent \o LaidTradeLegs[1].sent ] >>
+
+(* Market Data Trade Message writes every byte where the model places it, and reads it from there *)
+LayoutMarketDataTradeMessage ==
+    \A at \in DOMAIN LaidMarketDataTradeMessage :
+        LET laid == LaidMarketDataTradeMessage[at]
+            read == DecodeMarketDataTradeMessage(laid.sent)
+        IN  /\ EncodeMarketDataTradeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Refresh Complete Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRefreshCompleteMessage ==
+    << [ value |-> [ lastSeqNum |-> Placed(1, 4) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Refresh Complete Message writes every byte where the model places it, and reads it from there *)
+LayoutRefreshCompleteMessage ==
+    \A at \in DOMAIN LaidRefreshCompleteMessage :
+        LET laid == LaidRefreshCompleteMessage[at]
+            read == DecodeRefreshCompleteMessage(laid.sent)
+        IN  /\ EncodeRefreshCompleteMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessage ==
+    LET first ==
+            [ msgSize |-> 513,
+              payload |-> [tag |-> SequenceResetMessageCode, body |-> LaidSequenceResetMessage[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<1, 2, 100, 0>> \o LaidSequenceResetMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> MarketDataTradeMessageCode, body |-> LaidMarketDataTradeMessage[1].value]],
+         sent  |-> <<1, 2, 85, 1>> \o LaidMarketDataTradeMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> RefreshCompleteMessageCode, body |-> LaidRefreshCompleteMessage[1].value]],
+         sent  |-> <<1, 2, 203, 0>> \o LaidRefreshCompleteMessage[1].sent ] >>
+
+(* Message writes every byte where the model places it, and reads it from there *)
+LayoutMessage ==
+    \A at \in DOMAIN LaidMessage :
+        LET laid == LaidMessage[at]
+            read == DecodeMessage(laid.sent)
+        IN  /\ EncodeMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    << [ value |-> [ pktSize  |-> Placed(1, 2),
+                     filler   |-> Placed(4, 1),
+                     seqNum   |-> Placed(5, 4),
+                     sendTime |-> Placed(9, 8),
+                     message  |-> <<LaidMessage[1].value, LaidMessage[2].value>> ],
+         sent  |-> Placed(1, 2) \o <<2>> \o Placed(4, 13) \o LaidMessage[1].sent \o LaidMessage[2].sent ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

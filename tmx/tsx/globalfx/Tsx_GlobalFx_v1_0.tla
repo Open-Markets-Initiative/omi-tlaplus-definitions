@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -401,6 +402,108 @@ SelectsDatagramBody ==
         LET sent == EncodeDatagramBody(message)
             read == DecodeDatagramBody(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Bid Price laid out: what each field holds, and the bytes the model sends it as *)
+LaidBidPrice ==
+    << [ value |-> [ bidPriceMantissa |-> Placed(1, 4),
+                     bidPriceExponent |-> Placed(5, 1) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* Bid Price writes every byte where the model places it, and reads it from there *)
+LayoutBidPrice ==
+    \A at \in DOMAIN LaidBidPrice :
+        LET laid == LaidBidPrice[at]
+            read == DecodeBidPrice(laid.sent)
+        IN  /\ EncodeBidPrice(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Offer Price laid out: what each field holds, and the bytes the model sends it as *)
+LaidOfferPrice ==
+    << [ value |-> [ offerPriceMantissa |-> Placed(1, 4),
+                     offerPriceExponent |-> Placed(5, 1) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* Offer Price writes every byte where the model places it, and reads it from there *)
+LayoutOfferPrice ==
+    \A at \in DOMAIN LaidOfferPrice :
+        LET laid == LaidOfferPrice[at]
+            read == DecodeOfferPrice(laid.sent)
+        IN  /\ EncodeOfferPrice(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Size Tier laid out: what each field holds, and the bytes the model sends it as *)
+LaidSizeTier ==
+    << [ value |-> [ tierStatus |-> Placed(1, 1),
+                     tierSize   |-> Placed(2, 4),
+                     priceTerms |-> Placed(6, 1),
+                     bidPrice   |-> LaidBidPrice[1].value,
+                     offerPrice |-> LaidOfferPrice[1].value ],
+         sent  |-> Placed(1, 6) \o LaidBidPrice[1].sent \o LaidOfferPrice[1].sent ] >>
+
+(* Size Tier writes every byte where the model places it, and reads it from there *)
+LayoutSizeTier ==
+    \A at \in DOMAIN LaidSizeTier :
+        LET laid == LaidSizeTier[at]
+            read == DecodeSizeTier(laid.sent)
+        IN  /\ EncodeSizeTier(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Reference Price Fx Spot laid out: what each field holds, and the bytes the model sends it as *)
+LaidReferencePriceFxSpot ==
+    << [ value |-> [ unused1         |-> Placed(1, 1),
+                     currency1       |-> Placed(2, 3),
+                     currency2       |-> Placed(5, 3),
+                     timestamp       |-> Placed(8, 8),
+                     streamId        |-> Placed(16, 8),
+                     sequenceNumber  |-> Placed(24, 4),
+                     validForSeconds |-> Placed(28, 2),
+                     unused2         |-> Placed(30, 1),
+                     sizeTier        |-> <<LaidSizeTier[1].value, LaidSizeTier[1].value>> ],
+         sent  |-> Placed(1, 30) \o <<2>> \o LaidSizeTier[1].sent \o LaidSizeTier[1].sent ] >>
+
+(* Reference Price Fx Spot writes every byte where the model places it, and reads it from there *)
+LayoutReferencePriceFxSpot ==
+    \A at \in DOMAIN LaidReferencePriceFxSpot :
+        LET laid == LaidReferencePriceFxSpot[at]
+            read == DecodeReferencePriceFxSpot(laid.sent)
+        IN  /\ EncodeReferencePriceFxSpot(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    << [ value |-> [ datagramBody |-> [tag |-> ReferencePriceFxSpotCode, body |-> LaidReferencePriceFxSpot[1].value] ],
+         sent  |-> <<35>> \o LaidReferencePriceFxSpot[1].sent ] >>
+
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -1979,6 +1980,535 @@ SelectsExchangeMessage ==
         LET sent == EncodeExchangeMessage(message)
             read == DecodeExchangeMessage(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Unit Sequence laid out: what each field holds, and the bytes the model sends it as *)
+LaidUnitSequence ==
+    << [ value |-> [ unitNumber     |-> Placed(1, 1),
+                     sequenceNumber |-> Placed(2, 4) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* Unit Sequence writes every byte where the model places it, and reads it from there *)
+LayoutUnitSequence ==
+    \A at \in DOMAIN LaidUnitSequence :
+        LET laid == LaidUnitSequence[at]
+            read == DecodeUnitSequence(laid.sent)
+        IN  /\ EncodeUnitSequence(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Login Response Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLoginResponseMessage ==
+    << [ value |-> [ loginResponseStatus |-> Placed(1, 1),
+                     loginResponseText   |-> Placed(2, 60),
+                     clientSequence      |-> Placed(62, 4),
+                     unitSequence        |-> <<LaidUnitSequence[1].value, LaidUnitSequence[1].value>> ],
+         sent  |-> Placed(1, 65) \o <<2>> \o LaidUnitSequence[1].sent \o LaidUnitSequence[1].sent ] >>
+
+(* Login Response Message writes every byte where the model places it, and reads it from there *)
+LayoutLoginResponseMessage ==
+    \A at \in DOMAIN LaidLoginResponseMessage :
+        LET laid == LaidLoginResponseMessage[at]
+            read == DecodeLoginResponseMessage(laid.sent)
+        IN  /\ EncodeLoginResponseMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Logout Response Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLogoutResponseMessage ==
+    << [ value |-> [ logoutReason     |-> Placed(1, 1),
+                     logoutReasonText |-> Placed(2, 60) ],
+         sent  |-> Placed(1, 61) ] >>
+
+(* Logout Response Message writes every byte where the model places it, and reads it from there *)
+LayoutLogoutResponseMessage ==
+    \A at \in DOMAIN LaidLogoutResponseMessage :
+        LET laid == LaidLogoutResponseMessage[at]
+            read == DecodeLogoutResponseMessage(laid.sent)
+        IN  /\ EncodeLogoutResponseMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Acknowledgement Au Equities V 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderAcknowledgementAuEquitiesV1 ==
+    << [ value |-> [ transactionTime            |-> Placed(1, 8),
+                     account                    |-> Placed(9, 10),
+                     tradingParticipantId       |-> Placed(19, 2),
+                     clOrdId                    |-> Placed(21, 20),
+                     execInst                   |-> Placed(41, 1),
+                     orderId                    |-> Placed(42, 8),
+                     orderQty                   |-> Placed(50, 4),
+                     ordType                    |-> Placed(54, 1),
+                     price                      |-> Placed(55, 8),
+                     capacity                   |-> Placed(63, 1),
+                     side                       |-> Placed(64, 1),
+                     symbol                     |-> Placed(65, 6),
+                     timeInForce                |-> Placed(71, 1),
+                     minQty                     |-> Placed(72, 4),
+                     maxFloor                   |-> Placed(76, 4),
+                     expireTime                 |-> Placed(80, 8),
+                     clearingParticipantId      |-> Placed(88, 4),
+                     clearingAccount            |-> Placed(92, 10),
+                     undisclosed                |-> Placed(102, 1),
+                     clientCrossRef             |-> Placed(103, 15),
+                     shortSellNakedQty          |-> Placed(118, 4),
+                     shortSellCoveredQty        |-> Placed(122, 4),
+                     shortSellLongQty           |-> Placed(126, 4),
+                     riskGroupId                |-> Placed(130, 2),
+                     noTradeFeat                |-> Placed(132, 1),
+                     noTradeKey                 |-> Placed(133, 10),
+                     meqse                      |-> Placed(143, 1),
+                     originOfTrans              |-> Placed(144, 20),
+                     intermediaryId             |-> Placed(164, 10),
+                     directedWholesaleIndicator |-> Placed(174, 1),
+                     removeCrossingFromClearing |-> Placed(175, 1),
+                     brokerPreferencing         |-> Placed(176, 1),
+                     workingPrice               |-> Placed(177, 8),
+                     baseLiquidityIndicator     |-> Placed(185, 1),
+                     subLiquidityIndicator      |-> Placed(186, 1),
+                     routingInst                |-> Placed(187, 1),
+                     displayIndicator           |-> Placed(188, 1),
+                     expireDate                 |-> Placed(189, 4) ],
+         sent  |-> Placed(1, 192) ] >>
+
+(* Order Acknowledgement Au Equities V 1 writes every byte where the model places it, and reads it from there *)
+LayoutOrderAcknowledgementAuEquitiesV1 ==
+    \A at \in DOMAIN LaidOrderAcknowledgementAuEquitiesV1 :
+        LET laid == LaidOrderAcknowledgementAuEquitiesV1[at]
+            read == DecodeOrderAcknowledgementAuEquitiesV1(laid.sent)
+        IN  /\ EncodeOrderAcknowledgementAuEquitiesV1(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Rejected Au Equities V 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderRejectedAuEquitiesV1 ==
+    << [ value |-> [ transactionTime      |-> Placed(1, 8),
+                     tradingParticipantId |-> Placed(9, 2),
+                     clOrdId              |-> Placed(11, 20),
+                     orderRejectReason    |-> Placed(31, 1),
+                     text                 |-> Placed(32, 60) ],
+         sent  |-> Placed(1, 91) ] >>
+
+(* Order Rejected Au Equities V 1 writes every byte where the model places it, and reads it from there *)
+LayoutOrderRejectedAuEquitiesV1 ==
+    \A at \in DOMAIN LaidOrderRejectedAuEquitiesV1 :
+        LET laid == LaidOrderRejectedAuEquitiesV1[at]
+            read == DecodeOrderRejectedAuEquitiesV1(laid.sent)
+        IN  /\ EncodeOrderRejectedAuEquitiesV1(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Modified Au Equities V 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderModifiedAuEquitiesV1 ==
+    << [ value |-> [ transactionTime        |-> Placed(1, 8),
+                     tradingParticipantId   |-> Placed(9, 2),
+                     clOrdId                |-> Placed(11, 20),
+                     execInst               |-> Placed(31, 1),
+                     orderQty               |-> Placed(32, 4),
+                     origClOrdId            |-> Placed(36, 20),
+                     price                  |-> Placed(56, 8),
+                     minQty                 |-> Placed(64, 4),
+                     maxFloor               |-> Placed(68, 4),
+                     leavesQty              |-> Placed(72, 4),
+                     secondaryOrderId       |-> Placed(76, 8),
+                     shortSellNakedQty      |-> Placed(84, 4),
+                     shortSellCoveredQty    |-> Placed(88, 4),
+                     shortSellLongQty       |-> Placed(92, 4),
+                     workingPrice           |-> Placed(96, 8),
+                     baseLiquidityIndicator |-> Placed(104, 1),
+                     subLiquidityIndicator  |-> Placed(105, 1) ],
+         sent  |-> Placed(1, 105) ] >>
+
+(* Order Modified Au Equities V 1 writes every byte where the model places it, and reads it from there *)
+LayoutOrderModifiedAuEquitiesV1 ==
+    \A at \in DOMAIN LaidOrderModifiedAuEquitiesV1 :
+        LET laid == LaidOrderModifiedAuEquitiesV1[at]
+            read == DecodeOrderModifiedAuEquitiesV1(laid.sent)
+        IN  /\ EncodeOrderModifiedAuEquitiesV1(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Modify Rejected Au Equities V 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidModifyRejectedAuEquitiesV1 ==
+    << [ value |-> [ transactionTime      |-> Placed(1, 8),
+                     tradingParticipantId |-> Placed(9, 2),
+                     clOrdId              |-> Placed(11, 20),
+                     origClOrdId          |-> Placed(31, 20),
+                     modifyRejectReason   |-> Placed(51, 1),
+                     text                 |-> Placed(52, 60) ],
+         sent  |-> Placed(1, 111) ] >>
+
+(* Modify Rejected Au Equities V 1 writes every byte where the model places it, and reads it from there *)
+LayoutModifyRejectedAuEquitiesV1 ==
+    \A at \in DOMAIN LaidModifyRejectedAuEquitiesV1 :
+        LET laid == LaidModifyRejectedAuEquitiesV1[at]
+            read == DecodeModifyRejectedAuEquitiesV1(laid.sent)
+        IN  /\ EncodeModifyRejectedAuEquitiesV1(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Restated Au Equities V 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderRestatedAuEquitiesV1 ==
+    << [ value |-> [ transactionTime        |-> Placed(1, 8),
+                     tradingParticipantId   |-> Placed(9, 2),
+                     clOrdId                |-> Placed(11, 20),
+                     orderId                |-> Placed(31, 8),
+                     orderQty               |-> Placed(39, 4),
+                     price                  |-> Placed(43, 8),
+                     leavesQty              |-> Placed(51, 4),
+                     secondaryOrderId       |-> Placed(55, 8),
+                     lastPx                 |-> Placed(63, 8),
+                     lastShares             |-> Placed(71, 4),
+                     baseLiquidityIndicator |-> Placed(75, 1),
+                     restatementReason      |-> Placed(76, 1) ],
+         sent  |-> Placed(1, 76) ] >>
+
+(* Order Restated Au Equities V 1 writes every byte where the model places it, and reads it from there *)
+LayoutOrderRestatedAuEquitiesV1 ==
+    \A at \in DOMAIN LaidOrderRestatedAuEquitiesV1 :
+        LET laid == LaidOrderRestatedAuEquitiesV1[at]
+            read == DecodeOrderRestatedAuEquitiesV1(laid.sent)
+        IN  /\ EncodeOrderRestatedAuEquitiesV1(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Execution Au Equities V 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderExecutionAuEquitiesV1 ==
+    << [ value |-> [ transactionTime        |-> Placed(1, 8),
+                     tradingParticipantId   |-> Placed(9, 2),
+                     clOrdId                |-> Placed(11, 20),
+                     execId                 |-> Placed(31, 8),
+                     lastCapacity           |-> Placed(39, 1),
+                     lastMkt                |-> Placed(40, 4),
+                     lastPx                 |-> Placed(44, 8),
+                     lastShares             |-> Placed(52, 4),
+                     side                   |-> Placed(56, 1),
+                     symbol                 |-> Placed(57, 6),
+                     leavesQty              |-> Placed(63, 4),
+                     secondaryOrderId       |-> Placed(67, 8),
+                     clearingParticipantId  |-> Placed(75, 4),
+                     priceImprovement       |-> Placed(79, 8),
+                     transactId             |-> Placed(87, 10),
+                     onMarketCrossType      |-> Placed(97, 1),
+                     tradeReportType        |-> Placed(98, 1),
+                     baseLiquidityIndicator |-> Placed(99, 1),
+                     subLiquidityIndicator  |-> Placed(100, 1),
+                     contraParticipantId    |-> Placed(101, 2),
+                     feeCode                |-> Placed(103, 2) ],
+         sent  |-> Placed(1, 104) ] >>
+
+(* Order Execution Au Equities V 1 writes every byte where the model places it, and reads it from there *)
+LayoutOrderExecutionAuEquitiesV1 ==
+    \A at \in DOMAIN LaidOrderExecutionAuEquitiesV1 :
+        LET laid == LaidOrderExecutionAuEquitiesV1[at]
+            read == DecodeOrderExecutionAuEquitiesV1(laid.sent)
+        IN  /\ EncodeOrderExecutionAuEquitiesV1(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Cancelled Au Equities V 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderCancelledAuEquitiesV1 ==
+    << [ value |-> [ transactionTime      |-> Placed(1, 8),
+                     tradingParticipantId |-> Placed(9, 2),
+                     clOrdId              |-> Placed(11, 20),
+                     cancelReason         |-> Placed(31, 1) ],
+         sent  |-> Placed(1, 31) ] >>
+
+(* Order Cancelled Au Equities V 1 writes every byte where the model places it, and reads it from there *)
+LayoutOrderCancelledAuEquitiesV1 ==
+    \A at \in DOMAIN LaidOrderCancelledAuEquitiesV1 :
+        LET laid == LaidOrderCancelledAuEquitiesV1[at]
+            read == DecodeOrderCancelledAuEquitiesV1(laid.sent)
+        IN  /\ EncodeOrderCancelledAuEquitiesV1(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Cancel Rejected Au Equities V 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidCancelRejectedAuEquitiesV1 ==
+    << [ value |-> [ transactionTime      |-> Placed(1, 8),
+                     tradingParticipantId |-> Placed(9, 2),
+                     clOrdId              |-> Placed(11, 20),
+                     cancelRejectReason   |-> Placed(31, 1),
+                     text                 |-> Placed(32, 60) ],
+         sent  |-> Placed(1, 91) ] >>
+
+(* Cancel Rejected Au Equities V 1 writes every byte where the model places it, and reads it from there *)
+LayoutCancelRejectedAuEquitiesV1 ==
+    \A at \in DOMAIN LaidCancelRejectedAuEquitiesV1 :
+        LET laid == LaidCancelRejectedAuEquitiesV1[at]
+            read == DecodeCancelRejectedAuEquitiesV1(laid.sent)
+        IN  /\ EncodeCancelRejectedAuEquitiesV1(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Execution Restatement Au Equities V 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidExecutionRestatementAuEquitiesV1 ==
+    << [ value |-> [ transactionTime        |-> Placed(1, 8),
+                     tradingParticipantId   |-> Placed(9, 2),
+                     clOrdId                |-> Placed(11, 20),
+                     execId                 |-> Placed(31, 8),
+                     lastPx                 |-> Placed(39, 8),
+                     lastShares             |-> Placed(47, 4),
+                     side                   |-> Placed(51, 1),
+                     symbol                 |-> Placed(52, 6),
+                     transactId             |-> Placed(58, 10),
+                     baseLiquidityIndicator |-> Placed(68, 1),
+                     contraParticipantId    |-> Placed(69, 2),
+                     feeCode                |-> Placed(71, 2),
+                     execRestatementReason  |-> Placed(73, 1) ],
+         sent  |-> Placed(1, 73) ] >>
+
+(* Execution Restatement Au Equities V 1 writes every byte where the model places it, and reads it from there *)
+LayoutExecutionRestatementAuEquitiesV1 ==
+    \A at \in DOMAIN LaidExecutionRestatementAuEquitiesV1 :
+        LET laid == LaidExecutionRestatementAuEquitiesV1[at]
+            read == DecodeExecutionRestatementAuEquitiesV1(laid.sent)
+        IN  /\ EncodeExecutionRestatementAuEquitiesV1(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Purge Acknowledgement Au Equities V 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidPurgeAcknowledgementAuEquitiesV1 ==
+    << [ value |-> [ transactionTime     |-> Placed(1, 8),
+                     massCancelId        |-> Placed(9, 20),
+                     cancelledOrderCount |-> Placed(29, 4) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Purge Acknowledgement Au Equities V 1 writes every byte where the model places it, and reads it from there *)
+LayoutPurgeAcknowledgementAuEquitiesV1 ==
+    \A at \in DOMAIN LaidPurgeAcknowledgementAuEquitiesV1 :
+        LET laid == LaidPurgeAcknowledgementAuEquitiesV1[at]
+            read == DecodePurgeAcknowledgementAuEquitiesV1(laid.sent)
+        IN  /\ EncodePurgeAcknowledgementAuEquitiesV1(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Purge Rejected Au Equities V 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidPurgeRejectedAuEquitiesV1 ==
+    << [ value |-> [ transactionTime   |-> Placed(1, 8),
+                     massCancelId      |-> Placed(9, 20),
+                     purgeRejectReason |-> Placed(29, 1),
+                     text              |-> Placed(30, 60) ],
+         sent  |-> Placed(1, 89) ] >>
+
+(* Purge Rejected Au Equities V 1 writes every byte where the model places it, and reads it from there *)
+LayoutPurgeRejectedAuEquitiesV1 ==
+    \A at \in DOMAIN LaidPurgeRejectedAuEquitiesV1 :
+        LET laid == LaidPurgeRejectedAuEquitiesV1[at]
+            read == DecodePurgeRejectedAuEquitiesV1(laid.sent)
+        IN  /\ EncodePurgeRejectedAuEquitiesV1(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Cancel Correct Au Equities V 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeCancelCorrectAuEquitiesV1 ==
+    << [ value |-> [ transactionTime        |-> Placed(1, 8),
+                     tradingParticipantId   |-> Placed(9, 2),
+                     clOrdId                |-> Placed(11, 20),
+                     execRefId              |-> Placed(31, 8),
+                     lastPx                 |-> Placed(39, 8),
+                     lastShares             |-> Placed(47, 4),
+                     origTime               |-> Placed(51, 8),
+                     side                   |-> Placed(59, 1),
+                     symbol                 |-> Placed(60, 6),
+                     clearingParticipantId  |-> Placed(66, 4),
+                     transactId             |-> Placed(70, 10),
+                     correctedPrice         |-> Placed(80, 8),
+                     baseLiquidityIndicator |-> Placed(88, 1) ],
+         sent  |-> Placed(1, 88) ] >>
+
+(* Trade Cancel Correct Au Equities V 1 writes every byte where the model places it, and reads it from there *)
+LayoutTradeCancelCorrectAuEquitiesV1 ==
+    \A at \in DOMAIN LaidTradeCancelCorrectAuEquitiesV1 :
+        LET laid == LaidTradeCancelCorrectAuEquitiesV1[at]
+            read == DecodeTradeCancelCorrectAuEquitiesV1(laid.sent)
+        IN  /\ EncodeTradeCancelCorrectAuEquitiesV1(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Modified Au Equities V 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderModifiedAuEquitiesV2 ==
+    << [ value |-> [ transactionTime        |-> Placed(1, 8),
+                     tradingParticipantId   |-> Placed(9, 2),
+                     clOrdId                |-> Placed(11, 20),
+                     execInst               |-> Placed(31, 1),
+                     orderQty               |-> Placed(32, 4),
+                     origClOrdId            |-> Placed(36, 20),
+                     price                  |-> Placed(56, 8),
+                     minQty                 |-> Placed(64, 4),
+                     maxFloor               |-> Placed(68, 4),
+                     leavesQty              |-> Placed(72, 4),
+                     secondaryOrderId       |-> Placed(76, 8),
+                     shortSellNakedQty      |-> Placed(84, 4),
+                     shortSellCoveredQty    |-> Placed(88, 4),
+                     shortSellLongQty       |-> Placed(92, 4),
+                     workingPrice           |-> Placed(96, 8),
+                     baseLiquidityIndicator |-> Placed(104, 1),
+                     subLiquidityIndicator  |-> Placed(105, 1),
+                     expireDate             |-> Placed(106, 4) ],
+         sent  |-> Placed(1, 109) ] >>
+
+(* Order Modified Au Equities V 2 writes every byte where the model places it, and reads it from there *)
+LayoutOrderModifiedAuEquitiesV2 ==
+    \A at \in DOMAIN LaidOrderModifiedAuEquitiesV2 :
+        LET laid == LaidOrderModifiedAuEquitiesV2[at]
+            read == DecodeOrderModifiedAuEquitiesV2(laid.sent)
+        IN  /\ EncodeOrderModifiedAuEquitiesV2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Carried Restatement Au Equities V 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidCarriedRestatementAuEquitiesV1 ==
+    << [ value |-> [ transactionTime            |-> Placed(1, 8),
+                     account                    |-> Placed(9, 10),
+                     tradingParticipantId       |-> Placed(19, 2),
+                     clOrdId                    |-> Placed(21, 20),
+                     execInst                   |-> Placed(41, 1),
+                     orderId                    |-> Placed(42, 8),
+                     orderQty                   |-> Placed(50, 4),
+                     ordType                    |-> Placed(54, 1),
+                     price                      |-> Placed(55, 8),
+                     capacity                   |-> Placed(63, 1),
+                     side                       |-> Placed(64, 1),
+                     symbol                     |-> Placed(65, 6),
+                     timeInForce                |-> Placed(71, 1),
+                     minQty                     |-> Placed(72, 4),
+                     maxFloor                   |-> Placed(76, 4),
+                     expireTime                 |-> Placed(80, 8),
+                     clearingParticipantId      |-> Placed(88, 4),
+                     clearingAccount            |-> Placed(92, 10),
+                     undisclosed                |-> Placed(102, 1),
+                     clientCrossRef             |-> Placed(103, 15),
+                     shortSellNakedQty          |-> Placed(118, 4),
+                     shortSellCoveredQty        |-> Placed(122, 4),
+                     shortSellLongQty           |-> Placed(126, 4),
+                     riskGroupId                |-> Placed(130, 2),
+                     noTradeFeat                |-> Placed(132, 1),
+                     noTradeKey                 |-> Placed(133, 10),
+                     meqse                      |-> Placed(143, 1),
+                     originOfTrans              |-> Placed(144, 20),
+                     intermediaryId             |-> Placed(164, 10),
+                     directedWholesaleIndicator |-> Placed(174, 1),
+                     removeCrossingFromClearing |-> Placed(175, 1),
+                     brokerPreferencing         |-> Placed(176, 1),
+                     routingInst                |-> Placed(177, 1),
+                     displayIndicator           |-> Placed(178, 1),
+                     expireDate                 |-> Placed(179, 4) ],
+         sent  |-> Placed(1, 182) ] >>
+
+(* Carried Restatement Au Equities V 1 writes every byte where the model places it, and reads it from there *)
+LayoutCarriedRestatementAuEquitiesV1 ==
+    \A at \in DOMAIN LaidCarriedRestatementAuEquitiesV1 :
+        LET laid == LaidCarriedRestatementAuEquitiesV1[at]
+            read == DecodeCarriedRestatementAuEquitiesV1(laid.sent)
+        IN  /\ EncodeCarriedRestatementAuEquitiesV1(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Done For Day Au Equities V 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidDoneForDayAuEquitiesV1 ==
+    << [ value |-> [ transactionTime |-> Placed(1, 8),
+                     clOrdId         |-> Placed(9, 20),
+                     symbol          |-> Placed(29, 6) ],
+         sent  |-> Placed(1, 34) ] >>
+
+(* Done For Day Au Equities V 1 writes every byte where the model places it, and reads it from there *)
+LayoutDoneForDayAuEquitiesV1 ==
+    \A at \in DOMAIN LaidDoneForDayAuEquitiesV1 :
+        LET laid == LaidDoneForDayAuEquitiesV1[at]
+            read == DecodeDoneForDayAuEquitiesV1(laid.sent)
+        IN  /\ EncodeDoneForDayAuEquitiesV1(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Exchange Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidExchangePacket ==
+    LET first ==
+            [ startOfMessage  |-> Placed(1, 2),
+              messageLength   |-> Placed(3, 2),
+              matchingUnit    |-> Placed(7, 1),
+              reservedField   |-> Placed(8, 1),
+              sequenceNumber  |-> Placed(9, 4),
+              exchangeMessage |-> [tag |-> LoginResponseMessageCode, body |-> LaidLoginResponseMessage[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 4) \o <<245, 1>> \o Placed(7, 6) \o LaidLoginResponseMessage[1].sent ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> ReplayCompleteCode, body |-> [empty |-> 0]]],
+         sent  |-> Placed(1, 4) \o <<246, 1>> \o Placed(7, 6) ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> LogoutResponseMessageCode, body |-> LaidLogoutResponseMessage[1].value]],
+         sent  |-> Placed(1, 4) \o <<247, 1>> \o Placed(7, 6) \o LaidLogoutResponseMessage[1].sent ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> ServerHeartbeatCode, body |-> [empty |-> 0]]],
+         sent  |-> Placed(1, 4) \o <<248, 1>> \o Placed(7, 6) ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> OrderAcknowledgementAuEquitiesV1Code, body |-> LaidOrderAcknowledgementAuEquitiesV1[1].value]],
+         sent  |-> Placed(1, 4) \o <<173, 13>> \o Placed(7, 6) \o LaidOrderAcknowledgementAuEquitiesV1[1].sent ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> OrderRejectedAuEquitiesV1Code, body |-> LaidOrderRejectedAuEquitiesV1[1].value]],
+         sent  |-> Placed(1, 4) \o <<174, 13>> \o Placed(7, 6) \o LaidOrderRejectedAuEquitiesV1[1].sent ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> OrderModifiedAuEquitiesV1Code, body |-> LaidOrderModifiedAuEquitiesV1[1].value]],
+         sent  |-> Placed(1, 4) \o <<175, 13>> \o Placed(7, 6) \o LaidOrderModifiedAuEquitiesV1[1].sent ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> ModifyRejectedAuEquitiesV1Code, body |-> LaidModifyRejectedAuEquitiesV1[1].value]],
+         sent  |-> Placed(1, 4) \o <<176, 13>> \o Placed(7, 6) \o LaidModifyRejectedAuEquitiesV1[1].sent ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> OrderRestatedAuEquitiesV1Code, body |-> LaidOrderRestatedAuEquitiesV1[1].value]],
+         sent  |-> Placed(1, 4) \o <<177, 13>> \o Placed(7, 6) \o LaidOrderRestatedAuEquitiesV1[1].sent ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> OrderExecutionAuEquitiesV1Code, body |-> LaidOrderExecutionAuEquitiesV1[1].value]],
+         sent  |-> Placed(1, 4) \o <<178, 13>> \o Placed(7, 6) \o LaidOrderExecutionAuEquitiesV1[1].sent ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> OrderCancelledAuEquitiesV1Code, body |-> LaidOrderCancelledAuEquitiesV1[1].value]],
+         sent  |-> Placed(1, 4) \o <<179, 13>> \o Placed(7, 6) \o LaidOrderCancelledAuEquitiesV1[1].sent ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> CancelRejectedAuEquitiesV1Code, body |-> LaidCancelRejectedAuEquitiesV1[1].value]],
+         sent  |-> Placed(1, 4) \o <<180, 13>> \o Placed(7, 6) \o LaidCancelRejectedAuEquitiesV1[1].sent ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> ExecutionRestatementAuEquitiesV1Code, body |-> LaidExecutionRestatementAuEquitiesV1[1].value]],
+         sent  |-> Placed(1, 4) \o <<181, 13>> \o Placed(7, 6) \o LaidExecutionRestatementAuEquitiesV1[1].sent ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> PurgeAcknowledgementAuEquitiesV1Code, body |-> LaidPurgeAcknowledgementAuEquitiesV1[1].value]],
+         sent  |-> Placed(1, 4) \o <<182, 13>> \o Placed(7, 6) \o LaidPurgeAcknowledgementAuEquitiesV1[1].sent ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> PurgeRejectedAuEquitiesV1Code, body |-> LaidPurgeRejectedAuEquitiesV1[1].value]],
+         sent  |-> Placed(1, 4) \o <<183, 13>> \o Placed(7, 6) \o LaidPurgeRejectedAuEquitiesV1[1].sent ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> TradeCancelCorrectAuEquitiesV1Code, body |-> LaidTradeCancelCorrectAuEquitiesV1[1].value]],
+         sent  |-> Placed(1, 4) \o <<184, 13>> \o Placed(7, 6) \o LaidTradeCancelCorrectAuEquitiesV1[1].sent ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> OrderModifiedAuEquitiesV2Code, body |-> LaidOrderModifiedAuEquitiesV2[1].value]],
+         sent  |-> Placed(1, 4) \o <<185, 13>> \o Placed(7, 6) \o LaidOrderModifiedAuEquitiesV2[1].sent ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> CarriedRestatementAuEquitiesV1Code, body |-> LaidCarriedRestatementAuEquitiesV1[1].value]],
+         sent  |-> Placed(1, 4) \o <<186, 13>> \o Placed(7, 6) \o LaidCarriedRestatementAuEquitiesV1[1].sent ],
+       [ value |-> [first EXCEPT !.exchangeMessage = [tag |-> DoneForDayAuEquitiesV1Code, body |-> LaidDoneForDayAuEquitiesV1[1].value]],
+         sent  |-> Placed(1, 4) \o <<187, 13>> \o Placed(7, 6) \o LaidDoneForDayAuEquitiesV1[1].sent ] >>
+
+(* Exchange Packet writes every byte where the model places it, and reads it from there *)
+LayoutExchangePacket ==
+    \A at \in DOMAIN LaidExchangePacket :
+        LET laid == LaidExchangePacket[at]
+            read == DecodeExchangePacket(laid.sent)
+        IN  /\ EncodeExchangePacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

@@ -7,9 +7,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -1099,6 +1100,333 @@ EndsSessionLastServerSoupBinTcpPacket ==
     \A last \in { one \in OneServerSoupBinTcpPacket : EndsSessionServerSoupBinTcpPacket(one) } :
         \A after \in OneServerSoupBinTcpPacket :
             ~ReadServerSoupBinTcpPacketAll(EncodeServerSoupBinTcpPacketList(<<last, after>>)).ok
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* Debug Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidDebugPacket ==
+    << [ value |-> [ debugText |-> Placed(1, 3) ],
+         sent  |-> Placed(1, 3) ] >>
+
+(* Debug Packet writes every byte where the model places it, and reads it from there *)
+LayoutDebugPacket ==
+    \A at \in DOMAIN LaidDebugPacket :
+        LET laid == LaidDebugPacket[at]
+            read == DecodeDebugPacket(laid.sent)
+        IN  /\ EncodeDebugPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Login Accepted Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidLoginAcceptedPacket ==
+    << [ value |-> [ acceptedSession        |-> Placed(1, 10),
+                     acceptedSequenceNumber |-> Placed(11, 20) ],
+         sent  |-> Placed(1, 30) ] >>
+
+(* Login Accepted Packet writes every byte where the model places it, and reads it from there *)
+LayoutLoginAcceptedPacket ==
+    \A at \in DOMAIN LaidLoginAcceptedPacket :
+        LET laid == LaidLoginAcceptedPacket[at]
+            read == DecodeLoginAcceptedPacket(laid.sent)
+        IN  /\ EncodeLoginAcceptedPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Login Rejected Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidLoginRejectedPacket ==
+    << [ value |-> [ rejectReasonCode |-> Placed(1, 1) ],
+         sent  |-> Placed(1, 1) ] >>
+
+(* Login Rejected Packet writes every byte where the model places it, and reads it from there *)
+LayoutLoginRejectedPacket ==
+    \A at \in DOMAIN LaidLoginRejectedPacket :
+        LET laid == LaidLoginRejectedPacket[at]
+            read == DecodeLoginRejectedPacket(laid.sent)
+        IN  /\ EncodeLoginRejectedPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Account Query Response Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidAccountQueryResponseMessage ==
+    << [ value |-> [ userRefNum |-> Placed(1, 4) ],
+         sent  |-> Placed(1, 4) ] >>
+
+(* Account Query Response Message writes every byte where the model places it, and reads it from there *)
+LayoutAccountQueryResponseMessage ==
+    \A at \in DOMAIN LaidAccountQueryResponseMessage :
+        LET laid == LaidAccountQueryResponseMessage[at]
+            read == DecodeAccountQueryResponseMessage(laid.sent)
+        IN  /\ EncodeAccountQueryResponseMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Account Settings Response Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidAccountSettingsResponseMessage ==
+    << [ value |-> [ userRefNum                                     |-> Placed(1, 4),
+                     prmAccount                                     |-> Placed(5, 6),
+                     repeatedOrderGeneration                        |-> Placed(11, 4),
+                     triggerRestrictSymbolOnRepeatedOrderGeneration |-> Placed(15, 1),
+                     inAuctionMarketOrderPrevention                 |-> Placed(16, 1),
+                     inAuctionFatFingerProtection                   |-> Placed(17, 1),
+                     inAuctionMarketOrderProtection                 |-> Placed(18, 1),
+                     blockAndCancel                                 |-> Placed(19, 1) ],
+         sent  |-> Placed(1, 19) ] >>
+
+(* Account Settings Response Message writes every byte where the model places it, and reads it from there *)
+LayoutAccountSettingsResponseMessage ==
+    \A at \in DOMAIN LaidAccountSettingsResponseMessage :
+        LET laid == LaidAccountSettingsResponseMessage[at]
+            read == DecodeAccountSettingsResponseMessage(laid.sent)
+        IN  /\ EncodeAccountSettingsResponseMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Book Restriction Response Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderBookRestrictionResponseMessage ==
+    << [ value |-> [ userRefNum |-> Placed(1, 4),
+                     timestamp  |-> Placed(5, 8),
+                     prmAccount |-> Placed(13, 6),
+                     orderBook  |-> Placed(19, 4),
+                     state      |-> Placed(23, 1) ],
+         sent  |-> Placed(1, 23) ] >>
+
+(* Order Book Restriction Response Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderBookRestrictionResponseMessage ==
+    \A at \in DOMAIN LaidOrderBookRestrictionResponseMessage :
+        LET laid == LaidOrderBookRestrictionResponseMessage[at]
+            read == DecodeOrderBookRestrictionResponseMessage(laid.sent)
+        IN  /\ EncodeOrderBookRestrictionResponseMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Market Segment Restriction Response Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMarketSegmentRestrictionResponseMessage ==
+    << [ value |-> [ userRefNum    |-> Placed(1, 4),
+                     timestamp     |-> Placed(5, 8),
+                     prmAccount    |-> Placed(13, 6),
+                     marketSegment |-> Placed(19, 2),
+                     state         |-> Placed(21, 1) ],
+         sent  |-> Placed(1, 21) ] >>
+
+(* Market Segment Restriction Response Message writes every byte where the model places it, and reads it from there *)
+LayoutMarketSegmentRestrictionResponseMessage ==
+    \A at \in DOMAIN LaidMarketSegmentRestrictionResponseMessage :
+        LET laid == LaidMarketSegmentRestrictionResponseMessage[at]
+            read == DecodeMarketSegmentRestrictionResponseMessage(laid.sent)
+        IN  /\ EncodeMarketSegmentRestrictionResponseMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Limit Settings Response Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidLimitSettingsResponseMessage ==
+    << [ value |-> [ userRefNum         |-> Placed(1, 4),
+                     prmAccount         |-> Placed(5, 6),
+                     currency           |-> Placed(11, 3),
+                     maxQuantity        |-> Placed(14, 8),
+                     maxValue           |-> Placed(22, 8),
+                     unused             |-> Placed(30, 8),
+                     totalRiskValue     |-> Placed(38, 8),
+                     tradeBuyValue      |-> Placed(46, 8),
+                     tradeSellValue     |-> Placed(54, 8),
+                     tradeNetValue      |-> Placed(62, 8),
+                     openOrderBuyValue  |-> Placed(70, 8),
+                     openOrderSellValue |-> Placed(78, 8),
+                     openOrderNetValue  |-> Placed(86, 8),
+                     maxQuantityAuction |-> Placed(94, 8),
+                     maxValueAuction    |-> Placed(102, 8) ],
+         sent  |-> Placed(1, 109) ] >>
+
+(* Limit Settings Response Message writes every byte where the model places it, and reads it from there *)
+LayoutLimitSettingsResponseMessage ==
+    \A at \in DOMAIN LaidLimitSettingsResponseMessage :
+        LET laid == LaidLimitSettingsResponseMessage[at]
+            read == DecodeLimitSettingsResponseMessage(laid.sent)
+        IN  /\ EncodeLimitSettingsResponseMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Account Currency Setting Response Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidAccountCurrencySettingResponseMessage ==
+    << [ value |-> [ userRefNum            |-> Placed(1, 4),
+                     prmAccount            |-> Placed(5, 6),
+                     currency              |-> Placed(11, 3),
+                     rejectAllFlag         |-> Placed(14, 1),
+                     blowThroughProtection |-> Placed(15, 1) ],
+         sent  |-> Placed(1, 15) ] >>
+
+(* Account Currency Setting Response Message writes every byte where the model places it, and reads it from there *)
+LayoutAccountCurrencySettingResponseMessage ==
+    \A at \in DOMAIN LaidAccountCurrencySettingResponseMessage :
+        LET laid == LaidAccountCurrencySettingResponseMessage[at]
+            read == DecodeAccountCurrencySettingResponseMessage(laid.sent)
+        IN  /\ EncodeAccountCurrencySettingResponseMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Reject Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidRejectMessage ==
+    << [ value |-> [ userRefNum |-> Placed(1, 4),
+                     reason     |-> Placed(5, 1) ],
+         sent  |-> Placed(1, 5) ] >>
+
+(* Reject Message writes every byte where the model places it, and reads it from there *)
+LayoutRejectMessage ==
+    \A at \in DOMAIN LaidRejectMessage :
+        LET laid == LaidRejectMessage[at]
+            read == DecodeRejectMessage(laid.sent)
+        IN  /\ EncodeRejectMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Api Port Rate Breach Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidApiPortRateBreachMessage ==
+    << [ value |-> [ timestamp |-> Placed(1, 8) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* Api Port Rate Breach Message writes every byte where the model places it, and reads it from there *)
+LayoutApiPortRateBreachMessage ==
+    \A at \in DOMAIN LaidApiPortRateBreachMessage :
+        LET laid == LaidApiPortRateBreachMessage[at]
+            read == DecodeApiPortRateBreachMessage(laid.sent)
+        IN  /\ EncodeApiPortRateBreachMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Account Rate Breach Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidAccountRateBreachMessage ==
+    << [ value |-> [ timestamp  |-> Placed(1, 8),
+                     state      |-> Placed(9, 1),
+                     prmAccount |-> Placed(10, 6) ],
+         sent  |-> Placed(1, 15) ] >>
+
+(* Account Rate Breach Message writes every byte where the model places it, and reads it from there *)
+LayoutAccountRateBreachMessage ==
+    \A at \in DOMAIN LaidAccountRateBreachMessage :
+        LET laid == LaidAccountRateBreachMessage[at]
+            read == DecodeAccountRateBreachMessage(laid.sent)
+        IN  /\ EncodeAccountRateBreachMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Accumulated Values Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidAccumulatedValuesMessage ==
+    << [ value |-> [ prmAccount       |-> Placed(1, 6),
+                     currency         |-> Placed(7, 3),
+                     lastUpdateTime   |-> Placed(10, 8),
+                     riskTotalValue   |-> Placed(18, 8),
+                     tradesBuyValue   |-> Placed(26, 8),
+                     tradesSellValue  |-> Placed(34, 8),
+                     tradesTotalValue |-> Placed(42, 8),
+                     ordersBuyValue   |-> Placed(50, 8),
+                     ordersSellValue  |-> Placed(58, 8),
+                     ordersTotalValue |-> Placed(66, 8) ],
+         sent  |-> Placed(1, 73) ] >>
+
+(* Accumulated Values Message writes every byte where the model places it, and reads it from there *)
+LayoutAccumulatedValuesMessage ==
+    \A at \in DOMAIN LaidAccumulatedValuesMessage :
+        LET laid == LaidAccumulatedValuesMessage[at]
+            read == DecodeAccumulatedValuesMessage(laid.sent)
+        IN  /\ EncodeAccumulatedValuesMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sequenced Data Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidSequencedDataPacket ==
+    << [ value |-> [ sequencedMessage |-> [tag |-> AccountQueryResponseMessageCode, body |-> LaidAccountQueryResponseMessage[1].value] ],
+         sent  |-> <<81>> \o LaidAccountQueryResponseMessage[1].sent ],
+       [ value |-> [ sequencedMessage |-> [tag |-> AccountSettingsResponseMessageCode, body |-> LaidAccountSettingsResponseMessage[1].value] ],
+         sent  |-> <<67>> \o LaidAccountSettingsResponseMessage[1].sent ],
+       [ value |-> [ sequencedMessage |-> [tag |-> OrderBookRestrictionResponseMessageCode, body |-> LaidOrderBookRestrictionResponseMessage[1].value] ],
+         sent  |-> <<82>> \o LaidOrderBookRestrictionResponseMessage[1].sent ],
+       [ value |-> [ sequencedMessage |-> [tag |-> MarketSegmentRestrictionResponseMessageCode, body |-> LaidMarketSegmentRestrictionResponseMessage[1].value] ],
+         sent  |-> <<83>> \o LaidMarketSegmentRestrictionResponseMessage[1].sent ],
+       [ value |-> [ sequencedMessage |-> [tag |-> LimitSettingsResponseMessageCode, body |-> LaidLimitSettingsResponseMessage[1].value] ],
+         sent  |-> <<76>> \o LaidLimitSettingsResponseMessage[1].sent ],
+       [ value |-> [ sequencedMessage |-> [tag |-> AccountCurrencySettingResponseMessageCode, body |-> LaidAccountCurrencySettingResponseMessage[1].value] ],
+         sent  |-> <<70>> \o LaidAccountCurrencySettingResponseMessage[1].sent ],
+       [ value |-> [ sequencedMessage |-> [tag |-> RejectMessageCode, body |-> LaidRejectMessage[1].value] ],
+         sent  |-> <<74>> \o LaidRejectMessage[1].sent ],
+       [ value |-> [ sequencedMessage |-> [tag |-> ApiPortRateBreachMessageCode, body |-> LaidApiPortRateBreachMessage[1].value] ],
+         sent  |-> <<80>> \o LaidApiPortRateBreachMessage[1].sent ],
+       [ value |-> [ sequencedMessage |-> [tag |-> AccountRateBreachMessageCode, body |-> LaidAccountRateBreachMessage[1].value] ],
+         sent  |-> <<66>> \o LaidAccountRateBreachMessage[1].sent ],
+       [ value |-> [ sequencedMessage |-> [tag |-> AccumulatedValuesMessageCode, body |-> LaidAccumulatedValuesMessage[1].value] ],
+         sent  |-> <<86>> \o LaidAccumulatedValuesMessage[1].sent ] >>
+
+(* Sequenced Data Packet writes every byte where the model places it, and reads it from there *)
+LayoutSequencedDataPacket ==
+    \A at \in DOMAIN LaidSequencedDataPacket :
+        LET laid == LaidSequencedDataPacket[at]
+            read == DecodeSequencedDataPacket(laid.sent)
+        IN  /\ EncodeSequencedDataPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Soup Bin Tcp Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerSoupBinTcpPacket ==
+    << [ value |-> [ serverPayload |-> [tag |-> DebugPacketCode, body |-> LaidDebugPacket[1].value] ],
+         sent  |-> <<0, 4, 43>> \o LaidDebugPacket[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> LoginAcceptedPacketCode, body |-> LaidLoginAcceptedPacket[1].value] ],
+         sent  |-> <<0, 31, 65>> \o LaidLoginAcceptedPacket[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> LoginRejectedPacketCode, body |-> LaidLoginRejectedPacket[1].value] ],
+         sent  |-> <<0, 2, 74>> \o LaidLoginRejectedPacket[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> SequencedDataPacketCode, body |-> LaidSequencedDataPacket[1].value] ],
+         sent  |-> <<0, 6, 83>> \o LaidSequencedDataPacket[1].sent ],
+       [ value |-> [ serverPayload |-> [tag |-> ServerHeartbeatCode, body |-> [empty |-> 0]] ],
+         sent  |-> <<0, 1, 72>> ],
+       [ value |-> [ serverPayload |-> [tag |-> EndOfSessionCode, body |-> [empty |-> 0]] ],
+         sent  |-> <<0, 1, 90>> ] >>
+
+(* Server Soup Bin Tcp Packet writes every byte where the model places it, and reads it from there *)
+LayoutServerSoupBinTcpPacket ==
+    \A at \in DOMAIN LaidServerSoupBinTcpPacket :
+        LET laid == LaidServerSoupBinTcpPacket[at]
+            read == DecodeServerSoupBinTcpPacket(laid.sent)
+        IN  /\ EncodeServerSoupBinTcpPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerPacket ==
+    << [ value |-> [ serverSoupBinTcpPacket |-> <<LaidServerSoupBinTcpPacket[1].value, LaidServerSoupBinTcpPacket[2].value>> ],
+         sent  |-> LaidServerSoupBinTcpPacket[1].sent \o LaidServerSoupBinTcpPacket[2].sent ] >>
+
+(* Server Packet writes every byte where the model places it, and reads it from there *)
+LayoutServerPacket ==
+    \A at \in DOMAIN LaidServerPacket :
+        LET laid == LaidServerPacket[at]
+            read == DecodeServerPacket(laid.sent)
+        IN  /\ EncodeServerPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)

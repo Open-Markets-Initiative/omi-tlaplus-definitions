@@ -6,9 +6,10 @@
 (* integer is read only where a rule depends on one - a length, a count, a *)
 (* message type - which are the dependencies the parse rules run on.       *)
 (*                                                                         *)
-(* TLC checks that every record decodes back to what was encoded, that a   *)
-(* dispatch selects the message its type names, and that a derived length  *)
-(* or count is written from what it describes.                             *)
+(* TLC checks that every record decodes back to what was encoded, that it  *)
+(* is written with each field where the model places it, that a dispatch   *)
+(* selects the message its type names, and that a derived length or count  *)
+(* is written from what it describes.                                      *)
 (*                                                                         *)
 (* Note: TLC evaluates integers in 32 bits, so a field wider than that has *)
 (* no range it can enumerate; every field is checked as its bytes, which   *)
@@ -23565,6 +23566,5919 @@ FramesServerMessage ==
     \A message \in CheckedServerMessage :
         LET bytes == EncodeServerMessage(message)
         IN  DecodeUIntBE(SubSeq(bytes, 39, 40)) = Len(bytes) - 0
+
+(***************************************************************************)
+(* Where the model says each byte lies. A round trip holds of a field      *)
+(* written and read at the same wrong place, so each record is also held   *)
+(* to messages laid out from the model: the widths, the order and the byte *)
+(* orders it states, written here as numbers rather than worked out by the *)
+(* encoders they check. A byte a field keeps as it lies holds its own      *)
+(* position in its record; a length, a count or a type is the bytes the    *)
+(* model says it is written as.                                            *)
+(***************************************************************************)
+
+(* Bytes from a position on, counted from one, each holding its position *)
+Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
+
+(* The same bytes, each holding which 256 its position is in *)
+Paged(first, width) == [index \in 1 .. width |-> (first + index - 2) \div 256]
+
+(* St Market Status laid out: what each field holds, and the bytes the model sends it as *)
+LaidStMarketStatus ==
+    << [ value |-> [ normal  |-> Placed(1, 2),
+                     oddlot  |-> Placed(3, 2),
+                     spot    |-> Placed(5, 2),
+                     auction |-> Placed(7, 2) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* St Market Status writes every byte where the model places it, and reads it from there *)
+LayoutStMarketStatus ==
+    \A at \in DOMAIN LaidStMarketStatus :
+        LET laid == LaidStMarketStatus[at]
+            read == DecodeStMarketStatus(laid.sent)
+        IN  /\ EncodeStMarketStatus(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* St Ex Market Status laid out: what each field holds, and the bytes the model sends it as *)
+LaidStExMarketStatus ==
+    << [ value |-> [ normal  |-> Placed(1, 2),
+                     oddlot  |-> Placed(3, 2),
+                     spot    |-> Placed(5, 2),
+                     auction |-> Placed(7, 2) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* St Ex Market Status writes every byte where the model places it, and reads it from there *)
+LayoutStExMarketStatus ==
+    \A at \in DOMAIN LaidStExMarketStatus :
+        LET laid == LaidStExMarketStatus[at]
+            read == DecodeStExMarketStatus(laid.sent)
+        IN  /\ EncodeStExMarketStatus(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* St Pl Market Status laid out: what each field holds, and the bytes the model sends it as *)
+LaidStPlMarketStatus ==
+    << [ value |-> [ normal  |-> Placed(1, 2),
+                     oddlot  |-> Placed(3, 2),
+                     spot    |-> Placed(5, 2),
+                     auction |-> Placed(7, 2) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* St Pl Market Status writes every byte where the model places it, and reads it from there *)
+LayoutStPlMarketStatus ==
+    \A at \in DOMAIN LaidStPlMarketStatus :
+        LET laid == LaidStPlMarketStatus[at]
+            read == DecodeStPlMarketStatus(laid.sent)
+        IN  /\ EncodeStPlMarketStatus(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* System Information Out Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSystemInformationOutMessage ==
+    << [ value |-> [ stMarketStatus                  |-> LaidStMarketStatus[1].value,
+                     stExMarketStatus                |-> LaidStExMarketStatus[1].value,
+                     stPlMarketStatus                |-> LaidStPlMarketStatus[1].value,
+                     updatePortfolio                 |-> Placed(25, 1),
+                     cFiller                         |-> Placed(26, 1),
+                     marketIndex                     |-> Placed(27, 4),
+                     defaultSettlementPeriodNormal   |-> Placed(31, 2),
+                     defaultSettlementPeriodSpot     |-> Placed(33, 2),
+                     defaultSettlementPeriodAuction  |-> Placed(35, 2),
+                     competitorPeriod                |-> Placed(37, 2),
+                     solicitorPeriod                 |-> Placed(39, 2),
+                     warningPercent                  |-> Placed(41, 2),
+                     volumeFreezePercent             |-> Placed(43, 2),
+                     snapQuoteTime                   |-> Placed(45, 2),
+                     reserved2                       |-> Placed(47, 2),
+                     boardLotQuantity                |-> Placed(49, 4),
+                     tickSize                        |-> Placed(53, 4),
+                     maximumGtcDays                  |-> Placed(57, 2),
+                     stStockEligibleIndicators       |-> Placed(59, 2),
+                     disclosedQuantityPercentAllowed |-> Placed(61, 2),
+                     riskFreeInterestRate            |-> Placed(63, 4) ],
+         sent  |-> LaidStMarketStatus[1].sent \o LaidStExMarketStatus[1].sent \o LaidStPlMarketStatus[1].sent \o Placed(25, 42) ] >>
+
+(* System Information Out Message writes every byte where the model places it, and reads it from there *)
+LayoutSystemInformationOutMessage ==
+    \A at \in DOMAIN LaidSystemInformationOutMessage :
+        LET laid == LaidSystemInformationOutMessage[at]
+            read == DecodeSystemInformationOutMessage(laid.sent)
+        IN  /\ EncodeSystemInformationOutMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* St Market Status laid out: what each field holds, and the bytes the model sends it as *)
+LaidStMarketStatus2 ==
+    << [ value |-> [ normal  |-> Placed(1, 2),
+                     oddlot  |-> Placed(3, 2),
+                     spot    |-> Placed(5, 2),
+                     auction |-> Placed(7, 2) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* St Market Status writes every byte where the model places it, and reads it from there *)
+LayoutStMarketStatus2 ==
+    \A at \in DOMAIN LaidStMarketStatus2 :
+        LET laid == LaidStMarketStatus2[at]
+            read == DecodeStMarketStatus2(laid.sent)
+        IN  /\ EncodeStMarketStatus2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* St Ex Market Status laid out: what each field holds, and the bytes the model sends it as *)
+LaidStExMarketStatus2 ==
+    << [ value |-> [ normal  |-> Placed(1, 2),
+                     oddlot  |-> Placed(3, 2),
+                     spot    |-> Placed(5, 2),
+                     auction |-> Placed(7, 2) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* St Ex Market Status writes every byte where the model places it, and reads it from there *)
+LayoutStExMarketStatus2 ==
+    \A at \in DOMAIN LaidStExMarketStatus2 :
+        LET laid == LaidStExMarketStatus2[at]
+            read == DecodeStExMarketStatus2(laid.sent)
+        IN  /\ EncodeStExMarketStatus2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* St Pl Market Status laid out: what each field holds, and the bytes the model sends it as *)
+LaidStPlMarketStatus2 ==
+    << [ value |-> [ normal  |-> Placed(1, 2),
+                     oddlot  |-> Placed(3, 2),
+                     spot    |-> Placed(5, 2),
+                     auction |-> Placed(7, 2) ],
+         sent  |-> Placed(1, 8) ] >>
+
+(* St Pl Market Status writes every byte where the model places it, and reads it from there *)
+LayoutStPlMarketStatus2 ==
+    \A at \in DOMAIN LaidStPlMarketStatus2 :
+        LET laid == LaidStPlMarketStatus2[at]
+            read == DecodeStPlMarketStatus2(laid.sent)
+        IN  /\ EncodeStPlMarketStatus2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Partial System Information Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidPartialSystemInformationMessage ==
+    << [ value |-> [ stMarketStatus                  |-> LaidStMarketStatus2[1].value,
+                     stExMarketStatus                |-> LaidStExMarketStatus2[1].value,
+                     stPlMarketStatus                |-> LaidStPlMarketStatus2[1].value,
+                     updatePortfolio                 |-> Placed(25, 1),
+                     cFiller                         |-> Placed(26, 1),
+                     marketIndex                     |-> Placed(27, 4),
+                     defaultSettlementPeriodNormal   |-> Placed(31, 2),
+                     defaultSettlementPeriodSpot     |-> Placed(33, 2),
+                     defaultSettlementPeriodAuction  |-> Placed(35, 2),
+                     competitorPeriod                |-> Placed(37, 2),
+                     solicitorPeriod                 |-> Placed(39, 2),
+                     warningPercent                  |-> Placed(41, 2),
+                     volumeFreezePercent             |-> Placed(43, 2),
+                     snapQuoteTime                   |-> Placed(45, 2),
+                     reserved2                       |-> Placed(47, 2),
+                     boardLotQuantity                |-> Placed(49, 4),
+                     tickSize                        |-> Placed(53, 4),
+                     maximumGtcDays                  |-> Placed(57, 2),
+                     stStockEligibleIndicators       |-> Placed(59, 2),
+                     disclosedQuantityPercentAllowed |-> Placed(61, 2),
+                     riskFreeInterestRate            |-> Placed(63, 4) ],
+         sent  |-> LaidStMarketStatus2[1].sent \o LaidStExMarketStatus2[1].sent \o LaidStPlMarketStatus2[1].sent \o Placed(25, 42) ] >>
+
+(* Partial System Information Message writes every byte where the model places it, and reads it from there *)
+LayoutPartialSystemInformationMessage ==
+    \A at \in DOMAIN LaidPartialSystemInformationMessage :
+        LET laid == LaidPartialSystemInformationMessage[at]
+            read == DecodePartialSystemInformationMessage(laid.sent)
+        IN  /\ EncodePartialSystemInformationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Open Order Report Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOpenOrderReportMessage ==
+    << [ value |-> [ messageType  |-> Placed(1, 1),
+                     reportDate   |-> Placed(2, 4),
+                     userType     |-> Placed(6, 2),
+                     brokerId     |-> Placed(8, 5),
+                     firmName     |-> Placed(13, 25),
+                     traderNumber |-> Placed(38, 4),
+                     traderName   |-> Placed(42, 26),
+                     reserved1    |-> Placed(68, 1) ],
+         sent  |-> Placed(1, 68) ] >>
+
+(* Open Order Report Message writes every byte where the model places it, and reads it from there *)
+LayoutOpenOrderReportMessage ==
+    \A at \in DOMAIN LaidOpenOrderReportMessage :
+        LET laid == LaidOpenOrderReportMessage[at]
+            read == DecodeOpenOrderReportMessage(laid.sent)
+        IN  /\ EncodeOpenOrderReportMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Spread Order Log Report Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSpreadOrderLogReportMessage ==
+    << [ value |-> [ messageType  |-> Placed(1, 1),
+                     reportDate   |-> Placed(2, 4),
+                     userType     |-> Placed(6, 2),
+                     brokerId     |-> Placed(8, 5),
+                     firmName     |-> Placed(13, 25),
+                     traderNumber |-> Placed(38, 4),
+                     traderName   |-> Placed(42, 26),
+                     reserved1    |-> Placed(68, 1) ],
+         sent  |-> Placed(1, 68) ] >>
+
+(* Spread Order Log Report Message writes every byte where the model places it, and reads it from there *)
+LayoutSpreadOrderLogReportMessage ==
+    \A at \in DOMAIN LaidSpreadOrderLogReportMessage :
+        LET laid == LaidSpreadOrderLogReportMessage[at]
+            read == DecodeSpreadOrderLogReportMessage(laid.sent)
+        IN  /\ EncodeSpreadOrderLogReportMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Spread Trade Report Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSpreadTradeReportMessage ==
+    << [ value |-> [ messageType  |-> Placed(1, 1),
+                     reportDate   |-> Placed(2, 4),
+                     userType     |-> Placed(6, 2),
+                     brokerId     |-> Placed(8, 5),
+                     firmName     |-> Placed(13, 25),
+                     traderNumber |-> Placed(38, 4),
+                     traderName   |-> Placed(42, 26),
+                     reserved1    |-> Placed(68, 1) ],
+         sent  |-> Placed(1, 68) ] >>
+
+(* Spread Trade Report Message writes every byte where the model places it, and reads it from there *)
+LayoutSpreadTradeReportMessage ==
+    \A at \in DOMAIN LaidSpreadTradeReportMessage :
+        LET laid == LaidSpreadTradeReportMessage[at]
+            read == DecodeSpreadTradeReportMessage(laid.sent)
+        IN  /\ EncodeSpreadTradeReportMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc ==
+    \A at \in DOMAIN LaidContractDesc :
+        LET laid == LaidContractDesc[at]
+            read == DecodeContractDesc(laid.sent)
+        IN  /\ EncodeContractDesc(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Board Lot Out Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidBoardLotOutMessage ==
+    LET first ==
+            [ participantType          |-> Placed(1, 1),
+              reserved1                |-> Placed(2, 1),
+              competitorPeriod         |-> Placed(3, 2),
+              solicitorPeriod          |-> Placed(5, 2),
+              modifiedCancelledBy      |-> Placed(7, 1),
+              secondReserved1          |-> Placed(8, 1),
+              reasonCode               |-> Placed(9, 2),
+              reserved4                |-> Placed(11, 4),
+              tokenNo                  |-> Placed(15, 4),
+              contractDesc             |-> LaidContractDesc[1].value,
+              counterPartyBrokerId     |-> Placed(47, 5),
+              thirdReserved1           |-> Placed(52, 1),
+              reserved2                |-> Placed(53, 2),
+              closeoutFlag             |-> Placed(55, 1),
+              fourthReserved1          |-> Placed(56, 1),
+              orderType                |-> Placed(57, 2),
+              orderNumber              |-> Placed(59, 8),
+              accountNumber            |-> Placed(67, 10),
+              bookType                 |-> Placed(77, 2),
+              buySellIndicator         |-> Placed(79, 2),
+              disclosedVolume          |-> Placed(81, 4),
+              disclosedVolumeRemaining |-> Placed(85, 4),
+              totalVolumeRemaining     |-> Placed(89, 4),
+              volume                   |-> Placed(93, 4),
+              volumeFilledToday        |-> Placed(97, 4),
+              price                    |-> Placed(101, 4),
+              triggerPrice             |-> Placed(105, 4),
+              goodTillDate             |-> Placed(109, 4),
+              entryDateTime            |-> Placed(113, 4),
+              minimumFillAonVolume     |-> Placed(117, 4),
+              lastModified             |-> Placed(121, 4),
+              stOrderFlags             |-> Placed(125, 2),
+              branchId                 |-> Placed(127, 2),
+              traderId                 |-> Placed(129, 4),
+              brokerId                 |-> Placed(133, 5),
+              cOrdFiller               |-> Placed(138, 24),
+              openClose                |-> Placed(162, 1),
+              settlor                  |-> Placed(163, 12),
+              proClientIndicator       |-> Placed(175, 2),
+              settlementPeriod         |-> Placed(177, 2),
+              additionalOrderFlags     |-> Placed(179, 1),
+              fifthReserved1           |-> Placed(180, 1),
+              reference                |-> Placed(181, 4),
+              nnfField                 |-> Placed(185, 8),
+              mktReplay                |-> Placed(193, 8),
+              pan                      |-> Placed(201, 10),
+              algoId                   |-> Placed(211, 4),
+              secondReserved2          |-> Placed(215, 2),
+              lastActivityReference    |-> Placed(217, 8),
+              reserved52               |-> Placed(225, 52) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 18) \o LaidContractDesc[1].sent \o Placed(47, 230) ],
+       [ value |-> [first EXCEPT !.participantType = Paged(1, 1), !.reserved1 = Paged(2, 1), !.competitorPeriod = Paged(3, 2), !.solicitorPeriod = Paged(5, 2), !.modifiedCancelledBy = Paged(7, 1), !.secondReserved1 = Paged(8, 1), !.reasonCode = Paged(9, 2), !.reserved4 = Paged(11, 4), !.tokenNo = Paged(15, 4), !.counterPartyBrokerId = Paged(47, 5), !.thirdReserved1 = Paged(52, 1), !.reserved2 = Paged(53, 2), !.closeoutFlag = Paged(55, 1), !.fourthReserved1 = Paged(56, 1), !.orderType = Paged(57, 2), !.orderNumber = Paged(59, 8), !.accountNumber = Paged(67, 10), !.bookType = Paged(77, 2), !.buySellIndicator = Paged(79, 2), !.disclosedVolume = Paged(81, 4), !.disclosedVolumeRemaining = Paged(85, 4), !.totalVolumeRemaining = Paged(89, 4), !.volume = Paged(93, 4), !.volumeFilledToday = Paged(97, 4), !.price = Paged(101, 4), !.triggerPrice = Paged(105, 4), !.goodTillDate = Paged(109, 4), !.entryDateTime = Paged(113, 4), !.minimumFillAonVolume = Paged(117, 4), !.lastModified = Paged(121, 4), !.stOrderFlags = Paged(125, 2), !.branchId = Paged(127, 2), !.traderId = Paged(129, 4), !.brokerId = Paged(133, 5), !.cOrdFiller = Paged(138, 24), !.openClose = Paged(162, 1), !.settlor = Paged(163, 12), !.proClientIndicator = Paged(175, 2), !.settlementPeriod = Paged(177, 2), !.additionalOrderFlags = Paged(179, 1), !.fifthReserved1 = Paged(180, 1), !.reference = Paged(181, 4), !.nnfField = Paged(185, 8), !.mktReplay = Paged(193, 8), !.pan = Paged(201, 10), !.algoId = Paged(211, 4), !.secondReserved2 = Paged(215, 2), !.lastActivityReference = Paged(217, 8), !.reserved52 = Paged(225, 52)],
+         sent  |-> Paged(1, 18) \o LaidContractDesc[1].sent \o Paged(47, 230) ] >>
+
+(* Board Lot Out Message writes every byte where the model places it, and reads it from there *)
+LayoutBoardLotOutMessage ==
+    \A at \in DOMAIN LaidBoardLotOutMessage :
+        LET laid == LaidBoardLotOutMessage[at]
+            read == DecodeBoardLotOutMessage(laid.sent)
+        IN  /\ EncodeBoardLotOutMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc2 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc2 ==
+    \A at \in DOMAIN LaidContractDesc2 :
+        LET laid == LaidContractDesc2[at]
+            read == DecodeContractDesc2(laid.sent)
+        IN  /\ EncodeContractDesc2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Neg Order To Bl Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidNegOrderToBlMessage ==
+    LET first ==
+            [ participantType          |-> Placed(1, 1),
+              reserved1                |-> Placed(2, 1),
+              competitorPeriod         |-> Placed(3, 2),
+              solicitorPeriod          |-> Placed(5, 2),
+              modifiedCancelledBy      |-> Placed(7, 1),
+              secondReserved1          |-> Placed(8, 1),
+              reasonCode               |-> Placed(9, 2),
+              reserved4                |-> Placed(11, 4),
+              tokenNo                  |-> Placed(15, 4),
+              contractDesc             |-> LaidContractDesc2[1].value,
+              counterPartyBrokerId     |-> Placed(47, 5),
+              thirdReserved1           |-> Placed(52, 1),
+              reserved2                |-> Placed(53, 2),
+              closeoutFlag             |-> Placed(55, 1),
+              fourthReserved1          |-> Placed(56, 1),
+              orderType                |-> Placed(57, 2),
+              orderNumber              |-> Placed(59, 8),
+              accountNumber            |-> Placed(67, 10),
+              bookType                 |-> Placed(77, 2),
+              buySellIndicator         |-> Placed(79, 2),
+              disclosedVolume          |-> Placed(81, 4),
+              disclosedVolumeRemaining |-> Placed(85, 4),
+              totalVolumeRemaining     |-> Placed(89, 4),
+              volume                   |-> Placed(93, 4),
+              volumeFilledToday        |-> Placed(97, 4),
+              price                    |-> Placed(101, 4),
+              triggerPrice             |-> Placed(105, 4),
+              goodTillDate             |-> Placed(109, 4),
+              entryDateTime            |-> Placed(113, 4),
+              minimumFillAonVolume     |-> Placed(117, 4),
+              lastModified             |-> Placed(121, 4),
+              stOrderFlags             |-> Placed(125, 2),
+              branchId                 |-> Placed(127, 2),
+              traderId                 |-> Placed(129, 4),
+              brokerId                 |-> Placed(133, 5),
+              cOrdFiller               |-> Placed(138, 24),
+              openClose                |-> Placed(162, 1),
+              settlor                  |-> Placed(163, 12),
+              proClientIndicator       |-> Placed(175, 2),
+              settlementPeriod         |-> Placed(177, 2),
+              additionalOrderFlags     |-> Placed(179, 1),
+              fifthReserved1           |-> Placed(180, 1),
+              reference                |-> Placed(181, 4),
+              nnfField                 |-> Placed(185, 8),
+              mktReplay                |-> Placed(193, 8),
+              pan                      |-> Placed(201, 10),
+              algoId                   |-> Placed(211, 4),
+              secondReserved2          |-> Placed(215, 2),
+              lastActivityReference    |-> Placed(217, 8),
+              reserved52               |-> Placed(225, 52) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 18) \o LaidContractDesc2[1].sent \o Placed(47, 230) ],
+       [ value |-> [first EXCEPT !.participantType = Paged(1, 1), !.reserved1 = Paged(2, 1), !.competitorPeriod = Paged(3, 2), !.solicitorPeriod = Paged(5, 2), !.modifiedCancelledBy = Paged(7, 1), !.secondReserved1 = Paged(8, 1), !.reasonCode = Paged(9, 2), !.reserved4 = Paged(11, 4), !.tokenNo = Paged(15, 4), !.counterPartyBrokerId = Paged(47, 5), !.thirdReserved1 = Paged(52, 1), !.reserved2 = Paged(53, 2), !.closeoutFlag = Paged(55, 1), !.fourthReserved1 = Paged(56, 1), !.orderType = Paged(57, 2), !.orderNumber = Paged(59, 8), !.accountNumber = Paged(67, 10), !.bookType = Paged(77, 2), !.buySellIndicator = Paged(79, 2), !.disclosedVolume = Paged(81, 4), !.disclosedVolumeRemaining = Paged(85, 4), !.totalVolumeRemaining = Paged(89, 4), !.volume = Paged(93, 4), !.volumeFilledToday = Paged(97, 4), !.price = Paged(101, 4), !.triggerPrice = Paged(105, 4), !.goodTillDate = Paged(109, 4), !.entryDateTime = Paged(113, 4), !.minimumFillAonVolume = Paged(117, 4), !.lastModified = Paged(121, 4), !.stOrderFlags = Paged(125, 2), !.branchId = Paged(127, 2), !.traderId = Paged(129, 4), !.brokerId = Paged(133, 5), !.cOrdFiller = Paged(138, 24), !.openClose = Paged(162, 1), !.settlor = Paged(163, 12), !.proClientIndicator = Paged(175, 2), !.settlementPeriod = Paged(177, 2), !.additionalOrderFlags = Paged(179, 1), !.fifthReserved1 = Paged(180, 1), !.reference = Paged(181, 4), !.nnfField = Paged(185, 8), !.mktReplay = Paged(193, 8), !.pan = Paged(201, 10), !.algoId = Paged(211, 4), !.secondReserved2 = Paged(215, 2), !.lastActivityReference = Paged(217, 8), !.reserved52 = Paged(225, 52)],
+         sent  |-> Paged(1, 18) \o LaidContractDesc2[1].sent \o Paged(47, 230) ] >>
+
+(* Neg Order To Bl Message writes every byte where the model places it, and reads it from there *)
+LayoutNegOrderToBlMessage ==
+    \A at \in DOMAIN LaidNegOrderToBlMessage :
+        LET laid == LaidNegOrderToBlMessage[at]
+            read == DecodeNegOrderToBlMessage(laid.sent)
+        IN  /\ EncodeNegOrderToBlMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc3 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc3 ==
+    \A at \in DOMAIN LaidContractDesc3 :
+        LET laid == LaidContractDesc3[at]
+            read == DecodeContractDesc3(laid.sent)
+        IN  /\ EncodeContractDesc3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Mod Out Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderModOutMessage ==
+    LET first ==
+            [ participantType          |-> Placed(1, 1),
+              reserved1                |-> Placed(2, 1),
+              competitorPeriod         |-> Placed(3, 2),
+              solicitorPeriod          |-> Placed(5, 2),
+              modifiedCancelledBy      |-> Placed(7, 1),
+              secondReserved1          |-> Placed(8, 1),
+              reasonCode               |-> Placed(9, 2),
+              reserved4                |-> Placed(11, 4),
+              tokenNo                  |-> Placed(15, 4),
+              contractDesc             |-> LaidContractDesc3[1].value,
+              counterPartyBrokerId     |-> Placed(47, 5),
+              thirdReserved1           |-> Placed(52, 1),
+              reserved2                |-> Placed(53, 2),
+              closeoutFlag             |-> Placed(55, 1),
+              fourthReserved1          |-> Placed(56, 1),
+              orderType                |-> Placed(57, 2),
+              orderNumber              |-> Placed(59, 8),
+              accountNumber            |-> Placed(67, 10),
+              bookType                 |-> Placed(77, 2),
+              buySellIndicator         |-> Placed(79, 2),
+              disclosedVolume          |-> Placed(81, 4),
+              disclosedVolumeRemaining |-> Placed(85, 4),
+              totalVolumeRemaining     |-> Placed(89, 4),
+              volume                   |-> Placed(93, 4),
+              volumeFilledToday        |-> Placed(97, 4),
+              price                    |-> Placed(101, 4),
+              triggerPrice             |-> Placed(105, 4),
+              goodTillDate             |-> Placed(109, 4),
+              entryDateTime            |-> Placed(113, 4),
+              minimumFillAonVolume     |-> Placed(117, 4),
+              lastModified             |-> Placed(121, 4),
+              stOrderFlags             |-> Placed(125, 2),
+              branchId                 |-> Placed(127, 2),
+              traderId                 |-> Placed(129, 4),
+              brokerId                 |-> Placed(133, 5),
+              cOrdFiller               |-> Placed(138, 24),
+              openClose                |-> Placed(162, 1),
+              settlor                  |-> Placed(163, 12),
+              proClientIndicator       |-> Placed(175, 2),
+              settlementPeriod         |-> Placed(177, 2),
+              additionalOrderFlags     |-> Placed(179, 1),
+              fifthReserved1           |-> Placed(180, 1),
+              reference                |-> Placed(181, 4),
+              nnfField                 |-> Placed(185, 8),
+              mktReplay                |-> Placed(193, 8),
+              pan                      |-> Placed(201, 10),
+              algoId                   |-> Placed(211, 4),
+              secondReserved2          |-> Placed(215, 2),
+              lastActivityReference    |-> Placed(217, 8),
+              reserved52               |-> Placed(225, 52) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 18) \o LaidContractDesc3[1].sent \o Placed(47, 230) ],
+       [ value |-> [first EXCEPT !.participantType = Paged(1, 1), !.reserved1 = Paged(2, 1), !.competitorPeriod = Paged(3, 2), !.solicitorPeriod = Paged(5, 2), !.modifiedCancelledBy = Paged(7, 1), !.secondReserved1 = Paged(8, 1), !.reasonCode = Paged(9, 2), !.reserved4 = Paged(11, 4), !.tokenNo = Paged(15, 4), !.counterPartyBrokerId = Paged(47, 5), !.thirdReserved1 = Paged(52, 1), !.reserved2 = Paged(53, 2), !.closeoutFlag = Paged(55, 1), !.fourthReserved1 = Paged(56, 1), !.orderType = Paged(57, 2), !.orderNumber = Paged(59, 8), !.accountNumber = Paged(67, 10), !.bookType = Paged(77, 2), !.buySellIndicator = Paged(79, 2), !.disclosedVolume = Paged(81, 4), !.disclosedVolumeRemaining = Paged(85, 4), !.totalVolumeRemaining = Paged(89, 4), !.volume = Paged(93, 4), !.volumeFilledToday = Paged(97, 4), !.price = Paged(101, 4), !.triggerPrice = Paged(105, 4), !.goodTillDate = Paged(109, 4), !.entryDateTime = Paged(113, 4), !.minimumFillAonVolume = Paged(117, 4), !.lastModified = Paged(121, 4), !.stOrderFlags = Paged(125, 2), !.branchId = Paged(127, 2), !.traderId = Paged(129, 4), !.brokerId = Paged(133, 5), !.cOrdFiller = Paged(138, 24), !.openClose = Paged(162, 1), !.settlor = Paged(163, 12), !.proClientIndicator = Paged(175, 2), !.settlementPeriod = Paged(177, 2), !.additionalOrderFlags = Paged(179, 1), !.fifthReserved1 = Paged(180, 1), !.reference = Paged(181, 4), !.nnfField = Paged(185, 8), !.mktReplay = Paged(193, 8), !.pan = Paged(201, 10), !.algoId = Paged(211, 4), !.secondReserved2 = Paged(215, 2), !.lastActivityReference = Paged(217, 8), !.reserved52 = Paged(225, 52)],
+         sent  |-> Paged(1, 18) \o LaidContractDesc3[1].sent \o Paged(47, 230) ] >>
+
+(* Order Mod Out Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderModOutMessage ==
+    \A at \in DOMAIN LaidOrderModOutMessage :
+        LET laid == LaidOrderModOutMessage[at]
+            read == DecodeOrderModOutMessage(laid.sent)
+        IN  /\ EncodeOrderModOutMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc4 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc4 ==
+    \A at \in DOMAIN LaidContractDesc4 :
+        LET laid == LaidContractDesc4[at]
+            read == DecodeContractDesc4(laid.sent)
+        IN  /\ EncodeContractDesc4(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Mod Reject Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderModRejectMessage ==
+    LET first ==
+            [ participantType          |-> Placed(1, 1),
+              reserved1                |-> Placed(2, 1),
+              competitorPeriod         |-> Placed(3, 2),
+              solicitorPeriod          |-> Placed(5, 2),
+              modifiedCancelledBy      |-> Placed(7, 1),
+              secondReserved1          |-> Placed(8, 1),
+              reasonCode               |-> Placed(9, 2),
+              reserved4                |-> Placed(11, 4),
+              tokenNo                  |-> Placed(15, 4),
+              contractDesc             |-> LaidContractDesc4[1].value,
+              counterPartyBrokerId     |-> Placed(47, 5),
+              thirdReserved1           |-> Placed(52, 1),
+              reserved2                |-> Placed(53, 2),
+              closeoutFlag             |-> Placed(55, 1),
+              fourthReserved1          |-> Placed(56, 1),
+              orderType                |-> Placed(57, 2),
+              orderNumber              |-> Placed(59, 8),
+              accountNumber            |-> Placed(67, 10),
+              bookType                 |-> Placed(77, 2),
+              buySellIndicator         |-> Placed(79, 2),
+              disclosedVolume          |-> Placed(81, 4),
+              disclosedVolumeRemaining |-> Placed(85, 4),
+              totalVolumeRemaining     |-> Placed(89, 4),
+              volume                   |-> Placed(93, 4),
+              volumeFilledToday        |-> Placed(97, 4),
+              price                    |-> Placed(101, 4),
+              triggerPrice             |-> Placed(105, 4),
+              goodTillDate             |-> Placed(109, 4),
+              entryDateTime            |-> Placed(113, 4),
+              minimumFillAonVolume     |-> Placed(117, 4),
+              lastModified             |-> Placed(121, 4),
+              stOrderFlags             |-> Placed(125, 2),
+              branchId                 |-> Placed(127, 2),
+              traderId                 |-> Placed(129, 4),
+              brokerId                 |-> Placed(133, 5),
+              cOrdFiller               |-> Placed(138, 24),
+              openClose                |-> Placed(162, 1),
+              settlor                  |-> Placed(163, 12),
+              proClientIndicator       |-> Placed(175, 2),
+              settlementPeriod         |-> Placed(177, 2),
+              additionalOrderFlags     |-> Placed(179, 1),
+              fifthReserved1           |-> Placed(180, 1),
+              reference                |-> Placed(181, 4),
+              nnfField                 |-> Placed(185, 8),
+              mktReplay                |-> Placed(193, 8),
+              pan                      |-> Placed(201, 10),
+              algoId                   |-> Placed(211, 4),
+              secondReserved2          |-> Placed(215, 2),
+              lastActivityReference    |-> Placed(217, 8),
+              reserved52               |-> Placed(225, 52) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 18) \o LaidContractDesc4[1].sent \o Placed(47, 230) ],
+       [ value |-> [first EXCEPT !.participantType = Paged(1, 1), !.reserved1 = Paged(2, 1), !.competitorPeriod = Paged(3, 2), !.solicitorPeriod = Paged(5, 2), !.modifiedCancelledBy = Paged(7, 1), !.secondReserved1 = Paged(8, 1), !.reasonCode = Paged(9, 2), !.reserved4 = Paged(11, 4), !.tokenNo = Paged(15, 4), !.counterPartyBrokerId = Paged(47, 5), !.thirdReserved1 = Paged(52, 1), !.reserved2 = Paged(53, 2), !.closeoutFlag = Paged(55, 1), !.fourthReserved1 = Paged(56, 1), !.orderType = Paged(57, 2), !.orderNumber = Paged(59, 8), !.accountNumber = Paged(67, 10), !.bookType = Paged(77, 2), !.buySellIndicator = Paged(79, 2), !.disclosedVolume = Paged(81, 4), !.disclosedVolumeRemaining = Paged(85, 4), !.totalVolumeRemaining = Paged(89, 4), !.volume = Paged(93, 4), !.volumeFilledToday = Paged(97, 4), !.price = Paged(101, 4), !.triggerPrice = Paged(105, 4), !.goodTillDate = Paged(109, 4), !.entryDateTime = Paged(113, 4), !.minimumFillAonVolume = Paged(117, 4), !.lastModified = Paged(121, 4), !.stOrderFlags = Paged(125, 2), !.branchId = Paged(127, 2), !.traderId = Paged(129, 4), !.brokerId = Paged(133, 5), !.cOrdFiller = Paged(138, 24), !.openClose = Paged(162, 1), !.settlor = Paged(163, 12), !.proClientIndicator = Paged(175, 2), !.settlementPeriod = Paged(177, 2), !.additionalOrderFlags = Paged(179, 1), !.fifthReserved1 = Paged(180, 1), !.reference = Paged(181, 4), !.nnfField = Paged(185, 8), !.mktReplay = Paged(193, 8), !.pan = Paged(201, 10), !.algoId = Paged(211, 4), !.secondReserved2 = Paged(215, 2), !.lastActivityReference = Paged(217, 8), !.reserved52 = Paged(225, 52)],
+         sent  |-> Paged(1, 18) \o LaidContractDesc4[1].sent \o Paged(47, 230) ] >>
+
+(* Order Mod Reject Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderModRejectMessage ==
+    \A at \in DOMAIN LaidOrderModRejectMessage :
+        LET laid == LaidOrderModRejectMessage[at]
+            read == DecodeOrderModRejectMessage(laid.sent)
+        IN  /\ EncodeOrderModRejectMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc5 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc5 ==
+    \A at \in DOMAIN LaidContractDesc5 :
+        LET laid == LaidContractDesc5[at]
+            read == DecodeContractDesc5(laid.sent)
+        IN  /\ EncodeContractDesc5(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Cancel Out Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderCancelOutMessage ==
+    LET first ==
+            [ participantType          |-> Placed(1, 1),
+              reserved1                |-> Placed(2, 1),
+              competitorPeriod         |-> Placed(3, 2),
+              solicitorPeriod          |-> Placed(5, 2),
+              modifiedCancelledBy      |-> Placed(7, 1),
+              secondReserved1          |-> Placed(8, 1),
+              reasonCode               |-> Placed(9, 2),
+              reserved4                |-> Placed(11, 4),
+              tokenNo                  |-> Placed(15, 4),
+              contractDesc             |-> LaidContractDesc5[1].value,
+              counterPartyBrokerId     |-> Placed(47, 5),
+              thirdReserved1           |-> Placed(52, 1),
+              reserved2                |-> Placed(53, 2),
+              closeoutFlag             |-> Placed(55, 1),
+              fourthReserved1          |-> Placed(56, 1),
+              orderType                |-> Placed(57, 2),
+              orderNumber              |-> Placed(59, 8),
+              accountNumber            |-> Placed(67, 10),
+              bookType                 |-> Placed(77, 2),
+              buySellIndicator         |-> Placed(79, 2),
+              disclosedVolume          |-> Placed(81, 4),
+              disclosedVolumeRemaining |-> Placed(85, 4),
+              totalVolumeRemaining     |-> Placed(89, 4),
+              volume                   |-> Placed(93, 4),
+              volumeFilledToday        |-> Placed(97, 4),
+              price                    |-> Placed(101, 4),
+              triggerPrice             |-> Placed(105, 4),
+              goodTillDate             |-> Placed(109, 4),
+              entryDateTime            |-> Placed(113, 4),
+              minimumFillAonVolume     |-> Placed(117, 4),
+              lastModified             |-> Placed(121, 4),
+              stOrderFlags             |-> Placed(125, 2),
+              branchId                 |-> Placed(127, 2),
+              traderId                 |-> Placed(129, 4),
+              brokerId                 |-> Placed(133, 5),
+              cOrdFiller               |-> Placed(138, 24),
+              openClose                |-> Placed(162, 1),
+              settlor                  |-> Placed(163, 12),
+              proClientIndicator       |-> Placed(175, 2),
+              settlementPeriod         |-> Placed(177, 2),
+              additionalOrderFlags     |-> Placed(179, 1),
+              fifthReserved1           |-> Placed(180, 1),
+              reference                |-> Placed(181, 4),
+              nnfField                 |-> Placed(185, 8),
+              mktReplay                |-> Placed(193, 8),
+              pan                      |-> Placed(201, 10),
+              algoId                   |-> Placed(211, 4),
+              secondReserved2          |-> Placed(215, 2),
+              lastActivityReference    |-> Placed(217, 8),
+              reserved52               |-> Placed(225, 52) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 18) \o LaidContractDesc5[1].sent \o Placed(47, 230) ],
+       [ value |-> [first EXCEPT !.participantType = Paged(1, 1), !.reserved1 = Paged(2, 1), !.competitorPeriod = Paged(3, 2), !.solicitorPeriod = Paged(5, 2), !.modifiedCancelledBy = Paged(7, 1), !.secondReserved1 = Paged(8, 1), !.reasonCode = Paged(9, 2), !.reserved4 = Paged(11, 4), !.tokenNo = Paged(15, 4), !.counterPartyBrokerId = Paged(47, 5), !.thirdReserved1 = Paged(52, 1), !.reserved2 = Paged(53, 2), !.closeoutFlag = Paged(55, 1), !.fourthReserved1 = Paged(56, 1), !.orderType = Paged(57, 2), !.orderNumber = Paged(59, 8), !.accountNumber = Paged(67, 10), !.bookType = Paged(77, 2), !.buySellIndicator = Paged(79, 2), !.disclosedVolume = Paged(81, 4), !.disclosedVolumeRemaining = Paged(85, 4), !.totalVolumeRemaining = Paged(89, 4), !.volume = Paged(93, 4), !.volumeFilledToday = Paged(97, 4), !.price = Paged(101, 4), !.triggerPrice = Paged(105, 4), !.goodTillDate = Paged(109, 4), !.entryDateTime = Paged(113, 4), !.minimumFillAonVolume = Paged(117, 4), !.lastModified = Paged(121, 4), !.stOrderFlags = Paged(125, 2), !.branchId = Paged(127, 2), !.traderId = Paged(129, 4), !.brokerId = Paged(133, 5), !.cOrdFiller = Paged(138, 24), !.openClose = Paged(162, 1), !.settlor = Paged(163, 12), !.proClientIndicator = Paged(175, 2), !.settlementPeriod = Paged(177, 2), !.additionalOrderFlags = Paged(179, 1), !.fifthReserved1 = Paged(180, 1), !.reference = Paged(181, 4), !.nnfField = Paged(185, 8), !.mktReplay = Paged(193, 8), !.pan = Paged(201, 10), !.algoId = Paged(211, 4), !.secondReserved2 = Paged(215, 2), !.lastActivityReference = Paged(217, 8), !.reserved52 = Paged(225, 52)],
+         sent  |-> Paged(1, 18) \o LaidContractDesc5[1].sent \o Paged(47, 230) ] >>
+
+(* Order Cancel Out Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderCancelOutMessage ==
+    \A at \in DOMAIN LaidOrderCancelOutMessage :
+        LET laid == LaidOrderCancelOutMessage[at]
+            read == DecodeOrderCancelOutMessage(laid.sent)
+        IN  /\ EncodeOrderCancelOutMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc6 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc6 ==
+    \A at \in DOMAIN LaidContractDesc6 :
+        LET laid == LaidContractDesc6[at]
+            read == DecodeContractDesc6(laid.sent)
+        IN  /\ EncodeContractDesc6(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Cancel Reject Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderCancelRejectMessage ==
+    LET first ==
+            [ participantType          |-> Placed(1, 1),
+              reserved1                |-> Placed(2, 1),
+              competitorPeriod         |-> Placed(3, 2),
+              solicitorPeriod          |-> Placed(5, 2),
+              modifiedCancelledBy      |-> Placed(7, 1),
+              secondReserved1          |-> Placed(8, 1),
+              reasonCode               |-> Placed(9, 2),
+              reserved4                |-> Placed(11, 4),
+              tokenNo                  |-> Placed(15, 4),
+              contractDesc             |-> LaidContractDesc6[1].value,
+              counterPartyBrokerId     |-> Placed(47, 5),
+              thirdReserved1           |-> Placed(52, 1),
+              reserved2                |-> Placed(53, 2),
+              closeoutFlag             |-> Placed(55, 1),
+              fourthReserved1          |-> Placed(56, 1),
+              orderType                |-> Placed(57, 2),
+              orderNumber              |-> Placed(59, 8),
+              accountNumber            |-> Placed(67, 10),
+              bookType                 |-> Placed(77, 2),
+              buySellIndicator         |-> Placed(79, 2),
+              disclosedVolume          |-> Placed(81, 4),
+              disclosedVolumeRemaining |-> Placed(85, 4),
+              totalVolumeRemaining     |-> Placed(89, 4),
+              volume                   |-> Placed(93, 4),
+              volumeFilledToday        |-> Placed(97, 4),
+              price                    |-> Placed(101, 4),
+              triggerPrice             |-> Placed(105, 4),
+              goodTillDate             |-> Placed(109, 4),
+              entryDateTime            |-> Placed(113, 4),
+              minimumFillAonVolume     |-> Placed(117, 4),
+              lastModified             |-> Placed(121, 4),
+              stOrderFlags             |-> Placed(125, 2),
+              branchId                 |-> Placed(127, 2),
+              traderId                 |-> Placed(129, 4),
+              brokerId                 |-> Placed(133, 5),
+              cOrdFiller               |-> Placed(138, 24),
+              openClose                |-> Placed(162, 1),
+              settlor                  |-> Placed(163, 12),
+              proClientIndicator       |-> Placed(175, 2),
+              settlementPeriod         |-> Placed(177, 2),
+              additionalOrderFlags     |-> Placed(179, 1),
+              fifthReserved1           |-> Placed(180, 1),
+              reference                |-> Placed(181, 4),
+              nnfField                 |-> Placed(185, 8),
+              mktReplay                |-> Placed(193, 8),
+              pan                      |-> Placed(201, 10),
+              algoId                   |-> Placed(211, 4),
+              secondReserved2          |-> Placed(215, 2),
+              lastActivityReference    |-> Placed(217, 8),
+              reserved52               |-> Placed(225, 52) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 18) \o LaidContractDesc6[1].sent \o Placed(47, 230) ],
+       [ value |-> [first EXCEPT !.participantType = Paged(1, 1), !.reserved1 = Paged(2, 1), !.competitorPeriod = Paged(3, 2), !.solicitorPeriod = Paged(5, 2), !.modifiedCancelledBy = Paged(7, 1), !.secondReserved1 = Paged(8, 1), !.reasonCode = Paged(9, 2), !.reserved4 = Paged(11, 4), !.tokenNo = Paged(15, 4), !.counterPartyBrokerId = Paged(47, 5), !.thirdReserved1 = Paged(52, 1), !.reserved2 = Paged(53, 2), !.closeoutFlag = Paged(55, 1), !.fourthReserved1 = Paged(56, 1), !.orderType = Paged(57, 2), !.orderNumber = Paged(59, 8), !.accountNumber = Paged(67, 10), !.bookType = Paged(77, 2), !.buySellIndicator = Paged(79, 2), !.disclosedVolume = Paged(81, 4), !.disclosedVolumeRemaining = Paged(85, 4), !.totalVolumeRemaining = Paged(89, 4), !.volume = Paged(93, 4), !.volumeFilledToday = Paged(97, 4), !.price = Paged(101, 4), !.triggerPrice = Paged(105, 4), !.goodTillDate = Paged(109, 4), !.entryDateTime = Paged(113, 4), !.minimumFillAonVolume = Paged(117, 4), !.lastModified = Paged(121, 4), !.stOrderFlags = Paged(125, 2), !.branchId = Paged(127, 2), !.traderId = Paged(129, 4), !.brokerId = Paged(133, 5), !.cOrdFiller = Paged(138, 24), !.openClose = Paged(162, 1), !.settlor = Paged(163, 12), !.proClientIndicator = Paged(175, 2), !.settlementPeriod = Paged(177, 2), !.additionalOrderFlags = Paged(179, 1), !.fifthReserved1 = Paged(180, 1), !.reference = Paged(181, 4), !.nnfField = Paged(185, 8), !.mktReplay = Paged(193, 8), !.pan = Paged(201, 10), !.algoId = Paged(211, 4), !.secondReserved2 = Paged(215, 2), !.lastActivityReference = Paged(217, 8), !.reserved52 = Paged(225, 52)],
+         sent  |-> Paged(1, 18) \o LaidContractDesc6[1].sent \o Paged(47, 230) ] >>
+
+(* Order Cancel Reject Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderCancelRejectMessage ==
+    \A at \in DOMAIN LaidOrderCancelRejectMessage :
+        LET laid == LaidOrderCancelRejectMessage[at]
+            read == DecodeOrderCancelRejectMessage(laid.sent)
+        IN  /\ EncodeOrderCancelRejectMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc7 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc7 ==
+    \A at \in DOMAIN LaidContractDesc7 :
+        LET laid == LaidContractDesc7[at]
+            read == DecodeContractDesc7(laid.sent)
+        IN  /\ EncodeContractDesc7(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Confirmation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderConfirmationMessage ==
+    LET first ==
+            [ participantType          |-> Placed(1, 1),
+              reserved1                |-> Placed(2, 1),
+              competitorPeriod         |-> Placed(3, 2),
+              solicitorPeriod          |-> Placed(5, 2),
+              modifiedCancelledBy      |-> Placed(7, 1),
+              secondReserved1          |-> Placed(8, 1),
+              reasonCode               |-> Placed(9, 2),
+              reserved4                |-> Placed(11, 4),
+              tokenNo                  |-> Placed(15, 4),
+              contractDesc             |-> LaidContractDesc7[1].value,
+              counterPartyBrokerId     |-> Placed(47, 5),
+              thirdReserved1           |-> Placed(52, 1),
+              reserved2                |-> Placed(53, 2),
+              closeoutFlag             |-> Placed(55, 1),
+              fourthReserved1          |-> Placed(56, 1),
+              orderType                |-> Placed(57, 2),
+              orderNumber              |-> Placed(59, 8),
+              accountNumber            |-> Placed(67, 10),
+              bookType                 |-> Placed(77, 2),
+              buySellIndicator         |-> Placed(79, 2),
+              disclosedVolume          |-> Placed(81, 4),
+              disclosedVolumeRemaining |-> Placed(85, 4),
+              totalVolumeRemaining     |-> Placed(89, 4),
+              volume                   |-> Placed(93, 4),
+              volumeFilledToday        |-> Placed(97, 4),
+              price                    |-> Placed(101, 4),
+              triggerPrice             |-> Placed(105, 4),
+              goodTillDate             |-> Placed(109, 4),
+              entryDateTime            |-> Placed(113, 4),
+              minimumFillAonVolume     |-> Placed(117, 4),
+              lastModified             |-> Placed(121, 4),
+              stOrderFlags             |-> Placed(125, 2),
+              branchId                 |-> Placed(127, 2),
+              traderId                 |-> Placed(129, 4),
+              brokerId                 |-> Placed(133, 5),
+              cOrdFiller               |-> Placed(138, 24),
+              openClose                |-> Placed(162, 1),
+              settlor                  |-> Placed(163, 12),
+              proClientIndicator       |-> Placed(175, 2),
+              settlementPeriod         |-> Placed(177, 2),
+              additionalOrderFlags     |-> Placed(179, 1),
+              fifthReserved1           |-> Placed(180, 1),
+              reference                |-> Placed(181, 4),
+              nnfField                 |-> Placed(185, 8),
+              mktReplay                |-> Placed(193, 8),
+              pan                      |-> Placed(201, 10),
+              algoId                   |-> Placed(211, 4),
+              secondReserved2          |-> Placed(215, 2),
+              lastActivityReference    |-> Placed(217, 8),
+              reserved52               |-> Placed(225, 52) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 18) \o LaidContractDesc7[1].sent \o Placed(47, 230) ],
+       [ value |-> [first EXCEPT !.participantType = Paged(1, 1), !.reserved1 = Paged(2, 1), !.competitorPeriod = Paged(3, 2), !.solicitorPeriod = Paged(5, 2), !.modifiedCancelledBy = Paged(7, 1), !.secondReserved1 = Paged(8, 1), !.reasonCode = Paged(9, 2), !.reserved4 = Paged(11, 4), !.tokenNo = Paged(15, 4), !.counterPartyBrokerId = Paged(47, 5), !.thirdReserved1 = Paged(52, 1), !.reserved2 = Paged(53, 2), !.closeoutFlag = Paged(55, 1), !.fourthReserved1 = Paged(56, 1), !.orderType = Paged(57, 2), !.orderNumber = Paged(59, 8), !.accountNumber = Paged(67, 10), !.bookType = Paged(77, 2), !.buySellIndicator = Paged(79, 2), !.disclosedVolume = Paged(81, 4), !.disclosedVolumeRemaining = Paged(85, 4), !.totalVolumeRemaining = Paged(89, 4), !.volume = Paged(93, 4), !.volumeFilledToday = Paged(97, 4), !.price = Paged(101, 4), !.triggerPrice = Paged(105, 4), !.goodTillDate = Paged(109, 4), !.entryDateTime = Paged(113, 4), !.minimumFillAonVolume = Paged(117, 4), !.lastModified = Paged(121, 4), !.stOrderFlags = Paged(125, 2), !.branchId = Paged(127, 2), !.traderId = Paged(129, 4), !.brokerId = Paged(133, 5), !.cOrdFiller = Paged(138, 24), !.openClose = Paged(162, 1), !.settlor = Paged(163, 12), !.proClientIndicator = Paged(175, 2), !.settlementPeriod = Paged(177, 2), !.additionalOrderFlags = Paged(179, 1), !.fifthReserved1 = Paged(180, 1), !.reference = Paged(181, 4), !.nnfField = Paged(185, 8), !.mktReplay = Paged(193, 8), !.pan = Paged(201, 10), !.algoId = Paged(211, 4), !.secondReserved2 = Paged(215, 2), !.lastActivityReference = Paged(217, 8), !.reserved52 = Paged(225, 52)],
+         sent  |-> Paged(1, 18) \o LaidContractDesc7[1].sent \o Paged(47, 230) ] >>
+
+(* Order Confirmation Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderConfirmationMessage ==
+    \A at \in DOMAIN LaidOrderConfirmationMessage :
+        LET laid == LaidOrderConfirmationMessage[at]
+            read == DecodeOrderConfirmationMessage(laid.sent)
+        IN  /\ EncodeOrderConfirmationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc8 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc8 ==
+    \A at \in DOMAIN LaidContractDesc8 :
+        LET laid == LaidContractDesc8[at]
+            read == DecodeContractDesc8(laid.sent)
+        IN  /\ EncodeContractDesc8(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Mod Confirmation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderModConfirmationMessage ==
+    LET first ==
+            [ participantType          |-> Placed(1, 1),
+              reserved1                |-> Placed(2, 1),
+              competitorPeriod         |-> Placed(3, 2),
+              solicitorPeriod          |-> Placed(5, 2),
+              modifiedCancelledBy      |-> Placed(7, 1),
+              secondReserved1          |-> Placed(8, 1),
+              reasonCode               |-> Placed(9, 2),
+              reserved4                |-> Placed(11, 4),
+              tokenNo                  |-> Placed(15, 4),
+              contractDesc             |-> LaidContractDesc8[1].value,
+              counterPartyBrokerId     |-> Placed(47, 5),
+              thirdReserved1           |-> Placed(52, 1),
+              reserved2                |-> Placed(53, 2),
+              closeoutFlag             |-> Placed(55, 1),
+              fourthReserved1          |-> Placed(56, 1),
+              orderType                |-> Placed(57, 2),
+              orderNumber              |-> Placed(59, 8),
+              accountNumber            |-> Placed(67, 10),
+              bookType                 |-> Placed(77, 2),
+              buySellIndicator         |-> Placed(79, 2),
+              disclosedVolume          |-> Placed(81, 4),
+              disclosedVolumeRemaining |-> Placed(85, 4),
+              totalVolumeRemaining     |-> Placed(89, 4),
+              volume                   |-> Placed(93, 4),
+              volumeFilledToday        |-> Placed(97, 4),
+              price                    |-> Placed(101, 4),
+              triggerPrice             |-> Placed(105, 4),
+              goodTillDate             |-> Placed(109, 4),
+              entryDateTime            |-> Placed(113, 4),
+              minimumFillAonVolume     |-> Placed(117, 4),
+              lastModified             |-> Placed(121, 4),
+              stOrderFlags             |-> Placed(125, 2),
+              branchId                 |-> Placed(127, 2),
+              traderId                 |-> Placed(129, 4),
+              brokerId                 |-> Placed(133, 5),
+              cOrdFiller               |-> Placed(138, 24),
+              openClose                |-> Placed(162, 1),
+              settlor                  |-> Placed(163, 12),
+              proClientIndicator       |-> Placed(175, 2),
+              settlementPeriod         |-> Placed(177, 2),
+              additionalOrderFlags     |-> Placed(179, 1),
+              fifthReserved1           |-> Placed(180, 1),
+              reference                |-> Placed(181, 4),
+              nnfField                 |-> Placed(185, 8),
+              mktReplay                |-> Placed(193, 8),
+              pan                      |-> Placed(201, 10),
+              algoId                   |-> Placed(211, 4),
+              secondReserved2          |-> Placed(215, 2),
+              lastActivityReference    |-> Placed(217, 8),
+              reserved52               |-> Placed(225, 52) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 18) \o LaidContractDesc8[1].sent \o Placed(47, 230) ],
+       [ value |-> [first EXCEPT !.participantType = Paged(1, 1), !.reserved1 = Paged(2, 1), !.competitorPeriod = Paged(3, 2), !.solicitorPeriod = Paged(5, 2), !.modifiedCancelledBy = Paged(7, 1), !.secondReserved1 = Paged(8, 1), !.reasonCode = Paged(9, 2), !.reserved4 = Paged(11, 4), !.tokenNo = Paged(15, 4), !.counterPartyBrokerId = Paged(47, 5), !.thirdReserved1 = Paged(52, 1), !.reserved2 = Paged(53, 2), !.closeoutFlag = Paged(55, 1), !.fourthReserved1 = Paged(56, 1), !.orderType = Paged(57, 2), !.orderNumber = Paged(59, 8), !.accountNumber = Paged(67, 10), !.bookType = Paged(77, 2), !.buySellIndicator = Paged(79, 2), !.disclosedVolume = Paged(81, 4), !.disclosedVolumeRemaining = Paged(85, 4), !.totalVolumeRemaining = Paged(89, 4), !.volume = Paged(93, 4), !.volumeFilledToday = Paged(97, 4), !.price = Paged(101, 4), !.triggerPrice = Paged(105, 4), !.goodTillDate = Paged(109, 4), !.entryDateTime = Paged(113, 4), !.minimumFillAonVolume = Paged(117, 4), !.lastModified = Paged(121, 4), !.stOrderFlags = Paged(125, 2), !.branchId = Paged(127, 2), !.traderId = Paged(129, 4), !.brokerId = Paged(133, 5), !.cOrdFiller = Paged(138, 24), !.openClose = Paged(162, 1), !.settlor = Paged(163, 12), !.proClientIndicator = Paged(175, 2), !.settlementPeriod = Paged(177, 2), !.additionalOrderFlags = Paged(179, 1), !.fifthReserved1 = Paged(180, 1), !.reference = Paged(181, 4), !.nnfField = Paged(185, 8), !.mktReplay = Paged(193, 8), !.pan = Paged(201, 10), !.algoId = Paged(211, 4), !.secondReserved2 = Paged(215, 2), !.lastActivityReference = Paged(217, 8), !.reserved52 = Paged(225, 52)],
+         sent  |-> Paged(1, 18) \o LaidContractDesc8[1].sent \o Paged(47, 230) ] >>
+
+(* Order Mod Confirmation Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderModConfirmationMessage ==
+    \A at \in DOMAIN LaidOrderModConfirmationMessage :
+        LET laid == LaidOrderModConfirmationMessage[at]
+            read == DecodeOrderModConfirmationMessage(laid.sent)
+        IN  /\ EncodeOrderModConfirmationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc9 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc9 ==
+    \A at \in DOMAIN LaidContractDesc9 :
+        LET laid == LaidContractDesc9[at]
+            read == DecodeContractDesc9(laid.sent)
+        IN  /\ EncodeContractDesc9(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Cancel Confirmation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderCancelConfirmationMessage ==
+    LET first ==
+            [ participantType          |-> Placed(1, 1),
+              reserved1                |-> Placed(2, 1),
+              competitorPeriod         |-> Placed(3, 2),
+              solicitorPeriod          |-> Placed(5, 2),
+              modifiedCancelledBy      |-> Placed(7, 1),
+              secondReserved1          |-> Placed(8, 1),
+              reasonCode               |-> Placed(9, 2),
+              reserved4                |-> Placed(11, 4),
+              tokenNo                  |-> Placed(15, 4),
+              contractDesc             |-> LaidContractDesc9[1].value,
+              counterPartyBrokerId     |-> Placed(47, 5),
+              thirdReserved1           |-> Placed(52, 1),
+              reserved2                |-> Placed(53, 2),
+              closeoutFlag             |-> Placed(55, 1),
+              fourthReserved1          |-> Placed(56, 1),
+              orderType                |-> Placed(57, 2),
+              orderNumber              |-> Placed(59, 8),
+              accountNumber            |-> Placed(67, 10),
+              bookType                 |-> Placed(77, 2),
+              buySellIndicator         |-> Placed(79, 2),
+              disclosedVolume          |-> Placed(81, 4),
+              disclosedVolumeRemaining |-> Placed(85, 4),
+              totalVolumeRemaining     |-> Placed(89, 4),
+              volume                   |-> Placed(93, 4),
+              volumeFilledToday        |-> Placed(97, 4),
+              price                    |-> Placed(101, 4),
+              triggerPrice             |-> Placed(105, 4),
+              goodTillDate             |-> Placed(109, 4),
+              entryDateTime            |-> Placed(113, 4),
+              minimumFillAonVolume     |-> Placed(117, 4),
+              lastModified             |-> Placed(121, 4),
+              stOrderFlags             |-> Placed(125, 2),
+              branchId                 |-> Placed(127, 2),
+              traderId                 |-> Placed(129, 4),
+              brokerId                 |-> Placed(133, 5),
+              cOrdFiller               |-> Placed(138, 24),
+              openClose                |-> Placed(162, 1),
+              settlor                  |-> Placed(163, 12),
+              proClientIndicator       |-> Placed(175, 2),
+              settlementPeriod         |-> Placed(177, 2),
+              additionalOrderFlags     |-> Placed(179, 1),
+              fifthReserved1           |-> Placed(180, 1),
+              reference                |-> Placed(181, 4),
+              nnfField                 |-> Placed(185, 8),
+              mktReplay                |-> Placed(193, 8),
+              pan                      |-> Placed(201, 10),
+              algoId                   |-> Placed(211, 4),
+              secondReserved2          |-> Placed(215, 2),
+              lastActivityReference    |-> Placed(217, 8),
+              reserved52               |-> Placed(225, 52) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 18) \o LaidContractDesc9[1].sent \o Placed(47, 230) ],
+       [ value |-> [first EXCEPT !.participantType = Paged(1, 1), !.reserved1 = Paged(2, 1), !.competitorPeriod = Paged(3, 2), !.solicitorPeriod = Paged(5, 2), !.modifiedCancelledBy = Paged(7, 1), !.secondReserved1 = Paged(8, 1), !.reasonCode = Paged(9, 2), !.reserved4 = Paged(11, 4), !.tokenNo = Paged(15, 4), !.counterPartyBrokerId = Paged(47, 5), !.thirdReserved1 = Paged(52, 1), !.reserved2 = Paged(53, 2), !.closeoutFlag = Paged(55, 1), !.fourthReserved1 = Paged(56, 1), !.orderType = Paged(57, 2), !.orderNumber = Paged(59, 8), !.accountNumber = Paged(67, 10), !.bookType = Paged(77, 2), !.buySellIndicator = Paged(79, 2), !.disclosedVolume = Paged(81, 4), !.disclosedVolumeRemaining = Paged(85, 4), !.totalVolumeRemaining = Paged(89, 4), !.volume = Paged(93, 4), !.volumeFilledToday = Paged(97, 4), !.price = Paged(101, 4), !.triggerPrice = Paged(105, 4), !.goodTillDate = Paged(109, 4), !.entryDateTime = Paged(113, 4), !.minimumFillAonVolume = Paged(117, 4), !.lastModified = Paged(121, 4), !.stOrderFlags = Paged(125, 2), !.branchId = Paged(127, 2), !.traderId = Paged(129, 4), !.brokerId = Paged(133, 5), !.cOrdFiller = Paged(138, 24), !.openClose = Paged(162, 1), !.settlor = Paged(163, 12), !.proClientIndicator = Paged(175, 2), !.settlementPeriod = Paged(177, 2), !.additionalOrderFlags = Paged(179, 1), !.fifthReserved1 = Paged(180, 1), !.reference = Paged(181, 4), !.nnfField = Paged(185, 8), !.mktReplay = Paged(193, 8), !.pan = Paged(201, 10), !.algoId = Paged(211, 4), !.secondReserved2 = Paged(215, 2), !.lastActivityReference = Paged(217, 8), !.reserved52 = Paged(225, 52)],
+         sent  |-> Paged(1, 18) \o LaidContractDesc9[1].sent \o Paged(47, 230) ] >>
+
+(* Order Cancel Confirmation Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderCancelConfirmationMessage ==
+    \A at \in DOMAIN LaidOrderCancelConfirmationMessage :
+        LET laid == LaidOrderCancelConfirmationMessage[at]
+            read == DecodeOrderCancelConfirmationMessage(laid.sent)
+        IN  /\ EncodeOrderCancelConfirmationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc10 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc10 ==
+    \A at \in DOMAIN LaidContractDesc10 :
+        LET laid == LaidContractDesc10[at]
+            read == DecodeContractDesc10(laid.sent)
+        IN  /\ EncodeContractDesc10(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Cancel Neg Order Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidCancelNegOrderMessage ==
+    LET first ==
+            [ participantType          |-> Placed(1, 1),
+              reserved1                |-> Placed(2, 1),
+              competitorPeriod         |-> Placed(3, 2),
+              solicitorPeriod          |-> Placed(5, 2),
+              modifiedCancelledBy      |-> Placed(7, 1),
+              secondReserved1          |-> Placed(8, 1),
+              reasonCode               |-> Placed(9, 2),
+              reserved4                |-> Placed(11, 4),
+              tokenNo                  |-> Placed(15, 4),
+              contractDesc             |-> LaidContractDesc10[1].value,
+              counterPartyBrokerId     |-> Placed(47, 5),
+              thirdReserved1           |-> Placed(52, 1),
+              reserved2                |-> Placed(53, 2),
+              closeoutFlag             |-> Placed(55, 1),
+              fourthReserved1          |-> Placed(56, 1),
+              orderType                |-> Placed(57, 2),
+              orderNumber              |-> Placed(59, 8),
+              accountNumber            |-> Placed(67, 10),
+              bookType                 |-> Placed(77, 2),
+              buySellIndicator         |-> Placed(79, 2),
+              disclosedVolume          |-> Placed(81, 4),
+              disclosedVolumeRemaining |-> Placed(85, 4),
+              totalVolumeRemaining     |-> Placed(89, 4),
+              volume                   |-> Placed(93, 4),
+              volumeFilledToday        |-> Placed(97, 4),
+              price                    |-> Placed(101, 4),
+              triggerPrice             |-> Placed(105, 4),
+              goodTillDate             |-> Placed(109, 4),
+              entryDateTime            |-> Placed(113, 4),
+              minimumFillAonVolume     |-> Placed(117, 4),
+              lastModified             |-> Placed(121, 4),
+              stOrderFlags             |-> Placed(125, 2),
+              branchId                 |-> Placed(127, 2),
+              traderId                 |-> Placed(129, 4),
+              brokerId                 |-> Placed(133, 5),
+              cOrdFiller               |-> Placed(138, 24),
+              openClose                |-> Placed(162, 1),
+              settlor                  |-> Placed(163, 12),
+              proClientIndicator       |-> Placed(175, 2),
+              settlementPeriod         |-> Placed(177, 2),
+              additionalOrderFlags     |-> Placed(179, 1),
+              fifthReserved1           |-> Placed(180, 1),
+              reference                |-> Placed(181, 4),
+              nnfField                 |-> Placed(185, 8),
+              mktReplay                |-> Placed(193, 8),
+              pan                      |-> Placed(201, 10),
+              algoId                   |-> Placed(211, 4),
+              secondReserved2          |-> Placed(215, 2),
+              lastActivityReference    |-> Placed(217, 8),
+              reserved52               |-> Placed(225, 52) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 18) \o LaidContractDesc10[1].sent \o Placed(47, 230) ],
+       [ value |-> [first EXCEPT !.participantType = Paged(1, 1), !.reserved1 = Paged(2, 1), !.competitorPeriod = Paged(3, 2), !.solicitorPeriod = Paged(5, 2), !.modifiedCancelledBy = Paged(7, 1), !.secondReserved1 = Paged(8, 1), !.reasonCode = Paged(9, 2), !.reserved4 = Paged(11, 4), !.tokenNo = Paged(15, 4), !.counterPartyBrokerId = Paged(47, 5), !.thirdReserved1 = Paged(52, 1), !.reserved2 = Paged(53, 2), !.closeoutFlag = Paged(55, 1), !.fourthReserved1 = Paged(56, 1), !.orderType = Paged(57, 2), !.orderNumber = Paged(59, 8), !.accountNumber = Paged(67, 10), !.bookType = Paged(77, 2), !.buySellIndicator = Paged(79, 2), !.disclosedVolume = Paged(81, 4), !.disclosedVolumeRemaining = Paged(85, 4), !.totalVolumeRemaining = Paged(89, 4), !.volume = Paged(93, 4), !.volumeFilledToday = Paged(97, 4), !.price = Paged(101, 4), !.triggerPrice = Paged(105, 4), !.goodTillDate = Paged(109, 4), !.entryDateTime = Paged(113, 4), !.minimumFillAonVolume = Paged(117, 4), !.lastModified = Paged(121, 4), !.stOrderFlags = Paged(125, 2), !.branchId = Paged(127, 2), !.traderId = Paged(129, 4), !.brokerId = Paged(133, 5), !.cOrdFiller = Paged(138, 24), !.openClose = Paged(162, 1), !.settlor = Paged(163, 12), !.proClientIndicator = Paged(175, 2), !.settlementPeriod = Paged(177, 2), !.additionalOrderFlags = Paged(179, 1), !.fifthReserved1 = Paged(180, 1), !.reference = Paged(181, 4), !.nnfField = Paged(185, 8), !.mktReplay = Paged(193, 8), !.pan = Paged(201, 10), !.algoId = Paged(211, 4), !.secondReserved2 = Paged(215, 2), !.lastActivityReference = Paged(217, 8), !.reserved52 = Paged(225, 52)],
+         sent  |-> Paged(1, 18) \o LaidContractDesc10[1].sent \o Paged(47, 230) ] >>
+
+(* Cancel Neg Order Message writes every byte where the model places it, and reads it from there *)
+LayoutCancelNegOrderMessage ==
+    \A at \in DOMAIN LaidCancelNegOrderMessage :
+        LET laid == LaidCancelNegOrderMessage[at]
+            read == DecodeCancelNegOrderMessage(laid.sent)
+        IN  /\ EncodeCancelNegOrderMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc11 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc11 ==
+    \A at \in DOMAIN LaidContractDesc11 :
+        LET laid == LaidContractDesc11[at]
+            read == DecodeContractDesc11(laid.sent)
+        IN  /\ EncodeContractDesc11(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Freeze To Control Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidFreezeToControlMessage ==
+    LET first ==
+            [ participantType          |-> Placed(1, 1),
+              reserved1                |-> Placed(2, 1),
+              competitorPeriod         |-> Placed(3, 2),
+              solicitorPeriod          |-> Placed(5, 2),
+              modifiedCancelledBy      |-> Placed(7, 1),
+              secondReserved1          |-> Placed(8, 1),
+              reasonCode               |-> Placed(9, 2),
+              reserved4                |-> Placed(11, 4),
+              tokenNo                  |-> Placed(15, 4),
+              contractDesc             |-> LaidContractDesc11[1].value,
+              counterPartyBrokerId     |-> Placed(47, 5),
+              thirdReserved1           |-> Placed(52, 1),
+              reserved2                |-> Placed(53, 2),
+              closeoutFlag             |-> Placed(55, 1),
+              fourthReserved1          |-> Placed(56, 1),
+              orderType                |-> Placed(57, 2),
+              orderNumber              |-> Placed(59, 8),
+              accountNumber            |-> Placed(67, 10),
+              bookType                 |-> Placed(77, 2),
+              buySellIndicator         |-> Placed(79, 2),
+              disclosedVolume          |-> Placed(81, 4),
+              disclosedVolumeRemaining |-> Placed(85, 4),
+              totalVolumeRemaining     |-> Placed(89, 4),
+              volume                   |-> Placed(93, 4),
+              volumeFilledToday        |-> Placed(97, 4),
+              price                    |-> Placed(101, 4),
+              triggerPrice             |-> Placed(105, 4),
+              goodTillDate             |-> Placed(109, 4),
+              entryDateTime            |-> Placed(113, 4),
+              minimumFillAonVolume     |-> Placed(117, 4),
+              lastModified             |-> Placed(121, 4),
+              stOrderFlags             |-> Placed(125, 2),
+              branchId                 |-> Placed(127, 2),
+              traderId                 |-> Placed(129, 4),
+              brokerId                 |-> Placed(133, 5),
+              cOrdFiller               |-> Placed(138, 24),
+              openClose                |-> Placed(162, 1),
+              settlor                  |-> Placed(163, 12),
+              proClientIndicator       |-> Placed(175, 2),
+              settlementPeriod         |-> Placed(177, 2),
+              additionalOrderFlags     |-> Placed(179, 1),
+              fifthReserved1           |-> Placed(180, 1),
+              reference                |-> Placed(181, 4),
+              nnfField                 |-> Placed(185, 8),
+              mktReplay                |-> Placed(193, 8),
+              pan                      |-> Placed(201, 10),
+              algoId                   |-> Placed(211, 4),
+              secondReserved2          |-> Placed(215, 2),
+              lastActivityReference    |-> Placed(217, 8),
+              reserved52               |-> Placed(225, 52) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 18) \o LaidContractDesc11[1].sent \o Placed(47, 230) ],
+       [ value |-> [first EXCEPT !.participantType = Paged(1, 1), !.reserved1 = Paged(2, 1), !.competitorPeriod = Paged(3, 2), !.solicitorPeriod = Paged(5, 2), !.modifiedCancelledBy = Paged(7, 1), !.secondReserved1 = Paged(8, 1), !.reasonCode = Paged(9, 2), !.reserved4 = Paged(11, 4), !.tokenNo = Paged(15, 4), !.counterPartyBrokerId = Paged(47, 5), !.thirdReserved1 = Paged(52, 1), !.reserved2 = Paged(53, 2), !.closeoutFlag = Paged(55, 1), !.fourthReserved1 = Paged(56, 1), !.orderType = Paged(57, 2), !.orderNumber = Paged(59, 8), !.accountNumber = Paged(67, 10), !.bookType = Paged(77, 2), !.buySellIndicator = Paged(79, 2), !.disclosedVolume = Paged(81, 4), !.disclosedVolumeRemaining = Paged(85, 4), !.totalVolumeRemaining = Paged(89, 4), !.volume = Paged(93, 4), !.volumeFilledToday = Paged(97, 4), !.price = Paged(101, 4), !.triggerPrice = Paged(105, 4), !.goodTillDate = Paged(109, 4), !.entryDateTime = Paged(113, 4), !.minimumFillAonVolume = Paged(117, 4), !.lastModified = Paged(121, 4), !.stOrderFlags = Paged(125, 2), !.branchId = Paged(127, 2), !.traderId = Paged(129, 4), !.brokerId = Paged(133, 5), !.cOrdFiller = Paged(138, 24), !.openClose = Paged(162, 1), !.settlor = Paged(163, 12), !.proClientIndicator = Paged(175, 2), !.settlementPeriod = Paged(177, 2), !.additionalOrderFlags = Paged(179, 1), !.fifthReserved1 = Paged(180, 1), !.reference = Paged(181, 4), !.nnfField = Paged(185, 8), !.mktReplay = Paged(193, 8), !.pan = Paged(201, 10), !.algoId = Paged(211, 4), !.secondReserved2 = Paged(215, 2), !.lastActivityReference = Paged(217, 8), !.reserved52 = Paged(225, 52)],
+         sent  |-> Paged(1, 18) \o LaidContractDesc11[1].sent \o Paged(47, 230) ] >>
+
+(* Freeze To Control Message writes every byte where the model places it, and reads it from there *)
+LayoutFreezeToControlMessage ==
+    \A at \in DOMAIN LaidFreezeToControlMessage :
+        LET laid == LaidFreezeToControlMessage[at]
+            read == DecodeFreezeToControlMessage(laid.sent)
+        IN  /\ EncodeFreezeToControlMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc12 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc12 ==
+    \A at \in DOMAIN LaidContractDesc12 :
+        LET laid == LaidContractDesc12[at]
+            read == DecodeContractDesc12(laid.sent)
+        IN  /\ EncodeContractDesc12(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Order Error Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOrderErrorMessage ==
+    LET first ==
+            [ participantType          |-> Placed(1, 1),
+              reserved1                |-> Placed(2, 1),
+              competitorPeriod         |-> Placed(3, 2),
+              solicitorPeriod          |-> Placed(5, 2),
+              modifiedCancelledBy      |-> Placed(7, 1),
+              secondReserved1          |-> Placed(8, 1),
+              reasonCode               |-> Placed(9, 2),
+              reserved4                |-> Placed(11, 4),
+              tokenNo                  |-> Placed(15, 4),
+              contractDesc             |-> LaidContractDesc12[1].value,
+              counterPartyBrokerId     |-> Placed(47, 5),
+              thirdReserved1           |-> Placed(52, 1),
+              reserved2                |-> Placed(53, 2),
+              closeoutFlag             |-> Placed(55, 1),
+              fourthReserved1          |-> Placed(56, 1),
+              orderType                |-> Placed(57, 2),
+              orderNumber              |-> Placed(59, 8),
+              accountNumber            |-> Placed(67, 10),
+              bookType                 |-> Placed(77, 2),
+              buySellIndicator         |-> Placed(79, 2),
+              disclosedVolume          |-> Placed(81, 4),
+              disclosedVolumeRemaining |-> Placed(85, 4),
+              totalVolumeRemaining     |-> Placed(89, 4),
+              volume                   |-> Placed(93, 4),
+              volumeFilledToday        |-> Placed(97, 4),
+              price                    |-> Placed(101, 4),
+              triggerPrice             |-> Placed(105, 4),
+              goodTillDate             |-> Placed(109, 4),
+              entryDateTime            |-> Placed(113, 4),
+              minimumFillAonVolume     |-> Placed(117, 4),
+              lastModified             |-> Placed(121, 4),
+              stOrderFlags             |-> Placed(125, 2),
+              branchId                 |-> Placed(127, 2),
+              traderId                 |-> Placed(129, 4),
+              brokerId                 |-> Placed(133, 5),
+              cOrdFiller               |-> Placed(138, 24),
+              openClose                |-> Placed(162, 1),
+              settlor                  |-> Placed(163, 12),
+              proClientIndicator       |-> Placed(175, 2),
+              settlementPeriod         |-> Placed(177, 2),
+              additionalOrderFlags     |-> Placed(179, 1),
+              fifthReserved1           |-> Placed(180, 1),
+              reference                |-> Placed(181, 4),
+              nnfField                 |-> Placed(185, 8),
+              mktReplay                |-> Placed(193, 8),
+              pan                      |-> Placed(201, 10),
+              algoId                   |-> Placed(211, 4),
+              secondReserved2          |-> Placed(215, 2),
+              lastActivityReference    |-> Placed(217, 8),
+              reserved52               |-> Placed(225, 52) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 18) \o LaidContractDesc12[1].sent \o Placed(47, 230) ],
+       [ value |-> [first EXCEPT !.participantType = Paged(1, 1), !.reserved1 = Paged(2, 1), !.competitorPeriod = Paged(3, 2), !.solicitorPeriod = Paged(5, 2), !.modifiedCancelledBy = Paged(7, 1), !.secondReserved1 = Paged(8, 1), !.reasonCode = Paged(9, 2), !.reserved4 = Paged(11, 4), !.tokenNo = Paged(15, 4), !.counterPartyBrokerId = Paged(47, 5), !.thirdReserved1 = Paged(52, 1), !.reserved2 = Paged(53, 2), !.closeoutFlag = Paged(55, 1), !.fourthReserved1 = Paged(56, 1), !.orderType = Paged(57, 2), !.orderNumber = Paged(59, 8), !.accountNumber = Paged(67, 10), !.bookType = Paged(77, 2), !.buySellIndicator = Paged(79, 2), !.disclosedVolume = Paged(81, 4), !.disclosedVolumeRemaining = Paged(85, 4), !.totalVolumeRemaining = Paged(89, 4), !.volume = Paged(93, 4), !.volumeFilledToday = Paged(97, 4), !.price = Paged(101, 4), !.triggerPrice = Paged(105, 4), !.goodTillDate = Paged(109, 4), !.entryDateTime = Paged(113, 4), !.minimumFillAonVolume = Paged(117, 4), !.lastModified = Paged(121, 4), !.stOrderFlags = Paged(125, 2), !.branchId = Paged(127, 2), !.traderId = Paged(129, 4), !.brokerId = Paged(133, 5), !.cOrdFiller = Paged(138, 24), !.openClose = Paged(162, 1), !.settlor = Paged(163, 12), !.proClientIndicator = Paged(175, 2), !.settlementPeriod = Paged(177, 2), !.additionalOrderFlags = Paged(179, 1), !.fifthReserved1 = Paged(180, 1), !.reference = Paged(181, 4), !.nnfField = Paged(185, 8), !.mktReplay = Paged(193, 8), !.pan = Paged(201, 10), !.algoId = Paged(211, 4), !.secondReserved2 = Paged(215, 2), !.lastActivityReference = Paged(217, 8), !.reserved52 = Paged(225, 52)],
+         sent  |-> Paged(1, 18) \o LaidContractDesc12[1].sent \o Paged(47, 230) ] >>
+
+(* Order Error Message writes every byte where the model places it, and reads it from there *)
+LayoutOrderErrorMessage ==
+    \A at \in DOMAIN LaidOrderErrorMessage :
+        LET laid == LaidOrderErrorMessage[at]
+            read == DecodeOrderErrorMessage(laid.sent)
+        IN  /\ EncodeOrderErrorMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc13 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc13 ==
+    \A at \in DOMAIN LaidContractDesc13 :
+        LET laid == LaidContractDesc13[at]
+            read == DecodeContractDesc13(laid.sent)
+        IN  /\ EncodeContractDesc13(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Batch Order Cancel Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidBatchOrderCancelMessage ==
+    LET first ==
+            [ participantType          |-> Placed(1, 1),
+              reserved1                |-> Placed(2, 1),
+              competitorPeriod         |-> Placed(3, 2),
+              solicitorPeriod          |-> Placed(5, 2),
+              modifiedCancelledBy      |-> Placed(7, 1),
+              secondReserved1          |-> Placed(8, 1),
+              reasonCode               |-> Placed(9, 2),
+              reserved4                |-> Placed(11, 4),
+              tokenNo                  |-> Placed(15, 4),
+              contractDesc             |-> LaidContractDesc13[1].value,
+              counterPartyBrokerId     |-> Placed(47, 5),
+              thirdReserved1           |-> Placed(52, 1),
+              reserved2                |-> Placed(53, 2),
+              closeoutFlag             |-> Placed(55, 1),
+              fourthReserved1          |-> Placed(56, 1),
+              orderType                |-> Placed(57, 2),
+              orderNumber              |-> Placed(59, 8),
+              accountNumber            |-> Placed(67, 10),
+              bookType                 |-> Placed(77, 2),
+              buySellIndicator         |-> Placed(79, 2),
+              disclosedVolume          |-> Placed(81, 4),
+              disclosedVolumeRemaining |-> Placed(85, 4),
+              totalVolumeRemaining     |-> Placed(89, 4),
+              volume                   |-> Placed(93, 4),
+              volumeFilledToday        |-> Placed(97, 4),
+              price                    |-> Placed(101, 4),
+              triggerPrice             |-> Placed(105, 4),
+              goodTillDate             |-> Placed(109, 4),
+              entryDateTime            |-> Placed(113, 4),
+              minimumFillAonVolume     |-> Placed(117, 4),
+              lastModified             |-> Placed(121, 4),
+              stOrderFlags             |-> Placed(125, 2),
+              branchId                 |-> Placed(127, 2),
+              traderId                 |-> Placed(129, 4),
+              brokerId                 |-> Placed(133, 5),
+              cOrdFiller               |-> Placed(138, 24),
+              openClose                |-> Placed(162, 1),
+              settlor                  |-> Placed(163, 12),
+              proClientIndicator       |-> Placed(175, 2),
+              settlementPeriod         |-> Placed(177, 2),
+              additionalOrderFlags     |-> Placed(179, 1),
+              fifthReserved1           |-> Placed(180, 1),
+              reference                |-> Placed(181, 4),
+              nnfField                 |-> Placed(185, 8),
+              mktReplay                |-> Placed(193, 8),
+              pan                      |-> Placed(201, 10),
+              algoId                   |-> Placed(211, 4),
+              secondReserved2          |-> Placed(215, 2),
+              lastActivityReference    |-> Placed(217, 8),
+              reserved52               |-> Placed(225, 52) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 18) \o LaidContractDesc13[1].sent \o Placed(47, 230) ],
+       [ value |-> [first EXCEPT !.participantType = Paged(1, 1), !.reserved1 = Paged(2, 1), !.competitorPeriod = Paged(3, 2), !.solicitorPeriod = Paged(5, 2), !.modifiedCancelledBy = Paged(7, 1), !.secondReserved1 = Paged(8, 1), !.reasonCode = Paged(9, 2), !.reserved4 = Paged(11, 4), !.tokenNo = Paged(15, 4), !.counterPartyBrokerId = Paged(47, 5), !.thirdReserved1 = Paged(52, 1), !.reserved2 = Paged(53, 2), !.closeoutFlag = Paged(55, 1), !.fourthReserved1 = Paged(56, 1), !.orderType = Paged(57, 2), !.orderNumber = Paged(59, 8), !.accountNumber = Paged(67, 10), !.bookType = Paged(77, 2), !.buySellIndicator = Paged(79, 2), !.disclosedVolume = Paged(81, 4), !.disclosedVolumeRemaining = Paged(85, 4), !.totalVolumeRemaining = Paged(89, 4), !.volume = Paged(93, 4), !.volumeFilledToday = Paged(97, 4), !.price = Paged(101, 4), !.triggerPrice = Paged(105, 4), !.goodTillDate = Paged(109, 4), !.entryDateTime = Paged(113, 4), !.minimumFillAonVolume = Paged(117, 4), !.lastModified = Paged(121, 4), !.stOrderFlags = Paged(125, 2), !.branchId = Paged(127, 2), !.traderId = Paged(129, 4), !.brokerId = Paged(133, 5), !.cOrdFiller = Paged(138, 24), !.openClose = Paged(162, 1), !.settlor = Paged(163, 12), !.proClientIndicator = Paged(175, 2), !.settlementPeriod = Paged(177, 2), !.additionalOrderFlags = Paged(179, 1), !.fifthReserved1 = Paged(180, 1), !.reference = Paged(181, 4), !.nnfField = Paged(185, 8), !.mktReplay = Paged(193, 8), !.pan = Paged(201, 10), !.algoId = Paged(211, 4), !.secondReserved2 = Paged(215, 2), !.lastActivityReference = Paged(217, 8), !.reserved52 = Paged(225, 52)],
+         sent  |-> Paged(1, 18) \o LaidContractDesc13[1].sent \o Paged(47, 230) ] >>
+
+(* Batch Order Cancel Message writes every byte where the model places it, and reads it from there *)
+LayoutBatchOrderCancelMessage ==
+    \A at \in DOMAIN LaidBatchOrderCancelMessage :
+        LET laid == LaidBatchOrderCancelMessage[at]
+            read == DecodeBatchOrderCancelMessage(laid.sent)
+        IN  /\ EncodeBatchOrderCancelMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc14 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc14 ==
+    \A at \in DOMAIN LaidContractDesc14 :
+        LET laid == LaidContractDesc14[at]
+            read == DecodeContractDesc14(laid.sent)
+        IN  /\ EncodeContractDesc14(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc15 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc15 ==
+    \A at \in DOMAIN LaidContractDesc15 :
+        LET laid == LaidContractDesc15[at]
+            read == DecodeContractDesc15(laid.sent)
+        IN  /\ EncodeContractDesc15(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg2 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc15[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc15[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 2 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg2 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg2 :
+        LET laid == LaidMsSpdLegInfoLeg2[at]
+            read == DecodeMsSpdLegInfoLeg2(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc16 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc16 ==
+    \A at \in DOMAIN LaidContractDesc16 :
+        LET laid == LaidContractDesc16[at]
+            read == DecodeContractDesc16(laid.sent)
+        IN  /\ EncodeContractDesc16(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 3 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg3 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc16[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc16[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 3 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg3 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg3 :
+        LET laid == LaidMsSpdLegInfoLeg3[at]
+            read == DecodeMsSpdLegInfoLeg3(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg3(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sp Board Lot Out Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSpBoardLotOutMessage ==
+    LET first ==
+            [ participantType1       |-> Placed(1, 1),
+              filler1                |-> Placed(2, 1),
+              competitorPeriod1      |-> Placed(3, 2),
+              solicitorPeriod1       |-> Placed(5, 2),
+              modCxlBy1              |-> Placed(7, 1),
+              filler9                |-> Placed(8, 1),
+              reasonCode1            |-> Placed(9, 2),
+              startAlpha1            |-> Placed(11, 2),
+              endAlpha1              |-> Placed(13, 2),
+              token1                 |-> Placed(15, 4),
+              contractDesc           |-> LaidContractDesc14[1].value,
+              opBrokerId1            |-> Placed(47, 5),
+              fillerx1               |-> Placed(52, 1),
+              fillerOptions1         |-> Placed(53, 3),
+              fillery1               |-> Placed(56, 1),
+              orderType1             |-> Placed(57, 2),
+              orderNumber1           |-> Placed(59, 8),
+              accountNumber1         |-> Placed(67, 10),
+              bookType1              |-> Placed(77, 2),
+              buySell1               |-> Placed(79, 2),
+              disclosedVol1          |-> Placed(81, 4),
+              disclosedVolRemaining1 |-> Placed(85, 4),
+              totalVolRemaining1     |-> Placed(89, 4),
+              volume1                |-> Placed(93, 4),
+              volumeFilledToday1     |-> Placed(97, 4),
+              price1                 |-> Placed(101, 4),
+              triggerPrice1          |-> Placed(105, 4),
+              goodTillDate1          |-> Placed(109, 4),
+              entryDateTime1         |-> Placed(113, 4),
+              minFillAon1            |-> Placed(117, 4),
+              lastModified1          |-> Placed(121, 4),
+              stOrderFlags           |-> Placed(125, 2),
+              branchId1              |-> Placed(127, 2),
+              traderId1              |-> Placed(129, 4),
+              brokerId1              |-> Placed(133, 5),
+              cOrdFiller             |-> Placed(138, 24),
+              openClose1             |-> Placed(162, 1),
+              settlor1               |-> Placed(163, 12),
+              proClient1             |-> Placed(175, 2),
+              settlementPeriod1      |-> Placed(177, 2),
+              additionalOrderFlags   |-> Placed(179, 1),
+              reserved1              |-> Placed(180, 1),
+              reserved2              |-> Placed(181, 2),
+              filler17               |-> Placed(183, 1),
+              filler18               |-> Placed(184, 1),
+              nnfField               |-> Placed(185, 8),
+              mktReplay              |-> Placed(193, 8),
+              pan                    |-> Placed(201, 10),
+              algoId                 |-> Placed(211, 4),
+              secondReserved2        |-> Placed(215, 2),
+              lastActivityReference  |-> Placed(217, 8),
+              reserved52             |-> Placed(225, 52),
+              priceDiff              |-> Placed(277, 4),
+              msSpdLegInfoLeg2       |-> LaidMsSpdLegInfoLeg2[1].value,
+              msSpdLegInfoLeg3       |-> LaidMsSpdLegInfoLeg3[1].value ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 18) \o LaidContractDesc14[1].sent \o Placed(47, 234) \o LaidMsSpdLegInfoLeg2[1].sent \o LaidMsSpdLegInfoLeg3[1].sent ],
+       [ value |-> [first EXCEPT !.participantType1 = Paged(1, 1), !.filler1 = Paged(2, 1), !.competitorPeriod1 = Paged(3, 2), !.solicitorPeriod1 = Paged(5, 2), !.modCxlBy1 = Paged(7, 1), !.filler9 = Paged(8, 1), !.reasonCode1 = Paged(9, 2), !.startAlpha1 = Paged(11, 2), !.endAlpha1 = Paged(13, 2), !.token1 = Paged(15, 4), !.opBrokerId1 = Paged(47, 5), !.fillerx1 = Paged(52, 1), !.fillerOptions1 = Paged(53, 3), !.fillery1 = Paged(56, 1), !.orderType1 = Paged(57, 2), !.orderNumber1 = Paged(59, 8), !.accountNumber1 = Paged(67, 10), !.bookType1 = Paged(77, 2), !.buySell1 = Paged(79, 2), !.disclosedVol1 = Paged(81, 4), !.disclosedVolRemaining1 = Paged(85, 4), !.totalVolRemaining1 = Paged(89, 4), !.volume1 = Paged(93, 4), !.volumeFilledToday1 = Paged(97, 4), !.price1 = Paged(101, 4), !.triggerPrice1 = Paged(105, 4), !.goodTillDate1 = Paged(109, 4), !.entryDateTime1 = Paged(113, 4), !.minFillAon1 = Paged(117, 4), !.lastModified1 = Paged(121, 4), !.stOrderFlags = Paged(125, 2), !.branchId1 = Paged(127, 2), !.traderId1 = Paged(129, 4), !.brokerId1 = Paged(133, 5), !.cOrdFiller = Paged(138, 24), !.openClose1 = Paged(162, 1), !.settlor1 = Paged(163, 12), !.proClient1 = Paged(175, 2), !.settlementPeriod1 = Paged(177, 2), !.additionalOrderFlags = Paged(179, 1), !.reserved1 = Paged(180, 1), !.reserved2 = Paged(181, 2), !.filler17 = Paged(183, 1), !.filler18 = Paged(184, 1), !.nnfField = Paged(185, 8), !.mktReplay = Paged(193, 8), !.pan = Paged(201, 10), !.algoId = Paged(211, 4), !.secondReserved2 = Paged(215, 2), !.lastActivityReference = Paged(217, 8), !.reserved52 = Paged(225, 52), !.priceDiff = Paged(277, 4)],
+         sent  |-> Paged(1, 18) \o LaidContractDesc14[1].sent \o Paged(47, 234) \o LaidMsSpdLegInfoLeg2[1].sent \o LaidMsSpdLegInfoLeg3[1].sent ] >>
+
+(* Sp Board Lot Out Message writes every byte where the model places it, and reads it from there *)
+LayoutSpBoardLotOutMessage ==
+    \A at \in DOMAIN LaidSpBoardLotOutMessage :
+        LET laid == LaidSpBoardLotOutMessage[at]
+            read == DecodeSpBoardLotOutMessage(laid.sent)
+        IN  /\ EncodeSpBoardLotOutMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc17 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc17 ==
+    \A at \in DOMAIN LaidContractDesc17 :
+        LET laid == LaidContractDesc17[at]
+            read == DecodeContractDesc17(laid.sent)
+        IN  /\ EncodeContractDesc17(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc18 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc18 ==
+    \A at \in DOMAIN LaidContractDesc18 :
+        LET laid == LaidContractDesc18[at]
+            read == DecodeContractDesc18(laid.sent)
+        IN  /\ EncodeContractDesc18(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg22 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc18[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc18[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 2 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg22 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg22 :
+        LET laid == LaidMsSpdLegInfoLeg22[at]
+            read == DecodeMsSpdLegInfoLeg22(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg22(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc19 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc19 ==
+    \A at \in DOMAIN LaidContractDesc19 :
+        LET laid == LaidContractDesc19[at]
+            read == DecodeContractDesc19(laid.sent)
+        IN  /\ EncodeContractDesc19(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 3 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg32 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc19[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc19[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 3 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg32 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg32 :
+        LET laid == LaidMsSpdLegInfoLeg32[at]
+            read == DecodeMsSpdLegInfoLeg32(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg32(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Twol Board Lot Out Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTwolBoardLotOutMessage ==
+    LET first ==
+            [ participantType1       |-> Placed(1, 1),
+              filler1                |-> Placed(2, 1),
+              competitorPeriod1      |-> Placed(3, 2),
+              solicitorPeriod1       |-> Placed(5, 2),
+              modCxlBy1              |-> Placed(7, 1),
+              filler9                |-> Placed(8, 1),
+              reasonCode1            |-> Placed(9, 2),
+              startAlpha1            |-> Placed(11, 2),
+              endAlpha1              |-> Placed(13, 2),
+              token1                 |-> Placed(15, 4),
+              contractDesc           |-> LaidContractDesc17[1].value,
+              opBrokerId1            |-> Placed(47, 5),
+              fillerx1               |-> Placed(52, 1),
+              fillerOptions1         |-> Placed(53, 3),
+              fillery1               |-> Placed(56, 1),
+              orderType1             |-> Placed(57, 2),
+              orderNumber1           |-> Placed(59, 8),
+              accountNumber1         |-> Placed(67, 10),
+              bookType1              |-> Placed(77, 2),
+              buySell1               |-> Placed(79, 2),
+              disclosedVol1          |-> Placed(81, 4),
+              disclosedVolRemaining1 |-> Placed(85, 4),
+              totalVolRemaining1     |-> Placed(89, 4),
+              volume1                |-> Placed(93, 4),
+              volumeFilledToday1     |-> Placed(97, 4),
+              price1                 |-> Placed(101, 4),
+              triggerPrice1          |-> Placed(105, 4),
+              goodTillDate1          |-> Placed(109, 4),
+              entryDateTime1         |-> Placed(113, 4),
+              minFillAon1            |-> Placed(117, 4),
+              lastModified1          |-> Placed(121, 4),
+              stOrderFlags           |-> Placed(125, 2),
+              branchId1              |-> Placed(127, 2),
+              traderId1              |-> Placed(129, 4),
+              brokerId1              |-> Placed(133, 5),
+              cOrdFiller             |-> Placed(138, 24),
+              openClose1             |-> Placed(162, 1),
+              settlor1               |-> Placed(163, 12),
+              proClient1             |-> Placed(175, 2),
+              settlementPeriod1      |-> Placed(177, 2),
+              additionalOrderFlags   |-> Placed(179, 1),
+              reserved1              |-> Placed(180, 1),
+              reserved2              |-> Placed(181, 2),
+              filler17               |-> Placed(183, 1),
+              filler18               |-> Placed(184, 1),
+              nnfField               |-> Placed(185, 8),
+              mktReplay              |-> Placed(193, 8),
+              pan                    |-> Placed(201, 10),
+              algoId                 |-> Placed(211, 4),
+              secondReserved2        |-> Placed(215, 2),
+              lastActivityReference  |-> Placed(217, 8),
+              reserved52             |-> Placed(225, 52),
+              priceDiff              |-> Placed(277, 4),
+              msSpdLegInfoLeg2       |-> LaidMsSpdLegInfoLeg22[1].value,
+              msSpdLegInfoLeg3       |-> LaidMsSpdLegInfoLeg32[1].value ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 18) \o LaidContractDesc17[1].sent \o Placed(47, 234) \o LaidMsSpdLegInfoLeg22[1].sent \o LaidMsSpdLegInfoLeg32[1].sent ],
+       [ value |-> [first EXCEPT !.participantType1 = Paged(1, 1), !.filler1 = Paged(2, 1), !.competitorPeriod1 = Paged(3, 2), !.solicitorPeriod1 = Paged(5, 2), !.modCxlBy1 = Paged(7, 1), !.filler9 = Paged(8, 1), !.reasonCode1 = Paged(9, 2), !.startAlpha1 = Paged(11, 2), !.endAlpha1 = Paged(13, 2), !.token1 = Paged(15, 4), !.opBrokerId1 = Paged(47, 5), !.fillerx1 = Paged(52, 1), !.fillerOptions1 = Paged(53, 3), !.fillery1 = Paged(56, 1), !.orderType1 = Paged(57, 2), !.orderNumber1 = Paged(59, 8), !.accountNumber1 = Paged(67, 10), !.bookType1 = Paged(77, 2), !.buySell1 = Paged(79, 2), !.disclosedVol1 = Paged(81, 4), !.disclosedVolRemaining1 = Paged(85, 4), !.totalVolRemaining1 = Paged(89, 4), !.volume1 = Paged(93, 4), !.volumeFilledToday1 = Paged(97, 4), !.price1 = Paged(101, 4), !.triggerPrice1 = Paged(105, 4), !.goodTillDate1 = Paged(109, 4), !.entryDateTime1 = Paged(113, 4), !.minFillAon1 = Paged(117, 4), !.lastModified1 = Paged(121, 4), !.stOrderFlags = Paged(125, 2), !.branchId1 = Paged(127, 2), !.traderId1 = Paged(129, 4), !.brokerId1 = Paged(133, 5), !.cOrdFiller = Paged(138, 24), !.openClose1 = Paged(162, 1), !.settlor1 = Paged(163, 12), !.proClient1 = Paged(175, 2), !.settlementPeriod1 = Paged(177, 2), !.additionalOrderFlags = Paged(179, 1), !.reserved1 = Paged(180, 1), !.reserved2 = Paged(181, 2), !.filler17 = Paged(183, 1), !.filler18 = Paged(184, 1), !.nnfField = Paged(185, 8), !.mktReplay = Paged(193, 8), !.pan = Paged(201, 10), !.algoId = Paged(211, 4), !.secondReserved2 = Paged(215, 2), !.lastActivityReference = Paged(217, 8), !.reserved52 = Paged(225, 52), !.priceDiff = Paged(277, 4)],
+         sent  |-> Paged(1, 18) \o LaidContractDesc17[1].sent \o Paged(47, 234) \o LaidMsSpdLegInfoLeg22[1].sent \o LaidMsSpdLegInfoLeg32[1].sent ] >>
+
+(* Twol Board Lot Out Message writes every byte where the model places it, and reads it from there *)
+LayoutTwolBoardLotOutMessage ==
+    \A at \in DOMAIN LaidTwolBoardLotOutMessage :
+        LET laid == LaidTwolBoardLotOutMessage[at]
+            read == DecodeTwolBoardLotOutMessage(laid.sent)
+        IN  /\ EncodeTwolBoardLotOutMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc20 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc20 ==
+    \A at \in DOMAIN LaidContractDesc20 :
+        LET laid == LaidContractDesc20[at]
+            read == DecodeContractDesc20(laid.sent)
+        IN  /\ EncodeContractDesc20(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc21 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc21 ==
+    \A at \in DOMAIN LaidContractDesc21 :
+        LET laid == LaidContractDesc21[at]
+            read == DecodeContractDesc21(laid.sent)
+        IN  /\ EncodeContractDesc21(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg23 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc21[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc21[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 2 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg23 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg23 :
+        LET laid == LaidMsSpdLegInfoLeg23[at]
+            read == DecodeMsSpdLegInfoLeg23(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg23(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc22 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc22 ==
+    \A at \in DOMAIN LaidContractDesc22 :
+        LET laid == LaidContractDesc22[at]
+            read == DecodeContractDesc22(laid.sent)
+        IN  /\ EncodeContractDesc22(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 3 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg33 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc22[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc22[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 3 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg33 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg33 :
+        LET laid == LaidMsSpdLegInfoLeg33[at]
+            read == DecodeMsSpdLegInfoLeg33(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg33(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Thrl Board Lot Out Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidThrlBoardLotOutMessage ==
+    LET first ==
+            [ participantType1       |-> Placed(1, 1),
+              filler1                |-> Placed(2, 1),
+              competitorPeriod1      |-> Placed(3, 2),
+              solicitorPeriod1       |-> Placed(5, 2),
+              modCxlBy1              |-> Placed(7, 1),
+              filler9                |-> Placed(8, 1),
+              reasonCode1            |-> Placed(9, 2),
+              startAlpha1            |-> Placed(11, 2),
+              endAlpha1              |-> Placed(13, 2),
+              token1                 |-> Placed(15, 4),
+              contractDesc           |-> LaidContractDesc20[1].value,
+              opBrokerId1            |-> Placed(47, 5),
+              fillerx1               |-> Placed(52, 1),
+              fillerOptions1         |-> Placed(53, 3),
+              fillery1               |-> Placed(56, 1),
+              orderType1             |-> Placed(57, 2),
+              orderNumber1           |-> Placed(59, 8),
+              accountNumber1         |-> Placed(67, 10),
+              bookType1              |-> Placed(77, 2),
+              buySell1               |-> Placed(79, 2),
+              disclosedVol1          |-> Placed(81, 4),
+              disclosedVolRemaining1 |-> Placed(85, 4),
+              totalVolRemaining1     |-> Placed(89, 4),
+              volume1                |-> Placed(93, 4),
+              volumeFilledToday1     |-> Placed(97, 4),
+              price1                 |-> Placed(101, 4),
+              triggerPrice1          |-> Placed(105, 4),
+              goodTillDate1          |-> Placed(109, 4),
+              entryDateTime1         |-> Placed(113, 4),
+              minFillAon1            |-> Placed(117, 4),
+              lastModified1          |-> Placed(121, 4),
+              stOrderFlags           |-> Placed(125, 2),
+              branchId1              |-> Placed(127, 2),
+              traderId1              |-> Placed(129, 4),
+              brokerId1              |-> Placed(133, 5),
+              cOrdFiller             |-> Placed(138, 24),
+              openClose1             |-> Placed(162, 1),
+              settlor1               |-> Placed(163, 12),
+              proClient1             |-> Placed(175, 2),
+              settlementPeriod1      |-> Placed(177, 2),
+              additionalOrderFlags   |-> Placed(179, 1),
+              reserved1              |-> Placed(180, 1),
+              reserved2              |-> Placed(181, 2),
+              filler17               |-> Placed(183, 1),
+              filler18               |-> Placed(184, 1),
+              nnfField               |-> Placed(185, 8),
+              mktReplay              |-> Placed(193, 8),
+              pan                    |-> Placed(201, 10),
+              algoId                 |-> Placed(211, 4),
+              secondReserved2        |-> Placed(215, 2),
+              lastActivityReference  |-> Placed(217, 8),
+              reserved52             |-> Placed(225, 52),
+              priceDiff              |-> Placed(277, 4),
+              msSpdLegInfoLeg2       |-> LaidMsSpdLegInfoLeg23[1].value,
+              msSpdLegInfoLeg3       |-> LaidMsSpdLegInfoLeg33[1].value ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 18) \o LaidContractDesc20[1].sent \o Placed(47, 234) \o LaidMsSpdLegInfoLeg23[1].sent \o LaidMsSpdLegInfoLeg33[1].sent ],
+       [ value |-> [first EXCEPT !.participantType1 = Paged(1, 1), !.filler1 = Paged(2, 1), !.competitorPeriod1 = Paged(3, 2), !.solicitorPeriod1 = Paged(5, 2), !.modCxlBy1 = Paged(7, 1), !.filler9 = Paged(8, 1), !.reasonCode1 = Paged(9, 2), !.startAlpha1 = Paged(11, 2), !.endAlpha1 = Paged(13, 2), !.token1 = Paged(15, 4), !.opBrokerId1 = Paged(47, 5), !.fillerx1 = Paged(52, 1), !.fillerOptions1 = Paged(53, 3), !.fillery1 = Paged(56, 1), !.orderType1 = Paged(57, 2), !.orderNumber1 = Paged(59, 8), !.accountNumber1 = Paged(67, 10), !.bookType1 = Paged(77, 2), !.buySell1 = Paged(79, 2), !.disclosedVol1 = Paged(81, 4), !.disclosedVolRemaining1 = Paged(85, 4), !.totalVolRemaining1 = Paged(89, 4), !.volume1 = Paged(93, 4), !.volumeFilledToday1 = Paged(97, 4), !.price1 = Paged(101, 4), !.triggerPrice1 = Paged(105, 4), !.goodTillDate1 = Paged(109, 4), !.entryDateTime1 = Paged(113, 4), !.minFillAon1 = Paged(117, 4), !.lastModified1 = Paged(121, 4), !.stOrderFlags = Paged(125, 2), !.branchId1 = Paged(127, 2), !.traderId1 = Paged(129, 4), !.brokerId1 = Paged(133, 5), !.cOrdFiller = Paged(138, 24), !.openClose1 = Paged(162, 1), !.settlor1 = Paged(163, 12), !.proClient1 = Paged(175, 2), !.settlementPeriod1 = Paged(177, 2), !.additionalOrderFlags = Paged(179, 1), !.reserved1 = Paged(180, 1), !.reserved2 = Paged(181, 2), !.filler17 = Paged(183, 1), !.filler18 = Paged(184, 1), !.nnfField = Paged(185, 8), !.mktReplay = Paged(193, 8), !.pan = Paged(201, 10), !.algoId = Paged(211, 4), !.secondReserved2 = Paged(215, 2), !.lastActivityReference = Paged(217, 8), !.reserved52 = Paged(225, 52), !.priceDiff = Paged(277, 4)],
+         sent  |-> Paged(1, 18) \o LaidContractDesc20[1].sent \o Paged(47, 234) \o LaidMsSpdLegInfoLeg23[1].sent \o LaidMsSpdLegInfoLeg33[1].sent ] >>
+
+(* Thrl Board Lot Out Message writes every byte where the model places it, and reads it from there *)
+LayoutThrlBoardLotOutMessage ==
+    \A at \in DOMAIN LaidThrlBoardLotOutMessage :
+        LET laid == LaidThrlBoardLotOutMessage[at]
+            read == DecodeThrlBoardLotOutMessage(laid.sent)
+        IN  /\ EncodeThrlBoardLotOutMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc23 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc23 ==
+    \A at \in DOMAIN LaidContractDesc23 :
+        LET laid == LaidContractDesc23[at]
+            read == DecodeContractDesc23(laid.sent)
+        IN  /\ EncodeContractDesc23(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc24 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc24 ==
+    \A at \in DOMAIN LaidContractDesc24 :
+        LET laid == LaidContractDesc24[at]
+            read == DecodeContractDesc24(laid.sent)
+        IN  /\ EncodeContractDesc24(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg24 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc24[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc24[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 2 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg24 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg24 :
+        LET laid == LaidMsSpdLegInfoLeg24[at]
+            read == DecodeMsSpdLegInfoLeg24(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg24(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc25 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc25 ==
+    \A at \in DOMAIN LaidContractDesc25 :
+        LET laid == LaidContractDesc25[at]
+            read == DecodeContractDesc25(laid.sent)
+        IN  /\ EncodeContractDesc25(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 3 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg34 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc25[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc25[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 3 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg34 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg34 :
+        LET laid == LaidMsSpdLegInfoLeg34[at]
+            read == DecodeMsSpdLegInfoLeg34(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg34(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sp Order Cancel Out Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSpOrderCancelOutMessage ==
+    LET first ==
+            [ participantType1       |-> Placed(1, 1),
+              filler1                |-> Placed(2, 1),
+              competitorPeriod1      |-> Placed(3, 2),
+              solicitorPeriod1       |-> Placed(5, 2),
+              modCxlBy1              |-> Placed(7, 1),
+              filler9                |-> Placed(8, 1),
+              reasonCode1            |-> Placed(9, 2),
+              startAlpha1            |-> Placed(11, 2),
+              endAlpha1              |-> Placed(13, 2),
+              token1                 |-> Placed(15, 4),
+              contractDesc           |-> LaidContractDesc23[1].value,
+              opBrokerId1            |-> Placed(47, 5),
+              fillerx1               |-> Placed(52, 1),
+              fillerOptions1         |-> Placed(53, 3),
+              fillery1               |-> Placed(56, 1),
+              orderType1             |-> Placed(57, 2),
+              orderNumber1           |-> Placed(59, 8),
+              accountNumber1         |-> Placed(67, 10),
+              bookType1              |-> Placed(77, 2),
+              buySell1               |-> Placed(79, 2),
+              disclosedVol1          |-> Placed(81, 4),
+              disclosedVolRemaining1 |-> Placed(85, 4),
+              totalVolRemaining1     |-> Placed(89, 4),
+              volume1                |-> Placed(93, 4),
+              volumeFilledToday1     |-> Placed(97, 4),
+              price1                 |-> Placed(101, 4),
+              triggerPrice1          |-> Placed(105, 4),
+              goodTillDate1          |-> Placed(109, 4),
+              entryDateTime1         |-> Placed(113, 4),
+              minFillAon1            |-> Placed(117, 4),
+              lastModified1          |-> Placed(121, 4),
+              stOrderFlags           |-> Placed(125, 2),
+              branchId1              |-> Placed(127, 2),
+              traderId1              |-> Placed(129, 4),
+              brokerId1              |-> Placed(133, 5),
+              cOrdFiller             |-> Placed(138, 24),
+              openClose1             |-> Placed(162, 1),
+              settlor1               |-> Placed(163, 12),
+              proClient1             |-> Placed(175, 2),
+              settlementPeriod1      |-> Placed(177, 2),
+              additionalOrderFlags   |-> Placed(179, 1),
+              reserved1              |-> Placed(180, 1),
+              reserved2              |-> Placed(181, 2),
+              filler17               |-> Placed(183, 1),
+              filler18               |-> Placed(184, 1),
+              nnfField               |-> Placed(185, 8),
+              mktReplay              |-> Placed(193, 8),
+              pan                    |-> Placed(201, 10),
+              algoId                 |-> Placed(211, 4),
+              secondReserved2        |-> Placed(215, 2),
+              lastActivityReference  |-> Placed(217, 8),
+              reserved52             |-> Placed(225, 52),
+              priceDiff              |-> Placed(277, 4),
+              msSpdLegInfoLeg2       |-> LaidMsSpdLegInfoLeg24[1].value,
+              msSpdLegInfoLeg3       |-> LaidMsSpdLegInfoLeg34[1].value ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 18) \o LaidContractDesc23[1].sent \o Placed(47, 234) \o LaidMsSpdLegInfoLeg24[1].sent \o LaidMsSpdLegInfoLeg34[1].sent ],
+       [ value |-> [first EXCEPT !.participantType1 = Paged(1, 1), !.filler1 = Paged(2, 1), !.competitorPeriod1 = Paged(3, 2), !.solicitorPeriod1 = Paged(5, 2), !.modCxlBy1 = Paged(7, 1), !.filler9 = Paged(8, 1), !.reasonCode1 = Paged(9, 2), !.startAlpha1 = Paged(11, 2), !.endAlpha1 = Paged(13, 2), !.token1 = Paged(15, 4), !.opBrokerId1 = Paged(47, 5), !.fillerx1 = Paged(52, 1), !.fillerOptions1 = Paged(53, 3), !.fillery1 = Paged(56, 1), !.orderType1 = Paged(57, 2), !.orderNumber1 = Paged(59, 8), !.accountNumber1 = Paged(67, 10), !.bookType1 = Paged(77, 2), !.buySell1 = Paged(79, 2), !.disclosedVol1 = Paged(81, 4), !.disclosedVolRemaining1 = Paged(85, 4), !.totalVolRemaining1 = Paged(89, 4), !.volume1 = Paged(93, 4), !.volumeFilledToday1 = Paged(97, 4), !.price1 = Paged(101, 4), !.triggerPrice1 = Paged(105, 4), !.goodTillDate1 = Paged(109, 4), !.entryDateTime1 = Paged(113, 4), !.minFillAon1 = Paged(117, 4), !.lastModified1 = Paged(121, 4), !.stOrderFlags = Paged(125, 2), !.branchId1 = Paged(127, 2), !.traderId1 = Paged(129, 4), !.brokerId1 = Paged(133, 5), !.cOrdFiller = Paged(138, 24), !.openClose1 = Paged(162, 1), !.settlor1 = Paged(163, 12), !.proClient1 = Paged(175, 2), !.settlementPeriod1 = Paged(177, 2), !.additionalOrderFlags = Paged(179, 1), !.reserved1 = Paged(180, 1), !.reserved2 = Paged(181, 2), !.filler17 = Paged(183, 1), !.filler18 = Paged(184, 1), !.nnfField = Paged(185, 8), !.mktReplay = Paged(193, 8), !.pan = Paged(201, 10), !.algoId = Paged(211, 4), !.secondReserved2 = Paged(215, 2), !.lastActivityReference = Paged(217, 8), !.reserved52 = Paged(225, 52), !.priceDiff = Paged(277, 4)],
+         sent  |-> Paged(1, 18) \o LaidContractDesc23[1].sent \o Paged(47, 234) \o LaidMsSpdLegInfoLeg24[1].sent \o LaidMsSpdLegInfoLeg34[1].sent ] >>
+
+(* Sp Order Cancel Out Message writes every byte where the model places it, and reads it from there *)
+LayoutSpOrderCancelOutMessage ==
+    \A at \in DOMAIN LaidSpOrderCancelOutMessage :
+        LET laid == LaidSpOrderCancelOutMessage[at]
+            read == DecodeSpOrderCancelOutMessage(laid.sent)
+        IN  /\ EncodeSpOrderCancelOutMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc26 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc26 ==
+    \A at \in DOMAIN LaidContractDesc26 :
+        LET laid == LaidContractDesc26[at]
+            read == DecodeContractDesc26(laid.sent)
+        IN  /\ EncodeContractDesc26(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc27 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc27 ==
+    \A at \in DOMAIN LaidContractDesc27 :
+        LET laid == LaidContractDesc27[at]
+            read == DecodeContractDesc27(laid.sent)
+        IN  /\ EncodeContractDesc27(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg25 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc27[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc27[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 2 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg25 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg25 :
+        LET laid == LaidMsSpdLegInfoLeg25[at]
+            read == DecodeMsSpdLegInfoLeg25(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg25(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc28 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc28 ==
+    \A at \in DOMAIN LaidContractDesc28 :
+        LET laid == LaidContractDesc28[at]
+            read == DecodeContractDesc28(laid.sent)
+        IN  /\ EncodeContractDesc28(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 3 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg35 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc28[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc28[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 3 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg35 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg35 :
+        LET laid == LaidMsSpdLegInfoLeg35[at]
+            read == DecodeMsSpdLegInfoLeg35(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg35(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sp Order Mod Out Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSpOrderModOutMessage ==
+    LET first ==
+            [ participantType1       |-> Placed(1, 1),
+              filler1                |-> Placed(2, 1),
+              competitorPeriod1      |-> Placed(3, 2),
+              solicitorPeriod1       |-> Placed(5, 2),
+              modCxlBy1              |-> Placed(7, 1),
+              filler9                |-> Placed(8, 1),
+              reasonCode1            |-> Placed(9, 2),
+              startAlpha1            |-> Placed(11, 2),
+              endAlpha1              |-> Placed(13, 2),
+              token1                 |-> Placed(15, 4),
+              contractDesc           |-> LaidContractDesc26[1].value,
+              opBrokerId1            |-> Placed(47, 5),
+              fillerx1               |-> Placed(52, 1),
+              fillerOptions1         |-> Placed(53, 3),
+              fillery1               |-> Placed(56, 1),
+              orderType1             |-> Placed(57, 2),
+              orderNumber1           |-> Placed(59, 8),
+              accountNumber1         |-> Placed(67, 10),
+              bookType1              |-> Placed(77, 2),
+              buySell1               |-> Placed(79, 2),
+              disclosedVol1          |-> Placed(81, 4),
+              disclosedVolRemaining1 |-> Placed(85, 4),
+              totalVolRemaining1     |-> Placed(89, 4),
+              volume1                |-> Placed(93, 4),
+              volumeFilledToday1     |-> Placed(97, 4),
+              price1                 |-> Placed(101, 4),
+              triggerPrice1          |-> Placed(105, 4),
+              goodTillDate1          |-> Placed(109, 4),
+              entryDateTime1         |-> Placed(113, 4),
+              minFillAon1            |-> Placed(117, 4),
+              lastModified1          |-> Placed(121, 4),
+              stOrderFlags           |-> Placed(125, 2),
+              branchId1              |-> Placed(127, 2),
+              traderId1              |-> Placed(129, 4),
+              brokerId1              |-> Placed(133, 5),
+              cOrdFiller             |-> Placed(138, 24),
+              openClose1             |-> Placed(162, 1),
+              settlor1               |-> Placed(163, 12),
+              proClient1             |-> Placed(175, 2),
+              settlementPeriod1      |-> Placed(177, 2),
+              additionalOrderFlags   |-> Placed(179, 1),
+              reserved1              |-> Placed(180, 1),
+              reserved2              |-> Placed(181, 2),
+              filler17               |-> Placed(183, 1),
+              filler18               |-> Placed(184, 1),
+              nnfField               |-> Placed(185, 8),
+              mktReplay              |-> Placed(193, 8),
+              pan                    |-> Placed(201, 10),
+              algoId                 |-> Placed(211, 4),
+              secondReserved2        |-> Placed(215, 2),
+              lastActivityReference  |-> Placed(217, 8),
+              reserved52             |-> Placed(225, 52),
+              priceDiff              |-> Placed(277, 4),
+              msSpdLegInfoLeg2       |-> LaidMsSpdLegInfoLeg25[1].value,
+              msSpdLegInfoLeg3       |-> LaidMsSpdLegInfoLeg35[1].value ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 18) \o LaidContractDesc26[1].sent \o Placed(47, 234) \o LaidMsSpdLegInfoLeg25[1].sent \o LaidMsSpdLegInfoLeg35[1].sent ],
+       [ value |-> [first EXCEPT !.participantType1 = Paged(1, 1), !.filler1 = Paged(2, 1), !.competitorPeriod1 = Paged(3, 2), !.solicitorPeriod1 = Paged(5, 2), !.modCxlBy1 = Paged(7, 1), !.filler9 = Paged(8, 1), !.reasonCode1 = Paged(9, 2), !.startAlpha1 = Paged(11, 2), !.endAlpha1 = Paged(13, 2), !.token1 = Paged(15, 4), !.opBrokerId1 = Paged(47, 5), !.fillerx1 = Paged(52, 1), !.fillerOptions1 = Paged(53, 3), !.fillery1 = Paged(56, 1), !.orderType1 = Paged(57, 2), !.orderNumber1 = Paged(59, 8), !.accountNumber1 = Paged(67, 10), !.bookType1 = Paged(77, 2), !.buySell1 = Paged(79, 2), !.disclosedVol1 = Paged(81, 4), !.disclosedVolRemaining1 = Paged(85, 4), !.totalVolRemaining1 = Paged(89, 4), !.volume1 = Paged(93, 4), !.volumeFilledToday1 = Paged(97, 4), !.price1 = Paged(101, 4), !.triggerPrice1 = Paged(105, 4), !.goodTillDate1 = Paged(109, 4), !.entryDateTime1 = Paged(113, 4), !.minFillAon1 = Paged(117, 4), !.lastModified1 = Paged(121, 4), !.stOrderFlags = Paged(125, 2), !.branchId1 = Paged(127, 2), !.traderId1 = Paged(129, 4), !.brokerId1 = Paged(133, 5), !.cOrdFiller = Paged(138, 24), !.openClose1 = Paged(162, 1), !.settlor1 = Paged(163, 12), !.proClient1 = Paged(175, 2), !.settlementPeriod1 = Paged(177, 2), !.additionalOrderFlags = Paged(179, 1), !.reserved1 = Paged(180, 1), !.reserved2 = Paged(181, 2), !.filler17 = Paged(183, 1), !.filler18 = Paged(184, 1), !.nnfField = Paged(185, 8), !.mktReplay = Paged(193, 8), !.pan = Paged(201, 10), !.algoId = Paged(211, 4), !.secondReserved2 = Paged(215, 2), !.lastActivityReference = Paged(217, 8), !.reserved52 = Paged(225, 52), !.priceDiff = Paged(277, 4)],
+         sent  |-> Paged(1, 18) \o LaidContractDesc26[1].sent \o Paged(47, 234) \o LaidMsSpdLegInfoLeg25[1].sent \o LaidMsSpdLegInfoLeg35[1].sent ] >>
+
+(* Sp Order Mod Out Message writes every byte where the model places it, and reads it from there *)
+LayoutSpOrderModOutMessage ==
+    \A at \in DOMAIN LaidSpOrderModOutMessage :
+        LET laid == LaidSpOrderModOutMessage[at]
+            read == DecodeSpOrderModOutMessage(laid.sent)
+        IN  /\ EncodeSpOrderModOutMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc29 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc29 ==
+    \A at \in DOMAIN LaidContractDesc29 :
+        LET laid == LaidContractDesc29[at]
+            read == DecodeContractDesc29(laid.sent)
+        IN  /\ EncodeContractDesc29(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc30 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc30 ==
+    \A at \in DOMAIN LaidContractDesc30 :
+        LET laid == LaidContractDesc30[at]
+            read == DecodeContractDesc30(laid.sent)
+        IN  /\ EncodeContractDesc30(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg26 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc30[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc30[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 2 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg26 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg26 :
+        LET laid == LaidMsSpdLegInfoLeg26[at]
+            read == DecodeMsSpdLegInfoLeg26(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg26(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc31 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc31 ==
+    \A at \in DOMAIN LaidContractDesc31 :
+        LET laid == LaidContractDesc31[at]
+            read == DecodeContractDesc31(laid.sent)
+        IN  /\ EncodeContractDesc31(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 3 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg36 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc31[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc31[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 3 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg36 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg36 :
+        LET laid == LaidMsSpdLegInfoLeg36[at]
+            read == DecodeMsSpdLegInfoLeg36(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg36(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sp Order Confirmation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSpOrderConfirmationMessage ==
+    LET first ==
+            [ participantType1       |-> Placed(1, 1),
+              filler1                |-> Placed(2, 1),
+              competitorPeriod1      |-> Placed(3, 2),
+              solicitorPeriod1       |-> Placed(5, 2),
+              modCxlBy1              |-> Placed(7, 1),
+              filler9                |-> Placed(8, 1),
+              reasonCode1            |-> Placed(9, 2),
+              startAlpha1            |-> Placed(11, 2),
+              endAlpha1              |-> Placed(13, 2),
+              token1                 |-> Placed(15, 4),
+              contractDesc           |-> LaidContractDesc29[1].value,
+              opBrokerId1            |-> Placed(47, 5),
+              fillerx1               |-> Placed(52, 1),
+              fillerOptions1         |-> Placed(53, 3),
+              fillery1               |-> Placed(56, 1),
+              orderType1             |-> Placed(57, 2),
+              orderNumber1           |-> Placed(59, 8),
+              accountNumber1         |-> Placed(67, 10),
+              bookType1              |-> Placed(77, 2),
+              buySell1               |-> Placed(79, 2),
+              disclosedVol1          |-> Placed(81, 4),
+              disclosedVolRemaining1 |-> Placed(85, 4),
+              totalVolRemaining1     |-> Placed(89, 4),
+              volume1                |-> Placed(93, 4),
+              volumeFilledToday1     |-> Placed(97, 4),
+              price1                 |-> Placed(101, 4),
+              triggerPrice1          |-> Placed(105, 4),
+              goodTillDate1          |-> Placed(109, 4),
+              entryDateTime1         |-> Placed(113, 4),
+              minFillAon1            |-> Placed(117, 4),
+              lastModified1          |-> Placed(121, 4),
+              stOrderFlags           |-> Placed(125, 2),
+              branchId1              |-> Placed(127, 2),
+              traderId1              |-> Placed(129, 4),
+              brokerId1              |-> Placed(133, 5),
+              cOrdFiller             |-> Placed(138, 24),
+              openClose1             |-> Placed(162, 1),
+              settlor1               |-> Placed(163, 12),
+              proClient1             |-> Placed(175, 2),
+              settlementPeriod1      |-> Placed(177, 2),
+              additionalOrderFlags   |-> Placed(179, 1),
+              reserved1              |-> Placed(180, 1),
+              reserved2              |-> Placed(181, 2),
+              filler17               |-> Placed(183, 1),
+              filler18               |-> Placed(184, 1),
+              nnfField               |-> Placed(185, 8),
+              mktReplay              |-> Placed(193, 8),
+              pan                    |-> Placed(201, 10),
+              algoId                 |-> Placed(211, 4),
+              secondReserved2        |-> Placed(215, 2),
+              lastActivityReference  |-> Placed(217, 8),
+              reserved52             |-> Placed(225, 52),
+              priceDiff              |-> Placed(277, 4),
+              msSpdLegInfoLeg2       |-> LaidMsSpdLegInfoLeg26[1].value,
+              msSpdLegInfoLeg3       |-> LaidMsSpdLegInfoLeg36[1].value ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 18) \o LaidContractDesc29[1].sent \o Placed(47, 234) \o LaidMsSpdLegInfoLeg26[1].sent \o LaidMsSpdLegInfoLeg36[1].sent ],
+       [ value |-> [first EXCEPT !.participantType1 = Paged(1, 1), !.filler1 = Paged(2, 1), !.competitorPeriod1 = Paged(3, 2), !.solicitorPeriod1 = Paged(5, 2), !.modCxlBy1 = Paged(7, 1), !.filler9 = Paged(8, 1), !.reasonCode1 = Paged(9, 2), !.startAlpha1 = Paged(11, 2), !.endAlpha1 = Paged(13, 2), !.token1 = Paged(15, 4), !.opBrokerId1 = Paged(47, 5), !.fillerx1 = Paged(52, 1), !.fillerOptions1 = Paged(53, 3), !.fillery1 = Paged(56, 1), !.orderType1 = Paged(57, 2), !.orderNumber1 = Paged(59, 8), !.accountNumber1 = Paged(67, 10), !.bookType1 = Paged(77, 2), !.buySell1 = Paged(79, 2), !.disclosedVol1 = Paged(81, 4), !.disclosedVolRemaining1 = Paged(85, 4), !.totalVolRemaining1 = Paged(89, 4), !.volume1 = Paged(93, 4), !.volumeFilledToday1 = Paged(97, 4), !.price1 = Paged(101, 4), !.triggerPrice1 = Paged(105, 4), !.goodTillDate1 = Paged(109, 4), !.entryDateTime1 = Paged(113, 4), !.minFillAon1 = Paged(117, 4), !.lastModified1 = Paged(121, 4), !.stOrderFlags = Paged(125, 2), !.branchId1 = Paged(127, 2), !.traderId1 = Paged(129, 4), !.brokerId1 = Paged(133, 5), !.cOrdFiller = Paged(138, 24), !.openClose1 = Paged(162, 1), !.settlor1 = Paged(163, 12), !.proClient1 = Paged(175, 2), !.settlementPeriod1 = Paged(177, 2), !.additionalOrderFlags = Paged(179, 1), !.reserved1 = Paged(180, 1), !.reserved2 = Paged(181, 2), !.filler17 = Paged(183, 1), !.filler18 = Paged(184, 1), !.nnfField = Paged(185, 8), !.mktReplay = Paged(193, 8), !.pan = Paged(201, 10), !.algoId = Paged(211, 4), !.secondReserved2 = Paged(215, 2), !.lastActivityReference = Paged(217, 8), !.reserved52 = Paged(225, 52), !.priceDiff = Paged(277, 4)],
+         sent  |-> Paged(1, 18) \o LaidContractDesc29[1].sent \o Paged(47, 234) \o LaidMsSpdLegInfoLeg26[1].sent \o LaidMsSpdLegInfoLeg36[1].sent ] >>
+
+(* Sp Order Confirmation Message writes every byte where the model places it, and reads it from there *)
+LayoutSpOrderConfirmationMessage ==
+    \A at \in DOMAIN LaidSpOrderConfirmationMessage :
+        LET laid == LaidSpOrderConfirmationMessage[at]
+            read == DecodeSpOrderConfirmationMessage(laid.sent)
+        IN  /\ EncodeSpOrderConfirmationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc32 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc32 ==
+    \A at \in DOMAIN LaidContractDesc32 :
+        LET laid == LaidContractDesc32[at]
+            read == DecodeContractDesc32(laid.sent)
+        IN  /\ EncodeContractDesc32(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc33 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc33 ==
+    \A at \in DOMAIN LaidContractDesc33 :
+        LET laid == LaidContractDesc33[at]
+            read == DecodeContractDesc33(laid.sent)
+        IN  /\ EncodeContractDesc33(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg27 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc33[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc33[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 2 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg27 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg27 :
+        LET laid == LaidMsSpdLegInfoLeg27[at]
+            read == DecodeMsSpdLegInfoLeg27(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg27(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc34 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc34 ==
+    \A at \in DOMAIN LaidContractDesc34 :
+        LET laid == LaidContractDesc34[at]
+            read == DecodeContractDesc34(laid.sent)
+        IN  /\ EncodeContractDesc34(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 3 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg37 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc34[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc34[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 3 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg37 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg37 :
+        LET laid == LaidMsSpdLegInfoLeg37[at]
+            read == DecodeMsSpdLegInfoLeg37(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg37(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Twol Order Confirmation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTwolOrderConfirmationMessage ==
+    LET first ==
+            [ participantType1       |-> Placed(1, 1),
+              filler1                |-> Placed(2, 1),
+              competitorPeriod1      |-> Placed(3, 2),
+              solicitorPeriod1       |-> Placed(5, 2),
+              modCxlBy1              |-> Placed(7, 1),
+              filler9                |-> Placed(8, 1),
+              reasonCode1            |-> Placed(9, 2),
+              startAlpha1            |-> Placed(11, 2),
+              endAlpha1              |-> Placed(13, 2),
+              token1                 |-> Placed(15, 4),
+              contractDesc           |-> LaidContractDesc32[1].value,
+              opBrokerId1            |-> Placed(47, 5),
+              fillerx1               |-> Placed(52, 1),
+              fillerOptions1         |-> Placed(53, 3),
+              fillery1               |-> Placed(56, 1),
+              orderType1             |-> Placed(57, 2),
+              orderNumber1           |-> Placed(59, 8),
+              accountNumber1         |-> Placed(67, 10),
+              bookType1              |-> Placed(77, 2),
+              buySell1               |-> Placed(79, 2),
+              disclosedVol1          |-> Placed(81, 4),
+              disclosedVolRemaining1 |-> Placed(85, 4),
+              totalVolRemaining1     |-> Placed(89, 4),
+              volume1                |-> Placed(93, 4),
+              volumeFilledToday1     |-> Placed(97, 4),
+              price1                 |-> Placed(101, 4),
+              triggerPrice1          |-> Placed(105, 4),
+              goodTillDate1          |-> Placed(109, 4),
+              entryDateTime1         |-> Placed(113, 4),
+              minFillAon1            |-> Placed(117, 4),
+              lastModified1          |-> Placed(121, 4),
+              stOrderFlags           |-> Placed(125, 2),
+              branchId1              |-> Placed(127, 2),
+              traderId1              |-> Placed(129, 4),
+              brokerId1              |-> Placed(133, 5),
+              cOrdFiller             |-> Placed(138, 24),
+              openClose1             |-> Placed(162, 1),
+              settlor1               |-> Placed(163, 12),
+              proClient1             |-> Placed(175, 2),
+              settlementPeriod1      |-> Placed(177, 2),
+              additionalOrderFlags   |-> Placed(179, 1),
+              reserved1              |-> Placed(180, 1),
+              reserved2              |-> Placed(181, 2),
+              filler17               |-> Placed(183, 1),
+              filler18               |-> Placed(184, 1),
+              nnfField               |-> Placed(185, 8),
+              mktReplay              |-> Placed(193, 8),
+              pan                    |-> Placed(201, 10),
+              algoId                 |-> Placed(211, 4),
+              secondReserved2        |-> Placed(215, 2),
+              lastActivityReference  |-> Placed(217, 8),
+              reserved52             |-> Placed(225, 52),
+              priceDiff              |-> Placed(277, 4),
+              msSpdLegInfoLeg2       |-> LaidMsSpdLegInfoLeg27[1].value,
+              msSpdLegInfoLeg3       |-> LaidMsSpdLegInfoLeg37[1].value ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 18) \o LaidContractDesc32[1].sent \o Placed(47, 234) \o LaidMsSpdLegInfoLeg27[1].sent \o LaidMsSpdLegInfoLeg37[1].sent ],
+       [ value |-> [first EXCEPT !.participantType1 = Paged(1, 1), !.filler1 = Paged(2, 1), !.competitorPeriod1 = Paged(3, 2), !.solicitorPeriod1 = Paged(5, 2), !.modCxlBy1 = Paged(7, 1), !.filler9 = Paged(8, 1), !.reasonCode1 = Paged(9, 2), !.startAlpha1 = Paged(11, 2), !.endAlpha1 = Paged(13, 2), !.token1 = Paged(15, 4), !.opBrokerId1 = Paged(47, 5), !.fillerx1 = Paged(52, 1), !.fillerOptions1 = Paged(53, 3), !.fillery1 = Paged(56, 1), !.orderType1 = Paged(57, 2), !.orderNumber1 = Paged(59, 8), !.accountNumber1 = Paged(67, 10), !.bookType1 = Paged(77, 2), !.buySell1 = Paged(79, 2), !.disclosedVol1 = Paged(81, 4), !.disclosedVolRemaining1 = Paged(85, 4), !.totalVolRemaining1 = Paged(89, 4), !.volume1 = Paged(93, 4), !.volumeFilledToday1 = Paged(97, 4), !.price1 = Paged(101, 4), !.triggerPrice1 = Paged(105, 4), !.goodTillDate1 = Paged(109, 4), !.entryDateTime1 = Paged(113, 4), !.minFillAon1 = Paged(117, 4), !.lastModified1 = Paged(121, 4), !.stOrderFlags = Paged(125, 2), !.branchId1 = Paged(127, 2), !.traderId1 = Paged(129, 4), !.brokerId1 = Paged(133, 5), !.cOrdFiller = Paged(138, 24), !.openClose1 = Paged(162, 1), !.settlor1 = Paged(163, 12), !.proClient1 = Paged(175, 2), !.settlementPeriod1 = Paged(177, 2), !.additionalOrderFlags = Paged(179, 1), !.reserved1 = Paged(180, 1), !.reserved2 = Paged(181, 2), !.filler17 = Paged(183, 1), !.filler18 = Paged(184, 1), !.nnfField = Paged(185, 8), !.mktReplay = Paged(193, 8), !.pan = Paged(201, 10), !.algoId = Paged(211, 4), !.secondReserved2 = Paged(215, 2), !.lastActivityReference = Paged(217, 8), !.reserved52 = Paged(225, 52), !.priceDiff = Paged(277, 4)],
+         sent  |-> Paged(1, 18) \o LaidContractDesc32[1].sent \o Paged(47, 234) \o LaidMsSpdLegInfoLeg27[1].sent \o LaidMsSpdLegInfoLeg37[1].sent ] >>
+
+(* Twol Order Confirmation Message writes every byte where the model places it, and reads it from there *)
+LayoutTwolOrderConfirmationMessage ==
+    \A at \in DOMAIN LaidTwolOrderConfirmationMessage :
+        LET laid == LaidTwolOrderConfirmationMessage[at]
+            read == DecodeTwolOrderConfirmationMessage(laid.sent)
+        IN  /\ EncodeTwolOrderConfirmationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc35 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc35 ==
+    \A at \in DOMAIN LaidContractDesc35 :
+        LET laid == LaidContractDesc35[at]
+            read == DecodeContractDesc35(laid.sent)
+        IN  /\ EncodeContractDesc35(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc36 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc36 ==
+    \A at \in DOMAIN LaidContractDesc36 :
+        LET laid == LaidContractDesc36[at]
+            read == DecodeContractDesc36(laid.sent)
+        IN  /\ EncodeContractDesc36(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg28 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc36[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc36[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 2 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg28 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg28 :
+        LET laid == LaidMsSpdLegInfoLeg28[at]
+            read == DecodeMsSpdLegInfoLeg28(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg28(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc37 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc37 ==
+    \A at \in DOMAIN LaidContractDesc37 :
+        LET laid == LaidContractDesc37[at]
+            read == DecodeContractDesc37(laid.sent)
+        IN  /\ EncodeContractDesc37(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 3 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg38 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc37[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc37[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 3 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg38 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg38 :
+        LET laid == LaidMsSpdLegInfoLeg38[at]
+            read == DecodeMsSpdLegInfoLeg38(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg38(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Thrl Order Confirmation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidThrlOrderConfirmationMessage ==
+    LET first ==
+            [ participantType1       |-> Placed(1, 1),
+              filler1                |-> Placed(2, 1),
+              competitorPeriod1      |-> Placed(3, 2),
+              solicitorPeriod1       |-> Placed(5, 2),
+              modCxlBy1              |-> Placed(7, 1),
+              filler9                |-> Placed(8, 1),
+              reasonCode1            |-> Placed(9, 2),
+              startAlpha1            |-> Placed(11, 2),
+              endAlpha1              |-> Placed(13, 2),
+              token1                 |-> Placed(15, 4),
+              contractDesc           |-> LaidContractDesc35[1].value,
+              opBrokerId1            |-> Placed(47, 5),
+              fillerx1               |-> Placed(52, 1),
+              fillerOptions1         |-> Placed(53, 3),
+              fillery1               |-> Placed(56, 1),
+              orderType1             |-> Placed(57, 2),
+              orderNumber1           |-> Placed(59, 8),
+              accountNumber1         |-> Placed(67, 10),
+              bookType1              |-> Placed(77, 2),
+              buySell1               |-> Placed(79, 2),
+              disclosedVol1          |-> Placed(81, 4),
+              disclosedVolRemaining1 |-> Placed(85, 4),
+              totalVolRemaining1     |-> Placed(89, 4),
+              volume1                |-> Placed(93, 4),
+              volumeFilledToday1     |-> Placed(97, 4),
+              price1                 |-> Placed(101, 4),
+              triggerPrice1          |-> Placed(105, 4),
+              goodTillDate1          |-> Placed(109, 4),
+              entryDateTime1         |-> Placed(113, 4),
+              minFillAon1            |-> Placed(117, 4),
+              lastModified1          |-> Placed(121, 4),
+              stOrderFlags           |-> Placed(125, 2),
+              branchId1              |-> Placed(127, 2),
+              traderId1              |-> Placed(129, 4),
+              brokerId1              |-> Placed(133, 5),
+              cOrdFiller             |-> Placed(138, 24),
+              openClose1             |-> Placed(162, 1),
+              settlor1               |-> Placed(163, 12),
+              proClient1             |-> Placed(175, 2),
+              settlementPeriod1      |-> Placed(177, 2),
+              additionalOrderFlags   |-> Placed(179, 1),
+              reserved1              |-> Placed(180, 1),
+              reserved2              |-> Placed(181, 2),
+              filler17               |-> Placed(183, 1),
+              filler18               |-> Placed(184, 1),
+              nnfField               |-> Placed(185, 8),
+              mktReplay              |-> Placed(193, 8),
+              pan                    |-> Placed(201, 10),
+              algoId                 |-> Placed(211, 4),
+              secondReserved2        |-> Placed(215, 2),
+              lastActivityReference  |-> Placed(217, 8),
+              reserved52             |-> Placed(225, 52),
+              priceDiff              |-> Placed(277, 4),
+              msSpdLegInfoLeg2       |-> LaidMsSpdLegInfoLeg28[1].value,
+              msSpdLegInfoLeg3       |-> LaidMsSpdLegInfoLeg38[1].value ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 18) \o LaidContractDesc35[1].sent \o Placed(47, 234) \o LaidMsSpdLegInfoLeg28[1].sent \o LaidMsSpdLegInfoLeg38[1].sent ],
+       [ value |-> [first EXCEPT !.participantType1 = Paged(1, 1), !.filler1 = Paged(2, 1), !.competitorPeriod1 = Paged(3, 2), !.solicitorPeriod1 = Paged(5, 2), !.modCxlBy1 = Paged(7, 1), !.filler9 = Paged(8, 1), !.reasonCode1 = Paged(9, 2), !.startAlpha1 = Paged(11, 2), !.endAlpha1 = Paged(13, 2), !.token1 = Paged(15, 4), !.opBrokerId1 = Paged(47, 5), !.fillerx1 = Paged(52, 1), !.fillerOptions1 = Paged(53, 3), !.fillery1 = Paged(56, 1), !.orderType1 = Paged(57, 2), !.orderNumber1 = Paged(59, 8), !.accountNumber1 = Paged(67, 10), !.bookType1 = Paged(77, 2), !.buySell1 = Paged(79, 2), !.disclosedVol1 = Paged(81, 4), !.disclosedVolRemaining1 = Paged(85, 4), !.totalVolRemaining1 = Paged(89, 4), !.volume1 = Paged(93, 4), !.volumeFilledToday1 = Paged(97, 4), !.price1 = Paged(101, 4), !.triggerPrice1 = Paged(105, 4), !.goodTillDate1 = Paged(109, 4), !.entryDateTime1 = Paged(113, 4), !.minFillAon1 = Paged(117, 4), !.lastModified1 = Paged(121, 4), !.stOrderFlags = Paged(125, 2), !.branchId1 = Paged(127, 2), !.traderId1 = Paged(129, 4), !.brokerId1 = Paged(133, 5), !.cOrdFiller = Paged(138, 24), !.openClose1 = Paged(162, 1), !.settlor1 = Paged(163, 12), !.proClient1 = Paged(175, 2), !.settlementPeriod1 = Paged(177, 2), !.additionalOrderFlags = Paged(179, 1), !.reserved1 = Paged(180, 1), !.reserved2 = Paged(181, 2), !.filler17 = Paged(183, 1), !.filler18 = Paged(184, 1), !.nnfField = Paged(185, 8), !.mktReplay = Paged(193, 8), !.pan = Paged(201, 10), !.algoId = Paged(211, 4), !.secondReserved2 = Paged(215, 2), !.lastActivityReference = Paged(217, 8), !.reserved52 = Paged(225, 52), !.priceDiff = Paged(277, 4)],
+         sent  |-> Paged(1, 18) \o LaidContractDesc35[1].sent \o Paged(47, 234) \o LaidMsSpdLegInfoLeg28[1].sent \o LaidMsSpdLegInfoLeg38[1].sent ] >>
+
+(* Thrl Order Confirmation Message writes every byte where the model places it, and reads it from there *)
+LayoutThrlOrderConfirmationMessage ==
+    \A at \in DOMAIN LaidThrlOrderConfirmationMessage :
+        LET laid == LaidThrlOrderConfirmationMessage[at]
+            read == DecodeThrlOrderConfirmationMessage(laid.sent)
+        IN  /\ EncodeThrlOrderConfirmationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc38 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc38 ==
+    \A at \in DOMAIN LaidContractDesc38 :
+        LET laid == LaidContractDesc38[at]
+            read == DecodeContractDesc38(laid.sent)
+        IN  /\ EncodeContractDesc38(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc39 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc39 ==
+    \A at \in DOMAIN LaidContractDesc39 :
+        LET laid == LaidContractDesc39[at]
+            read == DecodeContractDesc39(laid.sent)
+        IN  /\ EncodeContractDesc39(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg29 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc39[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc39[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 2 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg29 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg29 :
+        LET laid == LaidMsSpdLegInfoLeg29[at]
+            read == DecodeMsSpdLegInfoLeg29(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg29(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc40 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc40 ==
+    \A at \in DOMAIN LaidContractDesc40 :
+        LET laid == LaidContractDesc40[at]
+            read == DecodeContractDesc40(laid.sent)
+        IN  /\ EncodeContractDesc40(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 3 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg39 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc40[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc40[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 3 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg39 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg39 :
+        LET laid == LaidMsSpdLegInfoLeg39[at]
+            read == DecodeMsSpdLegInfoLeg39(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg39(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sp Order Cxl Rej Out Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSpOrderCxlRejOutMessage ==
+    LET first ==
+            [ participantType1       |-> Placed(1, 1),
+              filler1                |-> Placed(2, 1),
+              competitorPeriod1      |-> Placed(3, 2),
+              solicitorPeriod1       |-> Placed(5, 2),
+              modCxlBy1              |-> Placed(7, 1),
+              filler9                |-> Placed(8, 1),
+              reasonCode1            |-> Placed(9, 2),
+              startAlpha1            |-> Placed(11, 2),
+              endAlpha1              |-> Placed(13, 2),
+              token1                 |-> Placed(15, 4),
+              contractDesc           |-> LaidContractDesc38[1].value,
+              opBrokerId1            |-> Placed(47, 5),
+              fillerx1               |-> Placed(52, 1),
+              fillerOptions1         |-> Placed(53, 3),
+              fillery1               |-> Placed(56, 1),
+              orderType1             |-> Placed(57, 2),
+              orderNumber1           |-> Placed(59, 8),
+              accountNumber1         |-> Placed(67, 10),
+              bookType1              |-> Placed(77, 2),
+              buySell1               |-> Placed(79, 2),
+              disclosedVol1          |-> Placed(81, 4),
+              disclosedVolRemaining1 |-> Placed(85, 4),
+              totalVolRemaining1     |-> Placed(89, 4),
+              volume1                |-> Placed(93, 4),
+              volumeFilledToday1     |-> Placed(97, 4),
+              price1                 |-> Placed(101, 4),
+              triggerPrice1          |-> Placed(105, 4),
+              goodTillDate1          |-> Placed(109, 4),
+              entryDateTime1         |-> Placed(113, 4),
+              minFillAon1            |-> Placed(117, 4),
+              lastModified1          |-> Placed(121, 4),
+              stOrderFlags           |-> Placed(125, 2),
+              branchId1              |-> Placed(127, 2),
+              traderId1              |-> Placed(129, 4),
+              brokerId1              |-> Placed(133, 5),
+              cOrdFiller             |-> Placed(138, 24),
+              openClose1             |-> Placed(162, 1),
+              settlor1               |-> Placed(163, 12),
+              proClient1             |-> Placed(175, 2),
+              settlementPeriod1      |-> Placed(177, 2),
+              additionalOrderFlags   |-> Placed(179, 1),
+              reserved1              |-> Placed(180, 1),
+              reserved2              |-> Placed(181, 2),
+              filler17               |-> Placed(183, 1),
+              filler18               |-> Placed(184, 1),
+              nnfField               |-> Placed(185, 8),
+              mktReplay              |-> Placed(193, 8),
+              pan                    |-> Placed(201, 10),
+              algoId                 |-> Placed(211, 4),
+              secondReserved2        |-> Placed(215, 2),
+              lastActivityReference  |-> Placed(217, 8),
+              reserved52             |-> Placed(225, 52),
+              priceDiff              |-> Placed(277, 4),
+              msSpdLegInfoLeg2       |-> LaidMsSpdLegInfoLeg29[1].value,
+              msSpdLegInfoLeg3       |-> LaidMsSpdLegInfoLeg39[1].value ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 18) \o LaidContractDesc38[1].sent \o Placed(47, 234) \o LaidMsSpdLegInfoLeg29[1].sent \o LaidMsSpdLegInfoLeg39[1].sent ],
+       [ value |-> [first EXCEPT !.participantType1 = Paged(1, 1), !.filler1 = Paged(2, 1), !.competitorPeriod1 = Paged(3, 2), !.solicitorPeriod1 = Paged(5, 2), !.modCxlBy1 = Paged(7, 1), !.filler9 = Paged(8, 1), !.reasonCode1 = Paged(9, 2), !.startAlpha1 = Paged(11, 2), !.endAlpha1 = Paged(13, 2), !.token1 = Paged(15, 4), !.opBrokerId1 = Paged(47, 5), !.fillerx1 = Paged(52, 1), !.fillerOptions1 = Paged(53, 3), !.fillery1 = Paged(56, 1), !.orderType1 = Paged(57, 2), !.orderNumber1 = Paged(59, 8), !.accountNumber1 = Paged(67, 10), !.bookType1 = Paged(77, 2), !.buySell1 = Paged(79, 2), !.disclosedVol1 = Paged(81, 4), !.disclosedVolRemaining1 = Paged(85, 4), !.totalVolRemaining1 = Paged(89, 4), !.volume1 = Paged(93, 4), !.volumeFilledToday1 = Paged(97, 4), !.price1 = Paged(101, 4), !.triggerPrice1 = Paged(105, 4), !.goodTillDate1 = Paged(109, 4), !.entryDateTime1 = Paged(113, 4), !.minFillAon1 = Paged(117, 4), !.lastModified1 = Paged(121, 4), !.stOrderFlags = Paged(125, 2), !.branchId1 = Paged(127, 2), !.traderId1 = Paged(129, 4), !.brokerId1 = Paged(133, 5), !.cOrdFiller = Paged(138, 24), !.openClose1 = Paged(162, 1), !.settlor1 = Paged(163, 12), !.proClient1 = Paged(175, 2), !.settlementPeriod1 = Paged(177, 2), !.additionalOrderFlags = Paged(179, 1), !.reserved1 = Paged(180, 1), !.reserved2 = Paged(181, 2), !.filler17 = Paged(183, 1), !.filler18 = Paged(184, 1), !.nnfField = Paged(185, 8), !.mktReplay = Paged(193, 8), !.pan = Paged(201, 10), !.algoId = Paged(211, 4), !.secondReserved2 = Paged(215, 2), !.lastActivityReference = Paged(217, 8), !.reserved52 = Paged(225, 52), !.priceDiff = Paged(277, 4)],
+         sent  |-> Paged(1, 18) \o LaidContractDesc38[1].sent \o Paged(47, 234) \o LaidMsSpdLegInfoLeg29[1].sent \o LaidMsSpdLegInfoLeg39[1].sent ] >>
+
+(* Sp Order Cxl Rej Out Message writes every byte where the model places it, and reads it from there *)
+LayoutSpOrderCxlRejOutMessage ==
+    \A at \in DOMAIN LaidSpOrderCxlRejOutMessage :
+        LET laid == LaidSpOrderCxlRejOutMessage[at]
+            read == DecodeSpOrderCxlRejOutMessage(laid.sent)
+        IN  /\ EncodeSpOrderCxlRejOutMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc41 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc41 ==
+    \A at \in DOMAIN LaidContractDesc41 :
+        LET laid == LaidContractDesc41[at]
+            read == DecodeContractDesc41(laid.sent)
+        IN  /\ EncodeContractDesc41(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc42 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc42 ==
+    \A at \in DOMAIN LaidContractDesc42 :
+        LET laid == LaidContractDesc42[at]
+            read == DecodeContractDesc42(laid.sent)
+        IN  /\ EncodeContractDesc42(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg210 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc42[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc42[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 2 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg210 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg210 :
+        LET laid == LaidMsSpdLegInfoLeg210[at]
+            read == DecodeMsSpdLegInfoLeg210(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg210(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc43 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc43 ==
+    \A at \in DOMAIN LaidContractDesc43 :
+        LET laid == LaidContractDesc43[at]
+            read == DecodeContractDesc43(laid.sent)
+        IN  /\ EncodeContractDesc43(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 3 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg310 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc43[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc43[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 3 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg310 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg310 :
+        LET laid == LaidMsSpdLegInfoLeg310[at]
+            read == DecodeMsSpdLegInfoLeg310(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg310(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sp Order Cxl Confirmation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSpOrderCxlConfirmationMessage ==
+    LET first ==
+            [ participantType1       |-> Placed(1, 1),
+              filler1                |-> Placed(2, 1),
+              competitorPeriod1      |-> Placed(3, 2),
+              solicitorPeriod1       |-> Placed(5, 2),
+              modCxlBy1              |-> Placed(7, 1),
+              filler9                |-> Placed(8, 1),
+              reasonCode1            |-> Placed(9, 2),
+              startAlpha1            |-> Placed(11, 2),
+              endAlpha1              |-> Placed(13, 2),
+              token1                 |-> Placed(15, 4),
+              contractDesc           |-> LaidContractDesc41[1].value,
+              opBrokerId1            |-> Placed(47, 5),
+              fillerx1               |-> Placed(52, 1),
+              fillerOptions1         |-> Placed(53, 3),
+              fillery1               |-> Placed(56, 1),
+              orderType1             |-> Placed(57, 2),
+              orderNumber1           |-> Placed(59, 8),
+              accountNumber1         |-> Placed(67, 10),
+              bookType1              |-> Placed(77, 2),
+              buySell1               |-> Placed(79, 2),
+              disclosedVol1          |-> Placed(81, 4),
+              disclosedVolRemaining1 |-> Placed(85, 4),
+              totalVolRemaining1     |-> Placed(89, 4),
+              volume1                |-> Placed(93, 4),
+              volumeFilledToday1     |-> Placed(97, 4),
+              price1                 |-> Placed(101, 4),
+              triggerPrice1          |-> Placed(105, 4),
+              goodTillDate1          |-> Placed(109, 4),
+              entryDateTime1         |-> Placed(113, 4),
+              minFillAon1            |-> Placed(117, 4),
+              lastModified1          |-> Placed(121, 4),
+              stOrderFlags           |-> Placed(125, 2),
+              branchId1              |-> Placed(127, 2),
+              traderId1              |-> Placed(129, 4),
+              brokerId1              |-> Placed(133, 5),
+              cOrdFiller             |-> Placed(138, 24),
+              openClose1             |-> Placed(162, 1),
+              settlor1               |-> Placed(163, 12),
+              proClient1             |-> Placed(175, 2),
+              settlementPeriod1      |-> Placed(177, 2),
+              additionalOrderFlags   |-> Placed(179, 1),
+              reserved1              |-> Placed(180, 1),
+              reserved2              |-> Placed(181, 2),
+              filler17               |-> Placed(183, 1),
+              filler18               |-> Placed(184, 1),
+              nnfField               |-> Placed(185, 8),
+              mktReplay              |-> Placed(193, 8),
+              pan                    |-> Placed(201, 10),
+              algoId                 |-> Placed(211, 4),
+              secondReserved2        |-> Placed(215, 2),
+              lastActivityReference  |-> Placed(217, 8),
+              reserved52             |-> Placed(225, 52),
+              priceDiff              |-> Placed(277, 4),
+              msSpdLegInfoLeg2       |-> LaidMsSpdLegInfoLeg210[1].value,
+              msSpdLegInfoLeg3       |-> LaidMsSpdLegInfoLeg310[1].value ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 18) \o LaidContractDesc41[1].sent \o Placed(47, 234) \o LaidMsSpdLegInfoLeg210[1].sent \o LaidMsSpdLegInfoLeg310[1].sent ],
+       [ value |-> [first EXCEPT !.participantType1 = Paged(1, 1), !.filler1 = Paged(2, 1), !.competitorPeriod1 = Paged(3, 2), !.solicitorPeriod1 = Paged(5, 2), !.modCxlBy1 = Paged(7, 1), !.filler9 = Paged(8, 1), !.reasonCode1 = Paged(9, 2), !.startAlpha1 = Paged(11, 2), !.endAlpha1 = Paged(13, 2), !.token1 = Paged(15, 4), !.opBrokerId1 = Paged(47, 5), !.fillerx1 = Paged(52, 1), !.fillerOptions1 = Paged(53, 3), !.fillery1 = Paged(56, 1), !.orderType1 = Paged(57, 2), !.orderNumber1 = Paged(59, 8), !.accountNumber1 = Paged(67, 10), !.bookType1 = Paged(77, 2), !.buySell1 = Paged(79, 2), !.disclosedVol1 = Paged(81, 4), !.disclosedVolRemaining1 = Paged(85, 4), !.totalVolRemaining1 = Paged(89, 4), !.volume1 = Paged(93, 4), !.volumeFilledToday1 = Paged(97, 4), !.price1 = Paged(101, 4), !.triggerPrice1 = Paged(105, 4), !.goodTillDate1 = Paged(109, 4), !.entryDateTime1 = Paged(113, 4), !.minFillAon1 = Paged(117, 4), !.lastModified1 = Paged(121, 4), !.stOrderFlags = Paged(125, 2), !.branchId1 = Paged(127, 2), !.traderId1 = Paged(129, 4), !.brokerId1 = Paged(133, 5), !.cOrdFiller = Paged(138, 24), !.openClose1 = Paged(162, 1), !.settlor1 = Paged(163, 12), !.proClient1 = Paged(175, 2), !.settlementPeriod1 = Paged(177, 2), !.additionalOrderFlags = Paged(179, 1), !.reserved1 = Paged(180, 1), !.reserved2 = Paged(181, 2), !.filler17 = Paged(183, 1), !.filler18 = Paged(184, 1), !.nnfField = Paged(185, 8), !.mktReplay = Paged(193, 8), !.pan = Paged(201, 10), !.algoId = Paged(211, 4), !.secondReserved2 = Paged(215, 2), !.lastActivityReference = Paged(217, 8), !.reserved52 = Paged(225, 52), !.priceDiff = Paged(277, 4)],
+         sent  |-> Paged(1, 18) \o LaidContractDesc41[1].sent \o Paged(47, 234) \o LaidMsSpdLegInfoLeg210[1].sent \o LaidMsSpdLegInfoLeg310[1].sent ] >>
+
+(* Sp Order Cxl Confirmation Message writes every byte where the model places it, and reads it from there *)
+LayoutSpOrderCxlConfirmationMessage ==
+    \A at \in DOMAIN LaidSpOrderCxlConfirmationMessage :
+        LET laid == LaidSpOrderCxlConfirmationMessage[at]
+            read == DecodeSpOrderCxlConfirmationMessage(laid.sent)
+        IN  /\ EncodeSpOrderCxlConfirmationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc44 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc44 ==
+    \A at \in DOMAIN LaidContractDesc44 :
+        LET laid == LaidContractDesc44[at]
+            read == DecodeContractDesc44(laid.sent)
+        IN  /\ EncodeContractDesc44(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc45 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc45 ==
+    \A at \in DOMAIN LaidContractDesc45 :
+        LET laid == LaidContractDesc45[at]
+            read == DecodeContractDesc45(laid.sent)
+        IN  /\ EncodeContractDesc45(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg211 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc45[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc45[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 2 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg211 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg211 :
+        LET laid == LaidMsSpdLegInfoLeg211[at]
+            read == DecodeMsSpdLegInfoLeg211(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg211(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc46 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc46 ==
+    \A at \in DOMAIN LaidContractDesc46 :
+        LET laid == LaidContractDesc46[at]
+            read == DecodeContractDesc46(laid.sent)
+        IN  /\ EncodeContractDesc46(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 3 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg311 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc46[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc46[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 3 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg311 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg311 :
+        LET laid == LaidMsSpdLegInfoLeg311[at]
+            read == DecodeMsSpdLegInfoLeg311(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg311(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Twol Order Cxl Confirmati Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTwolOrderCxlConfirmatiMessage ==
+    LET first ==
+            [ participantType1       |-> Placed(1, 1),
+              filler1                |-> Placed(2, 1),
+              competitorPeriod1      |-> Placed(3, 2),
+              solicitorPeriod1       |-> Placed(5, 2),
+              modCxlBy1              |-> Placed(7, 1),
+              filler9                |-> Placed(8, 1),
+              reasonCode1            |-> Placed(9, 2),
+              startAlpha1            |-> Placed(11, 2),
+              endAlpha1              |-> Placed(13, 2),
+              token1                 |-> Placed(15, 4),
+              contractDesc           |-> LaidContractDesc44[1].value,
+              opBrokerId1            |-> Placed(47, 5),
+              fillerx1               |-> Placed(52, 1),
+              fillerOptions1         |-> Placed(53, 3),
+              fillery1               |-> Placed(56, 1),
+              orderType1             |-> Placed(57, 2),
+              orderNumber1           |-> Placed(59, 8),
+              accountNumber1         |-> Placed(67, 10),
+              bookType1              |-> Placed(77, 2),
+              buySell1               |-> Placed(79, 2),
+              disclosedVol1          |-> Placed(81, 4),
+              disclosedVolRemaining1 |-> Placed(85, 4),
+              totalVolRemaining1     |-> Placed(89, 4),
+              volume1                |-> Placed(93, 4),
+              volumeFilledToday1     |-> Placed(97, 4),
+              price1                 |-> Placed(101, 4),
+              triggerPrice1          |-> Placed(105, 4),
+              goodTillDate1          |-> Placed(109, 4),
+              entryDateTime1         |-> Placed(113, 4),
+              minFillAon1            |-> Placed(117, 4),
+              lastModified1          |-> Placed(121, 4),
+              stOrderFlags           |-> Placed(125, 2),
+              branchId1              |-> Placed(127, 2),
+              traderId1              |-> Placed(129, 4),
+              brokerId1              |-> Placed(133, 5),
+              cOrdFiller             |-> Placed(138, 24),
+              openClose1             |-> Placed(162, 1),
+              settlor1               |-> Placed(163, 12),
+              proClient1             |-> Placed(175, 2),
+              settlementPeriod1      |-> Placed(177, 2),
+              additionalOrderFlags   |-> Placed(179, 1),
+              reserved1              |-> Placed(180, 1),
+              reserved2              |-> Placed(181, 2),
+              filler17               |-> Placed(183, 1),
+              filler18               |-> Placed(184, 1),
+              nnfField               |-> Placed(185, 8),
+              mktReplay              |-> Placed(193, 8),
+              pan                    |-> Placed(201, 10),
+              algoId                 |-> Placed(211, 4),
+              secondReserved2        |-> Placed(215, 2),
+              lastActivityReference  |-> Placed(217, 8),
+              reserved52             |-> Placed(225, 52),
+              priceDiff              |-> Placed(277, 4),
+              msSpdLegInfoLeg2       |-> LaidMsSpdLegInfoLeg211[1].value,
+              msSpdLegInfoLeg3       |-> LaidMsSpdLegInfoLeg311[1].value ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 18) \o LaidContractDesc44[1].sent \o Placed(47, 234) \o LaidMsSpdLegInfoLeg211[1].sent \o LaidMsSpdLegInfoLeg311[1].sent ],
+       [ value |-> [first EXCEPT !.participantType1 = Paged(1, 1), !.filler1 = Paged(2, 1), !.competitorPeriod1 = Paged(3, 2), !.solicitorPeriod1 = Paged(5, 2), !.modCxlBy1 = Paged(7, 1), !.filler9 = Paged(8, 1), !.reasonCode1 = Paged(9, 2), !.startAlpha1 = Paged(11, 2), !.endAlpha1 = Paged(13, 2), !.token1 = Paged(15, 4), !.opBrokerId1 = Paged(47, 5), !.fillerx1 = Paged(52, 1), !.fillerOptions1 = Paged(53, 3), !.fillery1 = Paged(56, 1), !.orderType1 = Paged(57, 2), !.orderNumber1 = Paged(59, 8), !.accountNumber1 = Paged(67, 10), !.bookType1 = Paged(77, 2), !.buySell1 = Paged(79, 2), !.disclosedVol1 = Paged(81, 4), !.disclosedVolRemaining1 = Paged(85, 4), !.totalVolRemaining1 = Paged(89, 4), !.volume1 = Paged(93, 4), !.volumeFilledToday1 = Paged(97, 4), !.price1 = Paged(101, 4), !.triggerPrice1 = Paged(105, 4), !.goodTillDate1 = Paged(109, 4), !.entryDateTime1 = Paged(113, 4), !.minFillAon1 = Paged(117, 4), !.lastModified1 = Paged(121, 4), !.stOrderFlags = Paged(125, 2), !.branchId1 = Paged(127, 2), !.traderId1 = Paged(129, 4), !.brokerId1 = Paged(133, 5), !.cOrdFiller = Paged(138, 24), !.openClose1 = Paged(162, 1), !.settlor1 = Paged(163, 12), !.proClient1 = Paged(175, 2), !.settlementPeriod1 = Paged(177, 2), !.additionalOrderFlags = Paged(179, 1), !.reserved1 = Paged(180, 1), !.reserved2 = Paged(181, 2), !.filler17 = Paged(183, 1), !.filler18 = Paged(184, 1), !.nnfField = Paged(185, 8), !.mktReplay = Paged(193, 8), !.pan = Paged(201, 10), !.algoId = Paged(211, 4), !.secondReserved2 = Paged(215, 2), !.lastActivityReference = Paged(217, 8), !.reserved52 = Paged(225, 52), !.priceDiff = Paged(277, 4)],
+         sent  |-> Paged(1, 18) \o LaidContractDesc44[1].sent \o Paged(47, 234) \o LaidMsSpdLegInfoLeg211[1].sent \o LaidMsSpdLegInfoLeg311[1].sent ] >>
+
+(* Twol Order Cxl Confirmati Message writes every byte where the model places it, and reads it from there *)
+LayoutTwolOrderCxlConfirmatiMessage ==
+    \A at \in DOMAIN LaidTwolOrderCxlConfirmatiMessage :
+        LET laid == LaidTwolOrderCxlConfirmatiMessage[at]
+            read == DecodeTwolOrderCxlConfirmatiMessage(laid.sent)
+        IN  /\ EncodeTwolOrderCxlConfirmatiMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc47 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc47 ==
+    \A at \in DOMAIN LaidContractDesc47 :
+        LET laid == LaidContractDesc47[at]
+            read == DecodeContractDesc47(laid.sent)
+        IN  /\ EncodeContractDesc47(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc48 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc48 ==
+    \A at \in DOMAIN LaidContractDesc48 :
+        LET laid == LaidContractDesc48[at]
+            read == DecodeContractDesc48(laid.sent)
+        IN  /\ EncodeContractDesc48(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg212 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc48[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc48[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 2 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg212 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg212 :
+        LET laid == LaidMsSpdLegInfoLeg212[at]
+            read == DecodeMsSpdLegInfoLeg212(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg212(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc49 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc49 ==
+    \A at \in DOMAIN LaidContractDesc49 :
+        LET laid == LaidContractDesc49[at]
+            read == DecodeContractDesc49(laid.sent)
+        IN  /\ EncodeContractDesc49(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 3 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg312 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc49[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc49[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 3 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg312 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg312 :
+        LET laid == LaidMsSpdLegInfoLeg312[at]
+            read == DecodeMsSpdLegInfoLeg312(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg312(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Thrl Order Cxl Confirmati Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidThrlOrderCxlConfirmatiMessage ==
+    LET first ==
+            [ participantType1       |-> Placed(1, 1),
+              filler1                |-> Placed(2, 1),
+              competitorPeriod1      |-> Placed(3, 2),
+              solicitorPeriod1       |-> Placed(5, 2),
+              modCxlBy1              |-> Placed(7, 1),
+              filler9                |-> Placed(8, 1),
+              reasonCode1            |-> Placed(9, 2),
+              startAlpha1            |-> Placed(11, 2),
+              endAlpha1              |-> Placed(13, 2),
+              token1                 |-> Placed(15, 4),
+              contractDesc           |-> LaidContractDesc47[1].value,
+              opBrokerId1            |-> Placed(47, 5),
+              fillerx1               |-> Placed(52, 1),
+              fillerOptions1         |-> Placed(53, 3),
+              fillery1               |-> Placed(56, 1),
+              orderType1             |-> Placed(57, 2),
+              orderNumber1           |-> Placed(59, 8),
+              accountNumber1         |-> Placed(67, 10),
+              bookType1              |-> Placed(77, 2),
+              buySell1               |-> Placed(79, 2),
+              disclosedVol1          |-> Placed(81, 4),
+              disclosedVolRemaining1 |-> Placed(85, 4),
+              totalVolRemaining1     |-> Placed(89, 4),
+              volume1                |-> Placed(93, 4),
+              volumeFilledToday1     |-> Placed(97, 4),
+              price1                 |-> Placed(101, 4),
+              triggerPrice1          |-> Placed(105, 4),
+              goodTillDate1          |-> Placed(109, 4),
+              entryDateTime1         |-> Placed(113, 4),
+              minFillAon1            |-> Placed(117, 4),
+              lastModified1          |-> Placed(121, 4),
+              stOrderFlags           |-> Placed(125, 2),
+              branchId1              |-> Placed(127, 2),
+              traderId1              |-> Placed(129, 4),
+              brokerId1              |-> Placed(133, 5),
+              cOrdFiller             |-> Placed(138, 24),
+              openClose1             |-> Placed(162, 1),
+              settlor1               |-> Placed(163, 12),
+              proClient1             |-> Placed(175, 2),
+              settlementPeriod1      |-> Placed(177, 2),
+              additionalOrderFlags   |-> Placed(179, 1),
+              reserved1              |-> Placed(180, 1),
+              reserved2              |-> Placed(181, 2),
+              filler17               |-> Placed(183, 1),
+              filler18               |-> Placed(184, 1),
+              nnfField               |-> Placed(185, 8),
+              mktReplay              |-> Placed(193, 8),
+              pan                    |-> Placed(201, 10),
+              algoId                 |-> Placed(211, 4),
+              secondReserved2        |-> Placed(215, 2),
+              lastActivityReference  |-> Placed(217, 8),
+              reserved52             |-> Placed(225, 52),
+              priceDiff              |-> Placed(277, 4),
+              msSpdLegInfoLeg2       |-> LaidMsSpdLegInfoLeg212[1].value,
+              msSpdLegInfoLeg3       |-> LaidMsSpdLegInfoLeg312[1].value ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 18) \o LaidContractDesc47[1].sent \o Placed(47, 234) \o LaidMsSpdLegInfoLeg212[1].sent \o LaidMsSpdLegInfoLeg312[1].sent ],
+       [ value |-> [first EXCEPT !.participantType1 = Paged(1, 1), !.filler1 = Paged(2, 1), !.competitorPeriod1 = Paged(3, 2), !.solicitorPeriod1 = Paged(5, 2), !.modCxlBy1 = Paged(7, 1), !.filler9 = Paged(8, 1), !.reasonCode1 = Paged(9, 2), !.startAlpha1 = Paged(11, 2), !.endAlpha1 = Paged(13, 2), !.token1 = Paged(15, 4), !.opBrokerId1 = Paged(47, 5), !.fillerx1 = Paged(52, 1), !.fillerOptions1 = Paged(53, 3), !.fillery1 = Paged(56, 1), !.orderType1 = Paged(57, 2), !.orderNumber1 = Paged(59, 8), !.accountNumber1 = Paged(67, 10), !.bookType1 = Paged(77, 2), !.buySell1 = Paged(79, 2), !.disclosedVol1 = Paged(81, 4), !.disclosedVolRemaining1 = Paged(85, 4), !.totalVolRemaining1 = Paged(89, 4), !.volume1 = Paged(93, 4), !.volumeFilledToday1 = Paged(97, 4), !.price1 = Paged(101, 4), !.triggerPrice1 = Paged(105, 4), !.goodTillDate1 = Paged(109, 4), !.entryDateTime1 = Paged(113, 4), !.minFillAon1 = Paged(117, 4), !.lastModified1 = Paged(121, 4), !.stOrderFlags = Paged(125, 2), !.branchId1 = Paged(127, 2), !.traderId1 = Paged(129, 4), !.brokerId1 = Paged(133, 5), !.cOrdFiller = Paged(138, 24), !.openClose1 = Paged(162, 1), !.settlor1 = Paged(163, 12), !.proClient1 = Paged(175, 2), !.settlementPeriod1 = Paged(177, 2), !.additionalOrderFlags = Paged(179, 1), !.reserved1 = Paged(180, 1), !.reserved2 = Paged(181, 2), !.filler17 = Paged(183, 1), !.filler18 = Paged(184, 1), !.nnfField = Paged(185, 8), !.mktReplay = Paged(193, 8), !.pan = Paged(201, 10), !.algoId = Paged(211, 4), !.secondReserved2 = Paged(215, 2), !.lastActivityReference = Paged(217, 8), !.reserved52 = Paged(225, 52), !.priceDiff = Paged(277, 4)],
+         sent  |-> Paged(1, 18) \o LaidContractDesc47[1].sent \o Paged(47, 234) \o LaidMsSpdLegInfoLeg212[1].sent \o LaidMsSpdLegInfoLeg312[1].sent ] >>
+
+(* Thrl Order Cxl Confirmati Message writes every byte where the model places it, and reads it from there *)
+LayoutThrlOrderCxlConfirmatiMessage ==
+    \A at \in DOMAIN LaidThrlOrderCxlConfirmatiMessage :
+        LET laid == LaidThrlOrderCxlConfirmatiMessage[at]
+            read == DecodeThrlOrderCxlConfirmatiMessage(laid.sent)
+        IN  /\ EncodeThrlOrderCxlConfirmatiMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc50 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc50 ==
+    \A at \in DOMAIN LaidContractDesc50 :
+        LET laid == LaidContractDesc50[at]
+            read == DecodeContractDesc50(laid.sent)
+        IN  /\ EncodeContractDesc50(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc51 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc51 ==
+    \A at \in DOMAIN LaidContractDesc51 :
+        LET laid == LaidContractDesc51[at]
+            read == DecodeContractDesc51(laid.sent)
+        IN  /\ EncodeContractDesc51(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg213 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc51[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc51[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 2 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg213 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg213 :
+        LET laid == LaidMsSpdLegInfoLeg213[at]
+            read == DecodeMsSpdLegInfoLeg213(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg213(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc52 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc52 ==
+    \A at \in DOMAIN LaidContractDesc52 :
+        LET laid == LaidContractDesc52[at]
+            read == DecodeContractDesc52(laid.sent)
+        IN  /\ EncodeContractDesc52(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 3 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg313 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc52[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc52[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 3 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg313 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg313 :
+        LET laid == LaidMsSpdLegInfoLeg313[at]
+            read == DecodeMsSpdLegInfoLeg313(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg313(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sp Order Mod Rej Out Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSpOrderModRejOutMessage ==
+    LET first ==
+            [ participantType1       |-> Placed(1, 1),
+              filler1                |-> Placed(2, 1),
+              competitorPeriod1      |-> Placed(3, 2),
+              solicitorPeriod1       |-> Placed(5, 2),
+              modCxlBy1              |-> Placed(7, 1),
+              filler9                |-> Placed(8, 1),
+              reasonCode1            |-> Placed(9, 2),
+              startAlpha1            |-> Placed(11, 2),
+              endAlpha1              |-> Placed(13, 2),
+              token1                 |-> Placed(15, 4),
+              contractDesc           |-> LaidContractDesc50[1].value,
+              opBrokerId1            |-> Placed(47, 5),
+              fillerx1               |-> Placed(52, 1),
+              fillerOptions1         |-> Placed(53, 3),
+              fillery1               |-> Placed(56, 1),
+              orderType1             |-> Placed(57, 2),
+              orderNumber1           |-> Placed(59, 8),
+              accountNumber1         |-> Placed(67, 10),
+              bookType1              |-> Placed(77, 2),
+              buySell1               |-> Placed(79, 2),
+              disclosedVol1          |-> Placed(81, 4),
+              disclosedVolRemaining1 |-> Placed(85, 4),
+              totalVolRemaining1     |-> Placed(89, 4),
+              volume1                |-> Placed(93, 4),
+              volumeFilledToday1     |-> Placed(97, 4),
+              price1                 |-> Placed(101, 4),
+              triggerPrice1          |-> Placed(105, 4),
+              goodTillDate1          |-> Placed(109, 4),
+              entryDateTime1         |-> Placed(113, 4),
+              minFillAon1            |-> Placed(117, 4),
+              lastModified1          |-> Placed(121, 4),
+              stOrderFlags           |-> Placed(125, 2),
+              branchId1              |-> Placed(127, 2),
+              traderId1              |-> Placed(129, 4),
+              brokerId1              |-> Placed(133, 5),
+              cOrdFiller             |-> Placed(138, 24),
+              openClose1             |-> Placed(162, 1),
+              settlor1               |-> Placed(163, 12),
+              proClient1             |-> Placed(175, 2),
+              settlementPeriod1      |-> Placed(177, 2),
+              additionalOrderFlags   |-> Placed(179, 1),
+              reserved1              |-> Placed(180, 1),
+              reserved2              |-> Placed(181, 2),
+              filler17               |-> Placed(183, 1),
+              filler18               |-> Placed(184, 1),
+              nnfField               |-> Placed(185, 8),
+              mktReplay              |-> Placed(193, 8),
+              pan                    |-> Placed(201, 10),
+              algoId                 |-> Placed(211, 4),
+              secondReserved2        |-> Placed(215, 2),
+              lastActivityReference  |-> Placed(217, 8),
+              reserved52             |-> Placed(225, 52),
+              priceDiff              |-> Placed(277, 4),
+              msSpdLegInfoLeg2       |-> LaidMsSpdLegInfoLeg213[1].value,
+              msSpdLegInfoLeg3       |-> LaidMsSpdLegInfoLeg313[1].value ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 18) \o LaidContractDesc50[1].sent \o Placed(47, 234) \o LaidMsSpdLegInfoLeg213[1].sent \o LaidMsSpdLegInfoLeg313[1].sent ],
+       [ value |-> [first EXCEPT !.participantType1 = Paged(1, 1), !.filler1 = Paged(2, 1), !.competitorPeriod1 = Paged(3, 2), !.solicitorPeriod1 = Paged(5, 2), !.modCxlBy1 = Paged(7, 1), !.filler9 = Paged(8, 1), !.reasonCode1 = Paged(9, 2), !.startAlpha1 = Paged(11, 2), !.endAlpha1 = Paged(13, 2), !.token1 = Paged(15, 4), !.opBrokerId1 = Paged(47, 5), !.fillerx1 = Paged(52, 1), !.fillerOptions1 = Paged(53, 3), !.fillery1 = Paged(56, 1), !.orderType1 = Paged(57, 2), !.orderNumber1 = Paged(59, 8), !.accountNumber1 = Paged(67, 10), !.bookType1 = Paged(77, 2), !.buySell1 = Paged(79, 2), !.disclosedVol1 = Paged(81, 4), !.disclosedVolRemaining1 = Paged(85, 4), !.totalVolRemaining1 = Paged(89, 4), !.volume1 = Paged(93, 4), !.volumeFilledToday1 = Paged(97, 4), !.price1 = Paged(101, 4), !.triggerPrice1 = Paged(105, 4), !.goodTillDate1 = Paged(109, 4), !.entryDateTime1 = Paged(113, 4), !.minFillAon1 = Paged(117, 4), !.lastModified1 = Paged(121, 4), !.stOrderFlags = Paged(125, 2), !.branchId1 = Paged(127, 2), !.traderId1 = Paged(129, 4), !.brokerId1 = Paged(133, 5), !.cOrdFiller = Paged(138, 24), !.openClose1 = Paged(162, 1), !.settlor1 = Paged(163, 12), !.proClient1 = Paged(175, 2), !.settlementPeriod1 = Paged(177, 2), !.additionalOrderFlags = Paged(179, 1), !.reserved1 = Paged(180, 1), !.reserved2 = Paged(181, 2), !.filler17 = Paged(183, 1), !.filler18 = Paged(184, 1), !.nnfField = Paged(185, 8), !.mktReplay = Paged(193, 8), !.pan = Paged(201, 10), !.algoId = Paged(211, 4), !.secondReserved2 = Paged(215, 2), !.lastActivityReference = Paged(217, 8), !.reserved52 = Paged(225, 52), !.priceDiff = Paged(277, 4)],
+         sent  |-> Paged(1, 18) \o LaidContractDesc50[1].sent \o Paged(47, 234) \o LaidMsSpdLegInfoLeg213[1].sent \o LaidMsSpdLegInfoLeg313[1].sent ] >>
+
+(* Sp Order Mod Rej Out Message writes every byte where the model places it, and reads it from there *)
+LayoutSpOrderModRejOutMessage ==
+    \A at \in DOMAIN LaidSpOrderModRejOutMessage :
+        LET laid == LaidSpOrderModRejOutMessage[at]
+            read == DecodeSpOrderModRejOutMessage(laid.sent)
+        IN  /\ EncodeSpOrderModRejOutMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc53 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc53 ==
+    \A at \in DOMAIN LaidContractDesc53 :
+        LET laid == LaidContractDesc53[at]
+            read == DecodeContractDesc53(laid.sent)
+        IN  /\ EncodeContractDesc53(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc54 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc54 ==
+    \A at \in DOMAIN LaidContractDesc54 :
+        LET laid == LaidContractDesc54[at]
+            read == DecodeContractDesc54(laid.sent)
+        IN  /\ EncodeContractDesc54(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg214 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc54[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc54[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 2 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg214 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg214 :
+        LET laid == LaidMsSpdLegInfoLeg214[at]
+            read == DecodeMsSpdLegInfoLeg214(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg214(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc55 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc55 ==
+    \A at \in DOMAIN LaidContractDesc55 :
+        LET laid == LaidContractDesc55[at]
+            read == DecodeContractDesc55(laid.sent)
+        IN  /\ EncodeContractDesc55(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 3 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg314 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc55[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc55[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 3 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg314 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg314 :
+        LET laid == LaidMsSpdLegInfoLeg314[at]
+            read == DecodeMsSpdLegInfoLeg314(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg314(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sp Order Mod Con Out Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSpOrderModConOutMessage ==
+    LET first ==
+            [ participantType1       |-> Placed(1, 1),
+              filler1                |-> Placed(2, 1),
+              competitorPeriod1      |-> Placed(3, 2),
+              solicitorPeriod1       |-> Placed(5, 2),
+              modCxlBy1              |-> Placed(7, 1),
+              filler9                |-> Placed(8, 1),
+              reasonCode1            |-> Placed(9, 2),
+              startAlpha1            |-> Placed(11, 2),
+              endAlpha1              |-> Placed(13, 2),
+              token1                 |-> Placed(15, 4),
+              contractDesc           |-> LaidContractDesc53[1].value,
+              opBrokerId1            |-> Placed(47, 5),
+              fillerx1               |-> Placed(52, 1),
+              fillerOptions1         |-> Placed(53, 3),
+              fillery1               |-> Placed(56, 1),
+              orderType1             |-> Placed(57, 2),
+              orderNumber1           |-> Placed(59, 8),
+              accountNumber1         |-> Placed(67, 10),
+              bookType1              |-> Placed(77, 2),
+              buySell1               |-> Placed(79, 2),
+              disclosedVol1          |-> Placed(81, 4),
+              disclosedVolRemaining1 |-> Placed(85, 4),
+              totalVolRemaining1     |-> Placed(89, 4),
+              volume1                |-> Placed(93, 4),
+              volumeFilledToday1     |-> Placed(97, 4),
+              price1                 |-> Placed(101, 4),
+              triggerPrice1          |-> Placed(105, 4),
+              goodTillDate1          |-> Placed(109, 4),
+              entryDateTime1         |-> Placed(113, 4),
+              minFillAon1            |-> Placed(117, 4),
+              lastModified1          |-> Placed(121, 4),
+              stOrderFlags           |-> Placed(125, 2),
+              branchId1              |-> Placed(127, 2),
+              traderId1              |-> Placed(129, 4),
+              brokerId1              |-> Placed(133, 5),
+              cOrdFiller             |-> Placed(138, 24),
+              openClose1             |-> Placed(162, 1),
+              settlor1               |-> Placed(163, 12),
+              proClient1             |-> Placed(175, 2),
+              settlementPeriod1      |-> Placed(177, 2),
+              additionalOrderFlags   |-> Placed(179, 1),
+              reserved1              |-> Placed(180, 1),
+              reserved2              |-> Placed(181, 2),
+              filler17               |-> Placed(183, 1),
+              filler18               |-> Placed(184, 1),
+              nnfField               |-> Placed(185, 8),
+              mktReplay              |-> Placed(193, 8),
+              pan                    |-> Placed(201, 10),
+              algoId                 |-> Placed(211, 4),
+              secondReserved2        |-> Placed(215, 2),
+              lastActivityReference  |-> Placed(217, 8),
+              reserved52             |-> Placed(225, 52),
+              priceDiff              |-> Placed(277, 4),
+              msSpdLegInfoLeg2       |-> LaidMsSpdLegInfoLeg214[1].value,
+              msSpdLegInfoLeg3       |-> LaidMsSpdLegInfoLeg314[1].value ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 18) \o LaidContractDesc53[1].sent \o Placed(47, 234) \o LaidMsSpdLegInfoLeg214[1].sent \o LaidMsSpdLegInfoLeg314[1].sent ],
+       [ value |-> [first EXCEPT !.participantType1 = Paged(1, 1), !.filler1 = Paged(2, 1), !.competitorPeriod1 = Paged(3, 2), !.solicitorPeriod1 = Paged(5, 2), !.modCxlBy1 = Paged(7, 1), !.filler9 = Paged(8, 1), !.reasonCode1 = Paged(9, 2), !.startAlpha1 = Paged(11, 2), !.endAlpha1 = Paged(13, 2), !.token1 = Paged(15, 4), !.opBrokerId1 = Paged(47, 5), !.fillerx1 = Paged(52, 1), !.fillerOptions1 = Paged(53, 3), !.fillery1 = Paged(56, 1), !.orderType1 = Paged(57, 2), !.orderNumber1 = Paged(59, 8), !.accountNumber1 = Paged(67, 10), !.bookType1 = Paged(77, 2), !.buySell1 = Paged(79, 2), !.disclosedVol1 = Paged(81, 4), !.disclosedVolRemaining1 = Paged(85, 4), !.totalVolRemaining1 = Paged(89, 4), !.volume1 = Paged(93, 4), !.volumeFilledToday1 = Paged(97, 4), !.price1 = Paged(101, 4), !.triggerPrice1 = Paged(105, 4), !.goodTillDate1 = Paged(109, 4), !.entryDateTime1 = Paged(113, 4), !.minFillAon1 = Paged(117, 4), !.lastModified1 = Paged(121, 4), !.stOrderFlags = Paged(125, 2), !.branchId1 = Paged(127, 2), !.traderId1 = Paged(129, 4), !.brokerId1 = Paged(133, 5), !.cOrdFiller = Paged(138, 24), !.openClose1 = Paged(162, 1), !.settlor1 = Paged(163, 12), !.proClient1 = Paged(175, 2), !.settlementPeriod1 = Paged(177, 2), !.additionalOrderFlags = Paged(179, 1), !.reserved1 = Paged(180, 1), !.reserved2 = Paged(181, 2), !.filler17 = Paged(183, 1), !.filler18 = Paged(184, 1), !.nnfField = Paged(185, 8), !.mktReplay = Paged(193, 8), !.pan = Paged(201, 10), !.algoId = Paged(211, 4), !.secondReserved2 = Paged(215, 2), !.lastActivityReference = Paged(217, 8), !.reserved52 = Paged(225, 52), !.priceDiff = Paged(277, 4)],
+         sent  |-> Paged(1, 18) \o LaidContractDesc53[1].sent \o Paged(47, 234) \o LaidMsSpdLegInfoLeg214[1].sent \o LaidMsSpdLegInfoLeg314[1].sent ] >>
+
+(* Sp Order Mod Con Out Message writes every byte where the model places it, and reads it from there *)
+LayoutSpOrderModConOutMessage ==
+    \A at \in DOMAIN LaidSpOrderModConOutMessage :
+        LET laid == LaidSpOrderModConOutMessage[at]
+            read == DecodeSpOrderModConOutMessage(laid.sent)
+        IN  /\ EncodeSpOrderModConOutMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc56 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc56 ==
+    \A at \in DOMAIN LaidContractDesc56 :
+        LET laid == LaidContractDesc56[at]
+            read == DecodeContractDesc56(laid.sent)
+        IN  /\ EncodeContractDesc56(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc57 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc57 ==
+    \A at \in DOMAIN LaidContractDesc57 :
+        LET laid == LaidContractDesc57[at]
+            read == DecodeContractDesc57(laid.sent)
+        IN  /\ EncodeContractDesc57(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg215 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc57[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc57[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 2 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg215 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg215 :
+        LET laid == LaidMsSpdLegInfoLeg215[at]
+            read == DecodeMsSpdLegInfoLeg215(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg215(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc58 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc58 ==
+    \A at \in DOMAIN LaidContractDesc58 :
+        LET laid == LaidContractDesc58[at]
+            read == DecodeContractDesc58(laid.sent)
+        IN  /\ EncodeContractDesc58(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 3 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg315 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc58[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc58[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 3 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg315 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg315 :
+        LET laid == LaidMsSpdLegInfoLeg315[at]
+            read == DecodeMsSpdLegInfoLeg315(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg315(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Twol Order Error Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTwolOrderErrorMessage ==
+    LET first ==
+            [ participantType1       |-> Placed(1, 1),
+              filler1                |-> Placed(2, 1),
+              competitorPeriod1      |-> Placed(3, 2),
+              solicitorPeriod1       |-> Placed(5, 2),
+              modCxlBy1              |-> Placed(7, 1),
+              filler9                |-> Placed(8, 1),
+              reasonCode1            |-> Placed(9, 2),
+              startAlpha1            |-> Placed(11, 2),
+              endAlpha1              |-> Placed(13, 2),
+              token1                 |-> Placed(15, 4),
+              contractDesc           |-> LaidContractDesc56[1].value,
+              opBrokerId1            |-> Placed(47, 5),
+              fillerx1               |-> Placed(52, 1),
+              fillerOptions1         |-> Placed(53, 3),
+              fillery1               |-> Placed(56, 1),
+              orderType1             |-> Placed(57, 2),
+              orderNumber1           |-> Placed(59, 8),
+              accountNumber1         |-> Placed(67, 10),
+              bookType1              |-> Placed(77, 2),
+              buySell1               |-> Placed(79, 2),
+              disclosedVol1          |-> Placed(81, 4),
+              disclosedVolRemaining1 |-> Placed(85, 4),
+              totalVolRemaining1     |-> Placed(89, 4),
+              volume1                |-> Placed(93, 4),
+              volumeFilledToday1     |-> Placed(97, 4),
+              price1                 |-> Placed(101, 4),
+              triggerPrice1          |-> Placed(105, 4),
+              goodTillDate1          |-> Placed(109, 4),
+              entryDateTime1         |-> Placed(113, 4),
+              minFillAon1            |-> Placed(117, 4),
+              lastModified1          |-> Placed(121, 4),
+              stOrderFlags           |-> Placed(125, 2),
+              branchId1              |-> Placed(127, 2),
+              traderId1              |-> Placed(129, 4),
+              brokerId1              |-> Placed(133, 5),
+              cOrdFiller             |-> Placed(138, 24),
+              openClose1             |-> Placed(162, 1),
+              settlor1               |-> Placed(163, 12),
+              proClient1             |-> Placed(175, 2),
+              settlementPeriod1      |-> Placed(177, 2),
+              additionalOrderFlags   |-> Placed(179, 1),
+              reserved1              |-> Placed(180, 1),
+              reserved2              |-> Placed(181, 2),
+              filler17               |-> Placed(183, 1),
+              filler18               |-> Placed(184, 1),
+              nnfField               |-> Placed(185, 8),
+              mktReplay              |-> Placed(193, 8),
+              pan                    |-> Placed(201, 10),
+              algoId                 |-> Placed(211, 4),
+              secondReserved2        |-> Placed(215, 2),
+              lastActivityReference  |-> Placed(217, 8),
+              reserved52             |-> Placed(225, 52),
+              priceDiff              |-> Placed(277, 4),
+              msSpdLegInfoLeg2       |-> LaidMsSpdLegInfoLeg215[1].value,
+              msSpdLegInfoLeg3       |-> LaidMsSpdLegInfoLeg315[1].value ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 18) \o LaidContractDesc56[1].sent \o Placed(47, 234) \o LaidMsSpdLegInfoLeg215[1].sent \o LaidMsSpdLegInfoLeg315[1].sent ],
+       [ value |-> [first EXCEPT !.participantType1 = Paged(1, 1), !.filler1 = Paged(2, 1), !.competitorPeriod1 = Paged(3, 2), !.solicitorPeriod1 = Paged(5, 2), !.modCxlBy1 = Paged(7, 1), !.filler9 = Paged(8, 1), !.reasonCode1 = Paged(9, 2), !.startAlpha1 = Paged(11, 2), !.endAlpha1 = Paged(13, 2), !.token1 = Paged(15, 4), !.opBrokerId1 = Paged(47, 5), !.fillerx1 = Paged(52, 1), !.fillerOptions1 = Paged(53, 3), !.fillery1 = Paged(56, 1), !.orderType1 = Paged(57, 2), !.orderNumber1 = Paged(59, 8), !.accountNumber1 = Paged(67, 10), !.bookType1 = Paged(77, 2), !.buySell1 = Paged(79, 2), !.disclosedVol1 = Paged(81, 4), !.disclosedVolRemaining1 = Paged(85, 4), !.totalVolRemaining1 = Paged(89, 4), !.volume1 = Paged(93, 4), !.volumeFilledToday1 = Paged(97, 4), !.price1 = Paged(101, 4), !.triggerPrice1 = Paged(105, 4), !.goodTillDate1 = Paged(109, 4), !.entryDateTime1 = Paged(113, 4), !.minFillAon1 = Paged(117, 4), !.lastModified1 = Paged(121, 4), !.stOrderFlags = Paged(125, 2), !.branchId1 = Paged(127, 2), !.traderId1 = Paged(129, 4), !.brokerId1 = Paged(133, 5), !.cOrdFiller = Paged(138, 24), !.openClose1 = Paged(162, 1), !.settlor1 = Paged(163, 12), !.proClient1 = Paged(175, 2), !.settlementPeriod1 = Paged(177, 2), !.additionalOrderFlags = Paged(179, 1), !.reserved1 = Paged(180, 1), !.reserved2 = Paged(181, 2), !.filler17 = Paged(183, 1), !.filler18 = Paged(184, 1), !.nnfField = Paged(185, 8), !.mktReplay = Paged(193, 8), !.pan = Paged(201, 10), !.algoId = Paged(211, 4), !.secondReserved2 = Paged(215, 2), !.lastActivityReference = Paged(217, 8), !.reserved52 = Paged(225, 52), !.priceDiff = Paged(277, 4)],
+         sent  |-> Paged(1, 18) \o LaidContractDesc56[1].sent \o Paged(47, 234) \o LaidMsSpdLegInfoLeg215[1].sent \o LaidMsSpdLegInfoLeg315[1].sent ] >>
+
+(* Twol Order Error Message writes every byte where the model places it, and reads it from there *)
+LayoutTwolOrderErrorMessage ==
+    \A at \in DOMAIN LaidTwolOrderErrorMessage :
+        LET laid == LaidTwolOrderErrorMessage[at]
+            read == DecodeTwolOrderErrorMessage(laid.sent)
+        IN  /\ EncodeTwolOrderErrorMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc59 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc59 ==
+    \A at \in DOMAIN LaidContractDesc59 :
+        LET laid == LaidContractDesc59[at]
+            read == DecodeContractDesc59(laid.sent)
+        IN  /\ EncodeContractDesc59(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc60 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc60 ==
+    \A at \in DOMAIN LaidContractDesc60 :
+        LET laid == LaidContractDesc60[at]
+            read == DecodeContractDesc60(laid.sent)
+        IN  /\ EncodeContractDesc60(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg216 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc60[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc60[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 2 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg216 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg216 :
+        LET laid == LaidMsSpdLegInfoLeg216[at]
+            read == DecodeMsSpdLegInfoLeg216(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg216(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc61 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc61 ==
+    \A at \in DOMAIN LaidContractDesc61 :
+        LET laid == LaidContractDesc61[at]
+            read == DecodeContractDesc61(laid.sent)
+        IN  /\ EncodeContractDesc61(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Ms Spd Leg Info Leg 3 laid out: what each field holds, and the bytes the model sends it as *)
+LaidMsSpdLegInfoLeg316 ==
+    << [ value |-> [ token2                 |-> Placed(1, 4),
+                     contractDesc           |-> LaidContractDesc61[1].value,
+                     opBrokerId2            |-> Placed(33, 5),
+                     fillerx2               |-> Placed(38, 1),
+                     orderType2             |-> Placed(39, 2),
+                     buySell2               |-> Placed(41, 2),
+                     disclosedVol2          |-> Placed(43, 4),
+                     disclosedVolRemaining2 |-> Placed(47, 4),
+                     totalVolRemaining2     |-> Placed(51, 4),
+                     volume2                |-> Placed(55, 4),
+                     volumeFilledToday2     |-> Placed(59, 4),
+                     price2                 |-> Placed(63, 4),
+                     triggerPrice2          |-> Placed(67, 4),
+                     minFillAon2            |-> Placed(71, 4),
+                     stOrderFlags           |-> Placed(75, 2),
+                     openClose2             |-> Placed(77, 1),
+                     additionalOrderFlags   |-> Placed(78, 1),
+                     reserved1              |-> Placed(79, 1),
+                     fillerY                |-> Placed(80, 1) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc61[1].sent \o Placed(33, 48) ] >>
+
+(* Ms Spd Leg Info Leg 3 writes every byte where the model places it, and reads it from there *)
+LayoutMsSpdLegInfoLeg316 ==
+    \A at \in DOMAIN LaidMsSpdLegInfoLeg316 :
+        LET laid == LaidMsSpdLegInfoLeg316[at]
+            read == DecodeMsSpdLegInfoLeg316(laid.sent)
+        IN  /\ EncodeMsSpdLegInfoLeg316(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Thrl Order Error Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidThrlOrderErrorMessage ==
+    LET first ==
+            [ participantType1       |-> Placed(1, 1),
+              filler1                |-> Placed(2, 1),
+              competitorPeriod1      |-> Placed(3, 2),
+              solicitorPeriod1       |-> Placed(5, 2),
+              modCxlBy1              |-> Placed(7, 1),
+              filler9                |-> Placed(8, 1),
+              reasonCode1            |-> Placed(9, 2),
+              startAlpha1            |-> Placed(11, 2),
+              endAlpha1              |-> Placed(13, 2),
+              token1                 |-> Placed(15, 4),
+              contractDesc           |-> LaidContractDesc59[1].value,
+              opBrokerId1            |-> Placed(47, 5),
+              fillerx1               |-> Placed(52, 1),
+              fillerOptions1         |-> Placed(53, 3),
+              fillery1               |-> Placed(56, 1),
+              orderType1             |-> Placed(57, 2),
+              orderNumber1           |-> Placed(59, 8),
+              accountNumber1         |-> Placed(67, 10),
+              bookType1              |-> Placed(77, 2),
+              buySell1               |-> Placed(79, 2),
+              disclosedVol1          |-> Placed(81, 4),
+              disclosedVolRemaining1 |-> Placed(85, 4),
+              totalVolRemaining1     |-> Placed(89, 4),
+              volume1                |-> Placed(93, 4),
+              volumeFilledToday1     |-> Placed(97, 4),
+              price1                 |-> Placed(101, 4),
+              triggerPrice1          |-> Placed(105, 4),
+              goodTillDate1          |-> Placed(109, 4),
+              entryDateTime1         |-> Placed(113, 4),
+              minFillAon1            |-> Placed(117, 4),
+              lastModified1          |-> Placed(121, 4),
+              stOrderFlags           |-> Placed(125, 2),
+              branchId1              |-> Placed(127, 2),
+              traderId1              |-> Placed(129, 4),
+              brokerId1              |-> Placed(133, 5),
+              cOrdFiller             |-> Placed(138, 24),
+              openClose1             |-> Placed(162, 1),
+              settlor1               |-> Placed(163, 12),
+              proClient1             |-> Placed(175, 2),
+              settlementPeriod1      |-> Placed(177, 2),
+              additionalOrderFlags   |-> Placed(179, 1),
+              reserved1              |-> Placed(180, 1),
+              reserved2              |-> Placed(181, 2),
+              filler17               |-> Placed(183, 1),
+              filler18               |-> Placed(184, 1),
+              nnfField               |-> Placed(185, 8),
+              mktReplay              |-> Placed(193, 8),
+              pan                    |-> Placed(201, 10),
+              algoId                 |-> Placed(211, 4),
+              secondReserved2        |-> Placed(215, 2),
+              lastActivityReference  |-> Placed(217, 8),
+              reserved52             |-> Placed(225, 52),
+              priceDiff              |-> Placed(277, 4),
+              msSpdLegInfoLeg2       |-> LaidMsSpdLegInfoLeg216[1].value,
+              msSpdLegInfoLeg3       |-> LaidMsSpdLegInfoLeg316[1].value ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 18) \o LaidContractDesc59[1].sent \o Placed(47, 234) \o LaidMsSpdLegInfoLeg216[1].sent \o LaidMsSpdLegInfoLeg316[1].sent ],
+       [ value |-> [first EXCEPT !.participantType1 = Paged(1, 1), !.filler1 = Paged(2, 1), !.competitorPeriod1 = Paged(3, 2), !.solicitorPeriod1 = Paged(5, 2), !.modCxlBy1 = Paged(7, 1), !.filler9 = Paged(8, 1), !.reasonCode1 = Paged(9, 2), !.startAlpha1 = Paged(11, 2), !.endAlpha1 = Paged(13, 2), !.token1 = Paged(15, 4), !.opBrokerId1 = Paged(47, 5), !.fillerx1 = Paged(52, 1), !.fillerOptions1 = Paged(53, 3), !.fillery1 = Paged(56, 1), !.orderType1 = Paged(57, 2), !.orderNumber1 = Paged(59, 8), !.accountNumber1 = Paged(67, 10), !.bookType1 = Paged(77, 2), !.buySell1 = Paged(79, 2), !.disclosedVol1 = Paged(81, 4), !.disclosedVolRemaining1 = Paged(85, 4), !.totalVolRemaining1 = Paged(89, 4), !.volume1 = Paged(93, 4), !.volumeFilledToday1 = Paged(97, 4), !.price1 = Paged(101, 4), !.triggerPrice1 = Paged(105, 4), !.goodTillDate1 = Paged(109, 4), !.entryDateTime1 = Paged(113, 4), !.minFillAon1 = Paged(117, 4), !.lastModified1 = Paged(121, 4), !.stOrderFlags = Paged(125, 2), !.branchId1 = Paged(127, 2), !.traderId1 = Paged(129, 4), !.brokerId1 = Paged(133, 5), !.cOrdFiller = Paged(138, 24), !.openClose1 = Paged(162, 1), !.settlor1 = Paged(163, 12), !.proClient1 = Paged(175, 2), !.settlementPeriod1 = Paged(177, 2), !.additionalOrderFlags = Paged(179, 1), !.reserved1 = Paged(180, 1), !.reserved2 = Paged(181, 2), !.filler17 = Paged(183, 1), !.filler18 = Paged(184, 1), !.nnfField = Paged(185, 8), !.mktReplay = Paged(193, 8), !.pan = Paged(201, 10), !.algoId = Paged(211, 4), !.secondReserved2 = Paged(215, 2), !.lastActivityReference = Paged(217, 8), !.reserved52 = Paged(225, 52), !.priceDiff = Paged(277, 4)],
+         sent  |-> Paged(1, 18) \o LaidContractDesc59[1].sent \o Paged(47, 234) \o LaidMsSpdLegInfoLeg216[1].sent \o LaidMsSpdLegInfoLeg316[1].sent ] >>
+
+(* Thrl Order Error Message writes every byte where the model places it, and reads it from there *)
+LayoutThrlOrderErrorMessage ==
+    \A at \in DOMAIN LaidThrlOrderErrorMessage :
+        LET laid == LaidThrlOrderErrorMessage[at]
+            read == DecodeThrlOrderErrorMessage(laid.sent)
+        IN  /\ EncodeThrlOrderErrorMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc62 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc62 ==
+    \A at \in DOMAIN LaidContractDesc62 :
+        LET laid == LaidContractDesc62[at]
+            read == DecodeContractDesc62(laid.sent)
+        IN  /\ EncodeContractDesc62(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* On Stop Notification Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidOnStopNotificationMessage ==
+    << [ value |-> [ responseOrderNumber      |-> Placed(1, 8),
+                     brokerId                 |-> Placed(9, 5),
+                     reserved1                |-> Placed(14, 1),
+                     traderNumber             |-> Placed(15, 4),
+                     accountNumber            |-> Placed(19, 10),
+                     buySellIndicator         |-> Placed(29, 2),
+                     originalVolume           |-> Placed(31, 4),
+                     disclosedVolume          |-> Placed(35, 4),
+                     remainingVolume          |-> Placed(39, 4),
+                     disclosedVolumeRemaining |-> Placed(43, 4),
+                     price                    |-> Placed(47, 4),
+                     stOrderFlags             |-> Placed(51, 2),
+                     goodTillDate             |-> Placed(53, 4),
+                     fillNumber               |-> Placed(57, 4),
+                     fillQuantity             |-> Placed(61, 4),
+                     fillPrice                |-> Placed(65, 4),
+                     volumeFilledToday        |-> Placed(69, 4),
+                     activityType             |-> Placed(73, 2),
+                     activityTime             |-> Placed(75, 4),
+                     counterTraderOrderNumber |-> Placed(79, 8),
+                     counterBrokerId          |-> Placed(87, 5),
+                     secondReserved1          |-> Placed(92, 1),
+                     token                    |-> Placed(93, 4),
+                     contractDesc             |-> LaidContractDesc62[1].value,
+                     openClose                |-> Placed(125, 1),
+                     oldOpenClose             |-> Placed(126, 1),
+                     tradeBookType            |-> Placed(127, 1),
+                     thirdReserved1           |-> Placed(128, 1),
+                     reserved4                |-> Placed(129, 4),
+                     oldAccountNumber         |-> Placed(133, 10),
+                     participant              |-> Placed(143, 12),
+                     oldParticipant           |-> Placed(155, 12),
+                     additionalOrderFlags     |-> Placed(167, 1),
+                     fourthReserved1          |-> Placed(168, 1),
+                     fifthReserved1           |-> Placed(169, 1),
+                     sixthReserved1           |-> Placed(170, 1),
+                     pan                      |-> Placed(171, 10),
+                     oldPan                   |-> Placed(181, 10),
+                     algoId                   |-> Placed(191, 4),
+                     reserved2                |-> Placed(195, 2),
+                     lastActivityReference    |-> Placed(197, 8),
+                     reserved52               |-> Placed(205, 52) ],
+         sent  |-> Placed(1, 96) \o LaidContractDesc62[1].sent \o Placed(125, 132) ] >>
+
+(* On Stop Notification Message writes every byte where the model places it, and reads it from there *)
+LayoutOnStopNotificationMessage ==
+    \A at \in DOMAIN LaidOnStopNotificationMessage :
+        LET laid == LaidOnStopNotificationMessage[at]
+            read == DecodeOnStopNotificationMessage(laid.sent)
+        IN  /\ EncodeOnStopNotificationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc63 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc63 ==
+    \A at \in DOMAIN LaidContractDesc63 :
+        LET laid == LaidContractDesc63[at]
+            read == DecodeContractDesc63(laid.sent)
+        IN  /\ EncodeContractDesc63(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Confirmation Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeConfirmationMessage ==
+    << [ value |-> [ responseOrderNumber      |-> Placed(1, 8),
+                     brokerId                 |-> Placed(9, 5),
+                     reserved1                |-> Placed(14, 1),
+                     traderNumber             |-> Placed(15, 4),
+                     accountNumber            |-> Placed(19, 10),
+                     buySellIndicator         |-> Placed(29, 2),
+                     originalVolume           |-> Placed(31, 4),
+                     disclosedVolume          |-> Placed(35, 4),
+                     remainingVolume          |-> Placed(39, 4),
+                     disclosedVolumeRemaining |-> Placed(43, 4),
+                     price                    |-> Placed(47, 4),
+                     stOrderFlags             |-> Placed(51, 2),
+                     goodTillDate             |-> Placed(53, 4),
+                     fillNumber               |-> Placed(57, 4),
+                     fillQuantity             |-> Placed(61, 4),
+                     fillPrice                |-> Placed(65, 4),
+                     volumeFilledToday        |-> Placed(69, 4),
+                     activityType             |-> Placed(73, 2),
+                     activityTime             |-> Placed(75, 4),
+                     counterTraderOrderNumber |-> Placed(79, 8),
+                     counterBrokerId          |-> Placed(87, 5),
+                     secondReserved1          |-> Placed(92, 1),
+                     token                    |-> Placed(93, 4),
+                     contractDesc             |-> LaidContractDesc63[1].value,
+                     openClose                |-> Placed(125, 1),
+                     oldOpenClose             |-> Placed(126, 1),
+                     tradeBookType            |-> Placed(127, 1),
+                     thirdReserved1           |-> Placed(128, 1),
+                     reserved4                |-> Placed(129, 4),
+                     oldAccountNumber         |-> Placed(133, 10),
+                     participant              |-> Placed(143, 12),
+                     oldParticipant           |-> Placed(155, 12),
+                     additionalOrderFlags     |-> Placed(167, 1),
+                     fourthReserved1          |-> Placed(168, 1),
+                     fifthReserved1           |-> Placed(169, 1),
+                     sixthReserved1           |-> Placed(170, 1),
+                     pan                      |-> Placed(171, 10),
+                     oldPan                   |-> Placed(181, 10),
+                     algoId                   |-> Placed(191, 4),
+                     reserved2                |-> Placed(195, 2),
+                     lastActivityReference    |-> Placed(197, 8),
+                     reserved52               |-> Placed(205, 52) ],
+         sent  |-> Placed(1, 96) \o LaidContractDesc63[1].sent \o Placed(125, 132) ] >>
+
+(* Trade Confirmation Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeConfirmationMessage ==
+    \A at \in DOMAIN LaidTradeConfirmationMessage :
+        LET laid == LaidTradeConfirmationMessage[at]
+            read == DecodeTradeConfirmationMessage(laid.sent)
+        IN  /\ EncodeTradeConfirmationMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc64 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc64 ==
+    \A at \in DOMAIN LaidContractDesc64 :
+        LET laid == LaidContractDesc64[at]
+            read == DecodeContractDesc64(laid.sent)
+        IN  /\ EncodeContractDesc64(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Cancel Confirm Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeCancelConfirmMessage ==
+    << [ value |-> [ responseOrderNumber      |-> Placed(1, 8),
+                     brokerId                 |-> Placed(9, 5),
+                     reserved1                |-> Placed(14, 1),
+                     traderNumber             |-> Placed(15, 4),
+                     accountNumber            |-> Placed(19, 10),
+                     buySellIndicator         |-> Placed(29, 2),
+                     originalVolume           |-> Placed(31, 4),
+                     disclosedVolume          |-> Placed(35, 4),
+                     remainingVolume          |-> Placed(39, 4),
+                     disclosedVolumeRemaining |-> Placed(43, 4),
+                     price                    |-> Placed(47, 4),
+                     stOrderFlags             |-> Placed(51, 2),
+                     goodTillDate             |-> Placed(53, 4),
+                     fillNumber               |-> Placed(57, 4),
+                     fillQuantity             |-> Placed(61, 4),
+                     fillPrice                |-> Placed(65, 4),
+                     volumeFilledToday        |-> Placed(69, 4),
+                     activityType             |-> Placed(73, 2),
+                     activityTime             |-> Placed(75, 4),
+                     counterTraderOrderNumber |-> Placed(79, 8),
+                     counterBrokerId          |-> Placed(87, 5),
+                     secondReserved1          |-> Placed(92, 1),
+                     token                    |-> Placed(93, 4),
+                     contractDesc             |-> LaidContractDesc64[1].value,
+                     openClose                |-> Placed(125, 1),
+                     oldOpenClose             |-> Placed(126, 1),
+                     tradeBookType            |-> Placed(127, 1),
+                     thirdReserved1           |-> Placed(128, 1),
+                     reserved4                |-> Placed(129, 4),
+                     oldAccountNumber         |-> Placed(133, 10),
+                     participant              |-> Placed(143, 12),
+                     oldParticipant           |-> Placed(155, 12),
+                     additionalOrderFlags     |-> Placed(167, 1),
+                     fourthReserved1          |-> Placed(168, 1),
+                     fifthReserved1           |-> Placed(169, 1),
+                     sixthReserved1           |-> Placed(170, 1),
+                     pan                      |-> Placed(171, 10),
+                     oldPan                   |-> Placed(181, 10),
+                     algoId                   |-> Placed(191, 4),
+                     reserved2                |-> Placed(195, 2),
+                     lastActivityReference    |-> Placed(197, 8),
+                     reserved52               |-> Placed(205, 52) ],
+         sent  |-> Placed(1, 96) \o LaidContractDesc64[1].sent \o Placed(125, 132) ] >>
+
+(* Trade Cancel Confirm Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeCancelConfirmMessage ==
+    \A at \in DOMAIN LaidTradeCancelConfirmMessage :
+        LET laid == LaidTradeCancelConfirmMessage[at]
+            read == DecodeTradeCancelConfirmMessage(laid.sent)
+        IN  /\ EncodeTradeCancelConfirmMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc65 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc65 ==
+    \A at \in DOMAIN LaidContractDesc65 :
+        LET laid == LaidContractDesc65[at]
+            read == DecodeContractDesc65(laid.sent)
+        IN  /\ EncodeContractDesc65(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Cancel Reject Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeCancelRejectMessage ==
+    << [ value |-> [ responseOrderNumber      |-> Placed(1, 8),
+                     brokerId                 |-> Placed(9, 5),
+                     reserved1                |-> Placed(14, 1),
+                     traderNumber             |-> Placed(15, 4),
+                     accountNumber            |-> Placed(19, 10),
+                     buySellIndicator         |-> Placed(29, 2),
+                     originalVolume           |-> Placed(31, 4),
+                     disclosedVolume          |-> Placed(35, 4),
+                     remainingVolume          |-> Placed(39, 4),
+                     disclosedVolumeRemaining |-> Placed(43, 4),
+                     price                    |-> Placed(47, 4),
+                     stOrderFlags             |-> Placed(51, 2),
+                     goodTillDate             |-> Placed(53, 4),
+                     fillNumber               |-> Placed(57, 4),
+                     fillQuantity             |-> Placed(61, 4),
+                     fillPrice                |-> Placed(65, 4),
+                     volumeFilledToday        |-> Placed(69, 4),
+                     activityType             |-> Placed(73, 2),
+                     activityTime             |-> Placed(75, 4),
+                     counterTraderOrderNumber |-> Placed(79, 8),
+                     counterBrokerId          |-> Placed(87, 5),
+                     secondReserved1          |-> Placed(92, 1),
+                     token                    |-> Placed(93, 4),
+                     contractDesc             |-> LaidContractDesc65[1].value,
+                     openClose                |-> Placed(125, 1),
+                     oldOpenClose             |-> Placed(126, 1),
+                     tradeBookType            |-> Placed(127, 1),
+                     thirdReserved1           |-> Placed(128, 1),
+                     reserved4                |-> Placed(129, 4),
+                     oldAccountNumber         |-> Placed(133, 10),
+                     participant              |-> Placed(143, 12),
+                     oldParticipant           |-> Placed(155, 12),
+                     additionalOrderFlags     |-> Placed(167, 1),
+                     fourthReserved1          |-> Placed(168, 1),
+                     fifthReserved1           |-> Placed(169, 1),
+                     sixthReserved1           |-> Placed(170, 1),
+                     pan                      |-> Placed(171, 10),
+                     oldPan                   |-> Placed(181, 10),
+                     algoId                   |-> Placed(191, 4),
+                     reserved2                |-> Placed(195, 2),
+                     lastActivityReference    |-> Placed(197, 8),
+                     reserved52               |-> Placed(205, 52) ],
+         sent  |-> Placed(1, 96) \o LaidContractDesc65[1].sent \o Placed(125, 132) ] >>
+
+(* Trade Cancel Reject Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeCancelRejectMessage ==
+    \A at \in DOMAIN LaidTradeCancelRejectMessage :
+        LET laid == LaidTradeCancelRejectMessage[at]
+            read == DecodeTradeCancelRejectMessage(laid.sent)
+        IN  /\ EncodeTradeCancelRejectMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc66 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc66 ==
+    \A at \in DOMAIN LaidContractDesc66 :
+        LET laid == LaidContractDesc66[at]
+            read == DecodeContractDesc66(laid.sent)
+        IN  /\ EncodeContractDesc66(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Modify Reject Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeModifyRejectMessage ==
+    << [ value |-> [ responseOrderNumber      |-> Placed(1, 8),
+                     brokerId                 |-> Placed(9, 5),
+                     reserved1                |-> Placed(14, 1),
+                     traderNumber             |-> Placed(15, 4),
+                     accountNumber            |-> Placed(19, 10),
+                     buySellIndicator         |-> Placed(29, 2),
+                     originalVolume           |-> Placed(31, 4),
+                     disclosedVolume          |-> Placed(35, 4),
+                     remainingVolume          |-> Placed(39, 4),
+                     disclosedVolumeRemaining |-> Placed(43, 4),
+                     price                    |-> Placed(47, 4),
+                     stOrderFlags             |-> Placed(51, 2),
+                     goodTillDate             |-> Placed(53, 4),
+                     fillNumber               |-> Placed(57, 4),
+                     fillQuantity             |-> Placed(61, 4),
+                     fillPrice                |-> Placed(65, 4),
+                     volumeFilledToday        |-> Placed(69, 4),
+                     activityType             |-> Placed(73, 2),
+                     activityTime             |-> Placed(75, 4),
+                     counterTraderOrderNumber |-> Placed(79, 8),
+                     counterBrokerId          |-> Placed(87, 5),
+                     secondReserved1          |-> Placed(92, 1),
+                     token                    |-> Placed(93, 4),
+                     contractDesc             |-> LaidContractDesc66[1].value,
+                     openClose                |-> Placed(125, 1),
+                     oldOpenClose             |-> Placed(126, 1),
+                     tradeBookType            |-> Placed(127, 1),
+                     thirdReserved1           |-> Placed(128, 1),
+                     reserved4                |-> Placed(129, 4),
+                     oldAccountNumber         |-> Placed(133, 10),
+                     participant              |-> Placed(143, 12),
+                     oldParticipant           |-> Placed(155, 12),
+                     additionalOrderFlags     |-> Placed(167, 1),
+                     fourthReserved1          |-> Placed(168, 1),
+                     fifthReserved1           |-> Placed(169, 1),
+                     sixthReserved1           |-> Placed(170, 1),
+                     pan                      |-> Placed(171, 10),
+                     oldPan                   |-> Placed(181, 10),
+                     algoId                   |-> Placed(191, 4),
+                     reserved2                |-> Placed(195, 2),
+                     lastActivityReference    |-> Placed(197, 8),
+                     reserved52               |-> Placed(205, 52) ],
+         sent  |-> Placed(1, 96) \o LaidContractDesc66[1].sent \o Placed(125, 132) ] >>
+
+(* Trade Modify Reject Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeModifyRejectMessage ==
+    \A at \in DOMAIN LaidTradeModifyRejectMessage :
+        LET laid == LaidTradeModifyRejectMessage[at]
+            read == DecodeTradeModifyRejectMessage(laid.sent)
+        IN  /\ EncodeTradeModifyRejectMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc67 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc67 ==
+    \A at \in DOMAIN LaidContractDesc67 :
+        LET laid == LaidContractDesc67[at]
+            read == DecodeContractDesc67(laid.sent)
+        IN  /\ EncodeContractDesc67(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Error Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeErrorMessage ==
+    << [ value |-> [ tokenNo           |-> Placed(1, 4),
+                     contractDesc      |-> LaidContractDesc67[1].value,
+                     fillNumber        |-> Placed(33, 4),
+                     fillQuantity      |-> Placed(37, 4),
+                     fillPrice         |-> Placed(41, 4),
+                     mktType           |-> Placed(45, 1),
+                     buyOpenClose      |-> Placed(46, 1),
+                     reserved4         |-> Placed(47, 4),
+                     buyBrokerId       |-> Placed(51, 5),
+                     sellBrokerId      |-> Placed(56, 5),
+                     traderId          |-> Placed(61, 4),
+                     requestedBy       |-> Placed(65, 1),
+                     sellOpenClose     |-> Placed(66, 1),
+                     buyAccountNumber  |-> Placed(67, 10),
+                     sellAccountNumber |-> Placed(77, 10),
+                     reserved24        |-> Placed(87, 24),
+                     reserved2         |-> Placed(111, 2),
+                     secondReserved2   |-> Placed(113, 2),
+                     buyPan            |-> Placed(115, 10),
+                     sellPan           |-> Placed(125, 10),
+                     reserved60        |-> Placed(135, 60) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc67[1].sent \o Placed(33, 162) ] >>
+
+(* Trade Error Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeErrorMessage ==
+    \A at \in DOMAIN LaidTradeErrorMessage :
+        LET laid == LaidTradeErrorMessage[at]
+            read == DecodeTradeErrorMessage(laid.sent)
+        IN  /\ EncodeTradeErrorMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc68 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc68 ==
+    \A at \in DOMAIN LaidContractDesc68 :
+        LET laid == LaidContractDesc68[at]
+            read == DecodeContractDesc68(laid.sent)
+        IN  /\ EncodeContractDesc68(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Cancel Out Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeCancelOutMessage ==
+    << [ value |-> [ tokenNo           |-> Placed(1, 4),
+                     contractDesc      |-> LaidContractDesc68[1].value,
+                     fillNumber        |-> Placed(33, 4),
+                     fillQuantity      |-> Placed(37, 4),
+                     fillPrice         |-> Placed(41, 4),
+                     mktType           |-> Placed(45, 1),
+                     buyOpenClose      |-> Placed(46, 1),
+                     reserved4         |-> Placed(47, 4),
+                     buyBrokerId       |-> Placed(51, 5),
+                     sellBrokerId      |-> Placed(56, 5),
+                     traderId          |-> Placed(61, 4),
+                     requestedBy       |-> Placed(65, 1),
+                     sellOpenClose     |-> Placed(66, 1),
+                     buyAccountNumber  |-> Placed(67, 10),
+                     sellAccountNumber |-> Placed(77, 10),
+                     reserved24        |-> Placed(87, 24),
+                     reserved2         |-> Placed(111, 2),
+                     secondReserved2   |-> Placed(113, 2),
+                     buyPan            |-> Placed(115, 10),
+                     sellPan           |-> Placed(125, 10),
+                     reserved60        |-> Placed(135, 60) ],
+         sent  |-> Placed(1, 4) \o LaidContractDesc68[1].sent \o Placed(33, 162) ] >>
+
+(* Trade Cancel Out Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeCancelOutMessage ==
+    \A at \in DOMAIN LaidTradeCancelOutMessage :
+        LET laid == LaidTradeCancelOutMessage[at]
+            read == DecodeTradeCancelOutMessage(laid.sent)
+        IN  /\ EncodeTradeCancelOutMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Contract Desc laid out: what each field holds, and the bytes the model sends it as *)
+LaidContractDesc69 ==
+    << [ value |-> [ instrumentName |-> Placed(1, 6),
+                     symbol         |-> Placed(7, 10),
+                     expiryDate     |-> Placed(17, 4),
+                     strikePrice    |-> Placed(21, 4),
+                     optionType     |-> Placed(25, 2),
+                     caLevel        |-> Placed(27, 2) ],
+         sent  |-> Placed(1, 28) ] >>
+
+(* Contract Desc writes every byte where the model places it, and reads it from there *)
+LayoutContractDesc69 ==
+    \A at \in DOMAIN LaidContractDesc69 :
+        LET laid == LaidContractDesc69[at]
+            read == DecodeContractDesc69(laid.sent)
+        IN  /\ EncodeContractDesc69(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Trade Modify Confirm Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidTradeModifyConfirmMessage ==
+    << [ value |-> [ responseOrderNumber      |-> Placed(1, 8),
+                     brokerId                 |-> Placed(9, 5),
+                     reserved1                |-> Placed(14, 1),
+                     traderNumber             |-> Placed(15, 4),
+                     accountNumber            |-> Placed(19, 10),
+                     buySellIndicator         |-> Placed(29, 2),
+                     originalVolume           |-> Placed(31, 4),
+                     disclosedVolume          |-> Placed(35, 4),
+                     remainingVolume          |-> Placed(39, 4),
+                     disclosedVolumeRemaining |-> Placed(43, 4),
+                     price                    |-> Placed(47, 4),
+                     stOrderFlags             |-> Placed(51, 2),
+                     goodTillDate             |-> Placed(53, 4),
+                     fillNumber               |-> Placed(57, 4),
+                     fillQuantity             |-> Placed(61, 4),
+                     fillPrice                |-> Placed(65, 4),
+                     volumeFilledToday        |-> Placed(69, 4),
+                     activityType             |-> Placed(73, 2),
+                     activityTime             |-> Placed(75, 4),
+                     counterTraderOrderNumber |-> Placed(79, 8),
+                     counterBrokerId          |-> Placed(87, 5),
+                     secondReserved1          |-> Placed(92, 1),
+                     token                    |-> Placed(93, 4),
+                     contractDesc             |-> LaidContractDesc69[1].value,
+                     openClose                |-> Placed(125, 1),
+                     oldOpenClose             |-> Placed(126, 1),
+                     tradeBookType            |-> Placed(127, 1),
+                     thirdReserved1           |-> Placed(128, 1),
+                     reserved4                |-> Placed(129, 4),
+                     oldAccountNumber         |-> Placed(133, 10),
+                     participant              |-> Placed(143, 12),
+                     oldParticipant           |-> Placed(155, 12),
+                     additionalOrderFlags     |-> Placed(167, 1),
+                     fourthReserved1          |-> Placed(168, 1),
+                     fifthReserved1           |-> Placed(169, 1),
+                     sixthReserved1           |-> Placed(170, 1),
+                     pan                      |-> Placed(171, 10),
+                     oldPan                   |-> Placed(181, 10),
+                     algoId                   |-> Placed(191, 4),
+                     reserved2                |-> Placed(195, 2),
+                     lastActivityReference    |-> Placed(197, 8),
+                     reserved52               |-> Placed(205, 52) ],
+         sent  |-> Placed(1, 96) \o LaidContractDesc69[1].sent \o Placed(125, 132) ] >>
+
+(* Trade Modify Confirm Message writes every byte where the model places it, and reads it from there *)
+LayoutTradeModifyConfirmMessage ==
+    \A at \in DOMAIN LaidTradeModifyConfirmMessage :
+        LET laid == LaidTradeModifyConfirmMessage[at]
+            read == DecodeTradeModifyConfirmMessage(laid.sent)
+        IN  /\ EncodeTradeModifyConfirmMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sign On Request Out Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSignOnRequestOutMessage ==
+    << [ value |-> [ userId                    |-> Placed(1, 4),
+                     reserved8                 |-> Placed(5, 8),
+                     password                  |-> Placed(13, 8),
+                     secondReserved8           |-> Placed(21, 8),
+                     newPassword               |-> Placed(29, 8),
+                     traderName                |-> Placed(37, 26),
+                     lastPasswordChangeDate    |-> Placed(63, 4),
+                     brokerId                  |-> Placed(67, 5),
+                     reserved1                 |-> Placed(72, 1),
+                     branchId                  |-> Placed(73, 2),
+                     versionNumber             |-> Placed(75, 4),
+                     batch2StartTime           |-> Placed(79, 4),
+                     hostSwitchContext         |-> Placed(83, 1),
+                     colour                    |-> Placed(84, 50),
+                     secondReserved1           |-> Placed(134, 1),
+                     userType                  |-> Placed(135, 2),
+                     sequenceNumber            |-> Placed(137, 8),
+                     wsClassName               |-> Placed(145, 14),
+                     brokerStatus              |-> Placed(159, 1),
+                     showIndex                 |-> Placed(160, 1),
+                     stBrokerEligibilityPerMkt |-> Placed(161, 2),
+                     memberType                |-> Placed(163, 2),
+                     clearingStatus            |-> Placed(165, 1),
+                     brokerName                |-> Placed(166, 25),
+                     reserved16                |-> Placed(191, 16),
+                     secondReserved16          |-> Placed(207, 16),
+                     thirdReserved16           |-> Placed(223, 16) ],
+         sent  |-> Placed(1, 238) ] >>
+
+(* Sign On Request Out Message writes every byte where the model places it, and reads it from there *)
+LayoutSignOnRequestOutMessage ==
+    \A at \in DOMAIN LaidSignOnRequestOutMessage :
+        LET laid == LaidSignOnRequestOutMessage[at]
+            read == DecodeSignOnRequestOutMessage(laid.sent)
+        IN  /\ EncodeSignOnRequestOutMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Sign Off Trader Out Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSignOffTraderOutMessage ==
+    << [ value |-> [ userId                    |-> Placed(1, 4),
+                     reserved8                 |-> Placed(5, 8),
+                     password                  |-> Placed(13, 8),
+                     secondReserved8           |-> Placed(21, 8),
+                     newPassword               |-> Placed(29, 8),
+                     traderName                |-> Placed(37, 26),
+                     lastPasswordChangeDate    |-> Placed(63, 4),
+                     brokerId                  |-> Placed(67, 5),
+                     reserved1                 |-> Placed(72, 1),
+                     branchId                  |-> Placed(73, 2),
+                     versionNumber             |-> Placed(75, 4),
+                     batch2StartTime           |-> Placed(79, 4),
+                     hostSwitchContext         |-> Placed(83, 1),
+                     colour                    |-> Placed(84, 50),
+                     secondReserved1           |-> Placed(134, 1),
+                     userType                  |-> Placed(135, 2),
+                     sequenceNumber            |-> Placed(137, 8),
+                     wsClassName               |-> Placed(145, 14),
+                     brokerStatus              |-> Placed(159, 1),
+                     showIndex                 |-> Placed(160, 1),
+                     stBrokerEligibilityPerMkt |-> Placed(161, 2),
+                     memberType                |-> Placed(163, 2),
+                     clearingStatus            |-> Placed(165, 1),
+                     brokerName                |-> Placed(166, 25),
+                     reserved16                |-> Placed(191, 16),
+                     secondReserved16          |-> Placed(207, 16),
+                     thirdReserved16           |-> Placed(223, 16) ],
+         sent  |-> Placed(1, 238) ] >>
+
+(* Sign Off Trader Out Message writes every byte where the model places it, and reads it from there *)
+LayoutSignOffTraderOutMessage ==
+    \A at \in DOMAIN LaidSignOffTraderOutMessage :
+        LET laid == LaidSignOffTraderOutMessage[at]
+            read == DecodeSignOffTraderOutMessage(laid.sent)
+        IN  /\ EncodeSignOffTraderOutMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Error Response Out Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidErrorResponseOutMessage ==
+    << [ value |-> [ key          |-> Placed(1, 14),
+                     errorMessage |-> Placed(15, 128) ],
+         sent  |-> Placed(1, 142) ] >>
+
+(* Error Response Out Message writes every byte where the model places it, and reads it from there *)
+LayoutErrorResponseOutMessage ==
+    \A at \in DOMAIN LaidErrorResponseOutMessage :
+        LET laid == LaidErrorResponseOutMessage[at]
+            read == DecodeErrorResponseOutMessage(laid.sent)
+        IN  /\ EncodeErrorResponseOutMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Gr Response Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidGrResponseMessage ==
+    << [ value |-> [ boxId            |-> Placed(1, 2),
+                     brokerId         |-> Placed(3, 5),
+                     filler           |-> Placed(8, 1),
+                     ipAddress        |-> Placed(9, 16),
+                     port             |-> Placed(25, 4),
+                     sessionKey       |-> Placed(29, 8),
+                     cryptographicKey |-> Placed(37, 32),
+                     cryptographicIv  |-> Placed(69, 16) ],
+         sent  |-> Placed(1, 84) ] >>
+
+(* Gr Response Message writes every byte where the model places it, and reads it from there *)
+LayoutGrResponseMessage ==
+    \A at \in DOMAIN LaidGrResponseMessage :
+        LET laid == LaidGrResponseMessage[at]
+            read == DecodeGrResponseMessage(laid.sent)
+        IN  /\ EncodeGrResponseMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Giveup laid out: what each field holds, and the bytes the model sends it as *)
+LaidGiveup ==
+    << [ value |-> [ orderNumber          |-> Placed(1, 8),
+                     fillNumber           |-> Placed(9, 4),
+                     instrumentName       |-> Placed(13, 6),
+                     symbol               |-> Placed(19, 10),
+                     expiryDate           |-> Placed(29, 4),
+                     strikePrice          |-> Placed(33, 4),
+                     optionType           |-> Placed(37, 2),
+                     caLevel              |-> Placed(39, 2),
+                     fillVolume           |-> Placed(41, 4),
+                     fillPrice            |-> Placed(45, 4),
+                     brokerId             |-> Placed(49, 5),
+                     filler               |-> Placed(54, 1),
+                     buySell              |-> Placed(55, 2),
+                     bookType             |-> Placed(57, 2),
+                     lastModifiedDateTime |-> Placed(59, 4),
+                     initiatedByControl   |-> Placed(63, 1),
+                     openClose            |-> Placed(64, 1),
+                     reserved1            |-> Placed(65, 1),
+                     participant          |-> Placed(66, 12),
+                     giveupFlag           |-> Placed(78, 1),
+                     deleted              |-> Placed(79, 1) ],
+         sent  |-> Placed(1, 79) ] >>
+
+(* Giveup writes every byte where the model places it, and reads it from there *)
+LayoutGiveup ==
+    \A at \in DOMAIN LaidGiveup :
+        LET laid == LaidGiveup[at]
+            read == DecodeGiveup(laid.sent)
+        IN  /\ EncodeGiveup(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Giveup App Confirm Tm Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidGiveupAppConfirmTmMessage ==
+    << [ value |-> [ reasonCode |-> Placed(1, 2),
+                     giveup     |-> LaidGiveup[1].value,
+                     reserved1  |-> Placed(82, 1) ],
+         sent  |-> Placed(1, 2) \o LaidGiveup[1].sent \o Placed(82, 1) ] >>
+
+(* Giveup App Confirm Tm Message writes every byte where the model places it, and reads it from there *)
+LayoutGiveupAppConfirmTmMessage ==
+    \A at \in DOMAIN LaidGiveupAppConfirmTmMessage :
+        LET laid == LaidGiveupAppConfirmTmMessage[at]
+            read == DecodeGiveupAppConfirmTmMessage(laid.sent)
+        IN  /\ EncodeGiveupAppConfirmTmMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Giveup laid out: what each field holds, and the bytes the model sends it as *)
+LaidGiveup2 ==
+    << [ value |-> [ orderNumber          |-> Placed(1, 8),
+                     fillNumber           |-> Placed(9, 4),
+                     instrumentName       |-> Placed(13, 6),
+                     symbol               |-> Placed(19, 10),
+                     expiryDate           |-> Placed(29, 4),
+                     strikePrice          |-> Placed(33, 4),
+                     optionType           |-> Placed(37, 2),
+                     caLevel              |-> Placed(39, 2),
+                     fillVolume           |-> Placed(41, 4),
+                     fillPrice            |-> Placed(45, 4),
+                     brokerId             |-> Placed(49, 5),
+                     filler               |-> Placed(54, 1),
+                     buySell              |-> Placed(55, 2),
+                     bookType             |-> Placed(57, 2),
+                     lastModifiedDateTime |-> Placed(59, 4),
+                     initiatedByControl   |-> Placed(63, 1),
+                     openClose            |-> Placed(64, 1),
+                     reserved1            |-> Placed(65, 1),
+                     participant          |-> Placed(66, 12),
+                     giveupFlag           |-> Placed(78, 1),
+                     deleted              |-> Placed(79, 1) ],
+         sent  |-> Placed(1, 79) ] >>
+
+(* Giveup writes every byte where the model places it, and reads it from there *)
+LayoutGiveup2 ==
+    \A at \in DOMAIN LaidGiveup2 :
+        LET laid == LaidGiveup2[at]
+            read == DecodeGiveup2(laid.sent)
+        IN  /\ EncodeGiveup2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Giveup Rej Confirm Tm Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidGiveupRejConfirmTmMessage ==
+    << [ value |-> [ reasonCode |-> Placed(1, 2),
+                     giveup     |-> LaidGiveup2[1].value,
+                     reserved1  |-> Placed(82, 1) ],
+         sent  |-> Placed(1, 2) \o LaidGiveup2[1].sent \o Placed(82, 1) ] >>
+
+(* Giveup Rej Confirm Tm Message writes every byte where the model places it, and reads it from there *)
+LayoutGiveupRejConfirmTmMessage ==
+    \A at \in DOMAIN LaidGiveupRejConfirmTmMessage :
+        LET laid == LaidGiveupRejConfirmTmMessage[at]
+            read == DecodeGiveupRejConfirmTmMessage(laid.sent)
+        IN  /\ EncodeGiveupRejConfirmTmMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* User Addr Unlock Confirm Out Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidUserAddrUnlockConfirmOutMessage ==
+    << [ value |-> [ userId     |-> Placed(1, 4),
+                     reserved36 |-> Placed(5, 36) ],
+         sent  |-> Placed(1, 40) ] >>
+
+(* User Addr Unlock Confirm Out Message writes every byte where the model places it, and reads it from there *)
+LayoutUserAddrUnlockConfirmOutMessage ==
+    \A at \in DOMAIN LaidUserAddrUnlockConfirmOutMessage :
+        LET laid == LaidUserAddrUnlockConfirmOutMessage[at]
+            read == DecodeUserAddrUnlockConfirmOutMessage(laid.sent)
+        IN  /\ EncodeUserAddrUnlockConfirmOutMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* User Addr Unlock Approve Out Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidUserAddrUnlockApproveOutMessage ==
+    << [ value |-> [ userId     |-> Placed(1, 4),
+                     reserved36 |-> Placed(5, 36) ],
+         sent  |-> Placed(1, 40) ] >>
+
+(* User Addr Unlock Approve Out Message writes every byte where the model places it, and reads it from there *)
+LayoutUserAddrUnlockApproveOutMessage ==
+    \A at \in DOMAIN LaidUserAddrUnlockApproveOutMessage :
+        LET laid == LaidUserAddrUnlockApproveOutMessage[at]
+            read == DecodeUserAddrUnlockApproveOutMessage(laid.sent)
+        IN  /\ EncodeUserAddrUnlockApproveOutMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* User Addr Unlock Reject O Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidUserAddrUnlockRejectOMessage ==
+    << [ value |-> [ userId     |-> Placed(1, 4),
+                     reserved36 |-> Placed(5, 36) ],
+         sent  |-> Placed(1, 40) ] >>
+
+(* User Addr Unlock Reject O Message writes every byte where the model places it, and reads it from there *)
+LayoutUserAddrUnlockRejectOMessage ==
+    \A at \in DOMAIN LaidUserAddrUnlockRejectOMessage :
+        LET laid == LaidUserAddrUnlockRejectOMessage[at]
+            read == DecodeUserAddrUnlockRejectOMessage(laid.sent)
+        IN  /\ EncodeUserAddrUnlockRejectOMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Branch Limits 1 laid out: what each field holds, and the bytes the model sends it as *)
+LaidBranchLimits1 ==
+    << [ value |-> [ branchBuyValueLimit  |-> Placed(1, 8),
+                     branchSellValueLimit |-> Placed(9, 8),
+                     reserved16           |-> Placed(17, 16) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Branch Limits 1 writes every byte where the model places it, and reads it from there *)
+LayoutBranchLimits1 ==
+    \A at \in DOMAIN LaidBranchLimits1 :
+        LET laid == LaidBranchLimits1[at]
+            read == DecodeBranchLimits1(laid.sent)
+        IN  /\ EncodeBranchLimits1(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Branch Limits 2 laid out: what each field holds, and the bytes the model sends it as *)
+LaidBranchLimits2 ==
+    << [ value |-> [ branchBuyValueLimit  |-> Placed(1, 8),
+                     branchSellValueLimit |-> Placed(9, 8),
+                     reserved16           |-> Placed(17, 16) ],
+         sent  |-> Placed(1, 32) ] >>
+
+(* Branch Limits 2 writes every byte where the model places it, and reads it from there *)
+LayoutBranchLimits2 ==
+    \A at \in DOMAIN LaidBranchLimits2 :
+        LET laid == LaidBranchLimits2[at]
+            read == DecodeBranchLimits2(laid.sent)
+        IN  /\ EncodeBranchLimits2(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Branch Ord Val Limit Upda Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidBranchOrdValLimitUpdaMessage ==
+    << [ value |-> [ brokerId      |-> Placed(1, 5),
+                     reserved25    |-> Placed(6, 25),
+                     branchId      |-> Placed(31, 2),
+                     branchLimits1 |-> LaidBranchLimits1[1].value,
+                     branchLimits2 |-> LaidBranchLimits2[1].value ],
+         sent  |-> Placed(1, 32) \o LaidBranchLimits1[1].sent \o LaidBranchLimits2[1].sent ] >>
+
+(* Branch Ord Val Limit Upda Message writes every byte where the model places it, and reads it from there *)
+LayoutBranchOrdValLimitUpdaMessage ==
+    \A at \in DOMAIN LaidBranchOrdValLimitUpdaMessage :
+        LET laid == LaidBranchOrdValLimitUpdaMessage[at]
+            read == DecodeBranchOrdValLimitUpdaMessage(laid.sent)
+        IN  /\ EncodeBranchOrdValLimitUpdaMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Instrument User laid out: what each field holds, and the bytes the model sends it as *)
+LaidInstrumentUser ==
+    << [ value |-> [ branchBuyValueLimit         |-> Placed(1, 8),
+                     branchSellValueLimit        |-> Placed(9, 8),
+                     branchUsedBuyValueLimit     |-> Placed(17, 8),
+                     branchUsedSellValueLimit    |-> Placed(25, 8),
+                     userOrderBuyValueLimit      |-> Placed(33, 8),
+                     userOrderSellValueLimit     |-> Placed(41, 8),
+                     userOrderUsedBuyValueLimit  |-> Placed(49, 8),
+                     userOrderUsedSellValueLimit |-> Placed(57, 8) ],
+         sent  |-> Placed(1, 64) ] >>
+
+(* Instrument User writes every byte where the model places it, and reads it from there *)
+LayoutInstrumentUser ==
+    \A at \in DOMAIN LaidInstrumentUser :
+        LET laid == LaidInstrumentUser[at]
+            read == DecodeInstrumentUser(laid.sent)
+        IN  /\ EncodeInstrumentUser(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* User Order Limit Update Out Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidUserOrderLimitUpdateOutMessage ==
+    << [ value |-> [ brokerId       |-> Placed(1, 5),
+                     branchId       |-> Placed(6, 2),
+                     userName       |-> Placed(8, 25),
+                     userId         |-> Placed(33, 4),
+                     userType       |-> Placed(37, 2),
+                     instrumentUser |-> LaidInstrumentUser[1].value,
+                     reserved64     |-> Placed(103, 64) ],
+         sent  |-> Placed(1, 38) \o LaidInstrumentUser[1].sent \o Placed(103, 64) ] >>
+
+(* User Order Limit Update Out Message writes every byte where the model places it, and reads it from there *)
+LayoutUserOrderLimitUpdateOutMessage ==
+    \A at \in DOMAIN LaidUserOrderLimitUpdateOutMessage :
+        LET laid == LaidUserOrderLimitUpdateOutMessage[at]
+            read == DecodeUserOrderLimitUpdateOutMessage(laid.sent)
+        IN  /\ EncodeUserOrderLimitUpdateOutMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Dealer Limit Update Out Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidDealerLimitUpdateOutMessage ==
+    << [ value |-> [ brokerId   |-> Placed(1, 5),
+                     userId     |-> Placed(6, 4),
+                     ordQtyBuff |-> Placed(10, 8),
+                     ordValBuff |-> Placed(18, 8),
+                     reserved1  |-> Placed(26, 1) ],
+         sent  |-> Placed(1, 26) ] >>
+
+(* Dealer Limit Update Out Message writes every byte where the model places it, and reads it from there *)
+LayoutDealerLimitUpdateOutMessage ==
+    \A at \in DOMAIN LaidDealerLimitUpdateOutMessage :
+        LET laid == LaidDealerLimitUpdateOutMessage[at]
+            read == DecodeDealerLimitUpdateOutMessage(laid.sent)
+        IN  /\ EncodeDealerLimitUpdateOutMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Reset User Password Out Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidResetUserPasswordOutMessage ==
+    << [ value |-> [ userId     |-> Placed(1, 4),
+                     reserved14 |-> Placed(5, 14) ],
+         sent  |-> Placed(1, 18) ] >>
+
+(* Reset User Password Out Message writes every byte where the model places it, and reads it from there *)
+LayoutResetUserPasswordOutMessage ==
+    \A at \in DOMAIN LaidResetUserPasswordOutMessage :
+        LET laid == LaidResetUserPasswordOutMessage[at]
+            read == DecodeResetUserPasswordOutMessage(laid.sent)
+        IN  /\ EncodeResetUserPasswordOutMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Col User Status Change Out Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidColUserStatusChangeOutMessage ==
+    << [ value |-> [ userId     |-> Placed(1, 4),
+                     colUserBit |-> Placed(5, 1),
+                     reserved1  |-> Placed(6, 1) ],
+         sent  |-> Placed(1, 6) ] >>
+
+(* Col User Status Change Out Message writes every byte where the model places it, and reads it from there *)
+LayoutColUserStatusChangeOutMessage ==
+    \A at \in DOMAIN LaidColUserStatusChangeOutMessage :
+        LET laid == LaidColUserStatusChangeOutMessage[at]
+            read == DecodeColUserStatusChangeOutMessage(laid.sent)
+        IN  /\ EncodeColUserStatusChangeOutMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Spd Ord Limit Update Out Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSpdOrdLimitUpdateOutMessage ==
+    << [ value |-> [ brokerId      |-> Placed(1, 5),
+                     userId        |-> Placed(6, 4),
+                     spdOrdQtyBuff |-> Placed(10, 8),
+                     spdOrdValBuff |-> Placed(18, 8),
+                     reserved1     |-> Placed(26, 1) ],
+         sent  |-> Placed(1, 26) ] >>
+
+(* Spd Ord Limit Update Out Message writes every byte where the model places it, and reads it from there *)
+LayoutSpdOrdLimitUpdateOutMessage ==
+    \A at \in DOMAIN LaidSpdOrdLimitUpdateOutMessage :
+        LET laid == LaidSpdOrdLimitUpdateOutMessage[at]
+            read == DecodeSpdOrdLimitUpdateOutMessage(laid.sent)
+        IN  /\ EncodeSpdOrdLimitUpdateOutMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Update Localdb Header Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidUpdateLocaldbHeaderMessage ==
+    << [ value |-> [ reserved2 |-> Placed(1, 2) ],
+         sent  |-> Placed(1, 2) ] >>
+
+(* Update Localdb Header Message writes every byte where the model places it, and reads it from there *)
+LayoutUpdateLocaldbHeaderMessage ==
+    \A at \in DOMAIN LaidUpdateLocaldbHeaderMessage :
+        LET laid == LaidUpdateLocaldbHeaderMessage[at]
+            read == DecodeUpdateLocaldbHeaderMessage(laid.sent)
+        IN  /\ EncodeUpdateLocaldbHeaderMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Update Localdb Trailer Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidUpdateLocaldbTrailerMessage ==
+    << [ value |-> [ reserved2 |-> Placed(1, 2) ],
+         sent  |-> Placed(1, 2) ] >>
+
+(* Update Localdb Trailer Message writes every byte where the model places it, and reads it from there *)
+LayoutUpdateLocaldbTrailerMessage ==
+    \A at \in DOMAIN LaidUpdateLocaldbTrailerMessage :
+        LET laid == LaidUpdateLocaldbTrailerMessage[at]
+            read == DecodeUpdateLocaldbTrailerMessage(laid.sent)
+        IN  /\ EncodeUpdateLocaldbTrailerMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Asset Details laid out: what each field holds, and the bytes the model sends it as *)
+LaidAssetDetails ==
+    << [ value |-> [ assetName           |-> Placed(1, 10),
+                     precision           |-> Placed(11, 1),
+                     reserved1           |-> Placed(12, 1),
+                     volatility          |-> Placed(13, 4),
+                     token               |-> Placed(17, 4),
+                     multiplier          |-> Placed(21, 4),
+                     foreignInterestRate |-> Placed(25, 2) ],
+         sent  |-> Placed(1, 26) ] >>
+
+(* Asset Details writes every byte where the model places it, and reads it from there *)
+LayoutAssetDetails ==
+    \A at \in DOMAIN LaidAssetDetails :
+        LET laid == LaidAssetDetails[at]
+            read == DecodeAssetDetails(laid.sent)
+        IN  /\ EncodeAssetDetails(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Bcast Asset Mstr Chg Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidBcastAssetMstrChgMessage ==
+    LET first ==
+            [ noOfRecords  |-> Placed(1, 2),
+              assetDetails |-> LaidAssetDetails[1].value,
+              reserved364  |-> Placed(29, 364) ]
+    IN
+    << [ value |-> first,
+         sent  |-> Placed(1, 2) \o LaidAssetDetails[1].sent \o Placed(29, 364) ],
+       [ value |-> [first EXCEPT !.noOfRecords = Paged(1, 2), !.reserved364 = Paged(29, 364)],
+         sent  |-> Paged(1, 2) \o LaidAssetDetails[1].sent \o Paged(29, 364) ] >>
+
+(* Bcast Asset Mstr Chg Message writes every byte where the model places it, and reads it from there *)
+LayoutBcastAssetMstrChgMessage ==
+    \A at \in DOMAIN LaidBcastAssetMstrChgMessage :
+        LET laid == LaidBcastAssetMstrChgMessage[at]
+            read == DecodeBcastAssetMstrChgMessage(laid.sent)
+        IN  /\ EncodeBcastAssetMstrChgMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Box Sign On Request Out Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidBoxSignOnRequestOutMessage ==
+    << [ value |-> [ boxId      |-> Placed(1, 2),
+                     reserved10 |-> Placed(3, 10) ],
+         sent  |-> Placed(1, 12) ] >>
+
+(* Box Sign On Request Out Message writes every byte where the model places it, and reads it from there *)
+LayoutBoxSignOnRequestOutMessage ==
+    \A at \in DOMAIN LaidBoxSignOnRequestOutMessage :
+        LET laid == LaidBoxSignOnRequestOutMessage[at]
+            read == DecodeBoxSignOnRequestOutMessage(laid.sent)
+        IN  /\ EncodeBoxSignOnRequestOutMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Box Sign Off Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidBoxSignOffMessage ==
+    << [ value |-> [ boxId |-> Placed(1, 2) ],
+         sent  |-> Placed(1, 2) ] >>
+
+(* Box Sign Off Message writes every byte where the model places it, and reads it from there *)
+LayoutBoxSignOffMessage ==
+    \A at \in DOMAIN LaidBoxSignOffMessage :
+        LET laid == LaidBoxSignOffMessage[at]
+            read == DecodeBoxSignOffMessage(laid.sent)
+        IN  /\ EncodeBoxSignOffMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Secure Box Registration Re Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidSecureBoxRegistrationReMessage ==
+    << [ value |-> [ boxId |-> Placed(1, 2) ],
+         sent  |-> Placed(1, 2) ] >>
+
+(* Secure Box Registration Re Message writes every byte where the model places it, and reads it from there *)
+LayoutSecureBoxRegistrationReMessage ==
+    \A at \in DOMAIN LaidSecureBoxRegistrationReMessage :
+        LET laid == LaidSecureBoxRegistrationReMessage[at]
+            read == DecodeSecureBoxRegistrationReMessage(laid.sent)
+        IN  /\ EncodeSecureBoxRegistrationReMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerMessage ==
+    LET first ==
+            [ logTime              |-> Placed(3, 4),
+              alphaChar            |-> Placed(7, 2),
+              traderId             |-> Placed(9, 4),
+              errorCode            |-> Placed(13, 2),
+              headerTimestamp      |-> Placed(15, 8),
+              timeStamp1           |-> Placed(23, 8),
+              timeStamp2           |-> Placed(31, 8),
+              serverMessagePayload |-> [tag |-> SystemInformationOutMessageCode, body |-> LaidSystemInformationOutMessage[1].value] ]
+    IN
+    << [ value |-> first,
+         sent  |-> <<6, 65>> \o Placed(3, 36) \o <<0, 106>> \o LaidSystemInformationOutMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> PartialSystemInformationMessageCode, body |-> LaidPartialSystemInformationMessage[1].value]],
+         sent  |-> <<28, 153>> \o Placed(3, 36) \o <<0, 106>> \o LaidPartialSystemInformationMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> OpenOrderReportMessageCode, body |-> LaidOpenOrderReportMessage[1].value]],
+         sent  |-> <<7, 29>> \o Placed(3, 36) \o <<0, 108>> \o LaidOpenOrderReportMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> SpreadOrderLogReportMessageCode, body |-> LaidSpreadOrderLogReportMessage[1].value]],
+         sent  |-> <<7, 200>> \o Placed(3, 36) \o <<0, 108>> \o LaidSpreadOrderLogReportMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> SpreadTradeReportMessageCode, body |-> LaidSpreadTradeReportMessage[1].value]],
+         sent  |-> <<7, 201>> \o Placed(3, 36) \o <<0, 108>> \o LaidSpreadTradeReportMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> BoardLotOutMessageCode, body |-> LaidBoardLotOutMessage[1].value]],
+         sent  |-> <<7, 209>> \o Placed(3, 36) \o <<1, 60>> \o LaidBoardLotOutMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> NegOrderToBlMessageCode, body |-> LaidNegOrderToBlMessage[1].value]],
+         sent  |-> <<7, 216>> \o Placed(3, 36) \o <<1, 60>> \o LaidNegOrderToBlMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> OrderModOutMessageCode, body |-> LaidOrderModOutMessage[1].value]],
+         sent  |-> <<7, 249>> \o Placed(3, 36) \o <<1, 60>> \o LaidOrderModOutMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> OrderModRejectMessageCode, body |-> LaidOrderModRejectMessage[1].value]],
+         sent  |-> <<7, 250>> \o Placed(3, 36) \o <<1, 60>> \o LaidOrderModRejectMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> OrderCancelOutMessageCode, body |-> LaidOrderCancelOutMessage[1].value]],
+         sent  |-> <<8, 23>> \o Placed(3, 36) \o <<1, 60>> \o LaidOrderCancelOutMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> OrderCancelRejectMessageCode, body |-> LaidOrderCancelRejectMessage[1].value]],
+         sent  |-> <<8, 24>> \o Placed(3, 36) \o <<1, 60>> \o LaidOrderCancelRejectMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> OrderConfirmationMessageCode, body |-> LaidOrderConfirmationMessage[1].value]],
+         sent  |-> <<8, 25>> \o Placed(3, 36) \o <<1, 60>> \o LaidOrderConfirmationMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> OrderModConfirmationMessageCode, body |-> LaidOrderModConfirmationMessage[1].value]],
+         sent  |-> <<8, 26>> \o Placed(3, 36) \o <<1, 60>> \o LaidOrderModConfirmationMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> OrderCancelConfirmationMessageCode, body |-> LaidOrderCancelConfirmationMessage[1].value]],
+         sent  |-> <<8, 27>> \o Placed(3, 36) \o <<1, 60>> \o LaidOrderCancelConfirmationMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> CancelNegOrderMessageCode, body |-> LaidCancelNegOrderMessage[1].value]],
+         sent  |-> <<8, 28>> \o Placed(3, 36) \o <<1, 60>> \o LaidCancelNegOrderMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> FreezeToControlMessageCode, body |-> LaidFreezeToControlMessage[1].value]],
+         sent  |-> <<8, 122>> \o Placed(3, 36) \o <<1, 60>> \o LaidFreezeToControlMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> OrderErrorMessageCode, body |-> LaidOrderErrorMessage[1].value]],
+         sent  |-> <<8, 183>> \o Placed(3, 36) \o <<1, 60>> \o LaidOrderErrorMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> BatchOrderCancelMessageCode, body |-> LaidBatchOrderCancelMessage[1].value]],
+         sent  |-> <<35, 42>> \o Placed(3, 36) \o <<1, 60>> \o LaidBatchOrderCancelMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> SpBoardLotOutMessageCode, body |-> LaidSpBoardLotOutMessage[1].value]],
+         sent  |-> <<8, 53>> \o Placed(3, 36) \o <<1, 224>> \o LaidSpBoardLotOutMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> TwolBoardLotOutMessageCode, body |-> LaidTwolBoardLotOutMessage[1].value]],
+         sent  |-> <<8, 55>> \o Placed(3, 36) \o <<1, 224>> \o LaidTwolBoardLotOutMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> ThrlBoardLotOutMessageCode, body |-> LaidThrlBoardLotOutMessage[1].value]],
+         sent  |-> <<8, 57>> \o Placed(3, 36) \o <<1, 224>> \o LaidThrlBoardLotOutMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> SpOrderCancelOutMessageCode, body |-> LaidSpOrderCancelOutMessage[1].value]],
+         sent  |-> <<8, 59>> \o Placed(3, 36) \o <<1, 224>> \o LaidSpOrderCancelOutMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> SpOrderModOutMessageCode, body |-> LaidSpOrderModOutMessage[1].value]],
+         sent  |-> <<8, 71>> \o Placed(3, 36) \o <<1, 224>> \o LaidSpOrderModOutMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> SpOrderConfirmationMessageCode, body |-> LaidSpOrderConfirmationMessage[1].value]],
+         sent  |-> <<8, 76>> \o Placed(3, 36) \o <<1, 224>> \o LaidSpOrderConfirmationMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> TwolOrderConfirmationMessageCode, body |-> LaidTwolOrderConfirmationMessage[1].value]],
+         sent  |-> <<8, 77>> \o Placed(3, 36) \o <<1, 224>> \o LaidTwolOrderConfirmationMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> ThrlOrderConfirmationMessageCode, body |-> LaidThrlOrderConfirmationMessage[1].value]],
+         sent  |-> <<8, 78>> \o Placed(3, 36) \o <<1, 224>> \o LaidThrlOrderConfirmationMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> SpOrderCxlRejOutMessageCode, body |-> LaidSpOrderCxlRejOutMessage[1].value]],
+         sent  |-> <<8, 79>> \o Placed(3, 36) \o <<1, 224>> \o LaidSpOrderCxlRejOutMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> SpOrderCxlConfirmationMessageCode, body |-> LaidSpOrderCxlConfirmationMessage[1].value]],
+         sent  |-> <<8, 82>> \o Placed(3, 36) \o <<1, 224>> \o LaidSpOrderCxlConfirmationMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> TwolOrderCxlConfirmatiMessageCode, body |-> LaidTwolOrderCxlConfirmatiMessage[1].value]],
+         sent  |-> <<8, 83>> \o Placed(3, 36) \o <<1, 224>> \o LaidTwolOrderCxlConfirmatiMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> ThrlOrderCxlConfirmatiMessageCode, body |-> LaidThrlOrderCxlConfirmatiMessage[1].value]],
+         sent  |-> <<8, 84>> \o Placed(3, 36) \o <<1, 224>> \o LaidThrlOrderCxlConfirmatiMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> SpOrderModRejOutMessageCode, body |-> LaidSpOrderModRejOutMessage[1].value]],
+         sent  |-> <<8, 85>> \o Placed(3, 36) \o <<1, 224>> \o LaidSpOrderModRejOutMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> SpOrderModConOutMessageCode, body |-> LaidSpOrderModConOutMessage[1].value]],
+         sent  |-> <<8, 88>> \o Placed(3, 36) \o <<1, 224>> \o LaidSpOrderModConOutMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> TwolOrderErrorMessageCode, body |-> LaidTwolOrderErrorMessage[1].value]],
+         sent  |-> <<8, 107>> \o Placed(3, 36) \o <<1, 224>> \o LaidTwolOrderErrorMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> ThrlOrderErrorMessageCode, body |-> LaidThrlOrderErrorMessage[1].value]],
+         sent  |-> <<8, 108>> \o Placed(3, 36) \o <<1, 224>> \o LaidThrlOrderErrorMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> OnStopNotificationMessageCode, body |-> LaidOnStopNotificationMessage[1].value]],
+         sent  |-> <<8, 164>> \o Placed(3, 36) \o <<1, 40>> \o LaidOnStopNotificationMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> TradeConfirmationMessageCode, body |-> LaidTradeConfirmationMessage[1].value]],
+         sent  |-> <<8, 174>> \o Placed(3, 36) \o <<1, 40>> \o LaidTradeConfirmationMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> TradeCancelConfirmMessageCode, body |-> LaidTradeCancelConfirmMessage[1].value]],
+         sent  |-> <<8, 234>> \o Placed(3, 36) \o <<1, 40>> \o LaidTradeCancelConfirmMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> TradeCancelRejectMessageCode, body |-> LaidTradeCancelRejectMessage[1].value]],
+         sent  |-> <<8, 238>> \o Placed(3, 36) \o <<1, 40>> \o LaidTradeCancelRejectMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> TradeModifyRejectMessageCode, body |-> LaidTradeModifyRejectMessage[1].value]],
+         sent  |-> <<8, 240>> \o Placed(3, 36) \o <<1, 40>> \o LaidTradeModifyRejectMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> TradeErrorMessageCode, body |-> LaidTradeErrorMessage[1].value]],
+         sent  |-> <<8, 175>> \o Placed(3, 36) \o <<0, 234>> \o LaidTradeErrorMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> TradeCancelOutMessageCode, body |-> LaidTradeCancelOutMessage[1].value]],
+         sent  |-> <<21, 65>> \o Placed(3, 36) \o <<0, 234>> \o LaidTradeCancelOutMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> TradeModifyConfirmMessageCode, body |-> LaidTradeModifyConfirmMessage[1].value]],
+         sent  |-> <<8, 239>> \o Placed(3, 36) \o <<1, 40>> \o LaidTradeModifyConfirmMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> SignOnRequestOutMessageCode, body |-> LaidSignOnRequestOutMessage[1].value]],
+         sent  |-> <<8, 253>> \o Placed(3, 36) \o <<1, 22>> \o LaidSignOnRequestOutMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> SignOffTraderOutMessageCode, body |-> LaidSignOffTraderOutMessage[1].value]],
+         sent  |-> <<21, 209>> \o Placed(3, 36) \o <<1, 22>> \o LaidSignOffTraderOutMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> ErrorResponseOutMessageCode, body |-> LaidErrorResponseOutMessage[1].value]],
+         sent  |-> <<8, 254>> \o Placed(3, 36) \o <<0, 182>> \o LaidErrorResponseOutMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> GrResponseMessageCode, body |-> LaidGrResponseMessage[1].value]],
+         sent  |-> <<9, 97>> \o Placed(3, 36) \o <<0, 124>> \o LaidGrResponseMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> GiveupAppConfirmTmMessageCode, body |-> LaidGiveupAppConfirmTmMessage[1].value]],
+         sent  |-> <<17, 154>> \o Placed(3, 36) \o <<0, 122>> \o LaidGiveupAppConfirmTmMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> GiveupRejConfirmTmMessageCode, body |-> LaidGiveupRejConfirmTmMessage[1].value]],
+         sent  |-> <<17, 155>> \o Placed(3, 36) \o <<0, 122>> \o LaidGiveupRejConfirmTmMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> UserAddrUnlockConfirmOutMessageCode, body |-> LaidUserAddrUnlockConfirmOutMessage[1].value]],
+         sent  |-> <<21, 52>> \o Placed(3, 36) \o <<0, 80>> \o LaidUserAddrUnlockConfirmOutMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> UserAddrUnlockApproveOutMessageCode, body |-> LaidUserAddrUnlockApproveOutMessage[1].value]],
+         sent  |-> <<21, 107>> \o Placed(3, 36) \o <<0, 80>> \o LaidUserAddrUnlockApproveOutMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> UserAddrUnlockRejectOMessageCode, body |-> LaidUserAddrUnlockRejectOMessage[1].value]],
+         sent  |-> <<21, 108>> \o Placed(3, 36) \o <<0, 80>> \o LaidUserAddrUnlockRejectOMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> BranchOrdValLimitUpdaMessageCode, body |-> LaidBranchOrdValLimitUpdaMessage[1].value]],
+         sent  |-> <<22, 85>> \o Placed(3, 36) \o <<0, 136>> \o LaidBranchOrdValLimitUpdaMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> UserOrderLimitUpdateOutMessageCode, body |-> LaidUserOrderLimitUpdateOutMessage[1].value]],
+         sent  |-> <<22, 99>> \o Placed(3, 36) \o <<0, 206>> \o LaidUserOrderLimitUpdateOutMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> DealerLimitUpdateOutMessageCode, body |-> LaidDealerLimitUpdateOutMessage[1].value]],
+         sent  |-> <<22, 101>> \o Placed(3, 36) \o <<0, 66>> \o LaidDealerLimitUpdateOutMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> ResetUserPasswordOutMessageCode, body |-> LaidResetUserPasswordOutMessage[1].value]],
+         sent  |-> <<22, 109>> \o Placed(3, 36) \o <<0, 58>> \o LaidResetUserPasswordOutMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> ColUserStatusChangeOutMessageCode, body |-> LaidColUserStatusChangeOutMessage[1].value]],
+         sent  |-> <<22, 113>> \o Placed(3, 36) \o <<0, 46>> \o LaidColUserStatusChangeOutMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> SpdOrdLimitUpdateOutMessageCode, body |-> LaidSpdOrdLimitUpdateOutMessage[1].value]],
+         sent  |-> <<22, 140>> \o Placed(3, 36) \o <<0, 66>> \o LaidSpdOrdLimitUpdateOutMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> HeaderRecordMessageCode, body |-> [empty |-> 0]]],
+         sent  |-> <<27, 99>> \o Placed(3, 36) \o <<0, 40>> ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> MessageRecordMessageCode, body |-> [empty |-> 0]]],
+         sent  |-> <<27, 109>> \o Placed(3, 36) \o <<0, 40>> ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> TrailerRecordMessageCode, body |-> [empty |-> 0]]],
+         sent  |-> <<27, 119>> \o Placed(3, 36) \o <<0, 40>> ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> UpdateLocaldbHeaderMessageCode, body |-> LaidUpdateLocaldbHeaderMessage[1].value]],
+         sent  |-> <<28, 139>> \o Placed(3, 36) \o <<0, 42>> \o LaidUpdateLocaldbHeaderMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> UpdateLocaldbTrailerMessageCode, body |-> LaidUpdateLocaldbTrailerMessage[1].value]],
+         sent  |-> <<28, 140>> \o Placed(3, 36) \o <<0, 42>> \o LaidUpdateLocaldbTrailerMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> BcastAssetMstrChgMessageCode, body |-> LaidBcastAssetMstrChgMessage[1].value]],
+         sent  |-> <<28, 157>> \o Placed(3, 36) \o <<1, 176>> \o LaidBcastAssetMstrChgMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> BoxSignOnRequestOutMessageCode, body |-> LaidBoxSignOnRequestOutMessage[1].value]],
+         sent  |-> <<89, 217>> \o Placed(3, 36) \o <<0, 52>> \o LaidBoxSignOnRequestOutMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> BoxSignOffMessageCode, body |-> LaidBoxSignOffMessage[1].value]],
+         sent  |-> <<79, 98>> \o Placed(3, 36) \o <<0, 42>> \o LaidBoxSignOffMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> SecureBoxRegistrationReMessageCode, body |-> LaidSecureBoxRegistrationReMessage[1].value]],
+         sent  |-> <<89, 224>> \o Placed(3, 36) \o <<0, 42>> \o LaidSecureBoxRegistrationReMessage[1].sent ],
+       [ value |-> [first EXCEPT !.serverMessagePayload = [tag |-> SecureBoxRegistrationReMessageCode2, body |-> LaidSecureBoxRegistrationReMessage[1].value]],
+         sent  |-> <<89, 225>> \o Placed(3, 36) \o <<0, 42>> \o LaidSecureBoxRegistrationReMessage[1].sent ] >>
+
+(* Server Message writes every byte where the model places it, and reads it from there *)
+LayoutServerMessage ==
+    \A at \in DOMAIN LaidServerMessage :
+        LET laid == LaidServerMessage[at]
+            read == DecodeServerMessage(laid.sent)
+        IN  /\ EncodeServerMessage(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
+
+(* Server Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidServerPacket ==
+    << [ value |-> [ serverMessage |-> <<LaidServerMessage[1].value, LaidServerMessage[2].value>> ],
+         sent  |-> LaidServerMessage[1].sent \o LaidServerMessage[2].sent ] >>
+
+(* Server Packet writes every byte where the model places it, and reads it from there *)
+LayoutServerPacket ==
+    \A at \in DOMAIN LaidServerPacket :
+        LET laid == LaidServerPacket[at]
+            read == DecodeServerPacket(laid.sent)
+        IN  /\ EncodeServerPacket(laid.value) = laid.sent
+            /\ read.ok
+            /\ read.value = laid.value
+            /\ read.rest = << >>
 
 -----------------------------------------------------------------------------
 (* The state the session machine will run over. It stands still until there are *)
