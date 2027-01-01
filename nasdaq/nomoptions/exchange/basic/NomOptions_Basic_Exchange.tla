@@ -1,10 +1,10 @@
--------------------- MODULE NsmEquities_Basic_Exchange ---------------------
+--------------------- MODULE NomOptions_Basic_Exchange ---------------------
 (***************************************************************************)
-(* Nasdaq Stock Market Basic                                               *)
+(* Nasdaq Options Market Basic                                             *)
 (*                                                                         *)
-(* Generated from exchange Nasdaq.NsmEquities.Equities.Basic.Exchange, as  *)
+(* Generated from exchange Nasdaq.NomOptions.Options.Basic.Exchange, as    *)
 (* its compiled models state it: its internal messages, its engine, its    *)
-(* order entry, its TotalView feed and book Nasdaq.NsmEquities.Equities,   *)
+(* order entry, its DepthOfMarket feed and book Nasdaq.NomOptions.Options, *)
 (* which a subscriber to it builds.                                        *)
 (*                                                                         *)
 (* Each client has a gateway of its own. A sequencer hands every gateway's *)
@@ -15,9 +15,7 @@
 (*                                                                         *)
 (* An order is of a kind: "Rests", where what does not trade rests at its  *)
 (* price, "Immediate", where it is eliminated, "Market", which trades at   *)
-(* any price and never rests, "Refused", which the engine does not run,    *)
-(* "Invalid", which states what no order may, and as a replace has the     *)
-(* order it names canceled.                                                *)
+(* any price and never rests, "Refused", which the engine does not run.    *)
 (*                                                                         *)
 (* TLC checks the claims at the end of the module in every state reached   *)
 (* with the few clients, requests, prices and quantities a configuration   *)
@@ -26,6 +24,8 @@
 (* Left out: the bytes of every message, a client's login and its session, *)
 (* a link or a part that fails, the time, and each message of a feed that  *)
 (* changes nothing of the book a subscriber builds.                        *)
+(*                                                                         *)
+(* Left out as well, and so not checked: trading in AAPL  270115P00250000. *)
 (*                                                                         *)
 (* License: MIT No Attribution                                             *)
 (***************************************************************************)
@@ -119,14 +119,12 @@ Raised(event) == [bids |-> bids, asks |-> asks, raised |-> <<event>>]
 Refused(id, reason) == Raised([is |-> "order_refused_message", order_id |-> id, refusal_reason |-> reason])
 
 
-Nothing == [bids |-> bids, asks |-> asks, raised |-> <<>>]
-
 NewOrder(message) ==
-    IF message.order.kind = "Refused" THEN Refused(message.order.id, "O")
+    IF message.order.kind = "Refused" THEN Refused(message.order.id, "L")
     ELSE Entered([message.order EXCEPT !.total = message.order.quantity], NoOrder)
 
 CancelOrder(message) ==
-    IF Resting(message.order_id) = {} THEN Nothing
+    IF Resting(message.order_id) = {} THEN Raised([is |-> "cancel_refused_message", order_id |-> message.order_id])
     ELSE [bids |-> SelectSeq(bids, LAMBDA resting : resting.id # message.order_id),
           asks |-> SelectSeq(asks, LAMBDA resting : resting.id # message.order_id),
           raised |-> <<[is |-> "order_canceled_message", order_id |-> message.order_id]>>]
@@ -140,7 +138,8 @@ Reached(order, replaced) ==
 
 (* A replace states the shares liable on its order, what it has executed included *)
 ReplaceOrder(message) ==
-    IF Resting(message.replaced_order_id) = {} THEN Refused(message.order.id, "E")
+    IF message.order.kind = "Refused" THEN Refused(message.order.id, "L")
+    ELSE IF Resting(message.replaced_order_id) = {} THEN Refused(message.order.id, "P")
     ELSE
         LET resting == Order(message.replaced_order_id)
             executed == resting.total - resting.quantity
@@ -171,57 +170,57 @@ OrderReplace(book, id, replacement, price, quantity) ==
     ELSE IF quantity = 0 THEN Drop(book, id)
     ELSE Put(Drop(book, id), replacement, [side |-> book[id].side, price |-> price, quantity |-> quantity])
 
-(* The TotalView feed: each transform, the message it makes of an event *)
+(* The DepthOfMarket feed: each transform, the message it makes of an event *)
 
-totalview_add_order(event) ==
+depthofmarket_add_order(event) ==
     IF event.is = "order_rested_message"
-    THEN <<[is |-> "add_order_no_mpid_attribution_message", order_reference_number |-> event.order_id, buy_sell_indicator |-> event.side, price |-> event.price, shares |-> event.quantity]>>
+    THEN <<[is |-> "add_order_long_form_message", order_reference_number |-> event.order_id, side |-> event.side, price_long |-> event.price, volume_long |-> event.quantity]>>
     ELSE <<>>
 
-totalview_replaced_traded(event) ==
+depthofmarket_replaced_traded(event) ==
     IF event.is = "trade_message" /\ event.replaced_order_id # NoOrder
-    THEN <<[is |-> "order_delete_message", order_reference_number |-> event.replaced_order_id]>>
+    THEN <<[is |-> "single_side_delete_message", order_reference_number |-> event.replaced_order_id]>>
     ELSE <<>>
 
-totalview_order_executed(event) ==
+depthofmarket_single_side_executed(event) ==
     IF event.is = "trade_message"
-    THEN <<[is |-> "order_executed_message", order_reference_number |-> event.resting_order_id, executed_shares |-> event.quantity]>>
+    THEN <<[is |-> "single_side_executed_message", order_reference_number |-> event.resting_order_id, executed_volume |-> event.quantity]>>
     ELSE <<>>
 
-totalview_order_delete(event) ==
+depthofmarket_single_side_delete(event) ==
     IF event.is = "order_canceled_message"
-    THEN <<[is |-> "order_delete_message", order_reference_number |-> event.order_id]>>
+    THEN <<[is |-> "single_side_delete_message", order_reference_number |-> event.order_id]>>
     ELSE <<>>
 
-totalview_order_replace(event) ==
+depthofmarket_single_side_replace(event) ==
     IF event.is = "order_replaced_message" /\ event.quantity # 0 /\ event.arrival # "Y"
-    THEN <<[is |-> "order_replace_message", original_order_reference_number |-> event.order_id, new_order_reference_number |-> event.replacement_id, price |-> event.price, shares |-> event.quantity]>>
+    THEN <<[is |-> "single_side_replace_long_form_message", order_reference_number |-> event.order_id, new_reference_number |-> event.replacement_id, price_long |-> event.price, volume_long |-> event.quantity]>>
     ELSE <<>>
 
-totalview_order_replaced_away(event) ==
+depthofmarket_replaced_away(event) ==
     IF event.is = "order_replaced_message" /\ event.quantity = 0 /\ event.arrival # "Y"
-    THEN <<[is |-> "order_delete_message", order_reference_number |-> event.order_id]>>
+    THEN <<[is |-> "single_side_delete_message", order_reference_number |-> event.order_id]>>
     ELSE <<>>
 
-TotalView_Published(event) ==
-    totalview_add_order(event)
-        \o totalview_replaced_traded(event)
-        \o totalview_order_executed(event)
-        \o totalview_order_delete(event)
-        \o totalview_order_replace(event)
-        \o totalview_order_replaced_away(event)
+DepthOfMarket_Published(event) ==
+    depthofmarket_add_order(event)
+        \o depthofmarket_replaced_traded(event)
+        \o depthofmarket_single_side_executed(event)
+        \o depthofmarket_single_side_delete(event)
+        \o depthofmarket_single_side_replace(event)
+        \o depthofmarket_replaced_away(event)
 
-(* What a subscriber's book, Nasdaq.NsmEquities.Equities, makes of each message *)
+(* What a subscriber's book, Nasdaq.NomOptions.Options, makes of each message *)
 
-TotalView_Applied(book, message) ==
-    CASE message.is = "add_order_no_mpid_attribution_message" -> OrderAdd(book, message.order_reference_number, (CASE message.buy_sell_indicator = "B" -> Buy [] message.buy_sell_indicator = "S" -> Sell), message.price, message.shares)
-      [] message.is = "order_delete_message" -> OrderDelete(book, message.order_reference_number)
-      [] message.is = "order_executed_message" -> OrderExecute(book, message.order_reference_number, message.executed_shares)
-      [] message.is = "order_replace_message" -> OrderReplace(book, message.original_order_reference_number, message.new_order_reference_number, message.price, message.shares)
+DepthOfMarket_Applied(book, message) ==
+    CASE message.is = "add_order_long_form_message" -> OrderAdd(book, message.order_reference_number, (CASE message.side = "B" -> Buy [] message.side = "S" -> Sell), message.price_long, message.volume_long)
+      [] message.is = "single_side_delete_message" -> OrderDelete(book, message.order_reference_number)
+      [] message.is = "single_side_executed_message" -> OrderExecute(book, message.order_reference_number, message.executed_volume)
+      [] message.is = "single_side_replace_long_form_message" -> OrderReplace(book, message.order_reference_number, message.new_reference_number, message.price_long, message.volume_long)
 
-RECURSIVE TotalView_Subscribed(_, _)
-TotalView_Subscribed(book, messages) ==
-    IF messages = <<>> THEN book ELSE TotalView_Subscribed(TotalView_Applied(book, Head(messages)), Tail(messages))
+RECURSIVE DepthOfMarket_Subscribed(_, _)
+DepthOfMarket_Subscribed(book, messages) ==
+    IF messages = <<>> THEN book ELSE DepthOfMarket_Subscribed(DepthOfMarket_Applied(book, Head(messages)), Tail(messages))
 
 (* Every subscriber's book, after what the engine raised *)
 
@@ -230,7 +229,7 @@ Watched(books, raised) ==
     IF raised = <<>> THEN books
     ELSE
         LET event == Head(raised)
-        IN  Watched([TotalView |-> TotalView_Subscribed(books.TotalView, TotalView_Published(event))], Tail(raised))
+        IN  Watched([DepthOfMarket |-> DepthOfMarket_Subscribed(books.DepthOfMarket, DepthOfMarket_Published(event))], Tail(raised))
 
 -----------------------------------------------------------------------------
 (* What a client was told, kept beside what it asked *)
@@ -246,102 +245,150 @@ Answer(state, number) ==
 Report(state, number, ended) ==
     Claim([state EXCEPT !.ledger[number].ended = ended], "NothingAfterTheEnd", state.ledger[number].ended = "Open")
 
-(* A request refused *)
-Rejected(state, number) == Answer(Report(state, number, "Rejected"), number)
+(* The quantities a report states: what it says executed is the fills the client was told *)
+Stated(state, number, order) ==
+    Claim(state, "ExecutedAsFilled", order.executed = state.ledger[number].filled)
+
+(* A request refused, naming an order that ended: told how it did *)
+Rejected(state, number, names) ==
+    LET told == Answer(Report(state, number, "Rejected"), number)
+    IN  IF names \notin DOMAIN state.closed \/ state.ledger[names].ended = "Replaced" THEN told
+        ELSE Claim(told, "EndedAsTold", state.closed[names] = state.ledger[names].ended)
 
 -----------------------------------------------------------------------------
-(* A gateway: its requests, each passed on as it comes *)
+(* A gateway: its requests *)
+
+(* An order is held by the number the engine knows it by, and named by the client's own reference *)
+Named(state, reference) == {id \in DOMAIN state.orders : state.orders[id].reference = reference}
+The(state, reference) == CHOOSE id \in Named(state, reference) : TRUE
 
 Close(state, id, ended) ==
     IF id \notin DOMAIN state.orders THEN state
-    ELSE [state EXCEPT !.orders = Drop(@, id), !.closed = Put(@, id, ended)]
+    ELSE [state EXCEPT !.orders = Drop(@, id), !.closed = Put(@, state.orders[id].reference, ended)]
 
-(* A request naming an order the gateway does not have open is not answered *)
-Unheard(state, number) == [state EXCEPT !.ledger[number].ended = "Unheard"]
+Executed(order) == order.executed
+Pending(state, id) == state.orders[id].replaces # 0
+Hold(state, request, reference) == [state EXCEPT !.held = Append(@, [request |-> request, behind |-> reference])]
 
-Order_Sent(client, request, order) ==
-    [id |-> <<client, request.number>>, side |-> order.side, price |-> order.price, kind |-> order.kind,
-     quantity |-> order.quantity, total |-> 0]
+(* A request naming no order open is refused, but where a replace held is to give the order it names, which it waits behind too *)
+Unopened(state, request) ==
+    LET giving == {i \in 1..Len(state.held) : state.held[i].request.is = "Replace" /\ state.held[i].request.number = request.names}
+    IN  IF giving = {} THEN Rejected(state, request.number, request.names)
+        ELSE Hold(state, request, state.held[CHOOSE i \in giving : TRUE].behind)
 
 New(client, state, request) ==
-    LET order == [side |-> request.side, price |-> request.price, kind |-> request.kind,
-                  quantity |-> request.quantity, remaining |-> request.quantity, executed |-> 0, replaces |-> 0]
-    IN  IF request.kind \in {"Refused", "Invalid"} THEN Rejected(state, request.number)
-        ELSE [state EXCEPT !.orders = Put(@, request.number, order),
-                           !.sent = Append(@, [is |-> "new_order_message", order |-> Order_Sent(client, request, order)])]
-
-Cancel_Sent(client, id) == [is |-> "cancel_order_message", order_id |-> <<client, id>>]
+    LET order == [reference |-> request.number, side |-> request.side, price |-> request.price, kind |-> request.kind,
+                  quantity |-> request.quantity, remaining |-> request.quantity, replaces |-> 0, executed |-> 0]
+    IN  [state EXCEPT !.orders = Put(@, request.number, order),
+                      !.sent = Append(@, [is |-> "new_order_message",
+                                          order |-> [id |-> <<client, request.number>>, side |-> order.side, price |-> order.price,
+                                                     kind |-> order.kind, quantity |-> order.quantity, total |-> 0]])]
 
 Cancel(client, state, request) ==
-    IF request.names \notin DOMAIN state.orders THEN Unheard(state, request.number)
-    ELSE [state EXCEPT !.sent = Append(@, Cancel_Sent(client, request.names))]
+    LET id == The(state, request.names)
+    IN  IF Named(state, request.names) = {} THEN Unopened(state, request)
+        ELSE IF Pending(state, id) THEN Hold(state, request, request.names)
+        ELSE [state EXCEPT !.canceling = Append(@, [order |-> id, by |-> request.number]),
+                           !.sent = Append(@, [is |-> "cancel_order_message", order_id |-> <<client, id>>])]
 
 (* A replace states its order's new total, which the engine takes what it executed off, and leaves open what of it the
    gateway has not heard executed until the engine says *)
 Replace(client, state, request) ==
-    IF request.kind = "Refused" THEN Rejected(state, request.number)
-    ELSE IF request.names \notin DOMAIN state.orders THEN Unheard(state, request.number)
-    ELSE IF request.kind = "Invalid" THEN [Unheard(state, request.number) EXCEPT !.sent = Append(@, Cancel_Sent(client, request.names))]
-    ELSE
-        LET replaced == state.orders[request.names]
-            order == [replaced EXCEPT !.price = request.price, !.kind = request.kind, !.quantity = request.quantity,
-                                      !.remaining = IF request.quantity > replaced.executed THEN request.quantity - replaced.executed ELSE 0,
-                                      !.replaces = request.names]
-        IN  [state EXCEPT !.orders = Put(@, request.number, order),
-                          !.sent = Append(@, [is |-> "replace_order_message", replaced_order_id |-> <<client, request.names>>,
-                                              order |-> Order_Sent(client, request, order)])]
+    LET id == The(state, request.names)
+    IN  IF Named(state, request.names) = {} THEN Unopened(state, request)
+        ELSE IF Pending(state, id) THEN Hold(state, request, request.names)
+        ELSE
+            LET replaced == state.orders[id]
+                order == [replaced EXCEPT !.reference = request.number, !.price = request.price, !.quantity = request.quantity,
+                                          !.remaining = IF request.quantity > Executed(replaced) THEN request.quantity - Executed(replaced) ELSE 0,
+                                          !.replaces = id]
+            IN  [state EXCEPT !.orders = Put(@, request.number, order),
+                              !.sent = Append(@, [is |-> "replace_order_message", replaced_order_id |-> <<client, id>>,
+                                                  order |-> [id |-> <<client, request.number>>, side |-> order.side, price |-> order.price,
+                                                             kind |-> order.kind, quantity |-> order.quantity, total |-> 0]])]
 
 Taken(client, state, request) ==
     CASE request.is = "New" -> New(client, state, request)
       [] request.is = "Cancel" -> Cancel(client, state, request)
       [] request.is = "Replace" -> Replace(client, state, request)
 
+RECURSIVE Retaken(_, _, _)
+Retaken(client, state, requests) ==
+    IF requests = <<>> THEN state ELSE Retaken(client, Taken(client, state, Head(requests)), Tail(requests))
+
+(* The requests held behind a replace, taken in turn once it is answered *)
+Released(client, state, number) ==
+    LET waiting == SelectSeq(state.held, LAMBDA held : held.behind = number)
+    IN  Retaken(client, [state EXCEPT !.held = SelectSeq(@, LAMBDA held : held.behind # number)], [i \in 1..Len(waiting) |-> waiting[i].request])
+
 -----------------------------------------------------------------------------
 (* A gateway: the engine's events *)
-
-(* What an order is filled for, or gives up *)
-Lessened(state, id, quantity, ended) ==
-    IF state.orders[id].remaining <= quantity THEN Close(Report(state, id, ended), id, ended)
-    ELSE [state EXCEPT !.orders[id].remaining = @ - quantity]
 
 Filled(state, id, quantity) ==
     IF id \notin DOMAIN state.orders THEN state
     ELSE
-        LET told == [state EXCEPT !.orders[id].executed = @ + quantity, !.ledger[id].filled = @ + quantity]
-        IN  Lessened(Claim(told, "NeverOverfilled", told.ledger[id].filled <= told.ledger[id].quantity), id, quantity, "Filled")
+        LET number == state.orders[id].reference
+            order == [state.orders[id] EXCEPT !.remaining = IF @ > quantity THEN @ - quantity ELSE 0, !.executed = @ + quantity]
+            ended == IF order.remaining = 0 THEN "Filled" ELSE "Open"
+            told == Report([state EXCEPT !.orders[id] = order, !.ledger[number].filled = @ + quantity], number, ended)
+            stated == Claim(Stated(told, number, order), "NeverOverfilled", told.ledger[number].filled <= told.ledger[number].quantity)
+        IN  IF order.remaining = 0 THEN Close(stated, id, "Filled") ELSE stated
+
+(* An order canceled, or a cancel of it refused, answers the oldest cancel of it unanswered *)
+Oldest(state, id) == CHOOSE i \in 1..Len(state.canceling) :
+    state.canceling[i].order = id /\ \A j \in 1..(i - 1) : state.canceling[j].order # id
+
+Uncanceled(state, i) == [state EXCEPT !.canceling = SubSeq(@, 1, i - 1) \o SubSeq(@, i + 1, Len(@))]
 
 trade_message(client, state, event) ==
     LET resting == IF event.resting_order_id[1] = client THEN Filled(state, event.resting_order_id[2], event.quantity) ELSE state
     IN  IF event.aggressor_order_id[1] = client THEN Filled(resting, event.aggressor_order_id[2], event.quantity) ELSE resting
 
-order_accepted_message(client, state, event) == Answer(state, event.order_id[2])
+order_accepted_message(client, state, event) == Answer(state, state.orders[event.order_id[2]].reference)
 
 order_canceled_message(client, state, event) ==
     LET id == event.order_id[2]
-    IN  IF id \notin DOMAIN state.orders THEN state ELSE Close(Report(state, id, "Canceled"), id, "Canceled")
+        i == Oldest(state, id)
+    IN  IF id \notin DOMAIN state.orders THEN state
+        ELSE Close(Answer(Report(Uncanceled(state, i), state.orders[id].reference, "Canceled"), state.canceling[i].by), id, "Canceled")
+
+cancel_refused_message(client, state, event) ==
+    LET i == Oldest(state, event.order_id[2])
+        by == state.canceling[i].by
+    IN  Rejected(Uncanceled(state, i), by, state.ledger[by].names)
 
 order_eliminated_message(client, state, event) ==
     LET id == event.order_id[2]
-    IN  IF id \notin DOMAIN state.orders THEN state ELSE Lessened(state, id, event.quantity, "Canceled")
+    IN  IF id \notin DOMAIN state.orders THEN state
+        ELSE Close(Report(state, state.orders[id].reference, "Canceled"), id, "Canceled")
 
 order_replaced_message(client, state, event) ==
     LET replaced == event.order_id[2]
         id == event.replacement_id[2]
-        chain == [Answer(state, id) EXCEPT !.ledger[id].filled = state.ledger[replaced].filled, !.orders[id].remaining = event.quantity,
-                                            !.orders[id].executed = state.orders[replaced].executed]
-    IN  Close(Report(chain, replaced, "Replaced"), replaced, "Replaced")
+        number == state.orders[id].reference
+        names == state.ledger[number].names
+        closed == Close([state EXCEPT !.ledger[number].filled = state.ledger[names].filled], replaced, "Canceled")
+        ended == Report(closed, names, "Replaced")
+        order == [ended.orders[id] EXCEPT !.remaining = event.quantity, !.replaces = 0, !.executed = state.orders[replaced].executed]
+        told == Stated([ended EXCEPT !.orders[id] = order], number, order)
+    IN  Released(client, Answer(told, number), number)
+
 
 order_refused_message(client, state, event) ==
     LET id == event.order_id[2]
-    IN  Close(Rejected(state, id), id, "Rejected")
+        number == state.orders[id].reference
+    IN  IF state.orders[id].replaces = 0 THEN Close(Answer(Report(state, number, "Rejected"), number), id, "Rejected")
+        ELSE Released(client, Rejected([state EXCEPT !.orders = Drop(@, id)], number, state.ledger[number].names), number)
 
 Heard(client, state, event) ==
     CASE event.is = "trade_message" -> trade_message(client, state, event)
       [] event.is = "order_accepted_message" -> order_accepted_message(client, state, event)
       [] event.is = "order_canceled_message" -> order_canceled_message(client, state, event)
+      [] event.is = "cancel_refused_message" -> cancel_refused_message(client, state, event)
       [] event.is = "order_eliminated_message" -> order_eliminated_message(client, state, event)
       [] event.is = "order_replaced_message" -> order_replaced_message(client, state, event)
       [] event.is = "order_refused_message" -> order_refused_message(client, state, event)
+      [] OTHER -> state
 
 -----------------------------------------------------------------------------
 (* The parts, each a step at a time *)
@@ -352,7 +399,7 @@ Init ==
     /\ events = [client \in Clients |-> <<>>]
     /\ bids = <<>>
     /\ asks = <<>>
-    /\ seen = [TotalView |-> Empty]
+    /\ seen = [DepthOfMarket |-> Empty]
     /\ ledger = [client \in Clients |-> <<>>]
     /\ broken = {}
 
@@ -385,9 +432,8 @@ Request(client) ==
                     Sent(client, [is |-> "New", number |-> number, names |-> 0, side |-> side, price |-> price, quantity |-> quantity, kind |-> kind])
            \/ \E names \in Orders(client) :
                 Sent(client, [is |-> "Cancel", number |-> number, names |-> names, quantity |-> 0])
-           \/ \E names \in Orders(client), quantity \in Quantities, kind \in Kinds :
-                \E price \in IF kind \in {"Market", "Refused", "Invalid"} THEN {0} ELSE Prices :
-                    Sent(client, [is |-> "Replace", number |-> number, names |-> names, price |-> price, quantity |-> quantity, kind |-> kind])
+           \/ \E names \in Orders(client), price \in Prices, quantity \in Quantities :
+                Sent(client, [is |-> "Replace", number |-> number, names |-> names, price |-> price, quantity |-> quantity])
 
 Party(client, event) ==
     IF event.is = "trade_message" THEN client \in {event.aggressor_order_id[1], event.resting_order_id[1]}
@@ -451,29 +497,20 @@ Shows ==
         [side |-> IF \E i \in 1..Len(bids) : bids[i].id = id THEN Buy ELSE Sell,
          price |-> Order(id).price, quantity |-> Order(id).quantity]]
 
-(* A TotalView subscriber's book is the engine's *)
-TotalView_SeenAsItIs == seen.TotalView = Shows
+(* A DepthOfMarket subscriber's book is the engine's *)
+DepthOfMarket_SeenAsItIs == seen.DepthOfMarket = Shows
 
-(* Once nothing is on its way, every order and every replace of one still open was answered *)
+(* Once nothing is on its way, every request was answered, and no gateway holds one back *)
 Answered ==
-    Quiet => \A client \in Clients : \A number \in Orders(client) :
-        ledger[client][number].answers = IF ledger[client][number].ended = "Unheard" THEN 0 ELSE 1
-
-(* And no order a client canceled has anything left open *)
-CanceledOrGone ==
-    Quiet => \A client \in Clients : \A number \in 1..Len(ledger[client]) :
-        LET id == ledger[client][number].names
-        IN  ledger[client][number].is = "Cancel" /\ ledger[client][id].ended = "Open" => gateways[client].orders[id].remaining = 0
+    Quiet => \A client \in Clients :
+        /\ \A number \in 1..Len(ledger[client]) : ledger[client][number].answers = 1
+        /\ gateways[client].held = <<>> /\ gateways[client].canceling = <<>>
 
 (* And each gateway's open orders are the book's, with what is left of each *)
 KeptAsItRests ==
     Quiet => \A client \in Clients :
-        /\ {<<client, id>> : id \in {n \in DOMAIN gateways[client].orders : gateways[client].orders[n].remaining > 0}} = {id \in {Book[i].id : i \in 1..Len(Book)} : id[1] = client}
-        /\ \A id \in {n \in DOMAIN gateways[client].orders : gateways[client].orders[n].remaining > 0} : gateways[client].orders[id].remaining = Order(<<client, id>>).quantity
-
-(* And none keeps an order open that has nothing left *)
-NoneOpenEmpty ==
-    Quiet => \A client \in Clients : \A id \in DOMAIN gateways[client].orders : gateways[client].orders[id].remaining > 0
+        /\ {<<client, id>> : id \in DOMAIN gateways[client].orders} = {id \in {Book[i].id : i \in 1..Len(Book)} : id[1] = client}
+        /\ \A id \in DOMAIN gateways[client].orders : gateways[client].orders[id].remaining = Order(<<client, id>>).quantity
 
 (* No request is answered twice *)
 AnsweredOnce == "AnsweredOnce" \notin broken
@@ -483,6 +520,12 @@ NothingAfterTheEnd == "NothingAfterTheEnd" \notin broken
 
 (* No client is filled for more than it last asked *)
 NeverOverfilled == "NeverOverfilled" \notin broken
+
+(* What a report says an order executed is the fills its client was told *)
+ExecutedAsFilled == "ExecutedAsFilled" \notin broken
+
+(* A request naming an order that ended is told how it did *)
+EndedAsTold == "EndedAsTold" \notin broken
 
 (* The module of a gateway by itself holds with any engine that does no more than this: it answers each message of a
    client's first, with one of the answers there are to it, then tells what it did to each order open, and leaves
@@ -529,7 +572,7 @@ Leaves(state, client, raised, fleeting) ==
 Answering(message, raised, open) ==
     LET Refuses(reasons) ==
             Len(raised) = 1 /\ raised[1].is = "order_refused_message" /\ raised[1].order_id = message.order.id /\ raised[1].refusal_reason \in reasons
-        Reasons == {"O"}
+        Reasons == {"T", "L"}
     IN  CASE message.is = "new_order_message" ->
                IF raised = <<>> THEN [open |-> open, right |-> FALSE]
                ELSE IF raised[1].is = "order_accepted_message"
@@ -538,11 +581,11 @@ Answering(message, raised, open) ==
           [] message.is = "cancel_order_message" ->
                LET id == message.order_id
                IN  IF id \in DOMAIN open THEN [open |-> Drop(open, id), right |-> raised = <<[is |-> "order_canceled_message", order_id |-> id]>>]
-                   ELSE [open |-> open, right |-> raised = <<>>]
+                   ELSE [open |-> open, right |-> raised = <<[is |-> "cancel_refused_message", order_id |-> id]>>]
           [] message.is = "replace_order_message" ->
                LET replaced == message.replaced_order_id
                    id == message.order.id
-               IN  IF replaced \notin DOMAIN open THEN [open |-> open, right |-> Refuses(Reasons \cup {"E"})]
+               IN  IF replaced \notin DOMAIN open THEN [open |-> open, right |-> Refuses(Reasons \cup {"P"})]
                    ELSE LET executed == open[replaced].executed
                             left == IF message.order.quantity > executed THEN message.order.quantity - executed ELSE 0
                             Replaces(quantity) ==

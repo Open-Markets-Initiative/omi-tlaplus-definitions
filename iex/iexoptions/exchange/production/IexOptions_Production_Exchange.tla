@@ -749,12 +749,12 @@ OldestFirst ==
         /\ ledger[book[j].id[1]][book[j].id[2]].is = "New"
         => book[i].id[2] < book[j].id[2]
 
-(* What the next message of a gateway's has an order resting filled for *)
+Raising(client) == Matched(Head(inbound[client])).raised
+
+(* What the next message has an order resting filled for *)
 FilledBy(raised, id) ==
     LET trades == SelectSeq(raised, LAMBDA event : event.is = "trade_message" /\ event.resting_order_id = id)
     IN  Total([i \in 1..Len(trades) |-> [quantity |-> trades[i].quantity]])
-
-Raising(client) == Matched(Head(inbound[client])).raised
 
 (* No other order at a price is filled before every customer's there is, in full *)
 CustomersFirst ==

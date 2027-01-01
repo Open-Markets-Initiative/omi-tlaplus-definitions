@@ -1,4 +1,4 @@
---------------- MODULE NsmEquities_TotalViewPlus_v1_0_Server ---------------
+-------------- MODULE NsmEquities_TotalViewPlus_Itch_v1_0_Udp --------------
 (***************************************************************************)
 (* National Association of Securities Dealers Automated Quotations         *)
 (* (Nasdaq) TotalView Plus v1.0                                            *)
@@ -18,11 +18,9 @@
 (*                                                                         *)
 (* License: MIT No Attribution                                             *)
 (*                                                                         *)
-(* Note: Sequenced Data Packet fills what is left of the frame Packet      *)
-(* Length states, which is what it is read from.                           *)
+(* Note: a Message Count of 0 marks Heartbeat and carries no Message.      *)
 (*                                                                         *)
-(* Note: a Server Soup Bin Tcp Packet that ends the session is the last of *)
-(* its Server Packet: nothing may follow it.                               *)
+(* Note: a Message Count of 0 marks End Of Session and carries no Message. *)
 (***************************************************************************)
 EXTENDS Integers, Sequences
 
@@ -83,30 +81,6 @@ ReadUIntBE(bytes, width) ==
     THEN Fail
     ELSE Ok(DecodeUIntBE(SubSeq(bytes, 1, width)), SubSeq(bytes, width + 1, Len(bytes)))
 
-(* The integer a text protocol writes as the characters of itself: a count of one is *)
-(* the character "1", which is the byte 49. Read by its digits, and written back *)
-(* zero filled to the width the field states, which is how such a field is filled. *)
-Digit == 48 .. 57
-
-RECURSIVE DecodeDigits(_)
-DecodeDigits(bytes) ==
-    IF bytes = << >>
-    THEN 0
-    ELSE DecodeDigits(SubSeq(bytes, 1, Len(bytes) - 1)) * 10 + (bytes[Len(bytes)] - 48)
-
-RECURSIVE EncodeDigits(_, _)
-EncodeDigits(value, width) ==
-    IF width = 0
-    THEN << >>
-    ELSE EncodeDigits(value \div 10, width - 1) \o <<48 + (value % 10)>>
-
-(* A field written as digits that holds anything else is no number, so it is not read: *)
-(* the value would not be what the bytes say, and would not write back as them. *)
-ReadDigits(bytes, width) ==
-    IF Len(bytes) < width \/ \E i \in 1 .. width : bytes[i] \notin Digit
-    THEN Fail
-    ELSE Ok(DecodeDigits(SubSeq(bytes, 1, width)), SubSeq(bytes, width + 1, Len(bytes)))
-
 (***************************************************************************)
 (* The values a field is checked at: zero, the spaces a text field is      *)
 (* padded with, and                                                        *)
@@ -127,78 +101,6 @@ SampleLists(entries) ==
     { << >> }
         \cup { <<one>> : one \in entries }
         \cup { <<one, one>> : one \in entries }
-
-(***************************************************************************)
-(* Debug Packet                                                            *)
-(***************************************************************************)
-
-DebugPacket ==
-    [ debugText : SampleBytes ]
-
-EncodeDebugPacket(message) ==
-    message.debugText
-
-DecodeDebugPacket(bytes) ==
-    LET debugText == Ok(bytes, << >>) IN IF ~debugText.ok THEN Fail ELSE
-    Ok([ debugText |-> debugText.value ], debugText.rest)
-
-ZeroDebugPacket ==
-    [ debugText |-> << >> ]
-
-(* Debug Packet at zero, then each field in turn at the values it is checked at *)
-CheckedDebugPacket ==
-    { ZeroDebugPacket }
-        \cup { [ZeroDebugPacket EXCEPT !.debugText = one] : one \in SampleBytes }
-
-(***************************************************************************)
-(* Login Accepted Packet: 30 bytes                                         *)
-(***************************************************************************)
-
-LoginAcceptedPacket ==
-    [ acceptedSession        : Sample(10),
-      acceptedSequenceNumber : Sample(20) ]
-
-EncodeLoginAcceptedPacket(message) ==
-    message.acceptedSession
-        \o message.acceptedSequenceNumber
-
-DecodeLoginAcceptedPacket(bytes) ==
-    LET acceptedSession == ReadBytes(bytes, 10) IN IF ~acceptedSession.ok THEN Fail ELSE
-    LET acceptedSequenceNumber == ReadBytes(acceptedSession.rest, 20) IN IF ~acceptedSequenceNumber.ok THEN Fail ELSE
-    Ok([ acceptedSession        |-> acceptedSession.value,
-         acceptedSequenceNumber |-> acceptedSequenceNumber.value ], acceptedSequenceNumber.rest)
-
-ZeroLoginAcceptedPacket ==
-    [ acceptedSession        |-> [i \in 1 .. 10 |-> 0],
-      acceptedSequenceNumber |-> [i \in 1 .. 20 |-> 0] ]
-
-(* Login Accepted Packet at zero, then each field in turn at the values it is checked at *)
-CheckedLoginAcceptedPacket ==
-    { ZeroLoginAcceptedPacket }
-        \cup { [ZeroLoginAcceptedPacket EXCEPT !.acceptedSession = one] : one \in Sample(10) }
-        \cup { [ZeroLoginAcceptedPacket EXCEPT !.acceptedSequenceNumber = one] : one \in Sample(20) }
-
-(***************************************************************************)
-(* Login Rejected Packet: 1 bytes                                          *)
-(***************************************************************************)
-
-LoginRejectedPacket ==
-    [ rejectReasonCode : Sample(1) ]
-
-EncodeLoginRejectedPacket(message) ==
-    message.rejectReasonCode
-
-DecodeLoginRejectedPacket(bytes) ==
-    LET rejectReasonCode == ReadBytes(bytes, 1) IN IF ~rejectReasonCode.ok THEN Fail ELSE
-    Ok([ rejectReasonCode |-> rejectReasonCode.value ], rejectReasonCode.rest)
-
-ZeroLoginRejectedPacket ==
-    [ rejectReasonCode |-> [i \in 1 .. 1 |-> 0] ]
-
-(* Login Rejected Packet at zero, then each field in turn at the values it is checked at *)
-CheckedLoginRejectedPacket ==
-    { ZeroLoginRejectedPacket }
-        \cup { [ZeroLoginRejectedPacket EXCEPT !.rejectReasonCode = one] : one \in Sample(1) }
 
 (***************************************************************************)
 (* System Event Message: 11 bytes                                          *)
@@ -1439,7 +1341,7 @@ CheckedDirectListingWithCapitalRaisePriceDiscoveryMessage ==
         \cup { [ZeroDirectListingWithCapitalRaisePriceDiscoveryMessage EXCEPT !.upperPriceRangeCollar = one] : one \in Sample(4) }
 
 (***************************************************************************)
-(* Sequenced Message, selected by Sequenced Message Type                   *)
+(* Payload, selected by Message Type                                       *)
 (***************************************************************************)
 
 SystemEventMessageCode == 83  \* "S"
@@ -1466,7 +1368,7 @@ NetOrderImbalanceIndicatorMessageCode == 73  \* "I"
 RetailPriceImprovementIndicatorMessageCode == 78  \* "N"
 DirectListingWithCapitalRaisePriceDiscoveryMessageCode == 79  \* "O"
 
-SequencedMessage ==
+Payload ==
     [ tag : {SystemEventMessageCode}, body : SystemEventMessage ]
         \cup [ tag : {StockDirectoryMessageCode}, body : StockDirectoryMessage ]
         \cup [ tag : {StockTradingActionMessageCode}, body : StockTradingActionMessage ]
@@ -1491,7 +1393,7 @@ SequencedMessage ==
         \cup [ tag : {RetailPriceImprovementIndicatorMessageCode}, body : RetailPriceImprovementIndicatorMessage ]
         \cup [ tag : {DirectListingWithCapitalRaisePriceDiscoveryMessageCode}, body : DirectListingWithCapitalRaisePriceDiscoveryMessage ]
 
-EncodeSequencedMessage(message) ==
+EncodePayload(message) ==
     CASE message.tag = SystemEventMessageCode -> EncodeSystemEventMessage(message.body)
       [] message.tag = StockDirectoryMessageCode -> EncodeStockDirectoryMessage(message.body)
       [] message.tag = StockTradingActionMessageCode -> EncodeStockTradingActionMessage(message.body)
@@ -1516,7 +1418,7 @@ EncodeSequencedMessage(message) ==
       [] message.tag = RetailPriceImprovementIndicatorMessageCode -> EncodeRetailPriceImprovementIndicatorMessage(message.body)
       [] message.tag = DirectListingWithCapitalRaisePriceDiscoveryMessageCode -> EncodeDirectListingWithCapitalRaisePriceDiscoveryMessage(message.body)
 
-DecodeSequencedMessage(tag, bytes) ==
+DecodePayload(tag, bytes) ==
     LET read ==
             CASE tag = SystemEventMessageCode -> DecodeSystemEventMessage(bytes)
               [] tag = StockDirectoryMessageCode -> DecodeStockDirectoryMessage(bytes)
@@ -1544,10 +1446,10 @@ DecodeSequencedMessage(tag, bytes) ==
               [] OTHER -> Fail
     IN  IF ~read.ok THEN Fail ELSE Ok([tag |-> tag, body |-> read.value], read.rest)
 
-ZeroSequencedMessage == [tag |-> SystemEventMessageCode, body |-> ZeroSystemEventMessage]
+ZeroPayload == [tag |-> SystemEventMessageCode, body |-> ZeroSystemEventMessage]
 
-(* Each Sequenced Message in turn, at the values the message it names is checked at *)
-CheckedSequencedMessage ==
+(* Each Payload in turn, at the values the message it names is checked at *)
+CheckedPayload ==
     { [tag |-> SystemEventMessageCode, body |-> one] : one \in CheckedSystemEventMessage }
         \cup { [tag |-> StockDirectoryMessageCode, body |-> one] : one \in CheckedStockDirectoryMessage }
         \cup { [tag |-> StockTradingActionMessageCode, body |-> one] : one \in CheckedStockTradingActionMessage }
@@ -1573,182 +1475,128 @@ CheckedSequencedMessage ==
         \cup { [tag |-> DirectListingWithCapitalRaisePriceDiscoveryMessageCode, body |-> one] : one \in CheckedDirectListingWithCapitalRaisePriceDiscoveryMessage }
 
 (***************************************************************************)
-(* Sequenced Data Packet                                                   *)
+(* Message, framed by Message Length                                       *)
 (***************************************************************************)
 
-SequencedDataPacket ==
+Message ==
     [ marketSessionIndicator : Sample(1),
-      sequencedMessage       : SequencedMessage ]
+      payload                : Payload ]
 
-EncodeSequencedDataPacket(message) ==
+EncodeMessageBody(message) ==
     message.marketSessionIndicator
-        \o EncodeUIntBE(message.sequencedMessage.tag, 1)
-        \o EncodeSequencedMessage(message.sequencedMessage)
+        \o EncodeUIntBE(message.payload.tag, 1)
+        \o EncodePayload(message.payload)
 
-DecodeSequencedDataPacket(bytes) ==
-    LET marketSessionIndicator == ReadBytes(bytes, 1) IN IF ~marketSessionIndicator.ok THEN Fail ELSE
-    LET sequencedMessageType == ReadUIntBE(marketSessionIndicator.rest, 1) IN IF ~sequencedMessageType.ok THEN Fail ELSE
-    LET sequencedMessage == DecodeSequencedMessage(sequencedMessageType.value, sequencedMessageType.rest) IN IF ~sequencedMessage.ok THEN Fail ELSE
-    Ok([ marketSessionIndicator |-> marketSessionIndicator.value,
-         sequencedMessage       |-> sequencedMessage.value ], sequencedMessage.rest)
-
-ZeroSequencedDataPacket ==
-    [ marketSessionIndicator |-> [i \in 1 .. 1 |-> 0],
-      sequencedMessage       |-> ZeroSequencedMessage ]
-
-(* Sequenced Data Packet at zero, then each field in turn at the values it is checked at *)
-CheckedSequencedDataPacket ==
-    { ZeroSequencedDataPacket }
-        \cup { [ZeroSequencedDataPacket EXCEPT !.marketSessionIndicator = one] : one \in Sample(1) }
-        \cup { [ZeroSequencedDataPacket EXCEPT !.sequencedMessage = one] : one \in CheckedSequencedMessage }
-
-(***************************************************************************)
-(* Server Payload, selected by Server Packet Type                          *)
-(***************************************************************************)
-
-DebugPacketCode == 43  \* "+"
-LoginAcceptedPacketCode == 65  \* "A"
-LoginRejectedPacketCode == 74  \* "J"
-SequencedDataPacketCode == 83  \* "S"
-ServerHeartbeatPacketCode == 72  \* "H"
-EndOfSessionPacketCode == 90  \* "Z"
-
-ServerPayload ==
-    [ tag : {DebugPacketCode}, body : DebugPacket ]
-        \cup [ tag : {LoginAcceptedPacketCode}, body : LoginAcceptedPacket ]
-        \cup [ tag : {LoginRejectedPacketCode}, body : LoginRejectedPacket ]
-        \cup [ tag : {SequencedDataPacketCode}, body : SequencedDataPacket ]
-        \cup [ tag : {ServerHeartbeatPacketCode}, body : {[empty |-> 0]} ]
-        \cup [ tag : {EndOfSessionPacketCode}, body : {[empty |-> 0]} ]
-
-EncodeServerPayload(message) ==
-    CASE message.tag = DebugPacketCode -> EncodeDebugPacket(message.body)
-      [] message.tag = LoginAcceptedPacketCode -> EncodeLoginAcceptedPacket(message.body)
-      [] message.tag = LoginRejectedPacketCode -> EncodeLoginRejectedPacket(message.body)
-      [] message.tag = SequencedDataPacketCode -> EncodeSequencedDataPacket(message.body)
-      [] message.tag = ServerHeartbeatPacketCode -> << >>
-      [] message.tag = EndOfSessionPacketCode -> << >>
-
-DecodeServerPayload(tag, bytes) ==
-    LET read ==
-            CASE tag = DebugPacketCode -> DecodeDebugPacket(bytes)
-              [] tag = LoginAcceptedPacketCode -> DecodeLoginAcceptedPacket(bytes)
-              [] tag = LoginRejectedPacketCode -> DecodeLoginRejectedPacket(bytes)
-              [] tag = SequencedDataPacketCode -> DecodeSequencedDataPacket(bytes)
-              [] tag = ServerHeartbeatPacketCode -> Ok([empty |-> 0], bytes)
-              [] tag = EndOfSessionPacketCode -> Ok([empty |-> 0], bytes)
-              [] OTHER -> Fail
-    IN  IF ~read.ok THEN Fail ELSE Ok([tag |-> tag, body |-> read.value], read.rest)
-
-ZeroServerPayload == [tag |-> DebugPacketCode, body |-> ZeroDebugPacket]
-
-(* Each Server Payload in turn, at the values the message it names is checked at *)
-CheckedServerPayload ==
-    { [tag |-> DebugPacketCode, body |-> one] : one \in CheckedDebugPacket }
-        \cup { [tag |-> LoginAcceptedPacketCode, body |-> one] : one \in CheckedLoginAcceptedPacket }
-        \cup { [tag |-> LoginRejectedPacketCode, body |-> one] : one \in CheckedLoginRejectedPacket }
-        \cup { [tag |-> SequencedDataPacketCode, body |-> one] : one \in CheckedSequencedDataPacket }
-        \cup { [tag |-> ServerHeartbeatPacketCode, body |-> [empty |-> 0]] }
-        \cup { [tag |-> EndOfSessionPacketCode, body |-> [empty |-> 0]] }
-
-(***************************************************************************)
-(* Server Soup Bin Tcp Packet, framed by Packet Length                     *)
-(***************************************************************************)
-
-ServerSoupBinTcpPacket ==
-    [ serverPayload : ServerPayload ]
-
-EncodeServerSoupBinTcpPacketBody(message) ==
-    EncodeUIntBE(message.serverPayload.tag, 1)
-        \o EncodeServerPayload(message.serverPayload)
-
-(* Packet Length counts the bytes it frames, so it is written from them *)
-EncodeServerSoupBinTcpPacket(message) ==
-    LET body == EncodeServerSoupBinTcpPacketBody(message)
+(* Message Length counts the bytes it frames, so it is written from them *)
+EncodeMessage(message) ==
+    LET body == EncodeMessageBody(message)
     IN  EncodeUIntBE(Len(body), 2) \o body
 
-DecodeServerSoupBinTcpPacketBody(bytes) ==
-    LET serverPacketType == ReadUIntBE(bytes, 1) IN IF ~serverPacketType.ok THEN Fail ELSE
-    LET serverPayload == DecodeServerPayload(serverPacketType.value, serverPacketType.rest) IN IF ~serverPayload.ok THEN Fail ELSE
-    Ok([ serverPayload |-> serverPayload.value ], serverPayload.rest)
+DecodeMessageBody(bytes) ==
+    LET marketSessionIndicator == ReadBytes(bytes, 1) IN IF ~marketSessionIndicator.ok THEN Fail ELSE
+    LET messageType == ReadUIntBE(marketSessionIndicator.rest, 1) IN IF ~messageType.ok THEN Fail ELSE
+    LET payload == DecodePayload(messageType.value, messageType.rest) IN IF ~payload.ok THEN Fail ELSE
+    Ok([ marketSessionIndicator |-> marketSessionIndicator.value,
+         payload                |-> payload.value ], payload.rest)
 
-DecodeServerSoupBinTcpPacket(bytes) ==
+DecodeMessage(bytes) ==
     LET length == ReadUIntBE(bytes, 2) IN IF ~length.ok THEN Fail ELSE
     IF Len(length.rest) < length.value THEN Fail ELSE
     LET framed == SubSeq(length.rest, 1, length.value)
         beyond == SubSeq(length.rest, length.value + 1, Len(length.rest))
-        body   == DecodeServerSoupBinTcpPacketBody(framed)
+        body   == DecodeMessageBody(framed)
     IN  IF ~body.ok \/ body.rest # << >> THEN Fail ELSE
     Ok(body.value, beyond)
 
-ZeroServerSoupBinTcpPacket ==
-    [ serverPayload |-> ZeroServerPayload ]
+ZeroMessage ==
+    [ marketSessionIndicator |-> [i \in 1 .. 1 |-> 0],
+      payload                |-> ZeroPayload ]
 
-(* Server Soup Bin Tcp Packet at zero, then each field in turn at the values it is checked at *)
-CheckedServerSoupBinTcpPacket ==
-    { ZeroServerSoupBinTcpPacket }
-        \cup { [ZeroServerSoupBinTcpPacket EXCEPT !.serverPayload = one] : one \in CheckedServerPayload }
+(* Message at zero, then each field in turn at the values it is checked at *)
+CheckedMessage ==
+    { ZeroMessage }
+        \cup { [ZeroMessage EXCEPT !.marketSessionIndicator = one] : one \in Sample(1) }
+        \cup { [ZeroMessage EXCEPT !.payload = one] : one \in CheckedPayload }
 
-(* Does a Server Soup Bin Tcp Packet end the session? Nothing may follow one that does *)
-EndsSessionServerSoupBinTcpPacket(message) == message.serverPayload.tag \in {EndOfSessionPacketCode}
-
-(* A run of Server Soup Bin Tcp Packet, written one after another *)
-RECURSIVE EncodeServerSoupBinTcpPacketList(_)
-EncodeServerSoupBinTcpPacketList(messages) ==
+(* A run of Message, written one after another *)
+RECURSIVE EncodeMessageList(_)
+EncodeMessageList(messages) ==
     IF messages = << >>
     THEN << >>
-    ELSE EncodeServerSoupBinTcpPacket(Head(messages)) \o EncodeServerSoupBinTcpPacketList(Tail(messages))
+    ELSE EncodeMessage(Head(messages)) \o EncodeMessageList(Tail(messages))
 
-(* As many Server Soup Bin Tcp Packet as the bytes hold, which is what its payload rule states. *)
-(* Each one takes bytes off the reader, so the run ends where the data does. *)
-(* Only the last of them may end the session, so one that does with bytes left fails *)
-RECURSIVE ReadServerSoupBinTcpPacketAll(_)
-ReadServerSoupBinTcpPacketAll(bytes) ==
-    IF bytes = << >>
-    THEN Ok(<< >>, << >>)
-    ELSE LET one == DecodeServerSoupBinTcpPacket(bytes)
+(* As many Message as the field that counts them says *)
+RECURSIVE ReadMessageList(_, _)
+ReadMessageList(bytes, count) ==
+    IF count = 0
+    THEN Ok(<< >>, bytes)
+    ELSE LET one == DecodeMessage(bytes)
          IN  IF ~one.ok THEN Fail
-             ELSE IF EndsSessionServerSoupBinTcpPacket(one.value) /\ one.rest # << >> THEN Fail
-             ELSE LET more == ReadServerSoupBinTcpPacketAll(one.rest)
+             ELSE LET more == ReadMessageList(one.rest, count - 1)
                   IN  IF ~more.ok THEN Fail
                       ELSE Ok(<<one.value>> \o more.value, more.rest)
 
-(* One Server Soup Bin Tcp Packet of each kind, for the lists that carry them *)
-OneServerSoupBinTcpPacket ==
-    { [ZeroServerSoupBinTcpPacket EXCEPT !.serverPayload = [tag |-> DebugPacketCode, body |-> ZeroDebugPacket]],
-      [ZeroServerSoupBinTcpPacket EXCEPT !.serverPayload = [tag |-> LoginAcceptedPacketCode, body |-> ZeroLoginAcceptedPacket]],
-      [ZeroServerSoupBinTcpPacket EXCEPT !.serverPayload = [tag |-> LoginRejectedPacketCode, body |-> ZeroLoginRejectedPacket]],
-      [ZeroServerSoupBinTcpPacket EXCEPT !.serverPayload = [tag |-> SequencedDataPacketCode, body |-> ZeroSequencedDataPacket]],
-      [ZeroServerSoupBinTcpPacket EXCEPT !.serverPayload = [tag |-> ServerHeartbeatPacketCode, body |-> [empty |-> 0]]],
-      [ZeroServerSoupBinTcpPacket EXCEPT !.serverPayload = [tag |-> EndOfSessionPacketCode, body |-> [empty |-> 0]]] }
-
-(* The runs of Server Soup Bin Tcp Packet checked: none, one, two of a kind and each kind followed by *)
-(* another, keeping those in which only the last may end the session *)
-SampleServerSoupBinTcpPacketLists ==
-    { run \in SampleLists(OneServerSoupBinTcpPacket) \cup { <<one, other>> : one \in OneServerSoupBinTcpPacket, other \in OneServerSoupBinTcpPacket } :
-          \A at \in 1 .. Len(run) - 1 : ~EndsSessionServerSoupBinTcpPacket(run[at]) }
+(* One Message of each kind, for the lists that carry them *)
+OneMessage ==
+    { [ZeroMessage EXCEPT !.payload = [tag |-> SystemEventMessageCode, body |-> ZeroSystemEventMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> StockDirectoryMessageCode, body |-> ZeroStockDirectoryMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> StockTradingActionMessageCode, body |-> ZeroStockTradingActionMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> RegShoShortSalePriceTestRestrictedIndicatorMessageCode, body |-> ZeroRegShoShortSalePriceTestRestrictedIndicatorMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> MarketParticipantPositionMessageCode, body |-> ZeroMarketParticipantPositionMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> MwcbDeclineLevelMessageCode, body |-> ZeroMwcbDeclineLevelMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> MwcbStatusLevelMessageCode, body |-> ZeroMwcbStatusLevelMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> IpoQuotingPeriodUpdateCode, body |-> ZeroIpoQuotingPeriodUpdate]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> LuldAuctionCollarMessageCode, body |-> ZeroLuldAuctionCollarMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> OperationalHaltMessageCode, body |-> ZeroOperationalHaltMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> AddOrderNoMpidAttributionMessageCode, body |-> ZeroAddOrderNoMpidAttributionMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> AddOrderWithMpidAttributionMessageCode, body |-> ZeroAddOrderWithMpidAttributionMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> OrderExecutedMessageCode, body |-> ZeroOrderExecutedMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> OrderExecutedWithPriceMessageCode, body |-> ZeroOrderExecutedWithPriceMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> OrderCancelMessageCode, body |-> ZeroOrderCancelMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> OrderDeleteMessageCode, body |-> ZeroOrderDeleteMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> OrderReplaceMessageCode, body |-> ZeroOrderReplaceMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> NonCrossTradeMessageCode, body |-> ZeroNonCrossTradeMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> CrossTradeMessageCode, body |-> ZeroCrossTradeMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> BrokenTradeMessageCode, body |-> ZeroBrokenTradeMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> NetOrderImbalanceIndicatorMessageCode, body |-> ZeroNetOrderImbalanceIndicatorMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> RetailPriceImprovementIndicatorMessageCode, body |-> ZeroRetailPriceImprovementIndicatorMessage]],
+      [ZeroMessage EXCEPT !.payload = [tag |-> DirectListingWithCapitalRaisePriceDiscoveryMessageCode, body |-> ZeroDirectListingWithCapitalRaisePriceDiscoveryMessage]] }
 
 (***************************************************************************)
-(* Server Packet                                                           *)
+(* Packet                                                                  *)
 (***************************************************************************)
 
-ServerPacket ==
-    [ serverSoupBinTcpPacket : SampleServerSoupBinTcpPacketLists ]
+Packet ==
+    [ session        : Sample(10),
+      sequenceNumber : Sample(8),
+      message        : SampleLists(OneMessage) ]
 
-EncodeServerPacket(message) ==
-    EncodeServerSoupBinTcpPacketList(message.serverSoupBinTcpPacket)
+EncodePacket(message) ==
+    message.session
+        \o message.sequenceNumber
+        \o EncodeUIntBE(Len(message.message), 2)
+        \o EncodeMessageList(message.message)
 
-DecodeServerPacket(bytes) ==
-    LET serverSoupBinTcpPacket == ReadServerSoupBinTcpPacketAll(bytes) IN IF ~serverSoupBinTcpPacket.ok THEN Fail ELSE
-    Ok([ serverSoupBinTcpPacket |-> serverSoupBinTcpPacket.value ], serverSoupBinTcpPacket.rest)
+DecodePacket(bytes) ==
+    LET session == ReadBytes(bytes, 10) IN IF ~session.ok THEN Fail ELSE
+    LET sequenceNumber == ReadBytes(session.rest, 8) IN IF ~sequenceNumber.ok THEN Fail ELSE
+    LET messageCount == ReadUIntBE(sequenceNumber.rest, 2) IN IF ~messageCount.ok THEN Fail ELSE
+    LET message == ReadMessageList(messageCount.rest, messageCount.value) IN IF ~message.ok THEN Fail ELSE
+    Ok([ session        |-> session.value,
+         sequenceNumber |-> sequenceNumber.value,
+         message        |-> message.value ], message.rest)
 
-ZeroServerPacket ==
-    [ serverSoupBinTcpPacket |-> << >> ]
+ZeroPacket ==
+    [ session        |-> [i \in 1 .. 10 |-> 0],
+      sequenceNumber |-> [i \in 1 .. 8 |-> 0],
+      message        |-> << >> ]
 
-(* Server Packet at zero, then each field in turn at the values it is checked at *)
-CheckedServerPacket ==
-    { ZeroServerPacket }
-        \cup { [ZeroServerPacket EXCEPT !.serverSoupBinTcpPacket = one] : one \in SampleServerSoupBinTcpPacketLists }
+(* Packet at zero, then each field in turn at the values it is checked at *)
+CheckedPacket ==
+    { ZeroPacket }
+        \cup { [ZeroPacket EXCEPT !.session = one] : one \in Sample(10) }
+        \cup { [ZeroPacket EXCEPT !.sequenceNumber = one] : one \in Sample(8) }
+        \cup { [ZeroPacket EXCEPT !.message = one] : one \in SampleLists(OneMessage) }
 
 (***************************************************************************)
 (* What TLC checks                                                         *)
@@ -1765,30 +1613,6 @@ RoundTripUIntLE ==
                 /\ DecodeUIntBE(EncodeUIntBE(value, width)) = value
                 /\ \A i \in 1 .. width : EncodeUIntLE(value, width)[i] \in Byte
                 /\ \A i \in 1 .. width : EncodeUIntBE(value, width)[i] \in Byte
-
-(* Every Debug Packet decodes back to what was encoded, and leaves nothing over *)
-RoundTripDebugPacket ==
-    \A message \in CheckedDebugPacket :
-        LET read == DecodeDebugPacket(EncodeDebugPacket(message))
-        IN  /\ read.ok
-            /\ read.value = message
-            /\ read.rest = << >>
-
-(* Every Login Accepted Packet decodes back to what was encoded, and leaves nothing over *)
-RoundTripLoginAcceptedPacket ==
-    \A message \in CheckedLoginAcceptedPacket :
-        LET read == DecodeLoginAcceptedPacket(EncodeLoginAcceptedPacket(message))
-        IN  /\ read.ok
-            /\ read.value = message
-            /\ read.rest = << >>
-
-(* Every Login Rejected Packet decodes back to what was encoded, and leaves nothing over *)
-RoundTripLoginRejectedPacket ==
-    \A message \in CheckedLoginRejectedPacket :
-        LET read == DecodeLoginRejectedPacket(EncodeLoginRejectedPacket(message))
-        IN  /\ read.ok
-            /\ read.value = message
-            /\ read.rest = << >>
 
 (* Every System Event Message decodes back to what was encoded, and leaves nothing over *)
 RoundTripSystemEventMessage ==
@@ -1974,55 +1798,34 @@ RoundTripDirectListingWithCapitalRaisePriceDiscoveryMessage ==
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Sequenced Data Packet decodes back to what was encoded, and leaves nothing over *)
-RoundTripSequencedDataPacket ==
-    \A message \in CheckedSequencedDataPacket :
-        LET read == DecodeSequencedDataPacket(EncodeSequencedDataPacket(message))
+(* Every Message decodes back to what was encoded, and leaves nothing over *)
+RoundTripMessage ==
+    \A message \in CheckedMessage :
+        LET read == DecodeMessage(EncodeMessage(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Server Soup Bin Tcp Packet decodes back to what was encoded, and leaves nothing over *)
-RoundTripServerSoupBinTcpPacket ==
-    \A message \in CheckedServerSoupBinTcpPacket :
-        LET read == DecodeServerSoupBinTcpPacket(EncodeServerSoupBinTcpPacket(message))
+(* Every Packet decodes back to what was encoded, and leaves nothing over *)
+RoundTripPacket ==
+    \A message \in CheckedPacket :
+        LET read == DecodePacket(EncodePacket(message))
         IN  /\ read.ok
             /\ read.value = message
             /\ read.rest = << >>
 
-(* Every Server Packet decodes back to what was encoded, and leaves nothing over *)
-RoundTripServerPacket ==
-    \A message \in CheckedServerPacket :
-        LET read == DecodeServerPacket(EncodeServerPacket(message))
-        IN  /\ read.ok
-            /\ read.value = message
-            /\ read.rest = << >>
-
-(* A Sequenced Message is selected by the Sequenced Message Type it is written under *)
-SelectsSequencedMessage ==
-    \A message \in CheckedSequencedMessage :
-        LET sent == EncodeSequencedMessage(message)
-            read == DecodeSequencedMessage(message.tag, sent)
+(* A Payload is selected by the Message Type it is written under *)
+SelectsPayload ==
+    \A message \in CheckedPayload :
+        LET sent == EncodePayload(message)
+            read == DecodePayload(message.tag, sent)
         IN  read.ok /\ read.value.tag = message.tag
 
-(* A Server Payload is selected by the Server Packet Type it is written under *)
-SelectsServerPayload ==
-    \A message \in CheckedServerPayload :
-        LET sent == EncodeServerPayload(message)
-            read == DecodeServerPayload(message.tag, sent)
-        IN  read.ok /\ read.value.tag = message.tag
-
-(* Packet Length is written from the bytes it frames *)
-FramesServerSoupBinTcpPacket ==
-    \A message \in CheckedServerSoupBinTcpPacket :
-        LET bytes == EncodeServerSoupBinTcpPacket(message)
+(* Message Length is written from the bytes it frames *)
+FramesMessage ==
+    \A message \in CheckedMessage :
+        LET bytes == EncodeMessage(message)
         IN  DecodeUIntBE(SubSeq(bytes, 1, 2)) = Len(bytes) - 2
-
-(* A Server Soup Bin Tcp Packet that ends the session is the last of its Server Packet: a run with one after it does not decode *)
-EndsSessionLastServerSoupBinTcpPacket ==
-    \A last \in { one \in OneServerSoupBinTcpPacket : EndsSessionServerSoupBinTcpPacket(one) } :
-        \A after \in OneServerSoupBinTcpPacket :
-            ~ReadServerSoupBinTcpPacketAll(EncodeServerSoupBinTcpPacketList(<<last, after>>)).ok
 
 (***************************************************************************)
 (* Where the model says each byte lies. A round trip holds of a field      *)
@@ -2036,52 +1839,6 @@ EndsSessionLastServerSoupBinTcpPacket ==
 
 (* Bytes from a position on, counted from one, each holding its position *)
 Placed(first, width) == [index \in 1 .. width |-> (first + index - 1) % 256]
-
-(* Debug Packet laid out: what each field holds, and the bytes the model sends it as *)
-LaidDebugPacket ==
-    << [ value |-> [ debugText |-> Placed(1, 3) ],
-         sent  |-> Placed(1, 3) ] >>
-
-(* Debug Packet writes every byte where the model places it, and reads it from there *)
-LayoutDebugPacket ==
-    \A at \in DOMAIN LaidDebugPacket :
-        LET laid == LaidDebugPacket[at]
-            read == DecodeDebugPacket(laid.sent)
-        IN  /\ EncodeDebugPacket(laid.value) = laid.sent
-            /\ read.ok
-            /\ read.value = laid.value
-            /\ read.rest = << >>
-
-(* Login Accepted Packet laid out: what each field holds, and the bytes the model sends it as *)
-LaidLoginAcceptedPacket ==
-    << [ value |-> [ acceptedSession        |-> Placed(1, 10),
-                     acceptedSequenceNumber |-> Placed(11, 20) ],
-         sent  |-> Placed(1, 30) ] >>
-
-(* Login Accepted Packet writes every byte where the model places it, and reads it from there *)
-LayoutLoginAcceptedPacket ==
-    \A at \in DOMAIN LaidLoginAcceptedPacket :
-        LET laid == LaidLoginAcceptedPacket[at]
-            read == DecodeLoginAcceptedPacket(laid.sent)
-        IN  /\ EncodeLoginAcceptedPacket(laid.value) = laid.sent
-            /\ read.ok
-            /\ read.value = laid.value
-            /\ read.rest = << >>
-
-(* Login Rejected Packet laid out: what each field holds, and the bytes the model sends it as *)
-LaidLoginRejectedPacket ==
-    << [ value |-> [ rejectReasonCode |-> Placed(1, 1) ],
-         sent  |-> Placed(1, 1) ] >>
-
-(* Login Rejected Packet writes every byte where the model places it, and reads it from there *)
-LayoutLoginRejectedPacket ==
-    \A at \in DOMAIN LaidLoginRejectedPacket :
-        LET laid == LaidLoginRejectedPacket[at]
-            read == DecodeLoginRejectedPacket(laid.sent)
-        IN  /\ EncodeLoginRejectedPacket(laid.value) = laid.sent
-            /\ read.ok
-            /\ read.value = laid.value
-            /\ read.rest = << >>
 
 (* System Event Message laid out: what each field holds, and the bytes the model sends it as *)
 LaidSystemEventMessage ==
@@ -2550,105 +2307,82 @@ LayoutDirectListingWithCapitalRaisePriceDiscoveryMessage ==
             /\ read.value = laid.value
             /\ read.rest = << >>
 
-(* Sequenced Data Packet laid out: what each field holds, and the bytes the model sends it as *)
-LaidSequencedDataPacket ==
+(* Message laid out: what each field holds, and the bytes the model sends it as *)
+LaidMessage ==
     LET first ==
-            [ marketSessionIndicator |-> Placed(1, 1),
-              sequencedMessage       |-> [tag |-> SystemEventMessageCode, body |-> LaidSystemEventMessage[1].value] ]
+            [ marketSessionIndicator |-> Placed(3, 1),
+              payload                |-> [tag |-> SystemEventMessageCode, body |-> LaidSystemEventMessage[1].value] ]
     IN
     << [ value |-> first,
-         sent  |-> Placed(1, 1) \o <<83>> \o LaidSystemEventMessage[1].sent ],
-       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> StockDirectoryMessageCode, body |-> LaidStockDirectoryMessage[1].value]],
-         sent  |-> Placed(1, 1) \o <<82>> \o LaidStockDirectoryMessage[1].sent ],
-       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> StockTradingActionMessageCode, body |-> LaidStockTradingActionMessage[1].value]],
-         sent  |-> Placed(1, 1) \o <<72>> \o LaidStockTradingActionMessage[1].sent ],
-       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> RegShoShortSalePriceTestRestrictedIndicatorMessageCode, body |-> LaidRegShoShortSalePriceTestRestrictedIndicatorMessage[1].value]],
-         sent  |-> Placed(1, 1) \o <<89>> \o LaidRegShoShortSalePriceTestRestrictedIndicatorMessage[1].sent ],
-       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> MarketParticipantPositionMessageCode, body |-> LaidMarketParticipantPositionMessage[1].value]],
-         sent  |-> Placed(1, 1) \o <<76>> \o LaidMarketParticipantPositionMessage[1].sent ],
-       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> MwcbDeclineLevelMessageCode, body |-> LaidMwcbDeclineLevelMessage[1].value]],
-         sent  |-> Placed(1, 1) \o <<86>> \o LaidMwcbDeclineLevelMessage[1].sent ],
-       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> MwcbStatusLevelMessageCode, body |-> LaidMwcbStatusLevelMessage[1].value]],
-         sent  |-> Placed(1, 1) \o <<87>> \o LaidMwcbStatusLevelMessage[1].sent ],
-       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> IpoQuotingPeriodUpdateCode, body |-> LaidIpoQuotingPeriodUpdate[1].value]],
-         sent  |-> Placed(1, 1) \o <<75>> \o LaidIpoQuotingPeriodUpdate[1].sent ],
-       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> LuldAuctionCollarMessageCode, body |-> LaidLuldAuctionCollarMessage[1].value]],
-         sent  |-> Placed(1, 1) \o <<74>> \o LaidLuldAuctionCollarMessage[1].sent ],
-       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> OperationalHaltMessageCode, body |-> LaidOperationalHaltMessage[1].value]],
-         sent  |-> Placed(1, 1) \o <<104>> \o LaidOperationalHaltMessage[1].sent ],
-       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> AddOrderNoMpidAttributionMessageCode, body |-> LaidAddOrderNoMpidAttributionMessage[1].value]],
-         sent  |-> Placed(1, 1) \o <<65>> \o LaidAddOrderNoMpidAttributionMessage[1].sent ],
-       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> AddOrderWithMpidAttributionMessageCode, body |-> LaidAddOrderWithMpidAttributionMessage[1].value]],
-         sent  |-> Placed(1, 1) \o <<70>> \o LaidAddOrderWithMpidAttributionMessage[1].sent ],
-       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> OrderExecutedMessageCode, body |-> LaidOrderExecutedMessage[1].value]],
-         sent  |-> Placed(1, 1) \o <<69>> \o LaidOrderExecutedMessage[1].sent ],
-       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> OrderExecutedWithPriceMessageCode, body |-> LaidOrderExecutedWithPriceMessage[1].value]],
-         sent  |-> Placed(1, 1) \o <<67>> \o LaidOrderExecutedWithPriceMessage[1].sent ],
-       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> OrderCancelMessageCode, body |-> LaidOrderCancelMessage[1].value]],
-         sent  |-> Placed(1, 1) \o <<88>> \o LaidOrderCancelMessage[1].sent ],
-       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> OrderDeleteMessageCode, body |-> LaidOrderDeleteMessage[1].value]],
-         sent  |-> Placed(1, 1) \o <<68>> \o LaidOrderDeleteMessage[1].sent ],
-       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> OrderReplaceMessageCode, body |-> LaidOrderReplaceMessage[1].value]],
-         sent  |-> Placed(1, 1) \o <<85>> \o LaidOrderReplaceMessage[1].sent ],
-       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> NonCrossTradeMessageCode, body |-> LaidNonCrossTradeMessage[1].value]],
-         sent  |-> Placed(1, 1) \o <<80>> \o LaidNonCrossTradeMessage[1].sent ],
-       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> CrossTradeMessageCode, body |-> LaidCrossTradeMessage[1].value]],
-         sent  |-> Placed(1, 1) \o <<81>> \o LaidCrossTradeMessage[1].sent ],
-       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> BrokenTradeMessageCode, body |-> LaidBrokenTradeMessage[1].value]],
-         sent  |-> Placed(1, 1) \o <<66>> \o LaidBrokenTradeMessage[1].sent ],
-       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> NetOrderImbalanceIndicatorMessageCode, body |-> LaidNetOrderImbalanceIndicatorMessage[1].value]],
-         sent  |-> Placed(1, 1) \o <<73>> \o LaidNetOrderImbalanceIndicatorMessage[1].sent ],
-       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> RetailPriceImprovementIndicatorMessageCode, body |-> LaidRetailPriceImprovementIndicatorMessage[1].value]],
-         sent  |-> Placed(1, 1) \o <<78>> \o LaidRetailPriceImprovementIndicatorMessage[1].sent ],
-       [ value |-> [first EXCEPT !.sequencedMessage = [tag |-> DirectListingWithCapitalRaisePriceDiscoveryMessageCode, body |-> LaidDirectListingWithCapitalRaisePriceDiscoveryMessage[1].value]],
-         sent  |-> Placed(1, 1) \o <<79>> \o LaidDirectListingWithCapitalRaisePriceDiscoveryMessage[1].sent ] >>
+         sent  |-> <<0, 13>> \o Placed(3, 1) \o <<83>> \o LaidSystemEventMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> StockDirectoryMessageCode, body |-> LaidStockDirectoryMessage[1].value]],
+         sent  |-> <<0, 40>> \o Placed(3, 1) \o <<82>> \o LaidStockDirectoryMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> StockTradingActionMessageCode, body |-> LaidStockTradingActionMessage[1].value]],
+         sent  |-> <<0, 26>> \o Placed(3, 1) \o <<72>> \o LaidStockTradingActionMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> RegShoShortSalePriceTestRestrictedIndicatorMessageCode, body |-> LaidRegShoShortSalePriceTestRestrictedIndicatorMessage[1].value]],
+         sent  |-> <<0, 21>> \o Placed(3, 1) \o <<89>> \o LaidRegShoShortSalePriceTestRestrictedIndicatorMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> MarketParticipantPositionMessageCode, body |-> LaidMarketParticipantPositionMessage[1].value]],
+         sent  |-> <<0, 27>> \o Placed(3, 1) \o <<76>> \o LaidMarketParticipantPositionMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> MwcbDeclineLevelMessageCode, body |-> LaidMwcbDeclineLevelMessage[1].value]],
+         sent  |-> <<0, 36>> \o Placed(3, 1) \o <<86>> \o LaidMwcbDeclineLevelMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> MwcbStatusLevelMessageCode, body |-> LaidMwcbStatusLevelMessage[1].value]],
+         sent  |-> <<0, 13>> \o Placed(3, 1) \o <<87>> \o LaidMwcbStatusLevelMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> IpoQuotingPeriodUpdateCode, body |-> LaidIpoQuotingPeriodUpdate[1].value]],
+         sent  |-> <<0, 29>> \o Placed(3, 1) \o <<75>> \o LaidIpoQuotingPeriodUpdate[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> LuldAuctionCollarMessageCode, body |-> LaidLuldAuctionCollarMessage[1].value]],
+         sent  |-> <<0, 36>> \o Placed(3, 1) \o <<74>> \o LaidLuldAuctionCollarMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> OperationalHaltMessageCode, body |-> LaidOperationalHaltMessage[1].value]],
+         sent  |-> <<0, 22>> \o Placed(3, 1) \o <<104>> \o LaidOperationalHaltMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> AddOrderNoMpidAttributionMessageCode, body |-> LaidAddOrderNoMpidAttributionMessage[1].value]],
+         sent  |-> <<0, 37>> \o Placed(3, 1) \o <<65>> \o LaidAddOrderNoMpidAttributionMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> AddOrderWithMpidAttributionMessageCode, body |-> LaidAddOrderWithMpidAttributionMessage[1].value]],
+         sent  |-> <<0, 41>> \o Placed(3, 1) \o <<70>> \o LaidAddOrderWithMpidAttributionMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> OrderExecutedMessageCode, body |-> LaidOrderExecutedMessage[1].value]],
+         sent  |-> <<0, 32>> \o Placed(3, 1) \o <<69>> \o LaidOrderExecutedMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> OrderExecutedWithPriceMessageCode, body |-> LaidOrderExecutedWithPriceMessage[1].value]],
+         sent  |-> <<0, 37>> \o Placed(3, 1) \o <<67>> \o LaidOrderExecutedWithPriceMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> OrderCancelMessageCode, body |-> LaidOrderCancelMessage[1].value]],
+         sent  |-> <<0, 24>> \o Placed(3, 1) \o <<88>> \o LaidOrderCancelMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> OrderDeleteMessageCode, body |-> LaidOrderDeleteMessage[1].value]],
+         sent  |-> <<0, 20>> \o Placed(3, 1) \o <<68>> \o LaidOrderDeleteMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> OrderReplaceMessageCode, body |-> LaidOrderReplaceMessage[1].value]],
+         sent  |-> <<0, 36>> \o Placed(3, 1) \o <<85>> \o LaidOrderReplaceMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> NonCrossTradeMessageCode, body |-> LaidNonCrossTradeMessage[1].value]],
+         sent  |-> <<0, 45>> \o Placed(3, 1) \o <<80>> \o LaidNonCrossTradeMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> CrossTradeMessageCode, body |-> LaidCrossTradeMessage[1].value]],
+         sent  |-> <<0, 41>> \o Placed(3, 1) \o <<81>> \o LaidCrossTradeMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> BrokenTradeMessageCode, body |-> LaidBrokenTradeMessage[1].value]],
+         sent  |-> <<0, 20>> \o Placed(3, 1) \o <<66>> \o LaidBrokenTradeMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> NetOrderImbalanceIndicatorMessageCode, body |-> LaidNetOrderImbalanceIndicatorMessage[1].value]],
+         sent  |-> <<0, 51>> \o Placed(3, 1) \o <<73>> \o LaidNetOrderImbalanceIndicatorMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> RetailPriceImprovementIndicatorMessageCode, body |-> LaidRetailPriceImprovementIndicatorMessage[1].value]],
+         sent  |-> <<0, 21>> \o Placed(3, 1) \o <<78>> \o LaidRetailPriceImprovementIndicatorMessage[1].sent ],
+       [ value |-> [first EXCEPT !.payload = [tag |-> DirectListingWithCapitalRaisePriceDiscoveryMessageCode, body |-> LaidDirectListingWithCapitalRaisePriceDiscoveryMessage[1].value]],
+         sent  |-> <<0, 49>> \o Placed(3, 1) \o <<79>> \o LaidDirectListingWithCapitalRaisePriceDiscoveryMessage[1].sent ] >>
 
-(* Sequenced Data Packet writes every byte where the model places it, and reads it from there *)
-LayoutSequencedDataPacket ==
-    \A at \in DOMAIN LaidSequencedDataPacket :
-        LET laid == LaidSequencedDataPacket[at]
-            read == DecodeSequencedDataPacket(laid.sent)
-        IN  /\ EncodeSequencedDataPacket(laid.value) = laid.sent
+(* Message writes every byte where the model places it, and reads it from there *)
+LayoutMessage ==
+    \A at \in DOMAIN LaidMessage :
+        LET laid == LaidMessage[at]
+            read == DecodeMessage(laid.sent)
+        IN  /\ EncodeMessage(laid.value) = laid.sent
             /\ read.ok
             /\ read.value = laid.value
             /\ read.rest = << >>
 
-(* Server Soup Bin Tcp Packet laid out: what each field holds, and the bytes the model sends it as *)
-LaidServerSoupBinTcpPacket ==
-    << [ value |-> [ serverPayload |-> [tag |-> DebugPacketCode, body |-> LaidDebugPacket[1].value] ],
-         sent  |-> <<0, 4, 43>> \o LaidDebugPacket[1].sent ],
-       [ value |-> [ serverPayload |-> [tag |-> LoginAcceptedPacketCode, body |-> LaidLoginAcceptedPacket[1].value] ],
-         sent  |-> <<0, 31, 65>> \o LaidLoginAcceptedPacket[1].sent ],
-       [ value |-> [ serverPayload |-> [tag |-> LoginRejectedPacketCode, body |-> LaidLoginRejectedPacket[1].value] ],
-         sent  |-> <<0, 2, 74>> \o LaidLoginRejectedPacket[1].sent ],
-       [ value |-> [ serverPayload |-> [tag |-> SequencedDataPacketCode, body |-> LaidSequencedDataPacket[1].value] ],
-         sent  |-> <<0, 14, 83>> \o LaidSequencedDataPacket[1].sent ],
-       [ value |-> [ serverPayload |-> [tag |-> ServerHeartbeatPacketCode, body |-> [empty |-> 0]] ],
-         sent  |-> <<0, 1, 72>> ],
-       [ value |-> [ serverPayload |-> [tag |-> EndOfSessionPacketCode, body |-> [empty |-> 0]] ],
-         sent  |-> <<0, 1, 90>> ] >>
+(* Packet laid out: what each field holds, and the bytes the model sends it as *)
+LaidPacket ==
+    << [ value |-> [ session        |-> Placed(1, 10),
+                     sequenceNumber |-> Placed(11, 8),
+                     message        |-> <<LaidMessage[1].value, LaidMessage[2].value>> ],
+         sent  |-> Placed(1, 18) \o <<0, 2>> \o LaidMessage[1].sent \o LaidMessage[2].sent ] >>
 
-(* Server Soup Bin Tcp Packet writes every byte where the model places it, and reads it from there *)
-LayoutServerSoupBinTcpPacket ==
-    \A at \in DOMAIN LaidServerSoupBinTcpPacket :
-        LET laid == LaidServerSoupBinTcpPacket[at]
-            read == DecodeServerSoupBinTcpPacket(laid.sent)
-        IN  /\ EncodeServerSoupBinTcpPacket(laid.value) = laid.sent
-            /\ read.ok
-            /\ read.value = laid.value
-            /\ read.rest = << >>
-
-(* Server Packet laid out: what each field holds, and the bytes the model sends it as *)
-LaidServerPacket ==
-    << [ value |-> [ serverSoupBinTcpPacket |-> <<LaidServerSoupBinTcpPacket[1].value, LaidServerSoupBinTcpPacket[2].value>> ],
-         sent  |-> LaidServerSoupBinTcpPacket[1].sent \o LaidServerSoupBinTcpPacket[2].sent ] >>
-
-(* Server Packet writes every byte where the model places it, and reads it from there *)
-LayoutServerPacket ==
-    \A at \in DOMAIN LaidServerPacket :
-        LET laid == LaidServerPacket[at]
-            read == DecodeServerPacket(laid.sent)
-        IN  /\ EncodeServerPacket(laid.value) = laid.sent
+(* Packet writes every byte where the model places it, and reads it from there *)
+LayoutPacket ==
+    \A at \in DOMAIN LaidPacket :
+        LET laid == LaidPacket[at]
+            read == DecodePacket(laid.sent)
+        IN  /\ EncodePacket(laid.value) = laid.sent
             /\ read.ok
             /\ read.value = laid.value
             /\ read.rest = << >>

@@ -17,38 +17,37 @@ A field is the bytes it occupies; an integer is read only where a rule depends o
 
 Where packets of a protocol have been recorded off the wire, a `_Captures` module beside its definition carries some of them. Each must decode, encode back to exactly the bytes it was read from, and hold the values another reader of the same model takes from those bytes. A module names any packet whose values are not compared, and why.
 
-[IexEquities_Basic_Exchange](iex/iexequities/exchange/IexEquities_Basic_Exchange.tla "Investors Exchange Equities Basic") models a whole exchange: its clients, their gateways, the matching engine, the feed and the book a subscriber builds from it. TLC checks its claims in every state a few orders can reach.
-
-[IexEquities_Complete_Exchange](iex/iexequities/exchange/IexEquities_Complete_Exchange.tla "Investors Exchange Equities Complete") models a whole exchange: its clients, their gateways, the matching engine, the feed and the book a subscriber builds from it. TLC checks its claims in every state a few orders can reach.
-
-[IexEquities_Open_Exchange](iex/iexequities/exchange/IexEquities_Open_Exchange.tla "Investors Exchange Equities Open") models a whole exchange: its clients, their gateways, the matching engine, the feed and the book a subscriber builds from it. TLC checks its claims in every state a few orders can reach.
-
-[IexEquities_Production_Exchange](iex/iexequities/exchange/IexEquities_Production_Exchange.tla "Investors Exchange Equities Production") models a whole exchange: its clients, their gateways, the matching engine, the feed and the book a subscriber builds from it. TLC checks its claims in every state a few orders can reach.
-
-[IexOptions_Basic_Exchange](iex/iexoptions/exchange/IexOptions_Basic_Exchange.tla "IEX Options Basic") models a whole exchange: its clients, their gateways, the matching engine, the feed and the book a subscriber builds from it. TLC checks its claims in every state a few orders can reach.
-
-[IexOptions_Complete_Exchange](iex/iexoptions/exchange/IexOptions_Complete_Exchange.tla "IEX Options Complete") models a whole exchange: its clients, their gateways, the matching engine, the feed and the book a subscriber builds from it. TLC checks its claims in every state a few orders can reach.
-
-[IexOptions_Open_Exchange](iex/iexoptions/exchange/IexOptions_Open_Exchange.tla "IEX Options Open") models a whole exchange: its clients, their gateways, the matching engine, the feed and the book a subscriber builds from it. TLC checks its claims in every state a few orders can reach.
-
-[IexOptions_Production_Exchange](iex/iexoptions/exchange/IexOptions_Production_Exchange.tla "IEX Options Production") models a whole exchange: its clients, their gateways, the matching engine, the feed and the book a subscriber builds from it. TLC checks its claims in every state a few orders can reach.
-
-[NsmEquities_Basic_Exchange](nasdaq/nsmequities/exchange/NsmEquities_Basic_Exchange.tla "Nasdaq Stock Market Basic") models a whole exchange: its clients, their gateways, the matching engine, the feed and the book a subscriber builds from it. TLC checks its claims in every state a few orders can reach.
-
-[NsmEquities_Complete_Exchange](nasdaq/nsmequities/exchange/NsmEquities_Complete_Exchange.tla "Nasdaq Stock Market Complete") models a whole exchange: its clients, their gateways, the matching engine, the feed and the book a subscriber builds from it. TLC checks its claims in every state a few orders can reach.
-
-[NsmEquities_Open_Exchange](nasdaq/nsmequities/exchange/NsmEquities_Open_Exchange.tla "Nasdaq Stock Market Open") models a whole exchange: its clients, their gateways, the matching engine, the feed and the book a subscriber builds from it. TLC checks its claims in every state a few orders can reach.
-
-[NsmEquities_Production_Exchange](nasdaq/nsmequities/exchange/NsmEquities_Production_Exchange.tla "Nasdaq Stock Market Production") models a whole exchange: its clients, their gateways, the matching engine, the feed and the book a subscriber builds from it. TLC checks its claims in every state a few orders can reach.
-
 For the model checker and its tools: [TLA+ Tools](https://lamport.azurewebsites.net/tla/tools.html "The TLA+ tools")
+## Exchange Models
+
+Some exchanges are modelled whole, beside the protocols they speak: the clients, their gateways, the matching engine, the feeds and the book a subscriber builds from each. The matching engine and the gateways are also modelled by themselves, each between parts that may do anything their messages allow. TLC checks the claims of each in every state a few orders can reach.
+
+Each exchange has a directory of its own, `organization/division/exchange/edition`, with every module of it. A module's other `.cfg` files are further sizes to check it at, each given to TLC with `-config`.
+
+| Exchange | Matching Engine | Gateways |
+| --- | --- | --- |
+| [Blue Ocean ATS Equities Basic](blueoceanats/blueequities/exchange/basic/BlueEquities_Basic_Exchange.tla "Blue Ocean ATS Equities Basic") | [Engine](blueoceanats/blueequities/exchange/basic/BlueEquities_Basic_Engine.tla "Blue Ocean ATS Equities Basic Matching Engine") |  |
+| [Investors Exchange Equities Basic](iex/iexequities/exchange/basic/IexEquities_Basic_Exchange.tla "Investors Exchange Equities Basic") | [Engine](iex/iexequities/exchange/basic/IexEquities_Basic_Engine.tla "Investors Exchange Equities Basic Matching Engine") | [Fix](iex/iexequities/exchange/basic/IexEquities_Basic_Fix_Gateway.tla "Investors Exchange Equities Basic Fix Gateway") |
+| [Investors Exchange Equities Complete](iex/iexequities/exchange/complete/IexEquities_Complete_Exchange.tla "Investors Exchange Equities Complete") | [Engine](iex/iexequities/exchange/complete/IexEquities_Complete_Engine.tla "Investors Exchange Equities Complete Matching Engine") |  |
+| [Investors Exchange Equities Open](iex/iexequities/exchange/open/IexEquities_Open_Exchange.tla "Investors Exchange Equities Open") | [Engine](iex/iexequities/exchange/open/IexEquities_Open_Engine.tla "Investors Exchange Equities Open Matching Engine") |  |
+| [Investors Exchange Equities Production](iex/iexequities/exchange/production/IexEquities_Production_Exchange.tla "Investors Exchange Equities Production") | [Engine](iex/iexequities/exchange/production/IexEquities_Production_Engine.tla "Investors Exchange Equities Production Matching Engine") |  |
+| [IEX Options Basic](iex/iexoptions/exchange/basic/IexOptions_Basic_Exchange.tla "IEX Options Basic") | [Engine](iex/iexoptions/exchange/basic/IexOptions_Basic_Engine.tla "IEX Options Basic Matching Engine") | [Fix](iex/iexoptions/exchange/basic/IexOptions_Basic_Fix_Gateway.tla "IEX Options Basic Fix Gateway") |
+| [IEX Options Complete](iex/iexoptions/exchange/complete/IexOptions_Complete_Exchange.tla "IEX Options Complete") | [Engine](iex/iexoptions/exchange/complete/IexOptions_Complete_Engine.tla "IEX Options Complete Matching Engine") |  |
+| [IEX Options Open](iex/iexoptions/exchange/open/IexOptions_Open_Exchange.tla "IEX Options Open") | [Engine](iex/iexoptions/exchange/open/IexOptions_Open_Engine.tla "IEX Options Open Matching Engine") |  |
+| [IEX Options Production](iex/iexoptions/exchange/production/IexOptions_Production_Exchange.tla "IEX Options Production") | [Engine](iex/iexoptions/exchange/production/IexOptions_Production_Engine.tla "IEX Options Production Matching Engine") |  |
+| [Nasdaq Options Market Basic](nasdaq/nomoptions/exchange/basic/NomOptions_Basic_Exchange.tla "Nasdaq Options Market Basic") | [Engine](nasdaq/nomoptions/exchange/basic/NomOptions_Basic_Engine.tla "Nasdaq Options Market Basic Matching Engine") |  |
+| [Nasdaq Stock Market Complete](nasdaq/nsmequities/exchange/complete/NsmEquities_Complete_Exchange.tla "Nasdaq Stock Market Complete") | [Engine](nasdaq/nsmequities/exchange/complete/NsmEquities_Complete_Engine.tla "Nasdaq Stock Market Complete Matching Engine") |  |
+| [Nasdaq Stock Market Open](nasdaq/nsmequities/exchange/open/NsmEquities_Open_Exchange.tla "Nasdaq Stock Market Open") | [Engine](nasdaq/nsmequities/exchange/open/NsmEquities_Open_Engine.tla "Nasdaq Stock Market Open Matching Engine") |  |
+| [Nasdaq Stock Market Production](nasdaq/nsmequities/exchange/production/NsmEquities_Production_Exchange.tla "Nasdaq Stock Market Production") | [Engine](nasdaq/nsmequities/exchange/production/NsmEquities_Production_Engine.tla "Nasdaq Stock Market Production Matching Engine") |  |
+| [Odx Equities Basic](odx/odxequities/exchange/basic/OdxEquities_Basic_Exchange.tla "Odx Equities Basic") | [Engine](odx/odxequities/exchange/basic/OdxEquities_Basic_Engine.tla "Odx Equities Basic Matching Engine") |  |
+
 ## Development
 
 Updates are greatly appreciated; however, this entire repository is source generated...including the words you are reading right now. If you wish to suggest definition updates, the recommended process is to create an issue with changes and explanation.  Time permitting, we will update the models and regenerate.
 
 | Protocol Count | Generated Lines |
 | --- | --- |
-| 2,275 | 9,040,927 |
+| 2,278 | 9,045,357 |
 
 ## Testing
 

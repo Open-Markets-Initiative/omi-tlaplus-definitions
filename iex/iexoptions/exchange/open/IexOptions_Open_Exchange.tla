@@ -1,10 +1,10 @@
-------------------- MODULE IexOptions_Complete_Exchange --------------------
+--------------------- MODULE IexOptions_Open_Exchange ----------------------
 (***************************************************************************)
-(* IEX Options Complete                                                    *)
+(* IEX Options Open                                                        *)
 (*                                                                         *)
-(* Generated from exchange Iex.IexOptions.Options.Complete.Exchange, as    *)
-(* its compiled models state it: its internal messages, its engine, its    *)
-(* order entry, its Deep feed and book Iex.IexOptions.Options, which a     *)
+(* Generated from exchange Iex.IexOptions.Options.Open.Exchange, as its    *)
+(* compiled models state it: its internal messages, its engine, its order  *)
+(* entry, its Deep feed and book Iex.IexOptions.Options, which a           *)
 (* subscriber to it builds.                                                *)
 (*                                                                         *)
 (* Each client has a gateway of its own. A sequencer hands every gateway's *)
@@ -20,12 +20,6 @@
 (* An order is entered for a "Customer", whose orders at a price are       *)
 (* filled first, or for any "Other".                                       *)
 (*                                                                         *)
-(* The engine's trading day is in one of its phases, Closed, PreOpening,   *)
-(* OpeningProcess, Continuous, Halted, ReOpening, Suspended, Queueing,     *)
-(* SuspendedBeforeOpen, QueueingBeforeOpen, and may go on to the next at   *)
-(* any time. Each phase crosses, queues or refuses an order by its kind,   *)
-(* and waits to open until nothing queued would trade.                     *)
-(*                                                                         *)
 (* TLC checks the claims at the end of the module in every state reached   *)
 (* with the few clients, requests, prices and quantities a configuration   *)
 (* gives, and says nothing of more of them.                                *)
@@ -34,10 +28,8 @@
 (* a link or a part that fails, the time, and each message of a feed that  *)
 (* changes nothing of the book a subscriber builds.                        *)
 (*                                                                         *)
-(* Left out as well, and so not checked: the messages PhaseRequest, Clock, *)
-(* AdjustSchedule, ImbalanceRequest, ImbalanceIndicated, CrossCompleted,   *)
-(* BreakTrade, TradeBroken; trading in AAPL 270115P00250000; a market      *)
-(* order whose life is the Session.                                        *)
+(* Left out as well, and so not checked: trading in AAPL 270115P00250000;  *)
+(* a market order whose life is the Session.                               *)
 (*                                                                         *)
 (* License: MIT No Attribution                                             *)
 (***************************************************************************)
@@ -57,13 +49,11 @@ VARIABLES
     events,    \* the engine's link to each gateway
     bids,      \* resting buys, best first and then oldest first
     asks,      \* resting sells, best first and then oldest first
-    phase,     \* the phase of the engine's trading day
-    queued,    \* the orders held for an auction, oldest first
     seen,      \* the book a subscriber to each feed has built
     ledger,    \* what each client asked, and what it was told of it
     broken     \* the claims a report has broken
 
-vars == <<gateways, inbound, events, bids, asks, phase, queued, seen, ledger, broken>>
+vars == <<gateways, inbound, events, bids, asks, seen, ledger, broken>>
 
 Buy == "B"
 Sell == "S"
@@ -74,13 +64,10 @@ Put(held, key, value) == [k \in DOMAIN held \cup {key} |-> IF k = key THEN value
 Drop(held, key) == [k \in DOMAIN held \ {key} |-> held[k]]
 Least(a, b) == IF a < b THEN a ELSE b
 
-(* An order at no price is held ahead of every price: a buy above them all, and a sell below *)
-NoPrice == {0, 1 + CHOOSE price \in Prices : \A other \in Prices : price >= other}
-
 -----------------------------------------------------------------------------
 (* The matching engine *)
 
-Book == bids \o asks \o queued
+Book == bids \o asks
 Resting(id) == {i \in 1..Len(Book) : Book[i].id = id}
 Order(id) == Book[CHOOSE i \in Resting(id) : TRUE]
 
@@ -145,7 +132,7 @@ Allocated_Customers(at) ==
 
 Rested(book, order) ==
     LET place == Cardinality({i \in 1..Len(book) : Ahead(order, book[i])})
-        entry == [id |-> order.id, price |-> order.price, quantity |-> order.quantity, total |-> order.total, capacity |-> order.capacity, side |-> order.side, kind |-> order.kind]
+        entry == [id |-> order.id, price |-> order.price, quantity |-> order.quantity, total |-> order.total, capacity |-> order.capacity]
     IN  SubSeq(book, 1, place) \o <<entry>> \o SubSeq(book, place + 1, Len(book))
 
 OrderReplaced(replaced, order, quantity, arrival) ==
@@ -177,166 +164,44 @@ Entered(order, replaced) ==
             IF rests THEN
                 IF crossed.replaced # NoOrder THEN <<>>
                 ELSE <<[is |-> "order_rested_message", order_id |-> left.id, side |-> left.side, price |-> left.price, quantity |-> left.quantity]>>
-            ELSE IF left.quantity > 0 THEN <<[is |-> "order_eliminated_message", order_id |-> left.id, quantity |-> left.quantity, elimination |-> "U"]>>
+            ELSE IF left.quantity > 0 THEN <<[is |-> "order_eliminated_message", order_id |-> left.id, quantity |-> left.quantity]>>
             ELSE <<>>
         book == IF rests THEN Rested(own, left) ELSE own
     IN  [bids |-> IF order.side = Buy THEN book ELSE crossed.book,
          asks |-> IF order.side = Buy THEN crossed.book ELSE book,
-         raised |-> crossed.raised \o stands \o after, queued |-> SelectSeq(queued, LAMBDA held : held.id # replaced)]
+         raised |-> crossed.raised \o stands \o after]
 
-Raised(event) == [bids |-> bids, asks |-> asks, raised |-> <<event>>, queued |-> queued]
+Raised(event) == [bids |-> bids, asks |-> asks, raised |-> <<event>>]
 Refused(id, reason) == Raised([is |-> "order_refused_message", order_id |-> id, refusal_reason |-> reason])
 
 
-(* What each phase makes of an order of each kind: crossed, queued for an auction, or refused for a reason *)
-
-Takes ==
-    [Closed |-> [Rests |-> "P", Immediate |-> "P", Market |-> "P"],
-     PreOpening |-> [Rests |-> "Queue", Immediate |-> "I", Market |-> "Queue"],
-     OpeningProcess |-> [Rests |-> "Queue", Immediate |-> "I", Market |-> "Queue"],
-     Continuous |-> [Rests |-> "Cross", Immediate |-> "Cross", Market |-> "Cross"],
-     Halted |-> [Rests |-> "Queue", Immediate |-> "I", Market |-> "Queue"],
-     ReOpening |-> [Rests |-> "Queue", Immediate |-> "I", Market |-> "Queue"],
-     Suspended |-> [Rests |-> "S", Immediate |-> "S", Market |-> "S"],
-     Queueing |-> [Rests |-> "Queue", Immediate |-> "I", Market |-> "Queue"],
-     SuspendedBeforeOpen |-> [Rests |-> "S", Immediate |-> "S", Market |-> "S"],
-     QueueingBeforeOpen |-> [Rests |-> "Queue", Immediate |-> "I", Market |-> "Queue"]]
-
-(* And of a replace of one *)
-
-Replaces ==
-    [Closed |-> [Rests |-> "P", Immediate |-> "P", Market |-> "P"],
-     PreOpening |-> [Rests |-> "Queue", Immediate |-> "Queue", Market |-> "Queue"],
-     OpeningProcess |-> [Rests |-> "Queue", Immediate |-> "Queue", Market |-> "Queue"],
-     Continuous |-> [Rests |-> "Cross", Immediate |-> "Cross", Market |-> "Cross"],
-     Halted |-> [Rests |-> "Queue", Immediate |-> "Queue", Market |-> "Queue"],
-     ReOpening |-> [Rests |-> "Queue", Immediate |-> "Queue", Market |-> "Queue"],
-     Suspended |-> [Rests |-> "S", Immediate |-> "S", Market |-> "S"],
-     Queueing |-> [Rests |-> "Queue", Immediate |-> "Queue", Market |-> "Queue"],
-     SuspendedBeforeOpen |-> [Rests |-> "S", Immediate |-> "S", Market |-> "S"],
-     QueueingBeforeOpen |-> [Rests |-> "Queue", Immediate |-> "Queue", Market |-> "Queue"]]
-
-Canceling == {"PreOpening", "OpeningProcess", "Continuous", "Halted", "ReOpening", "Queueing", "QueueingBeforeOpen"}
-Holding == {"Closed", "PreOpening", "OpeningProcess", "Halted", "ReOpening", "Suspended", "Queueing", "SuspendedBeforeOpen", "QueueingBeforeOpen"}
-
-(* Each move of the day: the auction it ends with, whether it waits until nothing would trade there, whether that leaves out what rested unseen, and the kinds of order eliminated after it, and why *)
-
-Moves ==
-    {
-        [from |-> "Closed", to |-> "PreOpening", auction |-> "", unformed |-> FALSE, shown |-> FALSE, ends |-> {}, why |-> ""],
-        [from |-> "PreOpening", to |-> "OpeningProcess", auction |-> "", unformed |-> FALSE, shown |-> FALSE, ends |-> {}, why |-> ""],
-        [from |-> "PreOpening", to |-> "SuspendedBeforeOpen", auction |-> "", unformed |-> FALSE, shown |-> FALSE, ends |-> {"Rests", "Immediate", "Market"}, why |-> "S"],
-        [from |-> "PreOpening", to |-> "Closed", auction |-> "", unformed |-> FALSE, shown |-> FALSE, ends |-> {"Rests", "Immediate", "Market"}, why |-> "C"],
-        [from |-> "OpeningProcess", to |-> "Continuous", auction |-> "Opening", unformed |-> TRUE, shown |-> FALSE, ends |-> {"Immediate", "Market"}, why |-> "O"],
-        [from |-> "OpeningProcess", to |-> "SuspendedBeforeOpen", auction |-> "", unformed |-> FALSE, shown |-> FALSE, ends |-> {"Rests", "Immediate", "Market"}, why |-> "S"],
-        [from |-> "OpeningProcess", to |-> "Closed", auction |-> "", unformed |-> FALSE, shown |-> FALSE, ends |-> {"Rests", "Immediate", "Market"}, why |-> "C"],
-        [from |-> "Continuous", to |-> "Halted", auction |-> "", unformed |-> FALSE, shown |-> FALSE, ends |-> {}, why |-> ""],
-        [from |-> "Continuous", to |-> "Suspended", auction |-> "", unformed |-> FALSE, shown |-> FALSE, ends |-> {"Rests", "Immediate", "Market"}, why |-> "S"],
-        [from |-> "Continuous", to |-> "Closed", auction |-> "", unformed |-> FALSE, shown |-> FALSE, ends |-> {"Rests", "Immediate", "Market"}, why |-> "C"],
-        [from |-> "Halted", to |-> "ReOpening", auction |-> "", unformed |-> FALSE, shown |-> FALSE, ends |-> {}, why |-> ""],
-        [from |-> "Halted", to |-> "Suspended", auction |-> "", unformed |-> FALSE, shown |-> FALSE, ends |-> {"Rests", "Immediate", "Market"}, why |-> "S"],
-        [from |-> "Halted", to |-> "Closed", auction |-> "", unformed |-> FALSE, shown |-> FALSE, ends |-> {"Rests", "Immediate", "Market"}, why |-> "C"],
-        [from |-> "ReOpening", to |-> "Continuous", auction |-> "Intraday", unformed |-> TRUE, shown |-> FALSE, ends |-> {"Immediate", "Market"}, why |-> "O"],
-        [from |-> "ReOpening", to |-> "Halted", auction |-> "", unformed |-> FALSE, shown |-> FALSE, ends |-> {}, why |-> ""],
-        [from |-> "ReOpening", to |-> "Suspended", auction |-> "", unformed |-> FALSE, shown |-> FALSE, ends |-> {"Rests", "Immediate", "Market"}, why |-> "S"],
-        [from |-> "ReOpening", to |-> "Closed", auction |-> "", unformed |-> FALSE, shown |-> FALSE, ends |-> {"Rests", "Immediate", "Market"}, why |-> "C"],
-        [from |-> "Suspended", to |-> "Queueing", auction |-> "", unformed |-> FALSE, shown |-> FALSE, ends |-> {}, why |-> ""],
-        [from |-> "Suspended", to |-> "Closed", auction |-> "", unformed |-> FALSE, shown |-> FALSE, ends |-> {"Rests", "Immediate", "Market"}, why |-> "C"],
-        [from |-> "Queueing", to |-> "ReOpening", auction |-> "", unformed |-> FALSE, shown |-> FALSE, ends |-> {}, why |-> ""],
-        [from |-> "Queueing", to |-> "Suspended", auction |-> "", unformed |-> FALSE, shown |-> FALSE, ends |-> {"Rests", "Immediate", "Market"}, why |-> "S"],
-        [from |-> "Queueing", to |-> "Closed", auction |-> "", unformed |-> FALSE, shown |-> FALSE, ends |-> {"Rests", "Immediate", "Market"}, why |-> "C"],
-        [from |-> "SuspendedBeforeOpen", to |-> "QueueingBeforeOpen", auction |-> "", unformed |-> FALSE, shown |-> FALSE, ends |-> {}, why |-> ""],
-        [from |-> "SuspendedBeforeOpen", to |-> "Closed", auction |-> "", unformed |-> FALSE, shown |-> FALSE, ends |-> {"Rests", "Immediate", "Market"}, why |-> "C"],
-        [from |-> "QueueingBeforeOpen", to |-> "OpeningProcess", auction |-> "", unformed |-> FALSE, shown |-> FALSE, ends |-> {}, why |-> ""],
-        [from |-> "QueueingBeforeOpen", to |-> "SuspendedBeforeOpen", auction |-> "", unformed |-> FALSE, shown |-> FALSE, ends |-> {"Rests", "Immediate", "Market"}, why |-> "S"],
-        [from |-> "QueueingBeforeOpen", to |-> "Closed", auction |-> "", unformed |-> FALSE, shown |-> FALSE, ends |-> {"Rests", "Immediate", "Market"}, why |-> "C"]
-    }
-
-(* A market order is held ahead of every price *)
-Priced(order) ==
-    IF order.kind # "Market" THEN order
-    ELSE [order EXCEPT !.price = IF order.side = Buy THEN 1 + CHOOSE price \in Prices : \A other \in Prices : price >= other ELSE 0]
-
-(* An order queued is told as one that rests, and nothing trades with it until the auction *)
-Queued(order, replaced) ==
-    LET held == Priced(order)
-        others(book) == SelectSeq(book, LAMBDA resting : resting.id # replaced)
-        entry == [id |-> held.id, price |-> held.price, quantity |-> held.quantity, total |-> held.total, capacity |-> held.capacity, side |-> held.side, kind |-> held.kind]
-        rested == [is |-> "order_rested_message", order_id |-> held.id, side |-> held.side, price |-> held.price, quantity |-> held.quantity]
-    IN  [bids |-> others(bids), asks |-> others(asks), queued |-> Append(others(queued), entry),
-         raised |-> IF replaced = NoOrder THEN <<[is |-> "order_accepted_message", order_id |-> held.id], rested>>
-                    ELSE <<OrderReplaced(replaced, held, held.quantity, "N")>>]
-
-Given(order, replaced, made) ==
-    CASE made = "Cross" -> Entered(order, replaced)
-      [] made = "Queue" -> Queued(order, replaced)
-      [] OTHER -> Refused(order.id, made)
-
-(* What an auction holds joins the book, each order behind those at its price that came before it *)
-RECURSIVE Joined(_, _)
-Joined(book, orders) == IF orders = <<>> THEN book ELSE Joined(Rested(book, Head(orders)), Tail(orders))
-
-
-(* The prices an auction may cross at: those that trade the most, and of them those that leave no better order
-   unfilled where any does. Which of these the exchange takes rests on a price outside the module, so each is taken *)
-Fair(buys, sells) ==
-    LET stated == {buys[i].price : i \in {n \in 1..Len(buys) : buys[n].kind # "Market"} } \cup {sells[i].price : i \in {n \in 1..Len(sells) : sells[n].kind # "Market"} }
-        bought(price) == Total(SelectSeq(buys, LAMBDA order : order.price >= price))
-        sold(price) == Total(SelectSeq(sells, LAMBDA order : order.price <= price))
-        traded(price) == Least(bought(price), sold(price))
-        at(orders, price) == Total(SelectSeq(orders, LAMBDA order : order.price = price))
-        fits(price) == bought(price) - traded(price) <= at(buys, price) /\ sold(price) - traded(price) <= at(sells, price)
-        most == {price \in stated : traded(price) > 0 /\ \A other \in stated : traded(other) <= traded(price)}
-    IN  IF \E price \in most : fits(price) THEN {price \in most : fits(price)} ELSE most
-
-(* The day goes on: its auction, where the move has one, and then the orders that end with it *)
-Opening(move) ==
-    LET stays(book) == book
-        of(side) == SelectSeq(queued, LAMBDA order : order.side = side)
-    IN  [buys |-> Joined(stays(bids), of(Buy)), sells |-> Joined(stays(asks), of(Sell))]
-
-At(move) == IF move.auction = "" THEN {} ELSE Fair(Opening(move).buys, Opening(move).sells)
-
-Turned(move, price) ==
-    LET aside(book) == <<>>
-        joined == Opening(move)
-        crossed == [bids |-> joined.buys, asks |-> joined.sells, raised |-> <<>>]
-        book == IF move.auction = "" THEN [bids |-> bids, asks |-> asks, queued |-> queued]
-                ELSE [bids |-> crossed.bids, asks |-> crossed.asks, queued |-> <<>>]
-        stay(orders) == SelectSeq(orders, LAMBDA order : order.kind \notin move.ends)
-        gone == SelectSeq(book.bids \o book.asks \o book.queued, LAMBDA order : order.kind \in move.ends)
-    IN  [bids |-> stay(book.bids), asks |-> stay(book.asks), queued |-> stay(book.queued),
-         raised |-> (IF move.auction = "" THEN <<>> ELSE crossed.raised)
-                    \o [i \in 1..Len(gone) |-> [is |-> "order_eliminated_message", order_id |-> gone[i].id, quantity |-> gone[i].quantity, elimination |-> move.why]]]
-
 NewOrder(message) ==
     IF message.order.kind = "Refused" THEN Refused(message.order.id, "L")
-    ELSE Given([message.order EXCEPT !.total = message.order.quantity], NoOrder, Takes[phase][message.order.kind])
+    ELSE Entered([message.order EXCEPT !.total = message.order.quantity], NoOrder)
 
 CancelOrder(message) ==
-    IF phase \notin Canceling \/ Resting(message.order_id) = {} THEN Raised([is |-> "cancel_refused_message", order_id |-> message.order_id])
+    IF Resting(message.order_id) = {} THEN Raised([is |-> "cancel_refused_message", order_id |-> message.order_id])
     ELSE [bids |-> SelectSeq(bids, LAMBDA resting : resting.id # message.order_id),
           asks |-> SelectSeq(asks, LAMBDA resting : resting.id # message.order_id),
-          raised |-> <<[is |-> "order_canceled_message", order_id |-> message.order_id]>>, queued |-> SelectSeq(queued, LAMBDA held : held.id # message.order_id)]
+          raised |-> <<[is |-> "order_canceled_message", order_id |-> message.order_id]>>]
 
 (* A replacement whose total its order has reached already: made with nothing left open, and ended *)
 Reached(order, replaced) ==
     [bids |-> SelectSeq(bids, LAMBDA resting : resting.id # replaced),
      asks |-> SelectSeq(asks, LAMBDA resting : resting.id # replaced),
      raised |-> <<OrderReplaced(replaced, order, 0, "N"),
-                  [is |-> "order_eliminated_message", order_id |-> order.id, quantity |-> 0, elimination |-> "U"]>>, queued |-> SelectSeq(queued, LAMBDA held : held.id # replaced)]
+                  [is |-> "order_eliminated_message", order_id |-> order.id, quantity |-> 0]>>]
 
 (* A replace states the shares liable on its order, what it has executed included *)
 ReplaceOrder(message) ==
     IF message.order.kind = "Refused" THEN Refused(message.order.id, "L")
-    ELSE IF Replaces[phase][message.order.kind] \notin {"Cross", "Queue"} THEN Refused(message.order.id, Replaces[phase][message.order.kind])
     ELSE IF Resting(message.replaced_order_id) = {} THEN Refused(message.order.id, "P")
     ELSE
         LET resting == Order(message.replaced_order_id)
             executed == resting.total - resting.quantity
             total == message.order.quantity
         IN  IF total <= executed THEN Reached(message.order, message.replaced_order_id)
-            ELSE Given([message.order EXCEPT !.quantity = total - executed, !.total = total], message.replaced_order_id, Replaces[phase][message.order.kind])
+            ELSE Entered([message.order EXCEPT !.quantity = total - executed, !.total = total], message.replaced_order_id)
 
 Matched(message) ==
     CASE message.is = "new_order_message" -> NewOrder(message)
@@ -373,14 +238,13 @@ Best(book, side) ==
     IN  IF prices = {} THEN 0
         ELSE CHOOSE price \in prices : \A other \in prices : IF side = Buy THEN price >= other ELSE price <= other
 
-(* The book the feeds keep of the engine's events, Iex.IexOptions.Options.Complete.Ipc.MarketByOrder, whose levels and quote they publish *)
+(* The book the feeds keep of the engine's events, Iex.IexOptions.Options.Open.Ipc.MarketByOrder, whose levels and quote they publish *)
 
 Kept(book, event) ==
     CASE event.is = "order_rested_message" -> OrderAdd(book, event.order_id, (CASE event.side = "B" -> Buy [] event.side = "S" -> Sell), event.price, event.quantity)
       [] event.is = "trade_message" -> OrderExecute(book, event.resting_order_id, event.quantity)
       [] event.is = "order_canceled_message" -> OrderDelete(book, event.order_id)
-      [] event.is = "order_replaced_message" -> (LET step1 == OrderDelete(book, event.order_id) step2 == IF event.arrival = "N" THEN OrderAdd(step1, event.replacement_id, (CASE event.side = "B" -> Buy [] event.side = "S" -> Sell), event.price, event.quantity) ELSE step1 IN step2)
-      [] event.is = "order_eliminated_message" -> OrderDelete(book, event.order_id)
+      [] event.is = "order_replaced_message" -> (LET step1 == OrderDelete(book, event.order_id) step2 == IF event.arrival = "N" THEN OrderAdd(step1, event.replacement_id, (CASE event.side = "B" -> Buy [] event.side = "S" -> Sell), event.price, event.quantity) ELSE step1 step3 == IF event.quantity = 0 THEN OrderDelete(step2, event.replacement_id) ELSE step2 IN step3)
       [] OTHER -> book
 
 (* The order an event is about, as the book held it before, else as it holds it after *)
@@ -389,12 +253,7 @@ Subject(before, after, id) == IF id \in DOMAIN before THEN before[id] ELSE after
 (* The Deep feed: each transform, the message it makes of an event *)
 
 deep_add_order(event, before, after) ==
-    IF event.is = "order_rested_message" /\ event.price \notin NoPrice
-    THEN <<[is |-> "add_order_non_customer_message", order_id |-> event.order_id, side |-> (CASE event.side = "B" -> "1" [] event.side = "S" -> "2"), price |-> event.price, contracts |-> event.quantity]>>
-    ELSE <<>>
-
-deep_add_market_order(event, before, after) ==
-    IF event.is = "order_rested_message" /\ event.price \in NoPrice
+    IF event.is = "order_rested_message"
     THEN <<[is |-> "add_order_non_customer_message", order_id |-> event.order_id, side |-> (CASE event.side = "B" -> "1" [] event.side = "S" -> "2"), price |-> event.price, contracts |-> event.quantity]>>
     ELSE <<>>
 
@@ -415,36 +274,23 @@ deep_delete_order(event, before, after) ==
     THEN <<[is |-> "delete_order_message", order_id |-> event.order_id]>>
     ELSE <<>>
 
-deep_delete_eliminated(event, before, after) ==
-    IF event.is = "order_eliminated_message" /\ event.elimination # "U"
-    THEN <<[is |-> "delete_order_message", order_id |-> event.order_id]>>
-    ELSE <<>>
-
 deep_replaced_delete(event, before, after) ==
     IF event.is = "order_replaced_message" /\ event.arrival # "Y"
     THEN <<[is |-> "delete_order_message", order_id |-> event.order_id]>>
     ELSE <<>>
 
 deep_replaced_add(event, before, after) ==
-    IF event.is = "order_replaced_message" /\ event.quantity # 0 /\ event.price \notin NoPrice /\ event.arrival # "Y"
-    THEN <<[is |-> "add_order_non_customer_message", order_id |-> event.replacement_id, side |-> (CASE event.side = "B" -> "1" [] event.side = "S" -> "2"), price |-> event.price, contracts |-> event.quantity]>>
-    ELSE <<>>
-
-deep_replaced_add_market(event, before, after) ==
-    IF event.is = "order_replaced_message" /\ event.price \in NoPrice /\ event.quantity # 0 /\ event.arrival # "Y"
+    IF event.is = "order_replaced_message" /\ event.quantity # 0 /\ event.arrival # "Y"
     THEN <<[is |-> "add_order_non_customer_message", order_id |-> event.replacement_id, side |-> (CASE event.side = "B" -> "1" [] event.side = "S" -> "2"), price |-> event.price, contracts |-> event.quantity]>>
     ELSE <<>>
 
 Deep_Published(event, before, after) ==
     deep_add_order(event, before, after)
-        \o deep_add_market_order(event, before, after)
         \o deep_replaced_traded(event, before, after)
         \o deep_order_execution(event, before, after)
         \o deep_delete_order(event, before, after)
-        \o deep_delete_eliminated(event, before, after)
         \o deep_replaced_delete(event, before, after)
         \o deep_replaced_add(event, before, after)
-        \o deep_replaced_add_market(event, before, after)
 
 (* What a subscriber's book, Iex.IexOptions.Options, makes of each message *)
 
@@ -636,8 +482,6 @@ Init ==
     /\ events = [client \in Clients |-> <<>>]
     /\ bids = <<>>
     /\ asks = <<>>
-    /\ phase = "Closed"
-    /\ queued = <<>>
     /\ seen = [Kept |-> Empty, Deep |-> Empty]
     /\ ledger = [client \in Clients |-> <<>>]
     /\ broken = {}
@@ -654,7 +498,7 @@ Settled(client, state) ==
 
 Sent(client, request) ==
     /\ Settled(client, Taken(client, Opened(client, Append(ledger[client], Asked(request))), request))
-    /\ UNCHANGED <<events, bids, asks, seen, phase, queued>>
+    /\ UNCHANGED <<events, bids, asks, seen>>
 
 RECURSIVE Sum(_, _)
 Sum(counted, clients) ==
@@ -690,36 +534,17 @@ Match(client) ==
         /\ seen' = Watched(seen, matched.raised)
         /\ events' = Told(matched.raised)
         /\ UNCHANGED <<gateways, ledger, broken>>
-        /\ queued' = matched.queued
-        /\ UNCHANGED phase
-
-(* The trading day goes on to its next phase, at any time *)
-Turn ==
-    \E move \in Moves :
-        /\ move.from = phase
-        /\ move.unformed => At(move) = {}
-        /\ \E price \in IF At(move) = {} THEN {0} ELSE At(move) :
-            LET turned == Turned(move, price)
-            IN  /\ phase' = move.to
-                /\ bids' = turned.bids
-                /\ asks' = turned.asks
-                /\ queued' = turned.queued
-                /\ seen' = Watched(seen, turned.raised)
-                /\ events' = Told(turned.raised)
-                /\ UNCHANGED <<gateways, inbound, ledger, broken>>
-
 
 Hear(client) ==
     /\ events[client] # <<>>
     /\ events' = [events EXCEPT ![client] = Tail(@)]
     /\ Settled(client, Heard(client, Opened(client, ledger[client]), Head(events[client])))
-    /\ UNCHANGED <<bids, asks, seen, phase, queued>>
+    /\ UNCHANGED <<bids, asks, seen>>
 
 Quiet == \A client \in Clients : inbound[client] = <<>> /\ events[client] = <<>>
 
 Next ==
     \/ \E client \in Clients : Request(client) \/ Match(client) \/ Hear(client)
-    \/ Turn
     \/ Quiet /\ UNCHANGED vars
 
 Spec == Init /\ [][Next]_vars
@@ -749,12 +574,12 @@ OldestFirst ==
         /\ ledger[book[j].id[1]][book[j].id[2]].is = "New"
         => book[i].id[2] < book[j].id[2]
 
-(* What the next message of a gateway's has an order resting filled for *)
+Raising(client) == Matched(Head(inbound[client])).raised
+
+(* What the next message has an order resting filled for *)
 FilledBy(raised, id) ==
     LET trades == SelectSeq(raised, LAMBDA event : event.is = "trade_message" /\ event.resting_order_id = id)
     IN  Total([i \in 1..Len(trades) |-> [quantity |-> trades[i].quantity]])
-
-Raising(client) == Matched(Head(inbound[client])).raised
 
 (* No other order at a price is filled before every customer's there is, in full *)
 CustomersFirst ==
@@ -772,16 +597,10 @@ LargerNoLess ==
                 Book[i].capacity # "Customer" /\ Book[j].capacity # "Customer" /\ Book[i].price = Book[j].price /\ Book[i].quantity > Book[j].quantity
                 => FilledBy(raised, Book[i].id) >= FilledBy(raised, Book[j].id)
 
-(* Outside an auction, no order rests that is never to *)
-OnlyThoseThatRest == \A i \in 1..Len(bids \o asks) : (bids \o asks)[i].kind \in {"Rests"}
-
-(* No order is held but in a phase that queues it for an auction, or one before that auction *)
-QueuedForAnAuction == queued # <<>> => phase \in Holding
-
 (* The engine's own book, as a subscriber would hold it *)
 Shows ==
     [id \in {Book[i].id : i \in 1..Len(Book)} |->
-        [side |-> Order(id).side,
+        [side |-> IF \E i \in 1..Len(bids) : bids[i].id = id THEN Buy ELSE Sell,
          price |-> Order(id).price, quantity |-> Order(id).quantity]]
 
 (* The book the feeds are published from is the engine's *)
@@ -816,4 +635,87 @@ ExecutedAsFilled == "ExecutedAsFilled" \notin broken
 
 (* A request naming an order that ended is told how it did *)
 EndedAsTold == "EndedAsTold" \notin broken
+
+(* The module of a gateway by itself holds with any engine that does no more than this: it answers each message of a
+   client's first, with one of the answers there are to it, then tells what it did to each order open, and leaves
+   open what it told of. This engine is one, so what holds of the gateway there holds of it here. *)
+
+(* What a client has open in a book *)
+Standing(book, client) ==
+    [id \in {id \in {book[i].id : i \in 1..Len(book)} : id[1] = client} |->
+        LET order == book[CHOOSE i \in 1..Len(book) : book[i].id = id] IN [left |-> order.quantity, executed |-> order.total - order.quantity]]
+
+Wrong(state) == [state EXCEPT !.right = FALSE]
+
+(* The order a message enters that is not to be left open: one that never rests, and a replacement for no more than is executed *)
+Fleeting(message, open) ==
+    IF message.is = "cancel_order_message" THEN {}
+    ELSE IF message.order.kind \notin {"Rests"} THEN {message.order.id}
+    ELSE IF message.is # "replace_order_message" THEN {}
+    ELSE IF message.replaced_order_id \notin DOMAIN open THEN {}
+    ELSE IF message.order.quantity > open[message.replaced_order_id].executed THEN {} ELSE {message.order.id}
+
+Lost(state, client, id, quantity) ==
+    IF id[1] # client THEN state
+    ELSE IF id \notin DOMAIN state.open THEN Wrong(state)
+    ELSE IF state.open[id].left < quantity THEN Wrong(state)
+    ELSE IF state.open[id].left = quantity THEN [state EXCEPT !.open = Drop(@, id)]
+    ELSE [state EXCEPT !.open[id].left = @ - quantity, !.open[id].executed = @ + quantity]
+
+(* What is left open by all it tells a client of after its answer *)
+RECURSIVE Leaves(_, _, _, _)
+Leaves(state, client, raised, fleeting) ==
+    IF raised = <<>> THEN state
+    ELSE LET event == Head(raised)
+             left ==
+                 CASE event.is = "trade_message" ->
+                        Lost(Lost(state, client, event.resting_order_id, event.quantity), client, event.aggressor_order_id, event.quantity)
+                   [] event.is = "order_eliminated_message" ->
+                        IF event.order_id \notin DOMAIN state.open \cap fleeting THEN Wrong(state)
+                        ELSE IF state.open[event.order_id].left # event.quantity THEN Wrong(state)
+                        ELSE [state EXCEPT !.open = Drop(@, event.order_id)]
+                   [] OTHER -> Wrong(state)
+         IN  Leaves(left, client, Tail(raised), fleeting)
+
+(* Its answer to a message, and what is open once it has answered: a replacement told as left with none is eliminated next *)
+Answering(message, raised, open) ==
+    LET Refuses(reasons) ==
+            Len(raised) = 1 /\ raised[1].is = "order_refused_message" /\ raised[1].order_id = message.order.id /\ raised[1].refusal_reason \in reasons
+        Reasons == {"T", "L"}
+    IN  CASE message.is = "new_order_message" ->
+               IF raised = <<>> THEN [open |-> open, right |-> FALSE]
+               ELSE IF raised[1].is = "order_accepted_message"
+                    THEN [open |-> Put(open, message.order.id, [left |-> message.order.quantity, executed |-> 0]), right |-> raised[1].order_id = message.order.id]
+                    ELSE [open |-> open, right |-> Refuses(Reasons)]
+          [] message.is = "cancel_order_message" ->
+               LET id == message.order_id
+               IN  IF id \in DOMAIN open THEN [open |-> Drop(open, id), right |-> raised = <<[is |-> "order_canceled_message", order_id |-> id]>>]
+                   ELSE [open |-> open, right |-> raised = <<[is |-> "cancel_refused_message", order_id |-> id]>>]
+          [] message.is = "replace_order_message" ->
+               LET replaced == message.replaced_order_id
+                   id == message.order.id
+               IN  IF replaced \notin DOMAIN open THEN [open |-> open, right |-> Refuses(Reasons \cup {"P"})]
+                   ELSE LET executed == open[replaced].executed
+                            left == IF message.order.quantity > executed THEN message.order.quantity - executed ELSE 0
+                            Replaces(quantity) ==
+                                /\ raised # <<>> /\ raised[1].is = "order_replaced_message" /\ raised[1].quantity = quantity
+                                /\ raised[1].order_id = replaced /\ raised[1].replacement_id = id
+                            right == IF left = 0 THEN Replaces(0) /\ Len(raised) > 1 /\ raised[2].is = "order_eliminated_message" ELSE Refuses(Reasons) \/ Replaces(left) \/ (id \in Fleeting(message, open) /\ Replaces(0) /\ Len(raised) > 1 /\ raised[2].is = "order_eliminated_message")
+                        IN  IF raised # <<>> /\ raised[1].is = "order_replaced_message"
+                            THEN [open |-> Put(Drop(open, replaced), id, [left |-> left, executed |-> executed]), right |-> right]
+                            ELSE [open |-> open, right |-> right]
+
+(* The engine does with the next message of any gateway's what an engine may *)
+KeepsToItsMessages ==
+    \A sender \in {client \in Clients : inbound[client] # <<>>} :
+        LET message == Head(inbound[sender])
+            matched == Matched(message)
+        IN  \A client \in Clients :
+                LET raised == SelectSeq(matched.raised, LAMBDA event : event.is # "order_rested_message" /\ Party(client, event))
+                    open == Standing(Book, client)
+                    fleeting == IF client = sender THEN Fleeting(message, open) ELSE {}
+                    left == IF client = sender /\ raised # <<>> THEN Leaves(Answering(message, raised, open), client, Tail(raised), fleeting)
+                            ELSE IF client = sender THEN Answering(message, raised, open)
+                            ELSE Leaves([open |-> open, right |-> TRUE], client, raised, fleeting)
+                IN  left.right /\ left.open = Standing(matched.bids \o matched.asks, client) /\ DOMAIN left.open \cap fleeting = {}
 =============================================================================

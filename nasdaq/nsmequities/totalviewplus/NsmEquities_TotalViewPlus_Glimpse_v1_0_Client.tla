@@ -1,4 +1,4 @@
---------------- MODULE NsmEquities_TotalViewPlus_v1_0_Client ---------------
+----------- MODULE NsmEquities_TotalViewPlus_Glimpse_v1_0_Client -----------
 (***************************************************************************)
 (* National Association of Securities Dealers Automated Quotations         *)
 (* (Nasdaq) TotalView Plus v1.0                                            *)
