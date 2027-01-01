@@ -2,17 +2,17 @@
 
 ## What This Is
 
-Source generated TLA+ definitions of common binary exchange protocols, model checked with TLC, held one directory deep as Organization/Protocol/Version.
+Source generated TLA+ definitions of common binary exchange protocols, model checked with TLC, held as protocols/organization/division/protocol, with whole exchanges modelled apart in exchanges/organization/division/edition.
 
 For every organization and protocol published here: [ReadMe](README.md "Omi TLA+ Definitions ReadMe")
 
 ## Helping Users
 
 - Check a specification with TLC: `tlc <file>.tla` using the `.cfg` beside it, which names the invariants.
-- These are models of the wire format: how each record is written as bytes and read back. They model no protocol state or message sequencing, but for the modules in an `exchange` directory. For parsing bytes in a program, the Kaitai, DFDL or Spicy definitions are the ones to reach for.
+- These are models of the wire format: how each record is written as bytes and read back. They model no protocol state or message sequencing, but for the modules in the `exchanges` directory. For parsing bytes in a program, the Kaitai, DFDL or Spicy definitions are the ones to reach for.
 - `RoundTrip` invariants check that a record decodes back to what was encoded, over a few values of each field. `Layout` invariants check a record against messages laid out from the model: the `Laid` operators state each field's position, width and byte order as numbers.
 - A `_Captures` module holds recorded packets. `CapturesHoldValues` compares what the definition reads from them with what another parser of the same model reads. Not every definition has one.
-- An exchange is modelled in `organization/division/exchange/edition`, and none of its bytes: a module whose name ends in `_Exchange` is the whole of it, from its clients to the book its feed builds; `_Engine` is its matching engine by itself, handed any message; `_Gateway` is one order entry gateway by itself, between any client and any engine. TLC explores their states, so give it memory and a larger stack (`-Xss64m`), and `-config` for each other `.cfg` named for the module.
+- An exchange is modelled in `exchanges/organization/division/edition`, and none of its bytes: a module whose name ends in `_Exchange`, at the top, is the whole of it, from its clients to the book its feed builds; `_Engine`, in `engine`, is its matching engine by itself, handed any message; `_Gateway`, in `gateways`, is one order entry gateway by itself, between any client and any engine. TLC explores their states, so give it memory and a larger stack (`-Xss64m`), and `-config` for each other `.cfg` named for the module.
 - A field is kept as its bytes, and only a number a rule reads is an integer, so prices, times and text are not interpreted here.
 
 ## How This Was Generated
